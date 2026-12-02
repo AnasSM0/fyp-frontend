@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { 
   fadeUp, staggerContainer, staggerItem, 
-  cardHover, subtleFloat, slowPulse, 
+  cardHover, slowPulse, 
   expandWidth, fadeIn 
 } from "@/lib/motion";
 import { 

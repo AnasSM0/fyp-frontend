@@ -4,6 +4,8 @@ import {
   CandidateRank,
   CandidateRequestListResponse,
   LeaderboardResponse,
+  RecommendationResponse,
+  SavedSearch,
   RecruiterCandidateProfile,
   RecruiterCandidateSearchItem,
   RecruiterCandidateSearchResponse,
@@ -83,6 +85,22 @@ export function getCandidateRequests() {
 export function getLeaderboard(domain = "global", page = 1, pageSize = 20) {
   const query = new URLSearchParams({ domain, page: String(page), page_size: String(pageSize) });
   return apiGet<LeaderboardResponse>(`/api/v1/recruiter/leaderboard?${query.toString()}`);
+}
+
+export function getRecommendations(limit = 6) {
+  return apiGet<RecommendationResponse>(`/api/v1/recruiter/recommendations?limit=${limit}`);
+}
+
+export function getSavedSearches() {
+  return apiGet<SavedSearch[]>("/api/v1/recruiter/saved-searches");
+}
+
+export function createSavedSearch(payload: { name: string; query: string; filters?: Record<string, unknown> }) {
+  return apiPost<SavedSearch>("/api/v1/recruiter/saved-searches", payload);
+}
+
+export function deleteSavedSearch(id: string) {
+  return apiDelete<void>(`/api/v1/recruiter/saved-searches/${id}`);
 }
 
 export function getMyRank() {

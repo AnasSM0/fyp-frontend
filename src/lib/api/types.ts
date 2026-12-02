@@ -807,3 +807,23 @@ export interface CandidateRank {
   percentile: number | null;
   verified_score: number | null;
 }
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: string;
+  filters: Record<string, unknown>;
+  alerts_enabled: boolean;
+  created_at: string;
+}
+
+export interface RecommendationItem {
+  reason: string;
+  candidate: RecruiterCandidateSearchItem;
+}
+
+export interface RecommendationResponse {
+  personalized: boolean;
+  signals: string[];
+  items: RecommendationItem[];
+}

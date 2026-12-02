@@ -60,6 +60,10 @@ class CompanyProfile(Base):
     industry: Mapped[str | None] = mapped_column(String(120), nullable=True)
     company_size: Mapped[str | None] = mapped_column(String(80), nullable=True)
     role_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Hiring preferences used by the recommendation feed.
+    preferred_roles: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    preferred_skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    min_verified_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

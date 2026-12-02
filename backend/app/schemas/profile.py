@@ -47,6 +47,9 @@ class CompanyProfileBase(BaseModel):
     industry: str | None = Field(default=None, max_length=120)
     company_size: str | None = Field(default=None, max_length=80)
     role_title: str | None = Field(default=None, max_length=120)
+    preferred_roles: list[str] = Field(default_factory=list, max_length=10)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=20)
+    min_verified_score: float | None = Field(default=None, ge=0, le=100)
 
 
 class CompanyProfileUpdate(CompanyProfileBase):

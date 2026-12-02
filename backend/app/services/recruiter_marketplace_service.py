@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from app.models.semantic import RecruiterSearch
 from app.services.skill_tags_service import verified_skill_names
 from app.services.candidate_search_service import semantic_percent_by_candidate
 from app.models.assessment import AssessmentSession
@@ -284,7 +285,20 @@ def search_recruiter_candidates(
     # keyword overlap only covers candidates without a comparable vector.
     semantic: dict[str, float] = {}
     if q and q.strip():
-        semantic, _query_embedding = semantic_percent_by_candidate(db, q.strip())
+        semantic, query_embedding = semantic_percent_by_candidate(db, q.strip())
+        if page == 1:
+            db.add(
+                RecruiterSearch(
+                    recruiter_id=recruiter.id,
+                    query=q.strip()[:1000],
+                    filters_json={"skills": skill_list, "min_score": min_score, "role": role, "source": "v1_search"},
+                    result_count=0,
+                    fallback_mode_used=query_embedding.fallback_used,
+                    provider=query_embedding.provider,
+                    model=query_embedding.model,
+                )
+            )
+            db.commit()
 
     rows: list[tuple[CandidateProfile, EvaluationReport, float, list[str], float | None]] = []
     for profile, report in discoverable_profiles_with_reports(db):

@@ -18,6 +18,7 @@ class CandidateProfileBase(BaseModel):
     linkedin_url: str | None = Field(default=None, max_length=500)
     resume_url: str | None = Field(default=None, max_length=500)
     profile_visibility: bool = False
+    anonymous_until_bid: bool = False
     availability_status: str = Field(default="open", max_length=40)
     profile_complete: bool = False
 

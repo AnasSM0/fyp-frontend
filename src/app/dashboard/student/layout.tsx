@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   BarChart2,
-  Bell,
   ClipboardList,
   Eye,
   FolderOpen,
@@ -24,6 +23,7 @@ import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import { canUseProfileDemoFallback, getCandidateProfile } from "@/lib/api/profile-service";
 import { canUseCandidateInvitesDemoFallback, getCandidateInvites } from "@/lib/api/invite-service";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
 
@@ -198,14 +198,7 @@ function StudentShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2 md:gap-3">
             <ThemeToggle />
-            <Link
-              href="/dashboard/student/activity"
-              aria-label="View activity"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-accent)]"
-            >
-              <Bell className="h-5 w-5" />
-              {pendingCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-[var(--color-bg-primary)] bg-[var(--color-warning)]" />}
-            </Link>
+            <NotificationBell />
             <Link
               href="/dashboard/student/settings"
               aria-label="Open settings"

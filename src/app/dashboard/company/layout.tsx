@@ -5,7 +5,6 @@ import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart2,
-  Bell,
   Bookmark,
   Briefcase,
   LayoutDashboard,
@@ -19,6 +18,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DashboardNavItem, MobileDashboardNav } from "@/components/dashboard/mobile-dashboard-nav";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { getRecruiterDashboardSummary } from "@/lib/api/recruiter-marketplace-service";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
@@ -144,14 +144,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              href="/dashboard/company/offers"
-              aria-label="View recruiter requests"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-accent)]"
-            >
-              <Bell className="h-5 w-5" />
-              {pendingInvites > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-[var(--color-warning)]" />}
-            </Link>
+            <NotificationBell />
             <Link
               href="/dashboard/company/settings"
               aria-label="Open settings"

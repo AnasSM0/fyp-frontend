@@ -53,6 +53,7 @@ export interface CandidateProfile {
   linkedin_url: string | null;
   resume_url: string | null;
   profile_visibility: boolean;
+  anonymous_until_bid?: boolean;
   availability_status: CandidateAvailabilityStatus;
   profile_complete: boolean;
 }
@@ -72,6 +73,7 @@ export interface CandidateProfileUpdate {
   linkedin_url?: string | null;
   resume_url?: string | null;
   profile_visibility?: boolean;
+  anonymous_until_bid?: boolean;
   availability_status?: CandidateAvailabilityStatus;
   profile_complete?: boolean;
 }
@@ -580,6 +582,7 @@ export interface RecruiterReportPreview {
 }
 
 export interface RecruiterCandidateProfile {
+  identity_hidden?: boolean;
   candidate_id: string;
   profile_id: string;
   full_name: string | null;
@@ -607,6 +610,22 @@ export interface RecruiterInviteCreate {
   message?: string | null;
   proposed_role?: string | null;
   interview_mode?: "online" | "onsite" | null;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string;
+  perks?: string[];
+  interview_window?: string | null;
+}
+
+export interface BidTerms {
+  salary_min: number | null;
+  salary_max: number | null;
+  currency: string | null;
+  perks: string[];
+  interview_window: string | null;
+  response_message: string | null;
+  responded_at: string | null;
+  interview_confirmed_at: string | null;
 }
 
 export interface RecruiterInviteCandidateSummary {
@@ -627,6 +646,14 @@ export interface RecruiterInviteItem {
   created_at: string;
   updated_at: string;
   candidate: RecruiterInviteCandidateSummary;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string | null;
+  perks?: string[];
+  interview_window?: string | null;
+  response_message?: string | null;
+  responded_at?: string | null;
+  interview_confirmed_at?: string | null;
 }
 
 export interface RecruiterInviteListResponse {
@@ -647,6 +674,39 @@ export interface CandidateRequestItem {
   status: InviteStatus;
   created_at: string;
   updated_at: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string | null;
+  salary_range?: string | null;
+  perks?: string[];
+  interview_window?: string | null;
+  response_message?: string | null;
+  responded_at?: string | null;
+  interview_confirmed_at?: string | null;
+  company_reputation?: CompanyReputation | null;
+  can_review?: boolean;
+  my_review?: { id: string; rating: number; comment: string | null; created_at: string } | null;
+}
+
+export interface CompanyReputation {
+  bids_last_90_days: number;
+  accepted_bids: number;
+  response_rate: number | null;
+  median_response_hours: number | null;
+  average_rating: number | null;
+  review_count: number;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
 }
 
 export interface CandidateRequestListResponse {

@@ -129,6 +129,11 @@ export default function CandidateProfilePage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">{candidate.full_name || "Candidate"}</h1>
+                {candidate.identity_hidden && (
+                  <span className="rounded-full border border-[var(--color-border)] px-3 py-1 text-[11px] font-bold text-[var(--color-text-muted)]">
+                    Anonymous: name revealed after you send a bid
+                  </span>
+                )}
                 <MarketplaceStatusBadge status="published" label="Published" />
                 {isSaved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
                 {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}

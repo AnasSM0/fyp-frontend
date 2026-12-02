@@ -1,6 +1,8 @@
 import { apiDelete, apiGet, apiPost } from "./client";
 import { ApiError } from "./errors";
 import {
+  CandidateRequestItem,
+  CompanyReputation,
   CandidateRank,
   CandidateRequestListResponse,
   LeaderboardResponse,
@@ -101,6 +103,29 @@ export function createSavedSearch(payload: { name: string; query: string; filter
 
 export function deleteSavedSearch(id: string) {
   return apiDelete<void>(`/api/v1/recruiter/saved-searches/${id}`);
+}
+
+export function respondToBid(inviteId: string, status: "accepted" | "declined", responseMessage?: string) {
+  return apiPost<CandidateRequestItem>(`/api/v1/candidate/requests/${inviteId}/respond`, {
+    status,
+    response_message: responseMessage || null,
+  });
+}
+
+export function reviewCompany(inviteId: string, rating: number, comment?: string) {
+  return apiPost(`/api/v1/candidate/requests/${inviteId}/review`, { rating, comment: comment || null });
+}
+
+export function withdrawBid(inviteId: string) {
+  return apiPost<RecruiterInviteItem>(`/api/v1/recruiter/invites/${inviteId}/withdraw`);
+}
+
+export function confirmInterview(inviteId: string) {
+  return apiPost<RecruiterInviteItem>(`/api/v1/recruiter/invites/${inviteId}/confirm-interview`);
+}
+
+export function getOwnReputation() {
+  return apiGet<CompanyReputation>("/api/v1/recruiter/reputation");
 }
 
 export function getMyRank() {

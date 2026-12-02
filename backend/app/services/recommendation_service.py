@@ -21,6 +21,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
+from app.services.identity_service import bid_candidate_ids
 from app.models.marketplace import Invite
 from app.models.profile import CompanyProfile
 from app.models.semantic import RecruiterSearch, SavedSearch
@@ -168,6 +169,7 @@ def recommendations(db: Session, recruiter: User, *, limit: int = 6) -> Recommen
                 active_invites=active_invites,
                 match_percent=score,
                 matched_skills=sorted(preferred_skills & {s.lower() for s in profile.skills or []}),
+                revealed_ids=contacted,
             ),
         )
         for score, reason, profile, report in ranked[: max(1, min(limit, 24))]

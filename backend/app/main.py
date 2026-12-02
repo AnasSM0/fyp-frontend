@@ -12,6 +12,7 @@ from app.api.routes import (
     integrity,
     invites,
     leaderboard,
+    notifications,
     recommendations,
     onboarding,
     profiles,
@@ -57,3 +58,4 @@ app.include_router(recruiter_marketplace.candidate_router)
 app.include_router(leaderboard.recruiter_router)
 app.include_router(leaderboard.candidate_router)
 app.include_router(recommendations.router)
+app.include_router(notifications.router)

@@ -1,6 +1,6 @@
 "use client";
 
-import { getMyRank } from "@/lib/api/recruiter-marketplace-service";
+import { getMyRank, recruiterMarketplaceErrorMessage, respondToBid } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateRank } from "@/lib/api/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -37,7 +37,6 @@ import {
 import {
   canUseCandidateInvitesDemoFallback,
   getCandidateInvites,
-  respondToCandidateInvite,
 } from "@/lib/api/invite-service";
 import { canUseActivityDemoFallback, getMyActivity } from "@/lib/api/activity-service";
 import {
@@ -145,12 +144,17 @@ export default function StudentDashboardPage() {
         ? "No verified score yet"
         : "Checking backend";
 
+  const [inviteActionError, setInviteActionError] = useState<string | null>(null);
   const handleDashboardInviteResponse = async (inviteId: string, status: "accepted" | "declined") => {
     if (backendInvites) {
-      const updated = await respondToCandidateInvite(inviteId, { status });
-      setBackendInvites((items) =>
-        items ? items.map((item) => (item.id === updated.id ? updated : item)) : items
-      );
+      try {
+        await respondToBid(inviteId, status);
+        setBackendInvites((items) =>
+          items ? items.map((item) => (item.id === inviteId ? { ...item, status } : item)) : items
+        );
+      } catch (error) {
+        setInviteActionError(recruiterMarketplaceErrorMessage(error));
+      }
       return;
     }
     if (usingDemoFallback) respondToInvite(inviteId, status);
@@ -435,6 +439,7 @@ export default function StudentDashboardPage() {
             </Link>
           </div>
           <div className="space-y-4">
+            {inviteActionError && <p className="text-[13px] font-semibold text-red-600">{inviteActionError}</p>}
             {pendingInvites.slice(0, 2).map((invite) => (
               <article key={invite.id} className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">

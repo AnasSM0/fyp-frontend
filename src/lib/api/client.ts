@@ -1,5 +1,5 @@
 import { appConfig } from "@/lib/config";
-import { getApiToken } from "./auth";
+import { clearApiSession, getApiToken } from "./auth";
 import { apiErrorFromResponse, apiErrorFromUnknown } from "./errors";
 import { clearBackendUnavailable, markBackendUnavailable } from "./fallback";
 import { ApiRequestOptions, BackendHealth, BackendHealthResult } from "./types";
@@ -32,7 +32,7 @@ function buildHeaders(headers: HeadersInit | undefined, hasJsonBody: boolean, au
     if (token) nextHeaders.set("Authorization", `Bearer ${token}`);
   }
   
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && appConfig.devToolsEnabled) {
     const devProvider = (window.localStorage.getItem(DEV_AI_PROVIDER_KEY) || "").trim().toLowerCase();
     const explicitlySelected = window.localStorage.getItem(DEV_AI_PROVIDER_EXPLICIT_KEY) === "true";
     let headerSent = false;
@@ -75,6 +75,14 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     });
 
     if (!response.ok) {
+      if (response.status === 401 && auth && getApiToken()) {
+        // Expired or invalid token: drop the session and send the user to log in.
+        clearApiSession();
+        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+          const next = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.assign(`/login?expired=1&next=${next}`);
+        }
+      }
       throw await apiErrorFromResponse(response);
     }
 

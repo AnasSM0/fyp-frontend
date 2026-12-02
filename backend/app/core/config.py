@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from typing import Annotated
 
@@ -15,9 +16,14 @@ def normalize_sqlalchemy_database_url(database_url: str) -> str:
     return normalized
 
 
+DEFAULT_JWT_SECRET = "change-this-local-demo-secret"
+
+
 class Settings(BaseSettings):
+    app_env: str = "development"
+    enable_demo_login: bool = False
     database_url: str = "postgresql+psycopg://xlr8hire:xlr8hire@localhost:5432/xlr8hire"
-    jwt_secret_key: str = "change-this-local-demo-secret"
+    jwt_secret_key: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 120
     default_ai_provider: str = "deepseek"
@@ -77,7 +83,7 @@ class Settings(BaseSettings):
     enable_rag_evaluation_fallback: bool = True
     rag_evaluation_embedding_mode: str = "local"
     rag_rubric_top_k: int = 5
-    code_runner_enabled: bool = True
+    code_runner_enabled: bool = False
     code_runner_timeout_seconds: int = 3
     code_runner_max_code_chars: int = 12000
     redis_url: str = ""
@@ -95,12 +101,33 @@ class Settings(BaseSettings):
     )
 
     @property
+    def is_production(self) -> bool:
+        # Vercel sets VERCEL=1 on every deployment, so a hosted build counts as
+        # production even if APP_ENV was forgotten.
+        return self.app_env.strip().lower() == "production" or bool(os.environ.get("VERCEL"))
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
     def sqlalchemy_database_url(self) -> str:
         return normalize_sqlalchemy_database_url(self.database_url)
+
+
+def validate_runtime_settings(settings: Settings) -> None:
+    """Refuse to start a production API with demo-only security settings."""
+    if not settings.is_production:
+        return
+    problems: list[str] = []
+    if settings.jwt_secret_key == DEFAULT_JWT_SECRET or len(settings.jwt_secret_key) < 32:
+        problems.append("JWT_SECRET_KEY must be set to a unique value of at least 32 characters")
+    if settings.enable_demo_login:
+        problems.append("ENABLE_DEMO_LOGIN must be false")
+    if settings.code_runner_enabled:
+        problems.append("CODE_RUNNER_ENABLED must be false until an isolated sandbox is used")
+    if problems:
+        raise RuntimeError("Unsafe production settings: " + "; ".join(problems))
 
 
 @lru_cache

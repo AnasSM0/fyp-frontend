@@ -20,6 +20,7 @@ from app.services.ai_call_audit import end_ai_call, start_ai_call
 from app.services.ai_provider_factory import build_ai_provider
 from app.services.gemini_provider import FallbackAIProvider
 from app.services.evaluation_service import (
+    PUBLISH_MIN_VERIFIED_SCORE,
     apply_deterministic_score_caps,
     generate_evaluation_report,
     report_generation_lock,
@@ -1849,12 +1850,23 @@ def test_publish_latest_and_report_by_session(
 
     latest = client.get("/evaluations/reports/me/latest", headers=headers)
     by_session = client.get(f"/evaluations/reports/session/{session_id}", headers=headers)
+
+    stored = db_session.get(EvaluationReport, report["id"])
+    stored.verified_score = PUBLISH_MIN_VERIFIED_SCORE - 1
+    db_session.commit()
+    too_low = client.post(f"/evaluations/reports/{report['id']}/publish", headers=headers)
+    published_after_rejection = db_session.get(EvaluationReport, report["id"]).published
+
+    stored.verified_score = PUBLISH_MIN_VERIFIED_SCORE
+    db_session.commit()
     published = client.post(f"/evaluations/reports/{report['id']}/publish", headers=headers)
 
     assert latest.status_code == 200
     assert latest.json()["id"] == report["id"]
     assert by_session.status_code == 200
     assert by_session.json()["id"] == report["id"]
+    assert too_low.status_code == 422
+    assert published_after_rejection is False
     assert published.status_code == 200
     assert published.json()["report"]["published"] is True
 

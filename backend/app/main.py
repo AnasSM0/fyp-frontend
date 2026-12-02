@@ -17,9 +17,10 @@ from app.api.routes import (
     saved_candidates,
     search,
 )
-from app.core.config import get_settings
+from app.core.config import get_settings, validate_runtime_settings
 
 settings = get_settings()
+validate_runtime_settings(settings)
 
 app = FastAPI(
     title="HirdUp Backend",

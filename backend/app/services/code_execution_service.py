@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -19,14 +20,53 @@ from app.schemas.assessment import CodeTestResult, RunCodeResponse
 
 DANGEROUS_IMPORTS = {
     "os",
+    "sys",
     "subprocess",
     "socket",
+    "ssl",
     "pathlib",
     "shutil",
+    "glob",
+    "tempfile",
+    "io",
     "multiprocessing",
     "threading",
+    "_thread",
+    "concurrent",
+    "asyncio",
+    "signal",
+    "resource",
+    "ctypes",
+    "cffi",
+    "gc",
+    "inspect",
+    "importlib",
+    "imp",
+    "runpy",
+    "zipimport",
+    "pkgutil",
+    "builtins",
+    "__builtin__",
+    "code",
+    "codeop",
+    "pickle",
+    "marshal",
+    "shelve",
+    "dbm",
+    "sqlite3",
+    "platform",
+    "pty",
+    "posix",
+    "nt",
+    "fcntl",
+    "mmap",
     "requests",
     "urllib",
+    "http",
+    "ftplib",
+    "smtplib",
+    "telnetlib",
+    "webbrowser",
 }
 
 DANGEROUS_CALLS = {
@@ -39,7 +79,35 @@ DANGEROUS_CALLS = {
     "globals",
     "locals",
     "vars",
+    "getattr",
+    "setattr",
+    "delattr",
+    "breakpoint",
+    "help",
+    "memoryview",
 }
+
+DANGEROUS_NAMES = {
+    "__builtins__",
+    "__import__",
+    "__loader__",
+    "__spec__",
+}
+
+# Dunder attributes candidates legitimately need. Every other dunder attribute
+# (__class__, __subclasses__, __globals__, __dict__, ...) is an escape route.
+ALLOWED_DUNDER_ATTRIBUTES = {"__init__", "__name__"}
+
+# Only these variables reach the child process. The API process holds API keys,
+# the database URL and the JWT secret, so the environment is never inherited.
+SAFE_ENV_KEYS = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "LANG", "LC_ALL")
+
+
+def _child_environment() -> dict[str, str]:
+    env = {key: os.environ[key] for key in SAFE_ENV_KEYS if key in os.environ}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
 
 
 def execution_config(question: AssessmentQuestion) -> dict[str, Any]:
@@ -87,6 +155,14 @@ def _reject_dangerous_code(code: str) -> str | None:
                 return f"Call '{node.func.id}' is not allowed in the assessment runner."
             if isinstance(node.func, ast.Attribute) and node.func.attr in DANGEROUS_CALLS:
                 return f"Call '{node.func.attr}' is not allowed in the assessment runner."
+        if isinstance(node, ast.Name) and (node.id in DANGEROUS_NAMES or node.id in DANGEROUS_CALLS):
+            return f"Name '{node.id}' is not allowed in the assessment runner."
+        if (
+            isinstance(node, ast.Attribute)
+            and node.attr.startswith("__")
+            and node.attr not in ALLOWED_DUNDER_ATTRIBUTES
+        ):
+            return f"Attribute '{node.attr}' is not allowed in the assessment runner."
     return None
 
 
@@ -191,8 +267,9 @@ def run_python_code_for_question(question: AssessmentQuestion, code: str) -> Run
     function_name = str(config.get("function_name") or "solve")
     start = time.perf_counter()
 
-    # MVP local runner only. Production should use a real isolated sandbox
-    # such as Docker with strict seccomp, Firecracker, or a judge service.
+    # Local runner for demos only: an AST denylist plus a stripped environment is
+    # not a sandbox. It is disabled unless CODE_RUNNER_ENABLED=true. Before any
+    # public hosting, replace it with an isolated judge (container, Judge0, Piston).
     with tempfile.TemporaryDirectory(prefix="xlr8_code_") as tmp:
         workdir = Path(tmp)
         (workdir / "candidate_code.py").write_text(code, encoding="utf-8")
@@ -201,8 +278,9 @@ def run_python_code_for_question(question: AssessmentQuestion, code: str) -> Run
 
         try:
             completed = subprocess.run(
-                [sys.executable, "runner.py"],
+                [sys.executable, "-I", "runner.py"],
                 cwd=workdir,
+                env=_child_environment(),
                 text=True,
                 capture_output=True,
                 timeout=settings.code_runner_timeout_seconds,

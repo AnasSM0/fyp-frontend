@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemoFallbackEnabled } from "@/lib/api/fallback";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { 
@@ -85,6 +86,10 @@ export default function SignUpPage() {
     setIsSubmitting(true);
     setAuthError(null);
     try {
+      if (!isDemoFallbackEnabled()) {
+        setAuthError("Social sign-in isn't available yet. Sign up with email and password.");
+        return;
+      }
       await runLocalRedirect(role, "Social auth is running in local demo mode for now.");
     } finally {
       setIsSubmitting(false);

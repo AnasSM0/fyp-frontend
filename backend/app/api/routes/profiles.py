@@ -37,13 +37,13 @@ def upsert_candidate_profile(
     db: Session = Depends(get_db),
 ) -> CandidateProfile:
     profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
-    data = payload.model_dump()
-
     if profile is None:
-        profile = CandidateProfile(user_id=current_user.id, **data)
+        profile = CandidateProfile(user_id=current_user.id, **payload.model_dump())
         db.add(profile)
     else:
-        for key, value in data.items():
+        # Only fields the client actually sent are changed, so a profile save
+        # that omits profile_visibility can no longer silently unpublish.
+        for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(profile, key, value)
 
     db.commit()

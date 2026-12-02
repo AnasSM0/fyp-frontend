@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart2,
   Bell,
   Bookmark,
   Briefcase,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   Search,
   Settings,
@@ -18,6 +19,8 @@ import { DashboardNavItem, MobileDashboardNav } from "@/components/dashboard/mob
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
 import { getRecruiterDashboardSummary } from "@/lib/api/recruiter-marketplace-service";
+import { AuthGuard } from "@/components/auth/auth-guard";
+import { logout } from "@/lib/api/auth-service";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company", icon: LayoutDashboard, label: "Dashboard" },
@@ -35,7 +38,16 @@ function isActive(pathname: string, href: string) {
 }
 
 export default function CompanyLayout({ children }: { children: ReactNode }) {
+  return (
+    <AuthGuard role="recruiter">
+      <CompanyShell>{children}</CompanyShell>
+    </AuthGuard>
+  );
+}
+
+function CompanyShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [pendingInvites, setPendingInvites] = useState(0);
 
   useEffect(() => {
@@ -108,6 +120,17 @@ export default function CompanyLayout({ children }: { children: ReactNode }) {
               <span className="text-[11px] text-[var(--color-text-muted)]">Settings</span>
             </div>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              router.replace("/login");
+            }}
+            className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[14px] font-semibold text-[var(--color-text-secondary)] hover:bg-white hover:text-red-500"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
         </div>
       </aside>
 

@@ -2212,7 +2212,20 @@ def coach_report_for_user(
     )
 
 
+# Minimum verified score for a report to enter recruiter discovery. The frontend
+# mirrors this value (src/lib/config.ts PUBLISH_MIN_VERIFIED_SCORE).
+PUBLISH_MIN_VERIFIED_SCORE = 60
+
+
 def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
+    if (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"A verified score of at least {PUBLISH_MIN_VERIFIED_SCORE} is required to publish. "
+                f"This report scored {round(report.verified_score or 0)}."
+            ),
+        )
     report.published = True
     if report.candidate is not None:
         report.candidate.profile_visibility = True

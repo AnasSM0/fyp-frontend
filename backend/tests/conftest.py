@@ -1,3 +1,9 @@
+import os
+
+# Local-demo features are off by default; the suite exercises them explicitly.
+os.environ.setdefault("CODE_RUNNER_ENABLED", "true")
+os.environ.setdefault("ENABLE_DEMO_LOGIN", "true")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

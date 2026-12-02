@@ -10,7 +10,7 @@ Report date: 3 December 2026
 
 This report records what was tested, how, and what the results were. It also lists, in Section 9, what has **not** been verified. The goal is that every claim made in the thesis and in the defense can be traced to a test file, a script or a measurement listed here.
 
-All automated tests described here run against the code in the repository with the AI provider replaced by a deterministic stub, unless the lane is explicitly marked as using a real embedding model. No live DeepSeek call has been part of any result in this report.
+All automated tests described here run against the code in the repository with the AI provider replaced by a deterministic stub, unless the lane is explicitly marked as using a real embedding model. The live DeepSeek results are reported separately in the section "Live AI run (3 December 2026)".
 
 ## 2. Test strategy
 
@@ -159,7 +159,7 @@ The code runner remains **not a sandbox**. The denylist reduces known escape rou
 
 These items are not covered by any result above and must not be described as tested:
 
-1. **Live DeepSeek runs.** The DeepSeek provider and the LangChain follow-up decider are tested with mocked HTTP and mocked chains. No live call was made because no `DEEPSEEK_API_KEY` was available during this work. Question quality, follow-up quality, evaluation consistency and report latency with the real model are unknown. A live run of `smoke_e2e.py` and one live interview are pending.
+1. **Live DeepSeek at scale.** One live run was made (see "Live AI run" above). The consistency of the evaluation across many candidates, and the quality of follow-up questions over a larger sample, have not been studied.
 2. **Hosted deployment.** The Vercel plus Neon setup in `docs/DEPLOYMENT.md` has not been deployed or exercised. Dependency size (about 353 MB against a 500 MB limit) and function duration limits were checked on paper only. The fastembed model download on a cold start is untested on Vercel.
 3. **Load testing.** No concurrent-user test was run. The in-process rate limiter keeps its counters in memory per instance, so it does not coordinate across several serverless instances.
 4. **Retrieval quality at scale.** Search was checked on small seeded data. HNSW recall and latency with thousands of profiles are unmeasured.
@@ -174,3 +174,26 @@ These items are not covered by any result above and must not be described as tes
 - Local latency figures use a stub provider and a local database and should be labelled as such wherever they are quoted.
 - Playwright tests create accounts; run them only against local or release-branch environments.
 - Test names and counts will change as development continues; regenerate the table in Section 3 before the final submission.
+
+
+## Live AI run (3 December 2026)
+
+Local stack: Docker PostgreSQL/pgvector, the real DeepSeek API (`deepseek-chat`, served as `deepseek-flash`) for evaluation, and LangChain `ChatDeepSeek` for follow-ups. Command: `scripts/smoke_e2e.py --llm-answers`. DeepSeek also wrote the candidate's answers, as a strong student would.
+
+| Measure | Result |
+| --- | --- |
+| Questions answered | 7 (6 planned + 1 adaptive follow-up) |
+| Verified Score | 84 (`v2_70ai_30gpa`) |
+| Published, found by vector search, invite accepted | yes, yes, yes |
+| Assessment start | 0.14 s |
+| Answer submit (includes the LangChain follow-up decision) | 3.22 s average, 4.65 s max |
+| Report generation | 13.2 s (October baseline: 3-5 min) |
+| Recruiter search | 0.14 s |
+
+A control run with filler answers that did not address the questions scored **40**. The publish gate (60) blocked it, so the evaluator does not reward generic text.
+
+The follow-up questions the live decider generated built on the candidate's own statements. Examples:
+- "Let's come back to the 901 SELECTs per request — which of the practices you listed actually explains that number?"
+- "Your answer covered operational concerns rather than validation. Let's refocus: in FastAPI with Pydantic, ..."
+
+The hosted Vercel and Neon run is still pending.

@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Search,
   Settings,
+  Trophy,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DashboardNavItem, MobileDashboardNav } from "@/components/dashboard/mobile-dashboard-nav";
@@ -25,6 +26,7 @@ import { logout } from "@/lib/api/auth-service";
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/dashboard/company/search", icon: Search, label: "Discover" },
+  { href: "/dashboard/company/leaderboard", icon: Trophy, label: "Leaderboard" },
   { href: "/dashboard/company/saved", icon: Bookmark, label: "Shortlist" },
   { href: "/dashboard/company/offers", icon: Briefcase, label: "Requests / Invites" },
   { href: "/dashboard/company/analytics", icon: BarChart2, label: "Analytics" },

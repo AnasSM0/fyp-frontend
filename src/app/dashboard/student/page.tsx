@@ -1,5 +1,7 @@
 "use client";
 
+import { getMyRank } from "@/lib/api/recruiter-marketplace-service";
+import type { CandidateRank } from "@/lib/api/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -10,6 +12,7 @@ import {
   Inbox,
   Search,
   ShieldCheck,
+  Trophy,
   Sparkles,
   TrendingUp,
   Zap,
@@ -122,6 +125,13 @@ export default function StudentDashboardPage() {
       : 0;
   const effectiveRecruiterViews = backendActivityCards ? backendActivityCards.length : usingDemoFallback ? recruiterViews : 0;
   const latestSessionId = backendSession?.session.id;
+  const [rank, setRank] = useState<CandidateRank | null>(null);
+  useEffect(() => {
+    getMyRank()
+      .then(setRank)
+      .catch(() => setRank(null));
+  }, [backendReport?.id, backendReport?.published]);
+
   const scoreMetricValue = backendReport
     ? String(Math.round(backendReport.verified_score))
     : usingDemoFallback && assessmentComplete
@@ -372,6 +382,14 @@ export default function StudentDashboardPage() {
 
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           <MetricCard icon={ShieldCheck} label="HirdUp Score" value={scoreMetricValue} detail={scoreMetricDetail} />
+          {rank?.published && (
+            <MetricCard
+              icon={Trophy}
+              label="Leaderboard Rank"
+              value={`#${rank.domain_rank}`}
+              detail={`in ${rank.domain_label} of ${rank.domain_total} · #${rank.global_rank} overall (top ${Math.max(1, Math.round(100 - (rank.percentile ?? 0) + 1))}%)`}
+            />
+          )}
           <MetricCard icon={Eye} label="Activity Signals" value={String(effectiveRecruiterViews)} detail={effectiveProfilePublished ? "Backend activity feed" : "Publish to boost"} />
           <MetricCard icon={Inbox} label="Pending Requests" value={String(pendingInvites.length)} detail="Companies applying to you" />
         </div>

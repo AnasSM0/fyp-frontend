@@ -769,3 +769,41 @@ export interface IntegrityEvidence {
   question_id?: string;
   [key: string]: unknown;
 }
+
+export interface LeaderboardEntry {
+  rank: number;
+  candidate_id: string;
+  full_name: string | null;
+  target_role: string | null;
+  domain: string;
+  domain_label: string;
+  verified_score: number;
+  ai_test_score: number;
+  integrity_score: number;
+  top_skills: string[];
+  summary: string | null;
+  is_shortlisted: boolean;
+  invite_status: "pending" | "accepted" | "declined" | "withdrawn" | null;
+}
+
+export interface LeaderboardResponse {
+  domain: string;
+  domain_label: string;
+  domains: Record<string, string>;
+  total: number;
+  page: number;
+  page_size: number;
+  items: LeaderboardEntry[];
+}
+
+export interface CandidateRank {
+  published: boolean;
+  global_rank: number | null;
+  global_total: number | null;
+  domain: string | null;
+  domain_label: string | null;
+  domain_rank: number | null;
+  domain_total: number | null;
+  percentile: number | null;
+  verified_score: number | null;
+}

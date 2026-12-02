@@ -1,7 +1,9 @@
 import { apiDelete, apiGet, apiPost } from "./client";
 import { ApiError } from "./errors";
 import {
+  CandidateRank,
   CandidateRequestListResponse,
+  LeaderboardResponse,
   RecruiterCandidateProfile,
   RecruiterCandidateSearchItem,
   RecruiterCandidateSearchResponse,
@@ -76,6 +78,15 @@ export function getRecruiterInvites() {
 
 export function getCandidateRequests() {
   return apiGet<CandidateRequestListResponse>("/api/v1/candidate/requests");
+}
+
+export function getLeaderboard(domain = "global", page = 1, pageSize = 20) {
+  const query = new URLSearchParams({ domain, page: String(page), page_size: String(pageSize) });
+  return apiGet<LeaderboardResponse>(`/api/v1/recruiter/leaderboard?${query.toString()}`);
+}
+
+export function getMyRank() {
+  return apiGet<CandidateRank>("/api/v1/candidate/rank");
 }
 
 export function recruiterMarketplaceErrorMessage(error: unknown): string {

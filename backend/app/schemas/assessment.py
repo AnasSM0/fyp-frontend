@@ -78,6 +78,8 @@ class AssessmentQuestionRead(BaseModel):
     starter_code: str | None = None
     objective_question: bool = False
     objective_options: list[ObjectiveOptionRead] = Field(default_factory=list)
+    kind: str = "planned"
+    parent_question_id: str | None = None
 
     model_config = {"from_attributes": True}
 

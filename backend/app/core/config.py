@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     rag_evaluation_embedding_mode: str = "local"
     rag_rubric_top_k: int = 5
     code_runner_enabled: bool = False
+    # Adaptive interviewer: auto (LangChain+DeepSeek if a key is set, else heuristic) | llm | heuristic | off
+    follow_up_mode: str = "auto"
+    follow_up_timeout_seconds: float = 8.0
     code_runner_timeout_seconds: int = 3
     code_runner_max_code_chars: int = 12000
     redis_url: str = ""

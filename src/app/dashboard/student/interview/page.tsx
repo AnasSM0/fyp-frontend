@@ -209,7 +209,9 @@ function buildQuestionPresentation(question: AssessmentQuestion | null): Questio
   }
 
   const label =
-    question.objective_question || questionType.includes("mcq")
+    question.kind === "follow_up"
+      ? "Follow-up Question"
+      : question.objective_question || questionType.includes("mcq")
       ? "Objective Check"
       : mode === "coding"
       ? "Coding Task"
@@ -310,15 +312,18 @@ function initialCodeForQuestion(question: AssessmentQuestion | null): string {
 }
 
 function questionToMessage(question: AssessmentQuestion): Message {
+  const isFollowUp = question.kind === "follow_up";
   return {
     id: Date.now() + question.order_index,
     role: "ai",
-    name: "Interview Assistant",
+    name: isFollowUp ? "Interview Assistant · Follow-up" : "Interview Assistant",
     time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    content: [
-      question.question_text,
-      `Focus area: ${question.category.replaceAll("_", " ")}. Difficulty: ${question.difficulty}.`,
-    ],
+    content: isFollowUp
+      ? [question.question_text, "Follow-up on your previous answer, so the interviewer can see how deep your understanding goes."]
+      : [
+          question.question_text,
+          `Focus area: ${question.category.replaceAll("_", " ")}. Difficulty: ${question.difficulty}.`,
+        ],
   };
 }
 

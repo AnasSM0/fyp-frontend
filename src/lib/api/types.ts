@@ -111,6 +111,9 @@ export interface AssessmentQuestion {
   starter_code?: string | null;
   objective_question?: boolean;
   objective_options?: Array<{ id: string; text: string }>;
+  /** "follow_up" questions are inserted by the adaptive interviewer after an answer. */
+  kind?: "planned" | "follow_up";
+  parent_question_id?: string | null;
 }
 
 export interface AssessmentAnswer {

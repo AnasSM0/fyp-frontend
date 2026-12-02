@@ -56,6 +56,7 @@ import {
   CandidateInviteViewModel,
 } from "@/lib/candidate-view-adapters";
 import { visibilityScoreFromReport } from "@/lib/report-display-adapter";
+import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 
 type ProfileLoadState = "loading" | "ready" | "missing" | "fallback" | "error";
 
@@ -257,6 +258,12 @@ export default function StudentDashboardPage() {
               ? `/dashboard/student/results?sessionId=${encodeURIComponent(latestSessionId)}`
               : "/dashboard/student/results",
           }
+        : !effectiveProfilePublished && backendReport && backendReport.verified_score < PUBLISH_MIN_VERIFIED_SCORE
+          ? {
+              label: "Retake AI Assessment",
+              description: `A verified score of ${PUBLISH_MIN_VERIFIED_SCORE}+ is needed to publish. Your latest report scored ${Math.round(backendReport.verified_score)}.`,
+              href: "/dashboard/student/interview/prep",
+            }
         : !effectiveProfilePublished
           ? {
               label: "Publish Verified Profile",

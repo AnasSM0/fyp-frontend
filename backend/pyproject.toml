@@ -9,7 +9,6 @@ dependencies = [
   "email-validator==2.3.0",
   "fastapi==0.124.0",
   "httpx==0.28.1",
-  "passlib[bcrypt]==1.7.4",
   "psycopg[binary]==3.3.2",
   "pydantic-settings==2.12.0",
   "pytest==9.0.1",
@@ -25,3 +24,10 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Postgres-only tests (pgvector, constraints, migrations) need the Docker DB:
+#   pytest -m postgres
+addopts = "-m 'not postgres and not slow'"
+markers = [
+  "postgres: needs the local Docker PostgreSQL/pgvector database",
+  "slow: downloads or runs a real embedding model",
+]

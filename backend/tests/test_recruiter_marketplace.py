@@ -28,6 +28,7 @@ def create_candidate_profile(client: TestClient, token: str, **overrides) -> dic
         "degree": "BS Computer Science",
         "graduation_year": 2026,
         "gpa": 3.7,
+        "gpa_scale": 4.0,
         "target_role": "Backend Engineer",
         "experience_level": "Student / Early Career",
         "tech_stack": ["FastAPI", "PostgreSQL", "RAG"],

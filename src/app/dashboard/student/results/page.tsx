@@ -288,17 +288,32 @@ export default function ResultsPage() {
   const data = backendDisplayData ?? (isDemoFallbackReport ? DEMO_PRESETS[performance] : null);
   const effectiveProfilePublished = backendReport ? backendReport.published : isDemoFallbackReport ? profilePublished : false;
   const ringColor = data ? (data.overallScore >= 80 ? "#8b5cf6" : data.overallScore >= 60 ? "#f59e0b" : "#f43f5e") : "#8b5cf6";
-  const decisionTrace = data
-    ? data.performance.slice(0, 3).map((item, index) => ({
-        label: item.label,
-        weight: index === 0 ? "60%" : index === 1 ? "20%" : "10%",
-        reasoning:
-          data.transcript[index]?.ai ??
-          data.strengths[index] ??
-          "Backend report evidence contributes to this verified score.",
-        status: backendReport ? "Backend verified" : "Demo fallback",
-      }))
-    : [];
+  // Verified Score = 70% AI assessment + 30% GPA - integrity penalty (backend scoring_service.py).
+  const decisionTrace = backendReport
+    ? [
+        {
+          label: `AI assessment: ${Math.round(backendReport.ai_test_score)}/100`,
+          weight: "70%",
+          reasoning:
+            "Technical depth, problem solving, reasoning, system design and code quality across your answers, scored by the AI evaluator.",
+        },
+        {
+          label: `GPA: ${Math.round(backendReport.academic_score)}/100`,
+          weight: "30%",
+          reasoning: "Your GPA as a percentage of its scale. Update it in your profile and existing reports are re-scored.",
+        },
+        {
+          label: `Integrity: ${Math.round(backendReport.integrity_score)}/100`,
+          weight: `-${backendReport.report_json.integrity_penalty ?? 0} pts`,
+          reasoning: "Tab switches, focus loss and paste events during the assessment can reduce the score by up to 15 points.",
+        },
+      ]
+    : data
+      ? [
+          { label: "AI assessment", weight: "70%", reasoning: "Demo fallback: no backend report is loaded." },
+          { label: "GPA", weight: "30%", reasoning: "Demo fallback: no backend report is loaded." },
+        ]
+      : [];
   const reportDebugMetadata = backendReport
     ? {
         ...reportGenerationDebugMetadata(backendReport),

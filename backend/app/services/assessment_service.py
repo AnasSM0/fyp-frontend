@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.services.scoring_service import gpa_problem
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models.assessment import (
@@ -407,6 +408,9 @@ def validate_profile_ready(profile: CandidateProfile | None) -> CandidateProfile
             status_code=status.HTTP_409_CONFLICT,
             detail="Candidate profile must be complete before starting assessment",
         )
+    gpa_issue = gpa_problem(profile.gpa, profile.gpa_scale)
+    if gpa_issue:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=gpa_issue)
     return profile
 
 

@@ -72,7 +72,9 @@ function isProfileReady(profile: CandidateProfile | null): boolean {
     profile?.profile_complete &&
       profile.target_role &&
       profile.tech_stack.length > 0 &&
-      profile.skills.length > 0
+      profile.skills.length > 0 &&
+      profile.gpa !== null &&
+      profile.gpa_scale !== null
   );
 }
 
@@ -140,6 +142,13 @@ function classifyBlockingError(error: unknown): PrepState {
     }
     if (error.status === 409) {
       const message = apiMessage(error, "We could not prepare this assessment right now.");
+      if (message.includes("GPA")) {
+        return {
+          view: "missing_profile",
+          title: "Add your GPA first",
+          message: `${message} GPA counts for 30% of your Verified Score.`,
+        };
+      }
       if (message.toLowerCase().includes("profile")) {
         return {
           view: "missing_profile",

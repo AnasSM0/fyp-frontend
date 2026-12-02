@@ -23,6 +23,7 @@ class CandidateProfile(Base):
     degree: Mapped[str | None] = mapped_column(String(160), nullable=True)
     graduation_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     gpa: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gpa_scale: Mapped[float | None] = mapped_column(Float, nullable=True)
     target_role: Mapped[str | None] = mapped_column(String(160), nullable=True)
     experience_level: Mapped[str | None] = mapped_column(String(80), nullable=True)
     tech_stack: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)

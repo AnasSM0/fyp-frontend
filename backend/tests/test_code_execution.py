@@ -31,6 +31,7 @@ def create_profile(client: TestClient, token: str, name: str) -> CandidateProfil
             "degree": "BS Computer Science",
             "graduation_year": 2026,
             "gpa": 3.6,
+            "gpa_scale": 4.0,
             "target_role": "Full Stack Developer",
             "experience_level": "Student",
             "tech_stack": ["Python", "FastAPI"],

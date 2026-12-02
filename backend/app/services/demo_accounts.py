@@ -42,6 +42,7 @@ def seed_demo_accounts(db: Session) -> tuple[User, User]:
                 degree="BS Computer Science",
                 graduation_year=2026,
                 gpa=3.7,
+                gpa_scale=4.0,
                 target_role="Full Stack Developer",
                 experience_level="Student / Early Career",
                 tech_stack=["React", "Next.js", "TypeScript", "FastAPI"],

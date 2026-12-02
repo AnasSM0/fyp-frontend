@@ -9,14 +9,33 @@ def clamp_score(value: float) -> int:
     return int(round(max(0, min(100, value))))
 
 
-def normalize_gpa(gpa: float | None) -> tuple[int, str]:
-    if gpa is None:
-        return 70, "missing_neutral_fallback"
-    if gpa <= 4.0:
-        return clamp_score((gpa / 4.0) * 100), "gpa_4_scale"
-    if gpa <= 10.0:
-        return clamp_score((gpa / 10.0) * 100), "gpa_10_scale"
-    return 70, "invalid_neutral_fallback"
+# Verified Score formula. Proposal: 50% AI + 30% GitHub + 20% GPA. GitHub analysis
+# is out of scope (decision 3 Dec 2026), so the remaining 50:20 ratio becomes 70:30.
+SCORE_VERSION = "v2_70ai_30gpa"
+AI_ASSESSMENT_WEIGHT = 0.70
+GPA_WEIGHT = 0.30
+ALLOWED_GPA_SCALES = (4.0, 5.0, 10.0)
+
+
+class GPARequiredError(ValueError):
+    """Raised when a candidate has no usable GPA and scale."""
+
+
+def gpa_problem(gpa: float | None, gpa_scale: float | None) -> str | None:
+    if gpa is None or gpa_scale is None:
+        return "Add your GPA and its scale (out of 4, 5 or 10) to your profile."
+    if gpa_scale not in ALLOWED_GPA_SCALES:
+        return "GPA scale must be 4, 5 or 10."
+    if gpa < 0 or gpa > gpa_scale:
+        return f"GPA must be between 0 and {gpa_scale:g}."
+    return None
+
+
+def normalize_gpa(gpa: float | None, gpa_scale: float | None) -> int:
+    problem = gpa_problem(gpa, gpa_scale)
+    if problem:
+        raise GPARequiredError(problem)
+    return clamp_score((gpa / gpa_scale) * 100)
 
 
 def capped_project_quality(profile: CandidateProfile, raw_score: int) -> tuple[int, str]:
@@ -85,24 +104,24 @@ def aggregate_answer_scores(
     }
 
 
+def integrity_penalty(integrity_score: int) -> int:
+    if integrity_score < 60:
+        return 15
+    if integrity_score < 75:
+        return 8
+    if integrity_score < 90:
+        return 3
+    return 0
+
+
 def calculate_verified_score(
     ai_test_score: int,
-    project_quality: AIProjectQualityEvaluation,
-    communication_score: int,
     academic_score: int,
     integrity_score: int = 100,
 ) -> int:
-    integrity_penalty = 0
-    if integrity_score < 90:
-        integrity_penalty = 3
-    if integrity_score < 75:
-        integrity_penalty = 8
-    if integrity_score < 60:
-        integrity_penalty = 15
+    """Verified Score = 0.70 x AI assessment + 0.30 x GPA (0-100) - integrity penalty."""
     return clamp_score(
-        0.60 * ai_test_score
-        + 0.20 * project_quality.project_quality_score
-        + 0.10 * communication_score
-        + 0.10 * academic_score
-        - integrity_penalty
+        AI_ASSESSMENT_WEIGHT * ai_test_score
+        + GPA_WEIGHT * academic_score
+        - integrity_penalty(integrity_score)
     )

@@ -43,6 +43,7 @@ export interface CandidateProfile {
   degree: string | null;
   graduation_year: number | null;
   gpa: number | null;
+  gpa_scale: number | null;
   target_role: string | null;
   experience_level: string | null;
   tech_stack: string[];
@@ -61,6 +62,7 @@ export interface CandidateProfileUpdate {
   degree?: string | null;
   graduation_year?: number | null;
   gpa?: number | null;
+  gpa_scale?: number | null;
   target_role?: string | null;
   experience_level?: string | null;
   tech_stack?: string[];
@@ -257,6 +259,7 @@ export interface EvaluationReportJson {
   project_score_source?: string;
   academic_score?: number;
   academic_score_source?: string;
+  score_version?: string;
   integrity_score?: number;
   integrity_penalty?: number;
   integrity_summary?: Record<string, unknown>;

@@ -114,6 +114,7 @@ def seed_search_demo_data(db: Session) -> int:
         profile.degree = "BS Computer Science"
         profile.graduation_year = 2026
         profile.gpa = 3.6
+        profile.gpa_scale = 4.0
         profile.target_role = item["target_role"]
         profile.experience_level = "Student / Early Career"
         profile.tech_stack = item["tech_stack"]

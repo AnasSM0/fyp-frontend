@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from fastapi import HTTPException, status
 
+from app.services.skill_tags_service import derive_verified_skills
+from app.services.integrity_analysis_service import analyze_session_integrity
 from app.core.config import get_settings
 from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
@@ -762,6 +764,8 @@ def question_wise_scores(
             "candidate_answer": answer.answer_text,
             "code_text": answer.code_text,
             "category": answer.assessment_question.category,
+            "skill_area": (answer.ai_evaluation or {}).get("skill_area") or answer.assessment_question.category,
+            "question_kind": getattr(answer.assessment_question, "kind", None) or "planned",
             "difficulty": answer.assessment_question.difficulty,
             "question_type": answer.assessment_question.question_type,
             "score": int(
@@ -1561,6 +1565,7 @@ def generate_batched_evaluation_report(
 
     answers = session_question_answers(session)
     frozen_question_ids = validate_report_source_of_truth(session, answers)
+    integrity_evidence = analyze_session_integrity(db, session)
     integrity_summary = integrity_summary_for_session(db, session)
 
     # --- Rubric retrieval phase ---
@@ -1835,6 +1840,7 @@ def generate_batched_evaluation_report(
     report.academic_score = academic_score
     report.integrity_score = integrity_score
     report.verified_score = verified_score
+    attach_assessment_evidence(report_json, profile, integrity_evidence)
     report.report_json = report_json
     report.recruiter_summary = recruiter_summary
 
@@ -1943,6 +1949,7 @@ def _generate_evaluation_report_unlocked(
     project_quality.project_quality_score = capped_project_score
     aggregate_scores = aggregate_answer_scores(answers, answer_evaluations)
     academic_score, academic_score_source = academic_score_for_profile(profile)
+    integrity_evidence = analyze_session_integrity(db, session)
     integrity_summary = integrity_summary_for_session(db, session)
     integrity_score = integrity_summary.integrity_score
     integrity_penalty = integrity_penalty_for_score(integrity_score)
@@ -2008,6 +2015,7 @@ def _generate_evaluation_report_unlocked(
     report.academic_score = academic_score
     report.integrity_score = integrity_score
     report.verified_score = verified_score
+    attach_assessment_evidence(report_json, profile, integrity_evidence)
     report.report_json = report_json
     report.recruiter_summary = recruiter_summary
 
@@ -2212,6 +2220,15 @@ def coach_report_for_user(
         provider_metadata=provider.state.metadata(),
         cached=False,
     )
+
+
+def attach_assessment_evidence(report_json: dict, profile: CandidateProfile, integrity_evidence: list[dict]) -> None:
+    """Evidence-linked skill tags and reviewable integrity signals for the report."""
+    verified_skills = derive_verified_skills(report_json.get("question_wise_scores") or [])
+    report_json["verified_skills"] = verified_skills
+    report_json["integrity_evidence"] = integrity_evidence
+    if profile is not None:
+        profile.verified_skills = verified_skills
 
 
 # Minimum verified score for a report to enter recruiter discovery. The frontend

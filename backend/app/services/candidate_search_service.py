@@ -7,6 +7,7 @@ from collections import OrderedDict
 from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
+from app.services.skill_tags_service import verified_skill_names
 from app.core.config import get_settings
 from app.db.vector_type import PGVECTOR_DIMENSIONS
 from app.models.evaluation import EvaluationReport
@@ -95,7 +96,7 @@ def final_match_score(
 
 def candidate_terms(profile: CandidateProfile) -> OrderedDict[str, str]:
     terms: OrderedDict[str, str] = OrderedDict()
-    for value in [*(profile.skills or []), *(profile.tech_stack or [])]:
+    for value in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]:
         terms[value.lower()] = value
     return terms
 

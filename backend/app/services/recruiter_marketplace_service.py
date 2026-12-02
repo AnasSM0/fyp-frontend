@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from app.services.skill_tags_service import verified_skill_names
 from app.services.candidate_search_service import semantic_percent_by_candidate
 from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
@@ -160,6 +161,7 @@ def profile_search_text(profile: CandidateProfile, report: EvaluationReport) -> 
         profile.availability_status,
         " ".join(profile.skills or []),
         " ".join(profile.tech_stack or []),
+        " ".join(verified_skill_names(profile.verified_skills)),
         report.recruiter_summary,
         str((report.report_json or {}).get("project_quality", "")),
         str((report.report_json or {}).get("role_fit", "")),
@@ -179,7 +181,10 @@ def keyword_score(
     skill_terms = {skill.lower() for skill in skills if skill.strip()}
     role_terms = tokens(role)
     candidate_terms = tokens(profile_search_text(profile, report))
-    profile_skills = {item.lower() for item in [*(profile.skills or []), *(profile.tech_stack or [])]}
+    profile_skills = {
+        item.lower()
+        for item in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]
+    }
     requested = query_terms | skill_terms | role_terms
     if not requested:
         base = min(100, report.verified_score)
@@ -290,7 +295,10 @@ def search_recruiter_candidates(
         if role and role.lower() not in (profile.target_role or "").lower():
             continue
         if skill_list:
-            profile_terms = {item.lower() for item in [*(profile.skills or []), *(profile.tech_stack or [])]}
+            profile_terms = {
+                item.lower()
+                for item in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]
+            }
             if not any(skill.lower() in profile_terms for skill in skill_list):
                 continue
         keyword, matched = keyword_score(profile, report, q=q, skills=skill_list, role=role)
@@ -361,6 +369,8 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         strengths=report_strengths(report),
         growth_areas=report_growth_areas(report),
         question_feedback_preview=question_feedback_preview(report),
+        verified_skills=report_json.get("verified_skills") or [],
+        integrity_evidence=report_json.get("integrity_evidence") or [],
     )
     return RecruiterCandidateProfileResponse(
         candidate_id=profile.id,

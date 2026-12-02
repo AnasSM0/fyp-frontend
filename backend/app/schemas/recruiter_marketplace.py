@@ -64,6 +64,8 @@ class RecruiterReportPreview(BaseModel):
     strengths: list[str]
     growth_areas: list[str]
     question_feedback_preview: list[dict]
+    verified_skills: list[dict] = Field(default_factory=list)
+    integrity_evidence: list[dict] = Field(default_factory=list)
 
 
 class RecruiterCandidateProfileResponse(BaseModel):

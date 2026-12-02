@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 import time
 import uuid
@@ -22,22 +23,48 @@ from contextlib import contextmanager
 
 import httpx
 
-GOOD_ANSWER = (
-    "I would start by clarifying requirements and constraints, then define clear component and API "
-    "boundaries. On the backend I would use FastAPI with typed Pydantic schemas, validate inputs, and "
-    "handle errors explicitly. I would add indexes for the main query paths, cache hot reads, and write "
-    "tests for the edge cases such as empty input, duplicates and timeouts. Finally I would monitor "
-    "latency and error rates after release and iterate."
-)
-GOOD_CODE = (
-    "def solve(nums, target):\n"
-    "    seen = {}\n"
-    "    for index, value in enumerate(nums):\n"
-    "        if target - value in seen:\n"
-    "            return [seen[target - value], index]\n"
-    "        seen[value] = index\n"
-    "    return []\n"
-)
+ANSWER_SENTENCES = [
+    "I would start by clarifying the requirements and the expected load.",
+    "Typed Pydantic schemas validate every request before it reaches business logic.",
+    "Indexes on the main lookup columns keep the hot queries fast.",
+    "Hot reads go through a cache with explicit invalidation on writes.",
+    "Timeouts and bounded retries protect the service from slow dependencies.",
+    "Edge cases such as empty input, duplicates and partial failures get their own tests.",
+    "After release I would watch latency percentiles and error rates.",
+    "Pagination with stable sort keys avoids skipped or repeated rows.",
+    "Idempotency keys make retried writes safe.",
+    "Background jobs handle slow work so requests return quickly.",
+    "Structured logs with request IDs make incidents traceable.",
+    "Connection pooling limits database load under bursts.",
+    "Feature flags let me roll changes out gradually.",
+    "Clear API contracts let the frontend and backend evolve independently.",
+    "I would load-test the critical path before launch.",
+    "Rate limiting protects shared endpoints from abuse.",
+    "Database migrations run forward-only with a rollback plan.",
+    "Secrets live in environment configuration, never in code.",
+    "Health checks let the platform restart unhealthy instances.",
+    "A small design doc helps the team agree before building.",
+]
+
+
+def varied_answer(rng: random.Random) -> str:
+    """Different sentence mix per question and run, so repeated smoke runs are
+    not flagged by the cross-candidate similarity check."""
+    return " ".join(rng.sample(ANSWER_SENTENCES, 6))
+
+
+def varied_code(rng: random.Random) -> str:
+    seen, idx, val = rng.choice(["seen", "lookup", "positions"]), rng.choice(["i", "index", "pos"]), rng.choice(["value", "num", "x"])
+    lines = [
+        "def solve(nums, target):",
+        f"    {seen} = {{}}",
+        f"    for {idx}, {val} in enumerate(nums):",
+        f"        if target - {val} in {seen}:",
+        f"            return [{seen}[target - {val}], {idx}]",
+        f"        {seen}[{val}] = {idx}",
+        "    return []",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 class SmokeFailure(RuntimeError):
@@ -68,19 +95,20 @@ class Smoke:
         return data["access_token"]
 
 
-def answer_payload(question: dict) -> dict:
+def answer_payload(question: dict, rng: random.Random) -> dict:
     payload: dict = {"assessment_question_id": question["id"], "duration_seconds": 180, "metadata": {"smoke": True}}
     options = question.get("objective_options") or []
     if question.get("objective_question") and options:
         payload["selected_option_id"] = options[0]["id"]
         return payload
-    payload["answer_text"] = GOOD_ANSWER
+    payload["answer_text"] = varied_answer(rng)
     if question.get("requires_code") or question.get("question_type") in {"coding", "code_reasoning"}:
-        payload["code_text"] = GOOD_CODE
+        payload["code_text"] = varied_code(rng)
     return payload
 
 
 def run(base_url: str, timeout: float) -> dict:
+    rng = random.Random()
     smoke = Smoke(base_url, timeout)
     smoke.call("GET", "/health")
 
@@ -116,7 +144,7 @@ def run(base_url: str, timeout: float) -> dict:
         if asked > 20:
             raise SmokeFailure("assessment did not finish after 20 questions")
         start = time.perf_counter()
-        result = smoke.call("POST", f"/assessments/sessions/{session_id}/answers", token=candidate, json=answer_payload(question))
+        result = smoke.call("POST", f"/assessments/sessions/{session_id}/answers", token=candidate, json=answer_payload(question, rng))
         answer_times.append(time.perf_counter() - start)
         question = result["next_question"]
     smoke.timings["answer_submit_avg_s"] = round(sum(answer_times) / len(answer_times), 2)

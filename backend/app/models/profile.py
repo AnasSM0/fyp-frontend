@@ -28,6 +28,9 @@ class CandidateProfile(Base):
     experience_level: Mapped[str | None] = mapped_column(String(80), nullable=True)
     tech_stack: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    # Skills demonstrated in the latest assessment, with evidence question IDs
+    # (set by report generation; candidates cannot edit them).
+    verified_skills: Mapped[list[dict]] = mapped_column(JSON, default=list, nullable=False)
     portfolio_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     linkedin_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)

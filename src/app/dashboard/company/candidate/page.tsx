@@ -1,5 +1,6 @@
 "use client";
 
+import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, Code2, GraduationCap, MapPin, ShieldCheck, Sparkles, Star, X } from "lucide-react";
@@ -186,7 +187,10 @@ export default function CandidateProfilePage() {
                   ))}
                 </div>
               </Panel>
-              <Panel title="Skills And Stack" icon={Star}>
+              <Panel title="Verified In Assessment" icon={ShieldCheck}>
+                <VerifiedSkillChips skills={report?.verified_skills} />
+              </Panel>
+              <Panel title="Self-Reported Skills And Stack" icon={Star}>
                 <div className="flex flex-wrap gap-2">
                   {[...candidate.skills, ...candidate.tech_stack].map((skill) => (
                     <span key={skill} className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">{skill}</span>
@@ -208,6 +212,10 @@ export default function CandidateProfilePage() {
                 {(report?.growth_areas || []).map((item) => (
                   <div key={item} className="rounded-[12px] border border-[var(--color-border)] bg-white p-4 text-[14px] text-[var(--color-text-secondary)]">Growth area: {item}</div>
                 ))}
+                <div className="pt-2">
+                  <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Integrity review</div>
+                  <IntegrityEvidenceList evidence={report?.integrity_evidence} />
+                </div>
               </div>
             </Panel>
           )}

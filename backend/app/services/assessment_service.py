@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.services.integrity_analysis_service import check_answer_speed
 from app.services.scoring_service import gpa_problem
 from app.services.interviewer_chain import (
     FOLLOW_UP_ELIGIBLE_TYPES,
@@ -1506,6 +1507,9 @@ def submit_answer(
     save_ms = round((time.perf_counter() - save_started_at) * 1000)
     db.refresh(session)
     db.refresh(answer)
+
+    if check_answer_speed(db, session, question, answer) is not None:
+        db.commit()
 
     follow_up_started_at = time.perf_counter()
     follow_up = maybe_insert_follow_up(db, session, question, answer)

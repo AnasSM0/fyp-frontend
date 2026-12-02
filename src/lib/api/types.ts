@@ -48,6 +48,7 @@ export interface CandidateProfile {
   experience_level: string | null;
   tech_stack: string[];
   skills: string[];
+  verified_skills?: VerifiedSkill[];
   portfolio_url: string | null;
   linkedin_url: string | null;
   resume_url: string | null;
@@ -263,6 +264,8 @@ export interface EvaluationReportJson {
   academic_score?: number;
   academic_score_source?: string;
   score_version?: string;
+  verified_skills?: VerifiedSkill[];
+  integrity_evidence?: IntegrityEvidence[];
   integrity_score?: number;
   integrity_penalty?: number;
   integrity_summary?: Record<string, unknown>;
@@ -572,6 +575,8 @@ export interface RecruiterReportPreview {
   strengths: string[];
   growth_areas: string[];
   question_feedback_preview: Array<Record<string, unknown>>;
+  verified_skills?: VerifiedSkill[];
+  integrity_evidence?: IntegrityEvidence[];
 }
 
 export interface RecruiterCandidateProfile {
@@ -745,4 +750,22 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body" | "headers">
 export interface ApiFallbackContext {
   error: unknown;
   operation: string;
+}
+
+/** Skill demonstrated in the assessment, with the questions that evidence it. */
+export interface VerifiedSkill {
+  skill: string;
+  level: "advanced" | "proficient" | "developing";
+  score: number;
+  evidence_question_ids: string[];
+  source: "assessment";
+}
+
+/** Server-side integrity signal, for human review. */
+export interface IntegrityEvidence {
+  type: "FAST_RESPONSE_ANOMALY" | "PASTE_HEAVY" | "CODE_SIMILARITY" | "AI_TEXT_PATTERN";
+  severity: "low" | "medium" | "high";
+  explanation: string;
+  question_id?: string;
+  [key: string]: unknown;
 }

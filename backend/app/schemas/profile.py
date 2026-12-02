@@ -35,6 +35,7 @@ class CandidateProfileUpdate(CandidateProfileBase):
 class CandidateProfileRead(CandidateProfileBase):
     id: str
     user_id: str
+    verified_skills: list[dict] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 

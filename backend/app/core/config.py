@@ -64,14 +64,18 @@ class Settings(BaseSettings):
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_model: str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
-    embedding_provider: str = "stub"
+    # local = fastembed BAAI/bge-small-en-v1.5 (384-d BERT encoder, no API key).
+    embedding_provider: str = "local"
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Model download cache; on Vercel point this at /tmp.
+    embedding_cache_dir: str = ""
     enable_live_embedding_calls: bool = False
     gemini_embedding_model: str = "text-embedding-004"
     ai_evaluation_large_payload_warning_chars: int = 20000
     stub_embedding_dimensions: int = 64
     enable_search_text_fallback: bool = True
     rag_dataset_path: str = "backend/data/rag"
-    rag_embedding_provider: str = "stub"
+    rag_embedding_provider: str = "local"
     rag_embedding_model: str = "deterministic-stub"
     enable_rag_embedding_fallback: bool = True
     enable_rag_assessment: bool = False

@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from app.services.candidate_search_service import semantic_percent_by_candidate
 from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
 from app.models.marketplace import ActivityEvent, Invite, SavedCandidate
@@ -196,8 +197,21 @@ def report_assessment_status(report: EvaluationReport) -> str:
     return session.status if isinstance(session, AssessmentSession) else "completed"
 
 
-def match_explanation(profile: CandidateProfile, report: EvaluationReport, matched_skills: list[str], score: float) -> str:
-    skills = ", ".join(matched_skills[:4]) if matched_skills else "profile evidence"
+def match_explanation(
+    profile: CandidateProfile,
+    report: EvaluationReport,
+    matched_skills: list[str],
+    score: float,
+    semantic_percent: float | None = None,
+) -> str:
+    skills = ", ".join(matched_skills[:4]) if matched_skills else "no exact keyword overlap"
+    if semantic_percent is not None:
+        role = profile.target_role or "candidate"
+        return (
+            f"Semantic match {round(semantic_percent)}% between the query and this {role} profile's "
+            f"verified assessment evidence; skills in common: {skills}. "
+            f"Verified score {round(report.verified_score, 1)}."
+        )
     return (
         f"Matched {profile.target_role or 'candidate profile'} using {skills}; "
         f"verified score {round(report.verified_score, 1)} contributes to a {round(score)}% keyword match."
@@ -213,6 +227,7 @@ def candidate_item(
     active_invites: dict[str, Invite],
     match_percent: float,
     matched_skills: list[str],
+    semantic_percent: float | None = None,
 ) -> RecruiterCandidateSearchItem:
     invite = active_invites.get(profile.id)
     return RecruiterCandidateSearchItem(
@@ -227,7 +242,7 @@ def candidate_item(
         tech_stack=profile.tech_stack or [],
         verified_score=round(report.verified_score, 2),
         semantic_match_percent=match_percent,
-        match_explanation=match_explanation(profile, report, matched_skills, match_percent),
+        match_explanation=match_explanation(profile, report, matched_skills, match_percent, semantic_percent),
         assessment_status=report_assessment_status(report),
         profile_status="published",
         is_shortlisted=profile.id in shortlisted_ids,
@@ -235,6 +250,10 @@ def candidate_item(
         invite_status=invite.status if invite else None,
         latest_report_id=report.id,
     )
+
+
+# Blended matches below this are noise for a free-text query.
+SEMANTIC_MIN_MATCH = 20.0
 
 
 def search_recruiter_candidates(
@@ -251,11 +270,18 @@ def search_recruiter_candidates(
     page: int = 1,
     page_size: int = 10,
 ) -> RecruiterCandidateSearchResponse:
-    del location
+    del location  # candidate profiles have no location field yet
     skill_list = [skill.strip() for skill in (skills or "").split(",") if skill.strip()]
     shortlisted_ids = recruiter_shortlisted_ids(db, recruiter)
     active_invites = recruiter_active_invites(db, recruiter)
-    rows: list[tuple[CandidateProfile, EvaluationReport, float, list[str]]] = []
+
+    # Free-text queries rank by semantic similarity of real embeddings (pgvector);
+    # keyword overlap only covers candidates without a comparable vector.
+    semantic: dict[str, float] = {}
+    if q and q.strip():
+        semantic, _query_embedding = semantic_percent_by_candidate(db, q.strip())
+
+    rows: list[tuple[CandidateProfile, EvaluationReport, float, list[str], float | None]] = []
     for profile, report in discoverable_profiles_with_reports(db):
         if min_score is not None and report.verified_score < min_score:
             continue
@@ -267,10 +293,17 @@ def search_recruiter_candidates(
             profile_terms = {item.lower() for item in [*(profile.skills or []), *(profile.tech_stack or [])]}
             if not any(skill.lower() in profile_terms for skill in skill_list):
                 continue
-        score, matched = keyword_score(profile, report, q=q, skills=skill_list, role=role)
-        if (q or skill_list or role) and score <= 0:
-            continue
-        rows.append((profile, report, score, matched))
+        keyword, matched = keyword_score(profile, report, q=q, skills=skill_list, role=role)
+        semantic_percent = semantic.get(profile.id)
+        if semantic_percent is not None:
+            score = round(0.7 * semantic_percent + 0.3 * keyword, 2)
+            if score < SEMANTIC_MIN_MATCH:
+                continue
+        else:
+            score = keyword
+            if (q or skill_list or role) and score <= 0:
+                continue
+        rows.append((profile, report, score, matched, semantic_percent))
 
     if sort == "score":
         rows.sort(key=lambda item: (item[1].verified_score, item[2]), reverse=True)
@@ -284,6 +317,7 @@ def search_recruiter_candidates(
     safe_page_size = min(50, max(1, page_size))
     start = (safe_page - 1) * safe_page_size
     page_rows = rows[start : start + safe_page_size]
+    vector_used = any(item[4] is not None for item in rows)
     return RecruiterCandidateSearchResponse(
         items=[
             candidate_item(
@@ -294,13 +328,14 @@ def search_recruiter_candidates(
                 active_invites=active_invites,
                 match_percent=score,
                 matched_skills=matched,
+                semantic_percent=semantic_percent,
             )
-            for profile, report, score, matched in page_rows
+            for profile, report, score, matched, semantic_percent in page_rows
         ],
         total=total,
         page=safe_page,
         page_size=safe_page_size,
-        matching_mode="keyword_fallback",
+        matching_mode="vector" if vector_used else "keyword_fallback",
     )
 
 

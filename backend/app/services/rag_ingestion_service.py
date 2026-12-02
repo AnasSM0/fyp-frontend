@@ -8,11 +8,11 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.db.vector_type import pgvector_value
 from app.core.config import get_settings
 from app.models.rag import RagDocument
 from app.schemas.rag import RAGDatasetRecord
-from app.services.embedding_provider import FallbackEmbeddingProvider, GeminiEmbeddingProvider
-from app.services.ai_call_audit import log_live_embedding_blocked
+from app.services.embedding_provider import FallbackEmbeddingProvider, _primary_provider
 from app.services.rag_dataset import RAGDatasetLoadError, load_rag_dataset_dir, load_rag_dataset_file
 
 
@@ -89,7 +89,7 @@ def _assign_record(document: RagDocument, record: RAGDatasetRecord, content_hash
 
 def _assign_embedding(document: RagDocument, provider: FallbackEmbeddingProvider) -> bool:
     result = provider.embed_text(document.embedding_text)
-    document.embedding = result.vector
+    document.embedding = pgvector_value(result.vector)
     document.embedding_json = result.vector
     document.embedding_provider = result.provider
     document.embedding_model = result.model
@@ -109,22 +109,11 @@ def _clear_embedding(document: RagDocument) -> None:
 
 def build_rag_embedding_provider() -> FallbackEmbeddingProvider:
     settings = get_settings()
-    provider_name = settings.rag_embedding_provider.strip().lower()
-    primary = None
-    live_enabled = bool(getattr(settings, "enable_live_embedding_calls", False))
-    # Keep Gemini quota reserved for generation/evaluation unless explicitly enabled.
-    if provider_name == "gemini" and settings.gemini_api_key and live_enabled:
-        primary = GeminiEmbeddingProvider(
-            api_key=settings.gemini_api_key,
-            model=settings.rag_embedding_model,
-        )
-    elif provider_name == "gemini" and settings.gemini_api_key and not live_enabled:
-        log_live_embedding_blocked(
-            provider="gemini",
-            model=settings.rag_embedding_model,
-            purpose="embedding",
-            caller="build_rag_embedding_provider",
-        )
+    primary = _primary_provider(
+        settings.rag_embedding_provider,
+        settings.rag_embedding_model,
+        "build_rag_embedding_provider",
+    )
     return FallbackEmbeddingProvider(primary, settings.stub_embedding_dimensions)
 
 

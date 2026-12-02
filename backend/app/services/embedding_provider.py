@@ -43,6 +43,9 @@ class EmbeddingProvider(Protocol):
     def embed_text(self, text: str) -> EmbeddingResult:
         ...
 
+    def embed_query(self, text: str) -> EmbeddingResult:
+        ...
+
     def explain_match(self, payload: dict) -> str:
         ...
 
@@ -88,16 +91,24 @@ class StubEmbeddingProvider:
             warnings=[self.warning],
         )
 
+    def embed_query(self, text: str) -> EmbeddingResult:
+        return self.embed_text(text)
+
     def explain_match(self, payload: dict) -> str:
-        matched = ", ".join(payload.get("matched_skills") or ["profile evidence"])
-        missing = ", ".join(payload.get("missing_skills") or ["no major required skills flagged"])
-        integrity = payload.get("integrity_risk_level", "clean")
-        return (
-            f"Matched because candidate evidence aligns with {matched}. "
-            f"Verified score is {payload.get('verified_score')}/100 and role fit is "
-            f"{payload.get('role_fit')}/100. Missing or weaker signals: {missing}. "
-            f"Integrity risk is {integrity}. Strongest fit: {payload.get('target_role') or 'target role'}."
-        )
+        return deterministic_match_explanation(payload)
+
+
+def deterministic_match_explanation(payload: dict) -> str:
+    """Explanation built from the score parts; no LLM call and no candidate name."""
+    matched = ", ".join(payload.get("matched_skills") or ["profile evidence"])
+    missing = ", ".join(payload.get("missing_skills") or ["no major required skills flagged"])
+    integrity = payload.get("integrity_risk_level", "clean")
+    return (
+        f"Matched because candidate evidence aligns with {matched}. "
+        f"Verified score is {payload.get('verified_score')}/100 and role fit is "
+        f"{payload.get('role_fit')}/100. Missing or weaker signals: {missing}. "
+        f"Integrity risk is {integrity}. Strongest fit: {payload.get('target_role') or 'target role'}."
+    )
 
 
 class GeminiEmbeddingProvider:
@@ -165,6 +176,9 @@ class GeminiEmbeddingProvider:
             warnings=[],
         )
 
+    def embed_query(self, text: str) -> EmbeddingResult:
+        return self.embed_text(text)
+
     def explain_match(self, payload: dict) -> str:
         prompt = f"""
 Explain this HirdUp recruiter match in 2 concise sentences.
@@ -185,51 +199,114 @@ Payload:
             raise EmbeddingProviderError("Gemini match explanation missing text") from exc
 
 
+_LOCAL_MODELS: dict[tuple[str, str], object] = {}
+
+
+def _load_local_model(model_name: str, cache_dir: str):
+    key = (model_name, cache_dir)
+    if key not in _LOCAL_MODELS:
+        from fastembed import TextEmbedding  # imported lazily: heavy, and unused by the stub
+
+        _LOCAL_MODELS[key] = TextEmbedding(model_name=model_name, cache_dir=cache_dir or None)
+    return _LOCAL_MODELS[key]
+
+
+class LocalEmbeddingProvider:
+    """Sentence embeddings computed in-process with fastembed (ONNX, no torch).
+
+    Default model BAAI/bge-small-en-v1.5 is a 384-dimension BERT-architecture
+    encoder, which covers the proposal's BERT/RoBERTa embedding requirement
+    without an external API or key.
+    """
+
+    provider = "local"
+
+    def __init__(self, model: str, cache_dir: str = ""):
+        self.model = model
+        self.cache_dir = cache_dir
+
+    def _result(self, values) -> EmbeddingResult:
+        vector = normalize_vector([float(value) for value in values])
+        return EmbeddingResult(
+            vector=vector,
+            provider=self.provider,
+            model=self.model,
+            dimensions=len(vector),
+            fallback_used=False,
+            warnings=[],
+        )
+
+    def embed_text(self, text: str) -> EmbeddingResult:
+        model = _load_local_model(self.model, self.cache_dir)
+        return self._result(next(iter(model.embed([text or "empty"]))))
+
+    def embed_query(self, text: str) -> EmbeddingResult:
+        # bge models retrieve better when the query carries their search instruction.
+        model = _load_local_model(self.model, self.cache_dir)
+        return self._result(next(iter(model.query_embed(text or "empty"))))
+
+    def explain_match(self, payload: dict) -> str:
+        return deterministic_match_explanation(payload)
+
+
 class FallbackEmbeddingProvider:
     def __init__(self, primary: EmbeddingProvider | None, stub_dimensions: int):
         self.primary = primary
         self.stub = StubEmbeddingProvider(dimensions=stub_dimensions)
 
-    def embed_text(self, text: str) -> EmbeddingResult:
+    @property
+    def provider(self) -> str:
+        return self.primary.provider if self.primary is not None else self.stub.provider
+
+    @property
+    def model(self) -> str:
+        return self.primary.model if self.primary is not None else self.stub.model
+
+    def _with_fallback(self, method: str, text: str) -> EmbeddingResult:
         if self.primary is None:
-            return self.stub.embed_text(text)
+            return getattr(self.stub, method)(text)
         try:
-            return self.primary.embed_text(text)
+            return getattr(self.primary, method)(text)
         except Exception as exc:
             fallback = StubEmbeddingProvider(
                 dimensions=self.stub.dimensions,
-                warning=f"Gemini embedding failed; deterministic stub used. {exc}",
+                warning=f"{self.primary.provider} embedding failed; deterministic stub used. {exc}",
             )
-            return fallback.embed_text(text)
+            return getattr(fallback, method)(text)
+
+    def embed_text(self, text: str) -> EmbeddingResult:
+        return self._with_fallback("embed_text", text)
+
+    def embed_query(self, text: str) -> EmbeddingResult:
+        return self._with_fallback("embed_query", text)
 
     def explain_match(self, payload: dict) -> tuple[str, bool, list[str]]:
-        if self.primary is None:
-            return self.stub.explain_match(payload), True, [self.stub.warning]
-        try:
-            return self.primary.explain_match(payload), False, []
-        except Exception as exc:
-            fallback = StubEmbeddingProvider(
-                dimensions=self.stub.dimensions,
-                warning=f"Gemini match explanation failed; deterministic stub used. {exc}",
-            )
-            return fallback.explain_match(payload), True, [fallback.warning]
+        # Deterministic for every provider: one LLM call per search result was
+        # slow and sent candidate details to a third party.
+        return deterministic_match_explanation(payload), self.primary is None, []
+
+
+def _primary_provider(provider_name: str, gemini_model: str, caller: str) -> EmbeddingProvider | None:
+    settings = get_settings()
+    provider_name = (provider_name or "stub").strip().lower()
+    live_enabled = bool(getattr(settings, "enable_live_embedding_calls", False))
+    if provider_name == "local":
+        return LocalEmbeddingProvider(
+            model=getattr(settings, "local_embedding_model", "BAAI/bge-small-en-v1.5"),
+            cache_dir=getattr(settings, "embedding_cache_dir", ""),
+        )
+    if provider_name == "gemini" and settings.gemini_api_key and live_enabled:
+        return GeminiEmbeddingProvider(api_key=settings.gemini_api_key, model=gemini_model)
+    if provider_name == "gemini" and settings.gemini_api_key and not live_enabled:
+        log_live_embedding_blocked(provider="gemini", model=gemini_model, purpose="embedding", caller=caller)
+    return None
 
 
 def build_embedding_provider() -> FallbackEmbeddingProvider:
     settings = get_settings()
-    provider_name = getattr(settings, "embedding_provider", "stub").strip().lower()
-    live_enabled = bool(getattr(settings, "enable_live_embedding_calls", False))
-    primary = None
-    if provider_name == "gemini" and settings.gemini_api_key and live_enabled:
-        primary = GeminiEmbeddingProvider(
-            api_key=settings.gemini_api_key,
-            model=settings.gemini_embedding_model,
-        )
-    elif provider_name == "gemini" and settings.gemini_api_key and not live_enabled:
-        log_live_embedding_blocked(
-            provider="gemini",
-            model=settings.gemini_embedding_model,
-            purpose="embedding",
-            caller="build_embedding_provider",
-        )
+    primary = _primary_provider(
+        getattr(settings, "embedding_provider", "stub"),
+        settings.gemini_embedding_model,
+        "build_embedding_provider",
+    )
     return FallbackEmbeddingProvider(primary, settings.stub_embedding_dimensions)

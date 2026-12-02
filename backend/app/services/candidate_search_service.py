@@ -4,10 +4,11 @@ import math
 import re
 from collections import OrderedDict
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.vector_type import PGVECTOR_DIMENSIONS
 from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile
 from app.models.semantic import CandidateEmbedding, RecruiterSearch
@@ -149,6 +150,18 @@ def candidate_passes_filters(
     return True
 
 
+def embedding_vector(embedding: CandidateEmbedding) -> list[float] | None:
+    vector = embedding.embedding_json if embedding.embedding_json else embedding.embedding
+    if vector is None:
+        return None
+    return [float(value) for value in vector]
+
+
+def vectors_comparable(embedding: CandidateEmbedding, query: EmbeddingResult) -> bool:
+    """Cosine is only meaningful between vectors from the same model."""
+    return embedding.embedding_dimensions == query.dimensions and embedding.embedding_model == query.model
+
+
 def newest_embeddings(db: Session) -> list[CandidateEmbedding]:
     rows = db.scalars(
         select(CandidateEmbedding)
@@ -180,7 +193,6 @@ def result_for_embedding(
     matched, missing = matched_and_missing_skills(request.query, profile, request.filters.skills)
     payload = {
         "query": request.query,
-        "candidate": profile.full_name,
         "target_role": profile.target_role,
         "matched_skills": matched,
         "missing_skills": missing,
@@ -226,13 +238,13 @@ def result_for_embedding(
 
 def search_candidates(db: Session, user: User, request: CandidateSearchRequest) -> CandidateSearchResponse:
     provider = build_embedding_provider()
-    query_embedding = provider.embed_text(request.query)
+    query_embedding = provider.embed_query(request.query)
     candidates = [row for row in newest_embeddings(db) if candidate_passes_filters(row, request)]
     results: list[CandidateSearchResult] = []
     fallback_mode = query_embedding.fallback_used
     for embedding in candidates:
-        vector = embedding.embedding_json or embedding.embedding
-        if vector and embedding.embedding_dimensions == query_embedding.dimensions:
+        vector = embedding_vector(embedding)
+        if vector and vectors_comparable(embedding, query_embedding):
             score = semantic_score(query_embedding.vector, vector)
             results.append(result_for_embedding(embedding, request, score, provider, fallback_mode))
         elif get_settings().enable_search_text_fallback and embedding.embedding_text:
@@ -271,3 +283,54 @@ def search_history_for_recruiter(db: Session, user: User) -> list[RecruiterSearc
         .limit(25)
     ).all()
     return [RecruiterSearchRead.model_validate(row) for row in rows]
+
+
+# bge-small cosine similarities sit roughly between 0.35 (unrelated) and 0.85
+# (near-duplicate); spread that band over 0-100 so scores discriminate.
+COSINE_FLOOR = 0.35
+COSINE_CEILING = 0.85
+
+
+def calibrated_semantic_percent(cosine: float) -> float:
+    return round(clamp((cosine - COSINE_FLOOR) / (COSINE_CEILING - COSINE_FLOOR) * 100), 2)
+
+
+def _pgvector_cosines(db: Session, embedding_ids: list[str], query_vector: list[float]) -> dict[str, float]:
+    literal = "[" + ",".join(f"{value:.8f}" for value in query_vector) + "]"
+    rows = db.execute(
+        text(
+            "SELECT id, 1 - (embedding <=> CAST(:query AS vector)) AS cosine "
+            "FROM candidate_embeddings WHERE id = ANY(:ids) AND embedding IS NOT NULL"
+        ),
+        {"query": literal, "ids": embedding_ids},
+    ).all()
+    return {row.id: float(row.cosine) for row in rows}
+
+
+def semantic_percent_by_candidate(db: Session, query_text: str) -> tuple[dict[str, float], EmbeddingResult]:
+    """Semantic similarity (0-100) of each discoverable candidate to a free-text query.
+
+    Uses pgvector's cosine operator on PostgreSQL and Python cosine elsewhere.
+    Candidates whose stored vector comes from a different model are left out,
+    so callers can fall back to keyword scoring for them.
+    """
+    provider = build_embedding_provider()
+    query = provider.embed_query(query_text)
+    if query.fallback_used:
+        # Hash-stub vectors are not semantic; let callers use keyword scoring.
+        return {}, query
+    embeddings = [row for row in newest_embeddings(db) if vectors_comparable(row, query) and not row.fallback_used]
+    if not embeddings:
+        return {}, query
+
+    cosines: dict[str, float] = {}
+    use_pgvector = db.get_bind().dialect.name == "postgresql" and query.dimensions == PGVECTOR_DIMENSIONS
+    if use_pgvector:
+        by_id = _pgvector_cosines(db, [row.id for row in embeddings], query.vector)
+        cosines = {row.candidate_id: by_id[row.id] for row in embeddings if row.id in by_id}
+    for row in embeddings:
+        if row.candidate_id not in cosines:
+            vector = embedding_vector(row)
+            if vector:
+                cosines[row.candidate_id] = cosine_similarity(query.vector, vector)
+    return {candidate_id: calibrated_semantic_percent(value) for candidate_id, value in cosines.items()}, query

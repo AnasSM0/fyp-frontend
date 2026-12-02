@@ -83,7 +83,7 @@ export default function TalentSearchPage() {
         </div>
         <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">Find Verified Talent</h1>
         <p className="mt-2 max-w-2xl text-[15px] leading-7 text-[var(--color-text-secondary)]">
-          Search published candidates with completed assessment reports. Results are real database rows, ranked by keyword fallback when vectors are unavailable.
+          Search published candidates with completed assessment reports. Describe the role in plain language. Results are ranked by semantic similarity of verified assessment evidence, with keyword matching only when vectors are unavailable.
         </p>
 
         <div className="mt-6 flex flex-col gap-3 md:flex-row">
@@ -160,7 +160,7 @@ export default function TalentSearchPage() {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
-                {responseMeta?.matching_mode === "keyword_fallback" ? "Keyword fallback results" : "Vector match results"}
+                {responseMeta?.matching_mode === "vector" ? "Semantic vector match (BERT embeddings + pgvector)" : "Keyword match results"}
               </div>
               <h2 className="mt-1 text-[22px] font-bold text-[var(--color-text-primary)]">{responseMeta?.total ?? results.length} verified candidates found</h2>
             </div>

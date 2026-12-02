@@ -9,6 +9,19 @@ except Exception:  # pragma: no cover - optional dependency fallback
     PgVector = None
 
 
+# Column width of the pgvector columns (migration 0009). Must equal the live
+# embedding model's output (BAAI/bge-small-en-v1.5 -> 384).
+PGVECTOR_DIMENSIONS = 384
+
+
+def pgvector_value(vector: list[float] | None) -> list[float] | None:
+    """Value for a vector(384) column. Vectors of another width (for example a
+    64-d stub fallback) stay in the JSON column only, or the insert would fail."""
+    if vector is None or len(vector) != PGVECTOR_DIMENSIONS:
+        return None
+    return vector
+
+
 class FlexibleVector(TypeDecorator):
     impl = JSON
     cache_ok = True

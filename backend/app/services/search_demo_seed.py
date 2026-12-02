@@ -3,13 +3,12 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.services.embedding_provider import build_embedding_provider
 from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile
 from app.services.candidate_embedding_service import rebuild_candidate_embedding
 from app.services.demo_accounts import DEMO_PASSWORD, ensure_user
-from app.services.embedding_provider import FallbackEmbeddingProvider
 
 
 DEMO_SEARCH_CANDIDATES = [
@@ -99,8 +98,7 @@ def find_seed_session(db: Session, profile: CandidateProfile, slug: str) -> Asse
 
 
 def seed_search_demo_data(db: Session) -> int:
-    settings = get_settings()
-    provider = FallbackEmbeddingProvider(None, settings.stub_embedding_dimensions)
+    provider = build_embedding_provider()
     count = 0
     for item in DEMO_SEARCH_CANDIDATES:
         user = ensure_user(db, item["email"], "candidate", DEMO_PASSWORD)

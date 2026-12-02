@@ -325,7 +325,7 @@ def retrieve_rag_documents(
     provider: FallbackEmbeddingProvider | None = None,
 ) -> RagRetrievalResponse:
     embedding_provider = provider or build_rag_embedding_provider()
-    query_embedding = embedding_provider.embed_text(request.query_text)
+    query_embedding = embedding_provider.embed_query(request.query_text)
     documents = filtered_documents(db, request)
     category_counts: dict[str, int] = {}
     scored: list[_CandidateScore] = []

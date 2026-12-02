@@ -1,6 +1,9 @@
-import { apiDelete, apiGet, apiPost } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut } from "./client";
 import { ApiError } from "./errors";
 import {
+  CandidateTranscript,
+  CompanyProfileData,
+  RecruiterAnalytics,
   CandidateRequestItem,
   CompanyReputation,
   CandidateRank,
@@ -126,6 +129,22 @@ export function confirmInterview(inviteId: string) {
 
 export function getOwnReputation() {
   return apiGet<CompanyReputation>("/api/v1/recruiter/reputation");
+}
+
+export function getCandidateTranscript(candidateId: string) {
+  return apiGet<CandidateTranscript>(`/api/v1/recruiter/candidates/${candidateId}/transcript`);
+}
+
+export function getRecruiterAnalytics() {
+  return apiGet<RecruiterAnalytics>("/api/v1/recruiter/analytics");
+}
+
+export function getCompanyProfile() {
+  return apiGet<CompanyProfileData>("/profiles/company/me");
+}
+
+export function updateCompanyProfile(payload: Partial<CompanyProfileData>) {
+  return apiPut<CompanyProfileData>("/profiles/company/me", payload);
 }
 
 export function getMyRank() {

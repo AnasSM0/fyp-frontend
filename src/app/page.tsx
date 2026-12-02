@@ -797,8 +797,7 @@ function Footer() {
               { label: "How It Works", href: "#how-it-works" },
               { label: "Pricing", href: "#companies" },
               { label: "Documentation", href: "#features" },
-              { label: "Support", href: "/forgot-password" },
-              { label: "Status", href: "/dashboard/company/analytics" }
+              { label: "Leaderboard", href: "/dashboard/company/leaderboard" }
             ]}
           ].map((col, i) => (
             <div key={i} className="flex flex-col">

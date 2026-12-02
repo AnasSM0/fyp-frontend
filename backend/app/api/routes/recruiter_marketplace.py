@@ -190,3 +190,27 @@ def get_own_reputation(
     db: Session = Depends(get_db),
 ) -> CompanyReputation:
     return company_reputation(db, current_user.id)
+
+
+from app.schemas.transcript import CandidateTranscriptResponse  # noqa: E402
+from app.services.transcript_service import candidate_transcript  # noqa: E402
+
+
+@recruiter_router.get("/candidates/{candidate_id}/transcript", response_model=CandidateTranscriptResponse)
+def get_candidate_transcript(
+    candidate_id: str,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> CandidateTranscriptResponse:
+    return candidate_transcript(db, current_user, candidate_id)
+
+
+from app.services.recruiter_analytics_service import recruiter_analytics  # noqa: E402
+
+
+@recruiter_router.get("/analytics")
+def get_recruiter_analytics(
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> dict:
+    return recruiter_analytics(db, current_user)

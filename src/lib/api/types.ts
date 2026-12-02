@@ -887,3 +887,76 @@ export interface RecommendationResponse {
   signals: string[];
   items: RecommendationItem[];
 }
+
+export interface CommunicationAnalysis {
+  analyzed: boolean;
+  reason?: string;
+  words?: number;
+  confidence_score?: number;
+  clarity_score?: number;
+  structure_score?: number;
+  hedging_quotes?: string[];
+  decisive_quotes?: string[];
+}
+
+export interface TranscriptItem {
+  order: number;
+  question_id: string;
+  kind: "planned" | "follow_up";
+  parent_question_id: string | null;
+  question_text: string;
+  question_type: string;
+  category: string;
+  answer_text: string | null;
+  code_text: string | null;
+  duration_seconds: number | null;
+  verified_run_result: { status: string; passed_count: number; total_count: number; runtime_ms: number } | null;
+  score: number | null;
+  feedback: string | null;
+  evidence_found: string[];
+  missing_concepts: string[];
+  ai_communication_score: number | null;
+  communication_analysis: CommunicationAnalysis;
+}
+
+export interface CandidateTranscript {
+  candidate_id: string;
+  display_name: string | null;
+  report_id: string;
+  verified_score: number;
+  communication_summary: {
+    ai_communication_score: number | null;
+    confidence_score: number | null;
+    confidence_label: string | null;
+    clarity_score: number | null;
+    structure_score: number | null;
+    answers_analysed: number;
+    method: string;
+  };
+  items: TranscriptItem[];
+}
+
+export interface RecruiterAnalytics {
+  bids_sent: number;
+  bids_by_status: Record<"pending" | "accepted" | "declined" | "withdrawn", number>;
+  acceptance_rate: number | null;
+  interviews_confirmed: number;
+  searches_last_30_days: number;
+  saved_searches: number;
+  shortlisted: number;
+  avg_verified_score_shortlisted: number | null;
+  top_search_terms: string[];
+  reputation: CompanyReputation;
+}
+
+export interface CompanyProfileData {
+  company_name: string | null;
+  recruiter_name: string | null;
+  website: string | null;
+  industry: string | null;
+  company_size: string | null;
+  role_title: string | null;
+  preferred_roles: string[];
+  preferred_skills: string[];
+  min_verified_score: number | null;
+}

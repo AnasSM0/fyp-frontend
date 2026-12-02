@@ -1408,6 +1408,29 @@ def maybe_insert_follow_up(
         return None
 
 
+def record_server_run_result(db: Session, session: AssessmentSession, question_id: str, code: str, result) -> None:
+    """Keep the server's own test-run result so reports never rely on a
+    client-reported run summary (proposal: code verified for logic)."""
+    import hashlib
+
+    metadata = dict(session.session_plan_metadata or {})
+    runs = dict(metadata.get("server_run_results") or {})
+    runs[question_id] = {
+        "status": result.status,
+        "passed_count": result.passed_count,
+        "failed_count": result.failed_count,
+        "total_count": result.total_count,
+        "runtime_ms": result.runtime_ms,
+        "test_results": [
+            {"name": item.name, "passed": item.passed} for item in (result.test_results or [])
+        ],
+        "code_sha256": hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest(),
+    }
+    metadata["server_run_results"] = runs
+    session.session_plan_metadata = metadata
+    db.commit()
+
+
 def submit_answer(
     db: Session,
     session: AssessmentSession,
@@ -1478,6 +1501,16 @@ def submit_answer(
             detail="Submit answer_text, code_text, or both",
         )
     answer_metadata = dict(payload.metadata or {})
+    # Only a run the server executed counts as verified; a client-supplied
+    # summary is discarded, and a run of different code than submitted is ignored.
+    answer_metadata.pop("latest_run_result", None)
+    server_run = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
+    if server_run and code_text:
+        import hashlib
+
+        if server_run.get("code_sha256") == hashlib.sha256(code_text.encode("utf-8")).hexdigest():
+            answer_metadata["latest_run_result"] = server_run
+            answer_metadata["run_result_source"] = "server"
     if selected_option_id:
         answer_metadata["selected_option_id"] = selected_option_id
     ai_evaluation = {}

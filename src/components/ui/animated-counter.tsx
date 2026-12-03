@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useInView, useMotionValue, useSpring } from "framer-motion";
+import { useInView, useMotionValue, useSpring } from "framer-motion";
 import { useEffect, useRef } from "react";
 
 export function AnimatedCounter({ value, duration = 1.5 }: { value: number; duration?: number }) {
@@ -22,16 +22,12 @@ export function AnimatedCounter({ value, duration = 1.5 }: { value: number; dura
   return <span ref={ref}>0</span>;
 }
 
-export function ScoreBar({ pct, color, delay = 0 }: { pct: number; color: string; delay?: number }) {
+/** Static horizontal bar. `color` is a background class, e.g. bg-[var(--color-accent)]. App screens do not animate on scroll. */
+export function ScoreBar({ pct, color }: { pct: number; color: string; delay?: number }) {
+  const clamped = Math.max(0, Math.min(100, pct));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
-      <motion.div
-        initial={{ width: 0 }}
-        whileInView={{ width: `${pct}%` }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay }}
-        className={`h-full rounded-full bg-gradient-to-r ${color}`}
-      />
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-subtle)]" role="presentation">
+      <div className={`h-full origin-left rounded-full ${color}`} style={{ transform: `scaleX(${clamped / 100})` }} />
     </div>
   );
 }

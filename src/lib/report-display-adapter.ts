@@ -50,9 +50,9 @@ function readStringArray(value: unknown, fallback: string[] = []): string[] {
 }
 
 function scoreGradient(score: number): string {
-  if (score >= 80) return "from-violet-500 to-indigo-500";
-  if (score >= 60) return "from-amber-500 to-orange-500";
-  return "from-rose-500 to-red-500";
+  if (score >= 80) return "bg-[var(--color-accent)]";
+  if (score >= 60) return "bg-[var(--color-warning)]";
+  return "bg-rose-500";
 }
 
 function verdictForScore(score: number): string {

@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import {
   CheckCircle2, TrendingUp, Brain, ChevronDown, ChevronUp,
-  ArrowRight, Zap, RefreshCw,
+  ArrowRight, RefreshCw,
   Share2, Target, Users
 } from "lucide-react";
 import { useDemoState } from "@/components/providers/demo-provider";
@@ -95,7 +95,7 @@ function resultStatus(score: number) {
     return {
       label: "Passed",
       eligibility: "Eligible to publish",
-      tone: "text-violet-700 bg-violet-500/10 border-violet-500/25 dark:text-violet-300",
+      tone: "text-[var(--color-text-primary)] bg-[var(--color-bg-secondary)] border-transparent",
       summary: "You are hire-ready for junior roles, with clear areas to keep improving.",
     };
   }
@@ -605,11 +605,11 @@ export default function ResultsPage() {
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-primary)] px-6 text-[var(--color-text-primary)]">
-        <div className="max-w-xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center shadow-sm">
+        <div className="max-w-xl rounded-[14px] bg-[var(--color-bg-secondary)] p-8 text-center shadow-sm">
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
             {isBusy ? <RefreshCw className="h-6 w-6 animate-spin" /> : <Brain className="h-6 w-6" />}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] md:text-large-title">{title}</h1>
           <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">{description}</p>
           {isBusy && (
             <div className="mt-2 space-y-1 text-sm leading-6 text-[var(--color-text-secondary)]">
@@ -711,7 +711,7 @@ export default function ResultsPage() {
           metadata={reportDebugMetadata}
         />
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="grid gap-8 lg:grid-cols-[260px_1fr] lg:items-center">
             <div className="mx-auto flex flex-col items-center text-center">
               <div className="relative">
@@ -733,8 +733,8 @@ export default function ResultsPage() {
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-mono text-5xl font-bold"><AnimatedCounter value={data.overallScore} /></span>
-                  <span className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">/ 100</span>
+                  <span className="text-[56px] font-semibold leading-none tracking-[-0.03em] tabular-nums"><AnimatedCounter value={data.overallScore} /></span>
+                  <span className="text-[15px] text-[var(--color-text-secondary)] tabular-nums">/ 100</span>
                 </div>
               </div>
               <span className={`mt-4 rounded-full border px-3 py-1 text-xs font-bold ${status.tone}`}>
@@ -744,32 +744,28 @@ export default function ResultsPage() {
 
             <div className="space-y-6">
               <div>
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Assessment Result
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight md:text-5xl">
+                <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] md:text-[56px]">
                   You scored {data.overallScore}/100
                 </h1>
-                <p className="mt-4 max-w-3xl text-base leading-7 text-[var(--color-text-secondary)] md:text-lg">
+                <p className="mt-4 max-w-3xl text-[17px] leading-[1.47] text-[var(--color-text-secondary)] md:text-intro">
                   {status.summary} {data.summary}
                 </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Role Fit</div>
-                  <div className="mt-2 text-lg font-bold">{primaryRoleFit?.role ?? candidateProfile?.target_role ?? "Verified candidate"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Role fit</div>
+                  <div className="mt-1 text-[17px] font-semibold">{primaryRoleFit?.role ?? candidateProfile?.target_role ?? "Verified candidate"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{primaryRoleFit ? `${primaryRoleFit.pct}% match` : "Based on your report"}</div>
                 </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Marketplace</div>
-                  <div className="mt-2 text-lg font-bold">{marketplaceEligible ? "Eligible" : "Retake recommended"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Marketplace</div>
+                  <div className="mt-1 text-[17px] font-semibold">{marketplaceEligible ? "Eligible" : "Retake recommended"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{status.eligibility}</div>
                 </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Profile Status</div>
-                  <div className="mt-2 text-lg font-bold">{effectiveProfilePublished ? "Published" : "Not published"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Profile status</div>
+                  <div className="mt-1 text-[17px] font-semibold">{effectiveProfilePublished ? "Published" : "Not published"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">
                     {effectiveProfilePublished ? "Visible to recruiters" : "Ready when you publish"}
                   </div>
@@ -779,10 +775,9 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
-            <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Score Breakdown</div>
-            <h2 className="mt-2 text-2xl font-bold">What your score means</h2>
+            <h2 className="text-title">What your score means</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {scoreBreakdown.map((item, index) => (
@@ -792,13 +787,13 @@ export default function ResultsPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.04 }}
-                className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5"
+                className="rounded-[14px] bg-[var(--color-bg-secondary)] p-5"
               >
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <span className="font-semibold">{item.label === "AI Integrity" ? "Integrity" : item.label}</span>
-                  <span className="font-mono text-lg font-bold text-[var(--color-accent)]"><AnimatedCounter value={item.score} />%</span>
+                  <span className="text-[17px] font-semibold tabular-nums text-[var(--color-text-primary)]"><AnimatedCounter value={item.score} />%</span>
                 </div>
-                <ScoreBar pct={item.score} color="from-violet-500 to-indigo-500" delay={index * 0.05} />
+                <ScoreBar pct={item.score} color="bg-[var(--color-accent)]" delay={index * 0.05} />
                 <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
                   {scoreExplanation(item.label, item.score)}
                 </p>
@@ -808,10 +803,9 @@ export default function ResultsPage() {
         </section>
 
         <section className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
-              <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Skill Breakdown</div>
-              <h2 className="mt-2 text-2xl font-bold">Verified skills</h2>
+              <h2 className="text-title">Verified skills</h2>
             </div>
             <div className="space-y-5">
               {data.skills.map((skill, index) => (
@@ -826,14 +820,13 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
-              <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Role Fit</div>
-              <h2 className="mt-2 text-2xl font-bold">Best matching roles</h2>
+              <h2 className="text-title">Best matching roles</h2>
             </div>
             <div className="space-y-4">
               {data.roleFit.map((role, index) => (
-                <div key={role.role} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
+                <div key={role.role} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-3 flex items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
                       <Target className="h-4 w-4" />
@@ -846,7 +839,7 @@ export default function ResultsPage() {
                       <div className="text-xs text-[var(--color-text-muted)]">{role.badge}</div>
                     </div>
                   </div>
-                  <ScoreBar pct={role.pct} color={index === 0 ? "from-violet-500 to-indigo-500" : "from-slate-400 to-slate-500"} delay={index * 0.08} />
+                  <ScoreBar pct={role.pct} color={index === 0 ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-secondary)]"} delay={index * 0.08} />
                 </div>
               ))}
             </div>
@@ -854,8 +847,8 @@ export default function ResultsPage() {
         </section>
 
         {backendReport && (
-          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-            <h2 className="mb-1 text-xl font-bold">Skills verified in this assessment</h2>
+          <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
+            <h2 className="mb-1 text-title">Skills verified in this assessment</h2>
             <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
               Tagged automatically from your answers. Each tag links to the questions that showed it, and recruiters see the same list.
             </p>
@@ -865,7 +858,7 @@ export default function ResultsPage() {
 
         <section className="grid gap-6 lg:grid-cols-3">
           <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
+            <h2 className="mb-4 flex items-center gap-2 text-title">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
               Your Strengths
             </h2>
@@ -878,7 +871,7 @@ export default function ResultsPage() {
             </div>
           </div>
           <div className="rounded-3xl border border-amber-500/20 bg-amber-500/5 p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
+            <h2 className="mb-4 flex items-center gap-2 text-title">
               <TrendingUp className="h-5 w-5 text-amber-600 dark:text-amber-300" />
               Areas to Improve
             </h2>
@@ -890,8 +883,8 @@ export default function ResultsPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold">Recommended Next Steps</h2>
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 shadow-sm">
+            <h2 className="mb-4 text-title">Recommended Next Steps</h2>
             <div className="space-y-3">
               {recommendedNextSteps.length ? recommendedNextSteps.map((text, index) => (
                 <div key={index} className="flex gap-3 rounded-2xl bg-[var(--color-bg-secondary)] p-4 text-sm leading-6 text-[var(--color-text-secondary)]">
@@ -909,16 +902,15 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
-            <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Question Review</div>
-            <h2 className="mt-2 text-2xl font-bold">How you performed question by question</h2>
+            <h2 className="text-title">How you performed question by question</h2>
           </div>
           <div className="space-y-4">
             {reviewItems.map((item, index) => {
               const open = openQ === index;
               return (
-                <div key={index} className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+                <div key={index} className="overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)]">
                   <button
                     onClick={() => setOpenQ(open ? null : index)}
                     className="flex w-full items-start gap-4 px-5 py-4 text-left"
@@ -939,19 +931,19 @@ export default function ResultsPage() {
                       >
                         <div className="grid gap-4 p-5 md:grid-cols-2">
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Skill tested</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">Skill tested</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.skill}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">What went well</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">What went well</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.wentWell}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">What was missing</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">What was missing</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.missing}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">How to improve</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">How to improve</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.improve}</p>
                           </div>
                         </div>
@@ -965,19 +957,18 @@ export default function ResultsPage() {
         </section>
 
         <section className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
                 <Brain className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">How Your Score Was Calculated</div>
-                <h2 className="text-xl font-bold">Main score inputs</h2>
+                <h2 className="text-title">Main score inputs</h2>
               </div>
             </div>
             <div className="space-y-4">
               {decisionTrace.map((trace, index) => (
-                <div key={index} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
+                <div key={index} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <span className="font-semibold">{trace.label}</span>
                     <span className="text-xs font-bold text-[var(--color-accent)]">Weight {trace.weight}</span>
@@ -988,29 +979,28 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Recruiter Preview</div>
-                <h2 className="text-xl font-bold">How recruiters will see this result</h2>
+                <h2 className="text-title">How recruiters will see this result</h2>
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Candidate</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Candidate</div>
                 <div className="mt-2 font-bold">{candidateProfile?.full_name ?? "Candidate"}</div>
                 <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{candidateProfile?.target_role ?? primaryRoleFit?.role ?? "Verified candidate"}</div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Verified Score</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Verified score</div>
                 <div className="mt-2 font-mono text-2xl font-bold text-[var(--color-accent)]">{data.overallScore}/100</div>
                 <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{data.fit}</div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Strongest skills</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Strongest skills</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(strongestSkills.length ? strongestSkills : data.strengths.slice(0, 2)).map((skill) => (
                     <span key={skill} className="rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
@@ -1019,8 +1009,8 @@ export default function ResultsPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Improvement areas</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Improvement areas</div>
                 <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
                   {data.weaknesses.slice(0, 2).join(" ")}
                 </p>
@@ -1035,11 +1025,8 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center shadow-sm md:p-10">
-          <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">
-            {marketplaceEligible ? "Next step" : "Recommended action"}
-          </div>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">
+        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 text-center md:p-10">
+          <h2 className="text-[28px] font-semibold tracking-[-0.02em] md:text-[40px]">
             {marketplaceEligible ? "Publish your verified profile" : "Improve and retake the assessment"}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)] md:text-base">
@@ -1060,25 +1047,22 @@ export default function ResultsPage() {
                 reportLoadState === "analyzing" ||
                 reportLoadState === "error"
               }
-              className="inline-flex items-center gap-2.5 rounded-2xl bg-[var(--color-accent)] px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[17px] font-medium text-white transition-[transform,background-color] duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Zap className="h-4 w-4" />
               {publishState === "publishing" ? "Publishing..." : effectiveProfilePublished ? "Profile Published" : "Publish Profile"}
-              <ArrowRight className="h-4 w-4" />
             </motion.button>
-            <Link href="/dashboard/student/interview/prep" className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]">
-              <RefreshCw className="h-4 w-4" />
+            <Link href="/dashboard/student/interview/prep" className="inline-flex items-center gap-2.5 rounded-[14px] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]">
+              <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
               Retake Assessment
             </Link>
-            <Link href="/dashboard/student/results/post-mortem" className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-6 py-3 text-sm font-bold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent-soft)]">
-              <Brain className="h-4 w-4" />
+            <Link href="/dashboard/student/results/post-mortem" className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-6 text-[17px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
               Review Weak Areas
             </Link>
             <button
               onClick={() => setReportShared(true)}
-              className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]"
+              className="inline-flex items-center gap-2.5 rounded-[14px] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]"
             >
-              <Share2 className="h-4 w-4" />
+              <Share2 className="h-4 w-4" strokeWidth={1.75} />
               {reportShared ? "Share Link Ready" : "Share Report"}
             </button>
           </div>
@@ -1094,10 +1078,10 @@ export default function ResultsPage() {
               </p>
               {effectiveProfilePublished && (
                 <div className="flex flex-wrap justify-center gap-3">
-                  <Link href="/dashboard/student/visibility" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-200">
+                  <Link href="/dashboard/student/visibility" className="inline-flex h-10 items-center rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white hover:bg-[var(--color-accent-hover)]">
                     Manage Profile Visibility
                   </Link>
-                  <Link href="/dashboard/student/requests" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-bold text-[var(--color-text-primary)] hover:border-[var(--color-accent-border)]">
+                  <Link href="/dashboard/student/requests" className="inline-flex h-10 items-center rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]">
                     Review Recruiter Requests
                   </Link>
                 </div>

@@ -1,4 +1,4 @@
-// Demo performance preset data — drives Results page via DemoState
+// Demo performance preset data â€” drives Results page via DemoState
 
 export const DEMO_PRESETS = {
   high: {
@@ -12,10 +12,10 @@ export const DEMO_PRESETS = {
     headline: "Outstanding Performance",
     summary: "You scored in the top 5% of all assessed candidates. Your AI-verified profile is ready for immediate recruiter discovery.",
     skills: [
-      { label: "React / Next.js", pct: 96, color: "from-violet-500 to-indigo-500" },
-      { label: "TypeScript", pct: 94, color: "from-violet-500 to-indigo-500" },
-      { label: "System Design", pct: 88, color: "from-violet-500 to-indigo-500" },
-      { label: "Node.js", pct: 91, color: "from-violet-500 to-indigo-500" },
+      { label: "React / Next.js", pct: 96, color: "bg-[var(--color-accent)]" },
+      { label: "TypeScript", pct: 94, color: "bg-[var(--color-accent)]" },
+      { label: "System Design", pct: 88, color: "bg-[var(--color-accent)]" },
+      { label: "Node.js", pct: 91, color: "bg-[var(--color-accent)]" },
     ],
     performance: [
       { label: "Technical Accuracy", score: 96 },
@@ -27,7 +27,7 @@ export const DEMO_PRESETS = {
     strengths: [
       "Exceptional React architecture and component composition reasoning",
       "Strong API design thinking with clear RESTful principles",
-      "Excellent debugging methodology — systematic and precise",
+      "Excellent debugging methodology â€” systematic and precise",
       "Clear verbal communication with precise technical vocabulary",
     ],
     weaknesses: [
@@ -56,10 +56,10 @@ export const DEMO_PRESETS = {
     headline: "Solid Performance",
     summary: "You scored in the top 35% of candidates. Strong foundations with clear areas for growth before senior placement.",
     skills: [
-      { label: "React / Next.js", pct: 78, color: "from-amber-500 to-orange-500" },
-      { label: "TypeScript", pct: 72, color: "from-amber-500 to-orange-500" },
-      { label: "System Design", pct: 58, color: "from-amber-500 to-orange-500" },
-      { label: "Node.js", pct: 70, color: "from-amber-500 to-orange-500" },
+      { label: "React / Next.js", pct: 78, color: "bg-[var(--color-warning)]" },
+      { label: "TypeScript", pct: 72, color: "bg-[var(--color-warning)]" },
+      { label: "System Design", pct: 58, color: "bg-[var(--color-warning)]" },
+      { label: "Node.js", pct: 70, color: "bg-[var(--color-warning)]" },
     ],
     performance: [
       { label: "Technical Accuracy", score: 76 },
@@ -99,10 +99,10 @@ export const DEMO_PRESETS = {
     headline: "Foundational Gaps Detected",
     summary: "The AI detected significant gaps in core technical areas. A focused 3-month development plan is recommended before re-assessment.",
     skills: [
-      { label: "React / Next.js", pct: 44, color: "from-rose-500 to-red-500" },
-      { label: "TypeScript", pct: 36, color: "from-rose-500 to-red-500" },
-      { label: "System Design", pct: 28, color: "from-rose-500 to-red-500" },
-      { label: "Node.js", pct: 40, color: "from-rose-500 to-red-500" },
+      { label: "React / Next.js", pct: 44, color: "bg-rose-500" },
+      { label: "TypeScript", pct: 36, color: "bg-rose-500" },
+      { label: "System Design", pct: 28, color: "bg-rose-500" },
+      { label: "Node.js", pct: 40, color: "bg-rose-500" },
     ],
     performance: [
       { label: "Technical Accuracy", score: 42 },
@@ -117,7 +117,7 @@ export const DEMO_PRESETS = {
     ],
     weaknesses: [
       "Core JavaScript patterns (closures, async) not well understood",
-      "System design fundamentals absent — unable to reason about scale",
+      "System design fundamentals absent â€” unable to reason about scale",
       "TypeScript typing not leveraged effectively",
       "React lifecycle and state management concepts are surface-level",
     ],

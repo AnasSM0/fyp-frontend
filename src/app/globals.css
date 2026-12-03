@@ -1,70 +1,77 @@
 @import "tailwindcss";
 
 @theme {
+  /* Graphite ramp. Surfaces stay neutral; the content carries the colour. */
   --color-bg-primary: #FFFFFF;
   --color-bg-secondary: #FAFAFA;
-  --color-bg-subtle: #F5F5F5;
-  --color-bg-dark: #0A0A0F;
-  
-  --color-text-primary: #111827;
-  --color-text-secondary: #374151;
-  --color-text-muted: #6B7280;
+  --color-bg-subtle: #F4F4F5;
+  --color-bg-dark: #0F0F10;
+
+  --color-text-primary: #171717;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
   --color-text-inverse: #FFFFFF;
-  --color-text-inverse-muted: rgba(255, 255, 255, 0.6);
-  
-  --color-accent: #4F46E5;
-  --color-accent-hover: #4338CA;
-  --color-accent-light: #EEF2FF;
-  --color-accent-border: #C7D2FE;
-  
-  --color-verified: #059669;
-  --color-verified-light: #ECFDF5;
-  --color-warning: #F59E0B;
-  --color-warning-light: #FFFBEB;
-  
-  --color-border: #E5E7EB;
-  --color-border-subtle: #F3F4F6;
+  --color-text-inverse-muted: rgba(255, 255, 255, 0.64);
 
-  --font-sans: "Geist", "Inter", system-ui, sans-serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", monospace;
+  /* Accent comes from the HirdUp logo violet, darkened so white text reads at 6.5:1.
+     Used for the primary action, the selection and one key figure. */
+  --color-accent: #5B3BE8;
+  --color-accent-hover: #4A2BD0;
+  --color-accent-ink: #5B3BE8;
+  --color-accent-light: #F3F0FE;
+  --color-accent-border: #DAD2FB;
 
-  --text-hero: 80px;
-  --text-hero--line-height: 1.0;
-  --text-hero--letter-spacing: -0.04em;
-  --text-hero--font-weight: 800;
+  --color-verified: #15803D;
+  --color-verified-light: #F0FAF3;
+  --color-warning: #B45309;
+  --color-warning-light: #FEF7EC;
 
-  --text-h2: 48px;
+  --color-border: #E8E8E8;
+  --color-border-subtle: #F0F0F0;
+
+  /* Weights stop at 600. Hierarchy comes from size and colour. */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+  --tracking-wider: 0.02em;
+  --tracking-widest: 0.03em;
+
+  --text-hero: 64px;
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.03em;
+  --text-hero--font-weight: 500;
+
+  --text-h2: 40px;
   --text-h2--line-height: 1.1;
-  --text-h2--letter-spacing: -0.025em;
-  --text-h2--font-weight: 700;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 500;
 
-  --text-h3: 32px;
+  --text-h3: 28px;
   --text-h3--line-height: 1.2;
-  --text-h3--font-weight: 600;
+  --text-h3--font-weight: 500;
 
-  --text-h4: 22px;
+  --text-h4: 20px;
   --text-h4--line-height: 1.3;
-  --text-h4--font-weight: 600;
+  --text-h4--font-weight: 500;
 
   --text-body-lg: 18px;
-  --text-body-lg--line-height: 1.7;
+  --text-body-lg--line-height: 1.6;
   --text-body-lg--font-weight: 400;
 
   --text-body: 15px;
-  --text-body--line-height: 1.65;
+  --text-body--line-height: 1.6;
   --text-body--font-weight: 400;
 
   --text-label: 13px;
   --text-label--line-height: 1.4;
   --text-label--font-weight: 500;
 
-  --text-overline: 11px;
-  --text-overline--letter-spacing: 0.1em;
-  --text-overline--font-weight: 600;
-  
-  /* Utilities for layout/spacing mapping to 8px grid */
-  --spacing-section-y: 120px;
-  --spacing-card-p: 32px;
+  --text-overline: 12px;
+  --text-overline--letter-spacing: 0;
+  --text-overline--font-weight: 500;
+
+  --spacing-section-y: 112px;
+  --spacing-card-p: 24px;
   --spacing-page-x-desktop: 48px;
   --spacing-page-x-mobile: 20px;
 
@@ -74,35 +81,47 @@
   --radius-xl: 20px;
   --radius-full: 9999px;
 
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-hover: 0 8px 24px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
-  --shadow-glow: 0 0 48px rgba(79,70,229,0.12);
-  --shadow-focus: 0 0 0 3px rgba(79,70,229,0.15);
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-hover: 0 8px 24px rgba(0,0,0,0.06);
+  --shadow-focus: 0 0 0 3px rgba(91,59,232,0.18);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* next/font exposes the family as a CSS variable, so map it here rather than by name. */
+@theme inline {
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 :root {
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
-  --color-card: var(--color-bg-primary);
+  --color-card: #FFFFFF;
   --color-border-main: var(--color-border);
 }
 
 .dark {
-  --color-bg-primary: #0A0A0F;
-  --color-bg-secondary: #12121A;
-  --color-bg-subtle: #181824;
-  
-  --color-text-primary: #F9FAFB;
-  --color-text-secondary: #9CA3AF;
-  --color-text-muted: #6B7280;
-  
-  --color-border: #1F2937;
-  --color-border-subtle: #111827;
-  --color-accent-light: rgba(79, 70, 229, 0.16);
-  --color-accent-border: rgba(129, 140, 248, 0.35);
-  --color-verified-light: rgba(5, 150, 105, 0.16);
-  --color-warning-light: rgba(245, 158, 11, 0.16);
-  
+  --color-bg-primary: #141415;
+  --color-bg-secondary: #19191B;
+  --color-bg-subtle: #232325;
+
+  --color-text-primary: #EDEDED;
+  --color-text-secondary: #A1A1A6;
+  --color-text-muted: #85858B;
+
+  --color-border: #2A2A2D;
+  --color-border-subtle: #1F1F21;
+  --color-accent: #7559F0;
+  --color-accent-hover: #8268F2;
+  --color-accent-ink: #8B74F7;
+  --color-accent-light: rgba(117, 89, 240, 0.14);
+  --color-accent-border: rgba(117, 89, 240, 0.32);
+  --color-verified: #4CC38A;
+  --color-verified-light: rgba(76, 195, 138, 0.12);
+  --color-warning: #E0A040;
+  --color-warning-light: rgba(224, 160, 64, 0.12);
+
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
   --color-card: var(--color-bg-secondary);
@@ -116,15 +135,18 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Animations */
-@keyframes particle-drift {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 -100px; }
+@layer base {
+  /* Keyboard focus ring for buttons and links. Inputs keep their own focus border. */
+  :where(a, button, [role="button"], summary):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
-@keyframes shimmer-sweep {
-  0% { transform: translateX(-150%); }
-  100% { transform: translateX(150%); }
+@layer utilities {
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* One-page technical report: print only the report body. */

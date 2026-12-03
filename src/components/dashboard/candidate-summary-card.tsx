@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Bookmark, CalendarPlus, CheckCircle2, ChevronRight, Sparkles, X } from "lucide-react";
+import { Bookmark, CalendarPlus, CheckCircle2, ChevronRight, EyeOff, X } from "lucide-react";
 import {
   removeRecruiterShortlist,
   shortlistRecruiterCandidate,
@@ -26,12 +26,17 @@ export function CandidateSummaryCard({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const invited = Boolean(hasInvite || sentInviteId);
-  const initials = (candidate.full_name || "C")
-    .split(" ")
+  const displayName = candidate.full_name || "Candidate";
+  // Anonymous profiles arrive as "Candidate #E8FB69"; initials of that would read "C#".
+  const isAnonymous = /^Candidate #/.test(displayName);
+  const initials = displayName
+    .split(/\s+/)
+    .filter((part) => /^[\p{L}\p{N}]/u.test(part))
     .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const assessmentLabel = toSentence(candidate.assessment_status || "unknown");
 
   const toggleShortlist = async () => {
     setBusy(true);
@@ -52,27 +57,30 @@ export function CandidateSummaryCard({
   };
 
   return (
-    <article className="rounded-[16px] border border-[var(--color-border)] bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]">
+    <article className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5 transition-colors duration-150 hover:border-[var(--color-text-muted)]/40">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-[var(--color-accent-light)] text-[18px] font-bold text-[var(--color-accent)]">
-            {initials}
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-bg-subtle)] text-[14px] font-medium text-[var(--color-text-secondary)] shadow-[inset_0_0_0_1px_var(--color-border)]"
+            aria-hidden
+          >
+            {isAnonymous || !initials ? <EyeOff className="h-4 w-4 text-[var(--color-text-muted)]" strokeWidth={1.5} /> : initials}
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">{candidate.full_name || "Candidate"}</h2>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 className="text-[16px] font-medium text-[var(--color-text-primary)]">{displayName}</h2>
               <MarketplaceStatusBadge status={candidate.profile_status} label={candidate.profile_status} />
               {saved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
               {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}
             </div>
-            <p className="mt-1 text-[14px] font-medium text-[var(--color-text-secondary)]">
-              {candidate.target_role || "Target role"} - {candidate.location || candidate.university || "Location not listed"}
+            <p className="mt-0.5 text-[14px] text-[var(--color-text-secondary)]">
+              {candidate.target_role || "Target role"} · {candidate.location || candidate.university || "Location not listed"}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {[...candidate.skills, ...candidate.tech_stack].slice(0, compact ? 3 : 5).map((skill) => (
                 <span
                   key={skill}
-                  className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text-secondary)]"
+                  className="rounded-[6px] bg-[var(--color-bg-subtle)] px-2 py-0.5 text-[12px] text-[var(--color-text-secondary)]"
                 >
                   {skill}
                 </span>
@@ -81,62 +89,59 @@ export function CandidateSummaryCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-center lg:w-[260px]">
-          <div>
-            <div className="font-mono text-[20px] font-bold text-[var(--color-verified)]">{Math.round(candidate.verified_score ?? 0)}</div>
-            <div className="text-[10px] font-bold uppercase text-[var(--color-text-muted)]">Score</div>
+        <dl className="grid grid-cols-3 divide-x divide-[var(--color-border)] rounded-[10px] border border-[var(--color-border)] lg:w-[300px]">
+          <div className="px-3 py-2.5">
+            <dt className="text-[12px] text-[var(--color-text-muted)]">Score</dt>
+            <dd className="mt-0.5 font-mono text-[18px] font-medium text-[var(--color-text-primary)]">{Math.round(candidate.verified_score ?? 0)}</dd>
           </div>
-          <div>
-            <div className="font-mono text-[20px] font-bold text-[var(--color-accent)]">{Math.round(candidate.semantic_match_percent)}%</div>
-            <div className="text-[10px] font-bold uppercase text-[var(--color-text-muted)]">Match</div>
+          <div className="px-3 py-2.5">
+            <dt className="text-[12px] text-[var(--color-text-muted)]">Match</dt>
+            <dd className="mt-0.5 font-mono text-[18px] font-medium text-[var(--color-text-primary)]">{Math.round(candidate.semantic_match_percent)}%</dd>
           </div>
-          <div>
-            <div className="text-[14px] font-bold text-[var(--color-text-primary)]">{candidate.assessment_status}</div>
-            <div className="text-[10px] font-bold uppercase text-[var(--color-text-muted)]">Assessment</div>
+          <div className="px-3 py-2.5">
+            <dt className="text-[12px] text-[var(--color-text-muted)]">Assessment</dt>
+            <dd className="mt-1 truncate text-[13px] font-medium text-[var(--color-text-primary)]">{assessmentLabel}</dd>
           </div>
-        </div>
+        </dl>
       </div>
 
       {!compact && (
-        <div className="mt-5 rounded-[12px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] p-4">
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-accent)]">
-            <Sparkles className="h-3.5 w-3.5" />
-            AI semantic match explanation
-          </div>
+        <div className="mt-4 border-t border-[var(--color-border)] pt-4">
+          <div className="mb-1 text-[13px] text-[var(--color-text-muted)]">Why this match</div>
           <p className="text-[14px] leading-6 text-[var(--color-text-primary)]">{candidate.match_explanation}</p>
         </div>
       )}
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
         <button
           type="button"
           disabled={busy}
           onClick={() => void toggleShortlist()}
-          className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border)] px-3.5 text-[13px] font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)]"
         >
-          {saved ? <X className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+          {saved ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Bookmark className="h-4 w-4" strokeWidth={1.5} />}
           {saved ? "Remove Shortlist" : "Shortlist"}
         </button>
         <button
           type="button"
           disabled={invited}
           onClick={() => setInviteOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {invited ? <CheckCircle2 className="h-4 w-4" /> : <CalendarPlus className="h-4 w-4" />}
+          {invited ? <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> : <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />}
           {invited ? "Invite Sent" : "Invite"}
         </button>
         <Link
           href={`/dashboard/company/candidate?candidateId=${candidate.candidate_id}`}
-          className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border)] px-3.5 text-[13px] font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)]"
         >
           Open Profile
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
         </Link>
       </div>
 
       {sentInviteId && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-semibold text-emerald-700">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-verified-light)] px-4 py-3 text-[13px] text-[var(--color-verified)]">
           <span>Request {sentInviteId} sent. Waiting for candidate response.</span>
           <Link href="/dashboard/company/offers" className="underline underline-offset-4">
             View in Requests
@@ -144,7 +149,7 @@ export function CandidateSummaryCard({
         </div>
       )}
       {message && (
-        <div className="mt-4 rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-700">
+        <div className="mt-4 rounded-[10px] border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
           {message}
         </div>
       )}
@@ -160,4 +165,9 @@ export function CandidateSummaryCard({
       />
     </article>
   );
+}
+
+function toSentence(value: string) {
+  const text = value.replace(/[-_]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { DemoControl } from "@/components/providers/demo-control";
@@ -8,19 +8,21 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ProviderSwitcher } from "@/components/dev/provider-switcher";
 import { appConfig } from "@/lib/config";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "HirdUp - AI-Powered Reverse Hiring",
-  description: "AI-powered skill verification and reverse hiring for the next generation of talent.",
+  title: "HirdUp - Verified skills, reverse hiring",
+  description: "Students prove their skills in an assessed technical interview. Recruiters find them by verified score and request interviews.",
 };
 
 export default function RootLayout({
@@ -31,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased light scroll-smooth`}
+      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased light scroll-smooth`}
       suppressHydrationWarning
     >
       <body 

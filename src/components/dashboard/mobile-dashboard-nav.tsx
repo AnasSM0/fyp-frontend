@@ -66,13 +66,13 @@ export function MobileDashboardNav({
                     href={href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 rounded-[10px] px-3 py-3 text-[15px] font-semibold",
+                      "flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15px]",
                       active
-                        ? "bg-[var(--color-accent-light)] text-[var(--color-accent)]"
+                        ? "bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)]"
                         : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                     )}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-[18px] w-[18px] text-[var(--color-text-muted)]" strokeWidth={1.5} />
                     {label}
                   </Link>
                 );

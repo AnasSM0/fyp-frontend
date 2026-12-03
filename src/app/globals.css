@@ -1,65 +1,91 @@
 @import "tailwindcss";
 
 @theme {
-  /* Graphite ramp. Surfaces stay neutral; the content carries the colour. */
-  --color-bg-primary: #FFFFFF;
-  --color-bg-secondary: #FAFAFA;
-  --color-bg-subtle: #F4F4F5;
-  --color-bg-dark: #0F0F10;
+  /* apple.com palette. Paper and Mist surfaces, Ink and Graphite text, one violet for actions. */
+  --color-bg-primary: #FFFFFF; /* Paper */
+  --color-bg-secondary: #F5F5F7; /* Mist */
+  --color-bg-subtle: #EDEDF0; /* one step from Mist, for hover and pressed rows */
+  --color-bg-dark: #000000;
 
-  --color-text-primary: #171717;
-  --color-text-secondary: #525252;
-  --color-text-muted: #737373;
+  --color-text-primary: #1D1D1F; /* Ink */
+  --color-text-secondary: #6E6E73; /* Graphite */
+  --color-text-muted: #6E6E73;
   --color-text-inverse: #FFFFFF;
   --color-text-inverse-muted: rgba(255, 255, 255, 0.64);
 
-  /* Accent comes from the HirdUp logo violet, darkened so white text reads at 6.5:1.
-     Used for the primary action, the selection and one key figure. */
+  /* Logo violet, darkened so white text reads at 6.5:1. Pill buttons, links, focus and selection only. */
   --color-accent: #5B3BE8;
   --color-accent-hover: #4A2BD0;
   --color-accent-ink: #5B3BE8;
-  --color-accent-light: #F3F0FE;
-  --color-accent-border: #DAD2FB;
+  --color-accent-light: #F1EEFD;
+  --color-accent-border: #D7CFFA;
 
   --color-verified: #15803D;
-  --color-verified-light: #F0FAF3;
+  --color-verified-light: #EFF8F2;
   --color-warning: #B45309;
-  --color-warning-light: #FEF7EC;
+  --color-warning-light: #FDF6EC;
 
-  --color-border: #E8E8E8;
-  --color-border-subtle: #F0F0F0;
+  --color-border: #D2D2D7; /* Hairline */
+  --color-border-subtle: #E8E8ED;
 
-  /* Weights stop at 600. Hierarchy comes from size and colour. */
+  /* Weights stop at 600 (Apple's semibold). Hierarchy comes from size, then weight. */
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 600;
   --tracking-wider: 0.02em;
   --tracking-widest: 0.03em;
 
-  --text-hero: 64px;
-  --text-hero--line-height: 1.04;
+  /* Type scale from the design spec. Mobile sizes are applied by components. */
+  --text-hero: 80px;
+  --text-hero--line-height: 1.05;
   --text-hero--letter-spacing: -0.03em;
-  --text-hero--font-weight: 500;
+  --text-hero--font-weight: 600;
 
+  --text-headline: 56px;
+  --text-headline--line-height: 1.07;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 600;
+
+  --text-tile: 32px;
+  --text-tile--line-height: 1.12;
+  --text-tile--letter-spacing: -0.02em;
+  --text-tile--font-weight: 600;
+
+  --text-intro: 21px;
+  --text-intro--line-height: 1.4;
+  --text-intro--letter-spacing: -0.01em;
+  --text-intro--font-weight: 400;
+
+  --text-large-title: 34px;
+  --text-large-title--line-height: 1.15;
+  --text-large-title--letter-spacing: -0.02em;
+  --text-large-title--font-weight: 600;
+
+  --text-title: 22px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+
+  /* Older names still used by screens outside the redesign. */
   --text-h2: 40px;
   --text-h2--line-height: 1.1;
   --text-h2--letter-spacing: -0.02em;
-  --text-h2--font-weight: 500;
+  --text-h2--font-weight: 600;
 
   --text-h3: 28px;
   --text-h3--line-height: 1.2;
-  --text-h3--font-weight: 500;
+  --text-h3--font-weight: 600;
 
   --text-h4: 20px;
   --text-h4--line-height: 1.3;
-  --text-h4--font-weight: 500;
+  --text-h4--font-weight: 600;
 
-  --text-body-lg: 18px;
-  --text-body-lg--line-height: 1.6;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.47;
   --text-body-lg--font-weight: 400;
 
   --text-body: 15px;
-  --text-body--line-height: 1.6;
+  --text-body--line-height: 1.5;
   --text-body--font-weight: 400;
 
   --text-label: 13px;
@@ -70,7 +96,7 @@
   --text-overline--letter-spacing: 0;
   --text-overline--font-weight: 500;
 
-  --spacing-section-y: 112px;
+  --spacing-section-y: 120px;
   --spacing-card-p: 24px;
   --spacing-page-x-desktop: 48px;
   --spacing-page-x-mobile: 20px;
@@ -80,17 +106,23 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-full: 9999px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-tile: 28px;
 
   --shadow-card: 0 1px 2px rgba(0,0,0,0.05);
   --shadow-hover: 0 8px 24px rgba(0,0,0,0.06);
+  --shadow-float: 0 20px 60px rgba(0,0,0,0.12);
   --shadow-focus: 0 0 0 3px rgba(91,59,232,0.18);
 
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion curves (Emil Kowalski's animate skill). These replace Tailwind's ease-out / ease-in-out. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* next/font exposes the family as a CSS variable, so map it here rather than by name. */
 @theme inline {
-  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
@@ -102,21 +134,21 @@
 }
 
 .dark {
-  --color-bg-primary: #141415;
-  --color-bg-secondary: #19191B;
-  --color-bg-subtle: #232325;
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #161617;
+  --color-bg-subtle: #1F1F21;
 
-  --color-text-primary: #EDEDED;
+  --color-text-primary: #F5F5F7;
   --color-text-secondary: #A1A1A6;
-  --color-text-muted: #85858B;
+  --color-text-muted: #A1A1A6;
 
-  --color-border: #2A2A2D;
-  --color-border-subtle: #1F1F21;
+  --color-border: #424245;
+  --color-border-subtle: #2C2C2E;
   --color-accent: #7559F0;
   --color-accent-hover: #8268F2;
   --color-accent-ink: #8B74F7;
-  --color-accent-light: rgba(117, 89, 240, 0.14);
-  --color-accent-border: rgba(117, 89, 240, 0.32);
+  --color-accent-light: rgba(117, 89, 240, 0.16);
+  --color-accent-border: rgba(117, 89, 240, 0.34);
   --color-verified: #4CC38A;
   --color-verified-light: rgba(76, 195, 138, 0.12);
   --color-warning: #E0A040;
@@ -124,7 +156,7 @@
 
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
-  --color-card: var(--color-bg-secondary);
+  --color-card: #161617;
   --color-border-main: var(--color-border);
 }
 
@@ -140,6 +172,23 @@ body {
   :where(a, button, [role="button"], summary):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Translucent material for top bars (apple-design skill, section 12). */
+  .glass {
+    background-color: color-mix(in srgb, var(--color-bg-primary) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--color-bg-primary);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

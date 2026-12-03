@@ -1,27 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
-  BarChart3,
-  Brain,
   CheckCircle2,
-  Clock,
-  Code2,
-  ListChecks,
   RefreshCw,
-  Shield,
   UserCheck,
   WifiOff,
   Zap,
 } from "lucide-react";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
-import { EASE, staggerContainer, staggerItem } from "@/lib/motion";
+import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   getLatestAssessmentSession,
   setStoredActiveAssessmentSessionId,
@@ -233,64 +226,34 @@ function estimatedMinutes(session: AssessmentSessionDetail | null): string {
   return "45-60 minutes";
 }
 
-function DetailCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  sub?: string;
-}) {
+function DetailCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <motion.div
-      variants={staggerItem}
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3"
-    >
-      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-500">
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
-      <div className="mt-1 text-sm font-bold leading-5 text-[var(--color-text-primary)]">{value}</div>
-      {sub && <div className="mt-1 text-xs leading-5 text-[var(--color-text-secondary)]">{sub}</div>}
-    </motion.div>
+    <div className="px-5 py-4">
+      <dt className="text-[13px] text-[var(--color-text-secondary)]">{label}</dt>
+      <dd className="mt-1 text-[17px] font-medium leading-6 text-[var(--color-text-primary)]">{value}</dd>
+      {sub && <dd className="mt-0.5 text-[13px] text-[var(--color-text-secondary)]">{sub}</dd>}
+    </div>
   );
 }
 
 function StateIcon({ view }: { view: PrepView }) {
   if (view === "auth_expired" || view === "forbidden" || view === "conflict" || view === "unknown") {
-    return <AlertCircle className="h-5 w-5" />;
+    return <AlertCircle className="h-4 w-4" strokeWidth={1.75} />;
   }
-  if (view === "network") return <WifiOff className="h-5 w-5" />;
-  if (view === "missing_profile") return <UserCheck className="h-5 w-5" />;
-  return <Brain className="h-5 w-5" />;
+  if (view === "network") return <WifiOff className="h-4 w-4" strokeWidth={1.75} />;
+  if (view === "missing_profile") return <UserCheck className="h-4 w-4" strokeWidth={1.75} />;
+  return <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />;
 }
 
 function stateTone(view: PrepView) {
-  if (view === "network") {
-    return {
-      pill: "border-red-200 bg-red-50 text-red-900 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-200",
-      alert: "border-red-200 bg-red-50 text-red-900 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-200",
-    };
-  }
+  if (view === "network") return { text: "text-rose-600 dark:text-rose-400", alert: "bg-rose-500/10 text-rose-800 dark:text-rose-200" };
   if (view === "auth_expired" || view === "forbidden" || view === "missing_profile" || view === "conflict" || view === "unknown") {
-    return {
-      pill: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200",
-      alert: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200",
-    };
+    return { text: "text-[var(--color-warning)]", alert: "bg-[var(--color-warning-light)] text-[var(--color-text-primary)]" };
   }
   if (view === "ready" || view === "continue") {
-    return {
-      pill: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200",
-      alert: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200",
-    };
+    return { text: "text-[var(--color-verified)]", alert: "bg-[var(--color-verified-light)] text-[var(--color-text-primary)]" };
   }
-  return {
-    pill: "border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/30 dark:text-violet-200",
-    alert: "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-primary)]",
-  };
+  return { text: "text-[var(--color-text-secondary)]", alert: "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]" };
 }
 
 export default function AssessmentSetupPage() {
@@ -488,227 +451,150 @@ export default function AssessmentSetupPage() {
   const tone = stateTone(prepState.view);
 
   return (
-    <div className="relative min-h-full overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] selection:bg-violet-500/30">
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(139,92,246,0.12),transparent_32%),radial-gradient(circle_at_86%_20%,rgba(99,102,241,0.10),transparent_30%),linear-gradient(180deg,var(--color-bg-primary),var(--color-bg-secondary))] dark:bg-[radial-gradient(circle_at_18%_12%,rgba(139,92,246,0.22),transparent_34%),radial-gradient(circle_at_86%_20%,rgba(99,102,241,0.18),transparent_32%),linear-gradient(180deg,var(--color-bg-primary),var(--color-bg-secondary))]" />
-        <div
-          className="absolute inset-0 opacity-[0.16] dark:opacity-[0.11]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(139,92,246,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(139,92,246,0.22) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-            maskImage: "radial-gradient(ellipse at center, black, transparent 78%)",
-          }}
-        />
-      </div>
+    <main className="mx-auto flex min-h-full w-full max-w-[1080px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
+      <Breadcrumbs
+        backHref="/dashboard/student"
+        items={[
+          { label: "Dashboard", href: "/dashboard/student" },
+          { label: "Assessment" },
+        ]}
+      />
 
-      <main className="container relative z-10 mx-auto flex min-h-full max-w-[1120px] flex-col px-4 py-3 md:px-5 md:py-4">
-        <Link
-          href="/dashboard/student"
-          className="mb-2 inline-flex w-fit items-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 text-xs font-bold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
-        </Link>
+      {prepState.view === "loading" ? (
+        <section className="mx-auto w-full max-w-[480px] py-10 text-center">
+          <RefreshCw className="mx-auto h-6 w-6 animate-spin text-[var(--color-text-secondary)]" strokeWidth={1.75} aria-hidden />
+          <h1 className="mt-5 text-[28px] font-semibold tracking-[-0.02em]">Preparing assessment</h1>
+          <p className="mt-2 text-[15px] text-[var(--color-text-secondary)]" aria-live="polite">
+            {stillPreparing ? "Still preparing" : loadingSteps[loadStepIndex]}
+          </p>
+          <ol className="mt-6 space-y-2 text-left">
+            {loadingSteps.map((step, index) => (
+              <li
+                key={step}
+                className={`flex items-center gap-3 rounded-control px-4 py-2.5 text-[15px] ${
+                  index <= loadStepIndex ? "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]" : "text-[var(--color-text-secondary)]"
+                }`}
+              >
+                <CheckCircle2
+                  className={`h-4 w-4 ${index < loadStepIndex ? "text-[var(--color-verified)]" : "text-[var(--color-text-secondary)]"}`}
+                  strokeWidth={1.75}
+                />
+                {step}
+              </li>
+            ))}
+          </ol>
+          {stillPreparing && (
+            <Button variant="secondary" className="mt-6" onClick={loadPrepState}>
+              <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
+              Retry
+            </Button>
+          )}
+        </section>
+      ) : (
+        <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div>
+            <p className={`flex items-center gap-2 text-[14px] ${tone.text}`}>
+              <StateIcon view={prepState.view} />
+              {isBlocking ? "Action required" : prepState.view === "continue" ? "Session found" : "Assessment ready"}
+            </p>
+            <h1 className="mt-2 max-w-3xl text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] md:text-[40px]">{prepState.title}</h1>
+            <p className="mt-3 max-w-2xl text-[17px] leading-[1.47] text-[var(--color-text-secondary)]">{prepState.message}</p>
 
-        {prepState.view === "loading" ? (
-          <section className="flex flex-1 items-start justify-center py-4 text-center">
-            <div className="w-full max-w-xl rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-violet-500">
-                <RefreshCw className="h-5 w-5 animate-spin" />
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight">Preparing assessment</h1>
-              <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
-                {stillPreparing ? "Still preparing..." : loadingSteps[loadStepIndex]}
-              </p>
-              <div className="mt-4 grid gap-2 text-left">
-                {loadingSteps.map((step, index) => (
-                  <div
-                    key={step}
-                    className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-sm ${
-                      index <= loadStepIndex
-                        ? "border-violet-500/25 bg-violet-500/10 text-[var(--color-text-primary)]"
-                        : "border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-muted)]"
-                    }`}
-                  >
-                    <CheckCircle2 className={`h-4 w-4 ${index <= loadStepIndex ? "text-violet-500" : "text-[var(--color-text-muted)]"}`} />
-                    {step}
-                  </div>
-                ))}
-              </div>
-              {stillPreparing && (
-                <button
-                  type="button"
-                  onClick={loadPrepState}
-                  className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-bold text-[var(--color-text-primary)] hover:border-violet-500/40"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Retry
-                </button>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              {primary && (
+                <Button size="lg" onClick={primary.onClick} disabled={isStarting}>
+                  {primary.label}
+                </Button>
               )}
+              <Button href="/dashboard/student" variant={prepState.view === "forbidden" ? "primary" : "secondary"} size="lg">
+                Back to Dashboard
+              </Button>
             </div>
-          </section>
-        ) : (
-          <motion.section
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: EASE.outExpo }}
-            className="grid flex-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_390px]"
-          >
-            <motion.div variants={staggerContainer} initial="hidden" animate="visible">
-              <motion.div
-                variants={staggerItem}
-                className={`mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${tone.pill}`}
-              >
-                <StateIcon view={prepState.view} />
-                {isBlocking ? "Action required" : prepState.view === "continue" ? "Session found" : "Assessment ready"}
-              </motion.div>
 
-              <motion.h1
-                variants={staggerItem}
-                className="mb-2 max-w-3xl text-2xl font-bold leading-[1.08] tracking-tight text-[var(--color-text-primary)] md:text-3xl xl:text-4xl"
-              >
-                {prepState.title}
-              </motion.h1>
-
-              <motion.p
-                variants={staggerItem}
-                className="mb-3 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)] md:text-base"
-              >
-                {prepState.message}
-              </motion.p>
-
-              <motion.div variants={staggerItem} className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                {primary && (
-                  <button
-                    type="button"
-                    onClick={primary.onClick}
-                    disabled={isStarting}
-                    className="inline-flex items-center justify-center gap-3 rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-70"
-                  >
-                    <primary.icon className="h-4 w-4" />
-                    {primary.label}
-                  </button>
-                )}
-                {prepState.view !== "forbidden" && (
-                  <Link
-                    href="/dashboard/student"
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-5 py-2.5 text-sm font-bold text-[var(--color-text-primary)] hover:border-violet-500/40"
-                  >
-                    Back to Dashboard
-                  </Link>
-                )}
-                {prepState.view === "forbidden" && (
-                  <Link
-                    href="/dashboard/student"
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-500"
-                  >
-                    Back to Dashboard
-                  </Link>
-                )}
-              </motion.div>
-
-              {!isBlocking && (
-                <>
-                  <motion.div variants={staggerItem} className="mb-3 grid gap-2 sm:grid-cols-2">
-                    <DetailCard icon={Code2} label="Target Role" value={details.role} sub="From your candidate profile" />
-                    <DetailCard icon={ListChecks} label="Tech Stack" value={details.stack} sub="Used to focus question selection" />
-                    <DetailCard icon={BarChart3} label="Difficulty" value={details.difficulty} sub={details.experience} />
-                    <DetailCard icon={Clock} label="Questions and Time" value={details.questions} sub={details.duration} />
-                  </motion.div>
-
-                  <motion.div variants={staggerItem} className="mb-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3">
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
-                      Assessment focus areas
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {details.focus.map((area) => (
-                        <span
-                          key={area}
-                          className="inline-flex items-center rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-0.5 text-xs font-semibold text-violet-600 dark:text-violet-300"
-                        >
-                          {area}
-                        </span>
-                      ))}
-                    </div>
-                  </motion.div>
-                </>
-              )}
-
-              {isBlocking && (
-                <motion.div
-                  variants={staggerItem}
-                  role={prepState.view === "auth_expired" ? "alert" : undefined}
-                  className={`mb-3 rounded-2xl border p-3 text-sm leading-6 ${tone.alert}`}
-                >
-                  <p className="font-semibold">{prepState.message}</p>
-                  {prepState.view === "missing_profile" && (
-                    <p className="mt-2">Complete onboarding so the backend can select questions from your target role, skills, and tech stack.</p>
-                  )}
-                </motion.div>
-              )}
-
-              {prepState.view === "continue" && latestSession && (
-                <motion.div variants={staggerItem} className="mb-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3">
-                  <div className="grid gap-2 text-sm sm:grid-cols-3">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Answered</div>
-                      <div className="mt-1 font-bold text-[var(--color-text-primary)]">
-                        {latestSession.progress.answered}/{latestSession.progress.total}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Status</div>
-                      <div className="mt-1 font-bold text-[var(--color-text-primary)]">
-                        {normalizeLabel(latestSession.session.status, "In Progress")}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Saved</div>
-                      <div className="mt-1 font-bold text-[var(--color-text-primary)]">Backend session</div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              <RagDebugPanel
-                title="Assessment Session Plan"
-                summary="Question source and RAG selection metadata for the latest backend session."
-                className="mt-3"
-                metadata={latestSession?.session.session_plan_metadata}
-              />
-            </motion.div>
-
-            <aside className="hidden lg:block">
-              <div className="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-sm">
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-violet-100/70 to-transparent dark:from-violet-950/30" />
-                <div className="relative">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-xl">
-                    <Brain className="h-6 w-6" />
-                  </div>
-                  <h2 className="text-xl font-bold text-[var(--color-text-primary)]">Assessment blueprint</h2>
-                  <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
-                    The backend uses your saved profile to select role-specific questions and track verified assessment progress.
-                  </p>
-                  <div className="mt-4 space-y-2">
-                    {[
-                      "Profile-backed question selection",
-                      "Role and stack focused prompts",
-                      "Answer and code submission tracking",
-                      "Verified report after completion",
-                    ].map((item) => (
-                      <div key={item} className="flex items-center gap-2.5 text-sm text-[var(--color-text-secondary)]">
-                        <Shield className="h-4 w-4 text-emerald-500" />
-                        {item}
-                      </div>
+            {!isBlocking && (
+              <Card className="mt-8 !p-0">
+                <dl className="grid divide-y divide-[var(--color-border-subtle)] sm:grid-cols-2 sm:divide-y-0">
+                  <DetailCard label="Target role" value={details.role} sub="From your candidate profile" />
+                  <DetailCard label="Tech stack" value={details.stack} sub="Used to focus question selection" />
+                  <DetailCard label="Difficulty" value={details.difficulty} sub={details.experience} />
+                  <DetailCard label="Questions and time" value={details.questions} sub={details.duration} />
+                </dl>
+                <div className="border-t border-[var(--color-border-subtle)] px-5 py-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Focus areas</div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {details.focus.map((area) => (
+                      <span key={area} className="rounded-full bg-[var(--color-bg-secondary)] px-3 py-1 text-[13px] text-[var(--color-text-primary)]">
+                        {area}
+                      </span>
                     ))}
                   </div>
                 </div>
+              </Card>
+            )}
+
+            {isBlocking && (
+              <div role={prepState.view === "auth_expired" ? "alert" : undefined} className={`mt-8 rounded-card p-5 text-[15px] leading-6 ${tone.alert}`}>
+                <p className="font-medium">{prepState.message}</p>
+                {prepState.view === "missing_profile" && (
+                  <p className="mt-2 text-[var(--color-text-secondary)]">
+                    Complete onboarding so the backend can select questions from your target role, skills, and tech stack.
+                  </p>
+                )}
               </div>
-            </aside>
-          </motion.section>
-        )}
-      </main>
-    </div>
+            )}
+
+            {prepState.view === "continue" && latestSession && (
+              <Card tone="mist" className="mt-4">
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-[13px] text-[var(--color-text-secondary)]">Answered</dt>
+                    <dd className="mt-1 text-[22px] font-semibold tabular-nums">
+                      {latestSession.progress.answered}/{latestSession.progress.total}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] text-[var(--color-text-secondary)]">Status</dt>
+                    <dd className="mt-1 text-[17px] font-medium">{normalizeLabel(latestSession.session.status, "In Progress")}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] text-[var(--color-text-secondary)]">Saved</dt>
+                    <dd className="mt-1 text-[17px] font-medium">Backend session</dd>
+                  </div>
+                </dl>
+              </Card>
+            )}
+
+            <RagDebugPanel
+              title="Assessment Session Plan"
+              summary="Question source and RAG selection metadata for the latest backend session."
+              className="mt-4"
+              metadata={latestSession?.session.session_plan_metadata}
+            />
+          </div>
+
+          <aside className="hidden lg:block">
+            <Card tone="mist" padding="lg">
+              <h2 className="text-title">Assessment blueprint</h2>
+              <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
+                Your saved profile decides which role-specific questions you get. Progress is saved as you go.
+              </p>
+              <ul className="mt-5 space-y-3">
+                {[
+                  "Questions picked from your profile",
+                  "Role and stack focused prompts",
+                  "Written and code answers saved",
+                  "Verified report when you finish",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2.5 text-[15px]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-verified)]" strokeWidth={1.75} />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </aside>
+        </section>
+      )}
+    </main>
   );
 }

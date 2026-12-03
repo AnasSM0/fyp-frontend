@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Timer, Save, Send,
+  Timer, Save,
   Play, ChevronUp, ChevronDown,
   Terminal, FileCode2, ChevronDown as LangDown,
-  FileText, Zap, Brain, ArrowLeft, X
+  FileText, ArrowLeft, X
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -414,12 +414,13 @@ function CountdownTimer({ initial }: { initial: number }) {
   const isLow = seconds < 300;
 
   return (
-    <div className={`flex items-center gap-2 px-3 py-2 rounded-[8px] border font-mono text-[14px] font-semibold transition-colors ${
-      isLow
-        ? "bg-red-50 border-red-200 text-red-500"
-        : "bg-[var(--color-warning)]/10 border-[var(--color-warning)]/30 text-[var(--color-warning)]"
-    }`}>
-      <Timer className="w-4 h-4" strokeWidth={2} />
+    <div
+      className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium tabular-nums transition-colors ${
+        isLow ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]"
+      }`}
+      aria-label={`Time left ${mins} minutes ${secs} seconds`}
+    >
+      <Timer className="h-4 w-4 text-[var(--color-text-secondary)]" strokeWidth={1.75} />
       {mins}:{secs}
     </div>
   );
@@ -448,13 +449,13 @@ function QuestionDetailCard({
   return (
     <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-accent)]">
+        <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-primary)]">
           {presentation.label}
         </span>
-        <span className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--color-text-secondary)]">
+        <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] capitalize text-[var(--color-text-secondary)]">
           {formatDisplayValue(question.difficulty)}
         </span>
-        <span className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--color-text-secondary)]">
+        <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] capitalize text-[var(--color-text-secondary)]">
           {formatDisplayValue(question.category)}
         </span>
       </div>
@@ -465,7 +466,7 @@ function QuestionDetailCard({
 
       {!compact && (
         <div className="mt-4 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+          <p className="text-[13px] text-[var(--color-text-secondary)]">
             Expected answer style
           </p>
           <p className="mt-1 text-[13px] leading-[1.55] text-[var(--color-text-secondary)]">
@@ -520,13 +521,13 @@ function SimpleQuestionCard({
 
   return (
     <section className="shrink-0 rounded-[14px] bg-[var(--color-card)] p-5">
-      <p className="text-[12px] font-bold text-[var(--color-accent)]">
+      <p className="text-[14px] text-[var(--color-text-secondary)] tabular-nums">
         Question {current || 0} of {total || 0}
       </p>
-      <h1 className="mt-2 text-[22px] font-bold leading-[1.35] tracking-tight text-[var(--color-text-primary)] md:text-[26px]">
+      <h1 className="mt-2 text-[24px] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-[28px]">
         {question.question_text}
       </h1>
-      <div className="mt-3 text-[13px] font-semibold capitalize text-[var(--color-text-muted)]">
+      <div className="mt-3 text-[14px] capitalize text-[var(--color-text-secondary)]">
         {presentation.label} · {formatDisplayValue(question.difficulty)} · {formatDisplayValue(question.category)}
       </div>
     </section>
@@ -696,24 +697,17 @@ function SubmitAnswerButton({
   onClick: () => void;
 }) {
   return (
-    <motion.button
-      whileHover={{ scale: disabled ? 1 : 1.01 }}
-      whileTap={{ scale: disabled ? 1 : 0.98 }}
+    <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center justify-center gap-2 rounded-[8px] bg-[var(--color-accent)] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex h-9 items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-4 text-[14px] font-medium text-white transition-[transform,background-color] duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {isSubmitting ? (
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-          className="h-4 w-4 rounded-full border-2 border-white border-t-transparent"
-        />
-      ) : (
-        <Send className="h-4 w-4" strokeWidth={2} />
-      )}
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden />
+      ) : null}
       {label ?? (isCodeFocused ? "Submit Code Answer" : "Submit Answer")}
-    </motion.button>
+    </button>
   );
 }
 
@@ -1097,36 +1091,33 @@ export default function AIInterviewPage() {
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="z-50 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 md:px-5"
+        className="glass z-50 flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-3 py-2 md:px-5"
       >
         {/* Left: Brand + Nav */}
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/dashboard/student/interview/prep" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-border)] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] md:w-auto md:px-3" aria-label="Exit assessment">
-            <ArrowLeft className="h-4 w-4" />
-            <span className="ml-2 hidden text-[13px] font-bold md:inline">Exit</span>
+          <Link href="/dashboard/student/interview/prep" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] md:w-auto md:pl-2.5 md:pr-3.5" aria-label="Exit assessment">
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+            <span className="ml-1.5 hidden text-[14px] font-medium md:inline">Exit</span>
           </Link>
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[var(--color-accent)]">
-              <Zap className="h-4 w-4 text-white" strokeWidth={2.5} />
-            </div>
             <div className="min-w-0">
-              <div className="truncate text-[16px] font-bold tracking-tight text-[var(--color-text-primary)]">
-                InterviewOS Assessment
+              <div className="truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
+                HirdUp assessment
               </div>
-              <div className="hidden text-[11px] font-semibold text-[var(--color-text-muted)] sm:block">
+              <div className="hidden text-[12px] text-[var(--color-text-secondary)] sm:block">
                 Focused mode
               </div>
             </div>
           </div>
           <div className="hidden min-w-0 items-center gap-2 lg:flex">
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-text-secondary)]">
+            <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-secondary)] tabular-nums">
               Q{currentQuestionNumber || 0}/{totalQuestions || 0}
             </span>
-            <span className="rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-accent)]">
+            <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-primary)]">
               {questionPresentation.label}
             </span>
             {displayQuestion && (
-              <span className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--color-text-secondary)]">
+              <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] capitalize text-[var(--color-text-secondary)]">
                 {formatDisplayValue(displayQuestion.difficulty)}
               </span>
             )}
@@ -1140,7 +1131,7 @@ export default function AIInterviewPage() {
           {!finishAvailable && (
             <button
               onClick={handleSaveDraft}
-              className="hidden items-center gap-2 rounded-[8px] border border-transparent px-3 py-2 text-[13px] font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-border)] hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] md:flex"
+              className="hidden h-9 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium text-[var(--color-text-secondary)] transition-[background-color,color] duration-150 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] md:flex"
             >
               <Save className="w-4 h-4" strokeWidth={1.5} />
               {draftSaved ? "Draft Saved" : "Save Draft"}
@@ -1159,9 +1150,9 @@ export default function AIInterviewPage() {
 
       <div className="h-1 shrink-0 bg-[var(--color-bg-secondary)]">
         <div
-          className="h-full bg-[var(--color-accent)] transition-all duration-500"
+          className="h-full origin-left bg-[var(--color-accent)] transition-transform duration-500 ease-out"
           style={{
-            width: `${totalQuestions ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0}%`,
+            transform: `scaleX(${totalQuestions ? Math.min(1, answeredCount / totalQuestions) : 0})`,
           }}
         />
       </div>
@@ -1171,13 +1162,13 @@ export default function AIInterviewPage() {
         <div className="border-b border-[var(--color-border)] bg-[var(--color-card)] px-6 py-3 text-[13px] text-[var(--color-text-secondary)]">
           <div className="mx-auto max-w-[1200px]">
             {interviewMode === "loading" && (
-              <span className="font-bold text-[var(--color-accent)]">Loading backend assessment session...</span>
+              <span className="text-[var(--color-text-secondary)]">Loading your assessment session</span>
             )}
             {backendError && (
-              <span className="font-bold text-red-600" role="alert">{backendError}</span>
+              <span className="text-rose-600 dark:text-rose-400" role="alert">{backendError}</span>
             )}
             {backendNotice && (
-              <span className="font-bold text-[var(--color-accent)]">{backendNotice}</span>
+              <span className="text-[var(--color-text-secondary)]">{backendNotice}</span>
             )}
           </div>
         </div>
@@ -1199,7 +1190,7 @@ export default function AIInterviewPage() {
               <FileText className="w-4 h-4 text-[var(--color-accent)]" strokeWidth={1.5} />
               Question Details
             </h2>
-            <span className="rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-accent)]">
+            <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-primary)]">
               {questionPresentation.label}
             </span>
           </div>
@@ -1210,7 +1201,7 @@ export default function AIInterviewPage() {
               <QuestionDetailCard question={displayQuestion} presentation={questionPresentation} compact />
               {questionPresentation.codeSnippet && (
                 <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-dark)]">
-                  <div className="border-b border-white/10 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
+                  <div className="border-b border-white/10 px-3 py-2 text-[12px] text-slate-400">
                     Provided snippet / logs
                   </div>
                   <pre className="max-h-44 overflow-auto p-3 text-[12px] leading-[1.55] text-slate-100">
@@ -1219,7 +1210,7 @@ export default function AIInterviewPage() {
                 </div>
               )}
               <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                <p className="text-[13px] text-[var(--color-text-secondary)]">
                   Approach note
                 </p>
                 <textarea
@@ -1507,59 +1498,23 @@ export default function AIInterviewPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-[#09090e] flex flex-col items-center justify-center p-6 text-center"
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[var(--color-bg-primary)] p-6 text-center"
+            role="status"
+            aria-live="polite"
           >
-            <div className="relative mb-12">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                className="h-48 w-48 rounded-full border border-dashed border-violet-500/30"
-              />
-              <motion.div
-                animate={{ rotate: -360 }}
-                transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-4 rounded-full border border-violet-500/20"
-              />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="relative">
-                  <div className="absolute inset-0 animate-pulse rounded-full bg-violet-500/20 blur-2xl" />
-                  <motion.div 
-                    animate={{ scale: [1, 1.05, 1], opacity: [0.8, 1, 0.8] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                    className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-2xl shadow-violet-500/20"
-                  >
-                    <Brain className="h-10 w-10 text-white" />
-                  </motion.div>
-                </div>
-              </div>
-            </div>
-
-            <motion.div
-              key={analysisStep}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-4"
-            >
-              <h2 className="text-2xl font-bold tracking-tight text-white">Analyzing Results</h2>
-              <p className="text-violet-400 font-mono text-sm tracking-wide">
-                {steps[analysisStep]}
-              </p>
-              
-              <div className="mt-8 flex justify-center gap-1.5">
-                {steps.map((_, i) => (
-                  <div 
-                    key={i} 
-                    className={`h-1 rounded-full transition-all duration-500 ${
-                      i === analysisStep ? "w-8 bg-violet-500" : i < analysisStep ? "w-4 bg-violet-500/40" : "w-4 bg-white/5"
-                    }`}
-                  />
-                ))}
-              </div>
-            </motion.div>
-
-            <div className="absolute bottom-12 text-[10px] uppercase tracking-[0.2em] text-white/20 font-bold">
-              AI Verification Engine v2.4 // HirdUp
+            <span className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-accent)]" aria-hidden />
+            <h2 className="mt-8 text-[28px] font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]">Analyzing Results</h2>
+            <p className="mt-2 text-[17px] text-[var(--color-text-secondary)]">{steps[analysisStep]}</p>
+            <div className="mt-8 flex justify-center gap-1.5" aria-hidden>
+              {steps.map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+                    i <= analysisStep ? "bg-[var(--color-accent)]" : "bg-[var(--color-border)]"
+                  }`}
+                />
+              ))}
             </div>
           </motion.div>
         )}

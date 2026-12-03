@@ -36,7 +36,7 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
       data-reveal={state}
       style={state === "shown" && delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={cn(
-        "motion-safe:transition-[opacity,transform] motion-safe:duration-700 motion-safe:ease-out",
+        "min-w-0 motion-safe:transition-[opacity,transform] motion-safe:duration-700 motion-safe:ease-out",
         state === "waiting" && "translate-y-6 opacity-0",
         className
       )}

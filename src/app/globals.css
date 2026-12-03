@@ -184,6 +184,40 @@ body {
   }
 }
 
+/* Landing hero entrance: one choreographed rise (choreograph skill). CSS, so it plays even if JS stalls. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.hero-step {
+  animation: hero-rise 520ms var(--ease-out) both;
+}
+.hero-step-2 {
+  animation-delay: 60ms;
+}
+.hero-step-3 {
+  animation-delay: 120ms;
+}
+.hero-step-4 {
+  animation-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-step {
+    animation-name: hero-fade;
+    animation-duration: 200ms;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .glass {
     background-color: var(--color-bg-primary);

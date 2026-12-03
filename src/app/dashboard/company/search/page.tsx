@@ -1,7 +1,9 @@
 "use client";
 
+import { createSavedSearch, deleteSavedSearch, getSavedSearches } from "@/lib/api/recruiter-marketplace-service";
+import type { SavedSearch } from "@/lib/api/types";
 import { useEffect, useState } from "react";
-import { Brain, Filter, Search, Sparkles, X, Zap } from "lucide-react";
+import { Bookmark, Brain, Filter, Search, Sparkles, X, Zap } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { CandidateSummaryCard } from "@/components/dashboard/candidate-summary-card";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -29,6 +31,29 @@ export default function TalentSearchPage() {
   const [results, setResults] = useState<RecruiterCandidateSearchItem[]>([]);
   const [responseMeta, setResponseMeta] = useState<RecruiterCandidateSearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSavedSearches().then(setSavedSearches).catch(() => setSavedSearches([]));
+  }, []);
+
+  const handleSaveSearch = async () => {
+    const normalized = query.trim();
+    if (!normalized) return;
+    try {
+      const saved = await createSavedSearch({ name: normalized.slice(0, 60), query: normalized, filters: { skills: activeFilters } });
+      setSavedSearches((current) => [saved, ...current]);
+      setSaveNotice("Saved. Matching candidates will appear in your dashboard recommendations.");
+    } catch (saveError) {
+      setSaveNotice(recruiterMarketplaceErrorMessage(saveError));
+    }
+  };
+
+  const handleDeleteSavedSearch = async (id: string) => {
+    await deleteSavedSearch(id).catch(() => undefined);
+    setSavedSearches((current) => current.filter((item) => item.id !== id));
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -83,7 +108,7 @@ export default function TalentSearchPage() {
         </div>
         <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">Find Verified Talent</h1>
         <p className="mt-2 max-w-2xl text-[15px] leading-7 text-[var(--color-text-secondary)]">
-          Search published candidates with completed assessment reports. Results are real database rows, ranked by keyword fallback when vectors are unavailable.
+          Search published candidates with completed assessment reports. Describe the role in plain language. Results are ranked by semantic similarity of verified assessment evidence, with keyword matching only when vectors are unavailable.
         </p>
 
         <div className="mt-6 flex flex-col gap-3 md:flex-row">
@@ -113,7 +138,32 @@ export default function TalentSearchPage() {
             {isSearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Zap className="h-4 w-4" />}
             {isSearching ? "Searching" : "Search"}
           </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveSearch()}
+            disabled={!query.trim()}
+            className="inline-flex items-center justify-center gap-2 rounded-[14px] border border-[var(--color-border)] bg-white px-4 py-3 text-[14px] font-bold text-[var(--color-text-secondary)] disabled:opacity-50"
+          >
+            <Bookmark className="h-4 w-4" />
+            Save search
+          </button>
         </div>
+        {saveNotice && <p className="mt-2 text-[12px] font-semibold text-[var(--color-text-secondary)]">{saveNotice}</p>}
+        {savedSearches.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-bold text-[var(--color-text-muted)]">Saved:</span>
+            {savedSearches.map((saved) => (
+              <span key={saved.id} className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">
+                <button type="button" onClick={() => void handleSearch(saved.query)} className="hover:text-[var(--color-accent)]">
+                  {saved.name}
+                </button>
+                <button type="button" aria-label={`Delete saved search ${saved.name}`} onClick={() => void handleDeleteSavedSearch(saved.id)}>
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2">
           <div className="mr-1 flex items-center gap-1.5 text-[12px] font-bold text-[var(--color-text-muted)]">
@@ -160,7 +210,7 @@ export default function TalentSearchPage() {
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
-                {responseMeta?.matching_mode === "keyword_fallback" ? "Keyword fallback results" : "Vector match results"}
+                {responseMeta?.matching_mode === "vector" ? "Semantic vector match (BERT embeddings + pgvector)" : "Keyword match results"}
               </div>
               <h2 className="mt-1 text-[22px] font-bold text-[var(--color-text-primary)]">{responseMeta?.total ?? results.length} verified candidates found</h2>
             </div>

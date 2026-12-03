@@ -17,6 +17,7 @@ from app.schemas.integrity import (
     IntegritySummary,
 )
 from app.services.assessment_service import session_for_user
+from app.services.scoring_service import integrity_penalty
 
 DEFAULT_SEVERITY = {
     "COPY_ATTEMPT": "low",
@@ -31,6 +32,9 @@ DEFAULT_SEVERITY = {
     "EXCESSIVE_MOVEMENT": "medium",
     "LONG_INACTIVITY": "medium",
     "FAST_RESPONSE_ANOMALY": "medium",
+    "PASTE_HEAVY": "medium",
+    "CODE_SIMILARITY": "high",
+    "AI_TEXT_PATTERN": "low",
     "CAMERA_DENIED": "high",
     "MULTIPLE_FACES_DETECTED": "high",
 }
@@ -111,7 +115,7 @@ def create_integrity_event(
         session_id=session.id,
         candidate_id=session.candidate_id,
         event_type=payload.event_type,
-        severity=payload.severity or DEFAULT_SEVERITY[payload.event_type],
+        severity=DEFAULT_SEVERITY[payload.event_type],  # client-supplied severity is ignored
         details_json=payload.details_json,
         duration_ms=payload.duration_ms,
         occurred_at=occurred_at,
@@ -146,7 +150,7 @@ def create_integrity_events_batch(
             session_id=session.id,
             candidate_id=session.candidate_id,
             event_type=item.event_type,
-            severity=item.severity or DEFAULT_SEVERITY[item.event_type],
+            severity=DEFAULT_SEVERITY[item.event_type],  # client-supplied severity is ignored
             details_json=item.details_json,
             duration_ms=item.duration_ms,
             occurred_at=occurred_at,
@@ -169,13 +173,7 @@ def list_integrity_events(db: Session, session: AssessmentSession) -> list[Integ
 
 
 def integrity_penalty_for_score(integrity_score: int) -> int:
-    if integrity_score < 60:
-        return 15
-    if integrity_score < 75:
-        return 8
-    if integrity_score < 90:
-        return 3
-    return 0
+    return integrity_penalty(integrity_score)
 
 
 def summarize_integrity_events(events: list[IntegrityEvent]) -> IntegritySummary:

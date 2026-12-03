@@ -6,14 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   BarChart2,
-  Bell,
   ClipboardList,
   Eye,
   FolderOpen,
   Inbox,
   LayoutDashboard,
   LogOut,
-  MessageSquare,
   Search,
   Settings,
 } from "lucide-react";
@@ -24,6 +22,9 @@ import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import { canUseProfileDemoFallback, getCandidateProfile } from "@/lib/api/profile-service";
 import { canUseCandidateInvitesDemoFallback, getCandidateInvites } from "@/lib/api/invite-service";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
+import { AuthGuard } from "@/components/auth/auth-guard";
+import { logout } from "@/lib/api/auth-service";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/student", icon: LayoutDashboard, label: "Dashboard" },
@@ -33,7 +34,6 @@ const NAV: DashboardNavItem[] = [
   { href: "/dashboard/student/requests", icon: Inbox, label: "Recruiter Requests" },
   { href: "/dashboard/student/activity", icon: Activity, label: "Activity" },
   { href: "/dashboard/student/projects", icon: FolderOpen, label: "Projects / Portfolio" },
-  { href: "/dashboard/student/messages", icon: MessageSquare, label: "Messages" },
   { href: "/dashboard/student/settings", icon: Settings, label: "Settings" },
 ];
 
@@ -46,6 +46,14 @@ function isActive(pathname: string, href: string) {
 }
 
 export default function StudentLayout({ children }: { children: ReactNode }) {
+  return (
+    <AuthGuard role="candidate">
+      <StudentShell>{children}</StudentShell>
+    </AuthGuard>
+  );
+}
+
+function StudentShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isFocusedAssessment = pathname === "/dashboard/student/interview";
@@ -157,13 +165,17 @@ export default function StudentLayout({ children }: { children: ReactNode }) {
                 <div className="text-[11px] text-[var(--color-text-muted)]">Profile settings</div>
               </div>
             </Link>
-            <Link
-              href="/"
-              className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-red-500"
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.replace("/login");
+              }}
+              className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[14px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-red-500"
             >
               <LogOut className="h-4 w-4" />
               Sign Out
-            </Link>
+            </button>
           </div>
         </div>
       </aside>
@@ -184,14 +196,7 @@ export default function StudentLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2 md:gap-3">
             <ThemeToggle />
-            <Link
-              href="/dashboard/student/activity"
-              aria-label="View activity"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-accent)]"
-            >
-              <Bell className="h-5 w-5" />
-              {pendingCount > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-[var(--color-bg-primary)] bg-[var(--color-warning)]" />}
-            </Link>
+            <NotificationBell />
             <Link
               href="/dashboard/student/settings"
               aria-label="Open settings"

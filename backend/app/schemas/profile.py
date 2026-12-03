@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+ALLOWED_GPA_SCALES = (4.0, 5.0, 10.0)
 
 
 class CandidateProfileBase(BaseModel):
@@ -7,6 +9,7 @@ class CandidateProfileBase(BaseModel):
     degree: str | None = Field(default=None, max_length=160)
     graduation_year: int | None = Field(default=None, ge=1900, le=2100)
     gpa: float | None = Field(default=None, ge=0, le=10)
+    gpa_scale: float | None = Field(default=None, description="4, 5 or 10")
     target_role: str | None = Field(default=None, max_length=160)
     experience_level: str | None = Field(default=None, max_length=80)
     tech_stack: list[str] = Field(default_factory=list)
@@ -15,17 +18,25 @@ class CandidateProfileBase(BaseModel):
     linkedin_url: str | None = Field(default=None, max_length=500)
     resume_url: str | None = Field(default=None, max_length=500)
     profile_visibility: bool = False
+    anonymous_until_bid: bool = False
     availability_status: str = Field(default="open", max_length=40)
     profile_complete: bool = False
 
 
 class CandidateProfileUpdate(CandidateProfileBase):
-    pass
+    @model_validator(mode="after")
+    def check_gpa_against_scale(self) -> "CandidateProfileUpdate":
+        if self.gpa_scale is not None and self.gpa_scale not in ALLOWED_GPA_SCALES:
+            raise ValueError("gpa_scale must be 4, 5 or 10")
+        if self.gpa is not None and self.gpa_scale is not None and self.gpa > self.gpa_scale:
+            raise ValueError("gpa cannot be higher than gpa_scale")
+        return self
 
 
 class CandidateProfileRead(CandidateProfileBase):
     id: str
     user_id: str
+    verified_skills: list[dict] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -37,6 +48,9 @@ class CompanyProfileBase(BaseModel):
     industry: str | None = Field(default=None, max_length=120)
     company_size: str | None = Field(default=None, max_length=80)
     role_title: str | None = Field(default=None, max_length=120)
+    preferred_roles: list[str] = Field(default_factory=list, max_length=10)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=20)
+    min_verified_score: float | None = Field(default=None, ge=0, le=100)
 
 
 class CompanyProfileUpdate(CompanyProfileBase):

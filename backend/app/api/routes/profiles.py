@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.services.evaluation_service import rescore_reports_for_profile
 from app.api.deps import require_candidate, require_recruiter
 from app.db.session import get_db
 from app.models.profile import CandidateProfile, CompanyProfile
@@ -37,14 +38,21 @@ def upsert_candidate_profile(
     db: Session = Depends(get_db),
 ) -> CandidateProfile:
     profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
-    data = payload.model_dump()
-
     if profile is None:
-        profile = CandidateProfile(user_id=current_user.id, **data)
+        profile = CandidateProfile(user_id=current_user.id, **payload.model_dump())
         db.add(profile)
     else:
-        for key, value in data.items():
+        # Only fields the client actually sent are changed, so a profile save
+        # that omits profile_visibility can no longer silently unpublish.
+        changes = payload.model_dump(exclude_unset=True)
+        gpa_changed = any(
+            key in changes and changes[key] != getattr(profile, key) for key in ("gpa", "gpa_scale")
+        )
+        for key, value in changes.items():
             setattr(profile, key, value)
+        if gpa_changed:
+            # Dynamic recalculation: existing reports follow the corrected GPA.
+            rescore_reports_for_profile(db, profile)
 
     db.commit()
     db.refresh(profile)
@@ -72,13 +80,11 @@ def upsert_company_profile(
     db: Session = Depends(get_db),
 ) -> CompanyProfile:
     profile = db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == current_user.id))
-    data = payload.model_dump()
-
     if profile is None:
-        profile = CompanyProfile(user_id=current_user.id, **data)
+        profile = CompanyProfile(user_id=current_user.id, **payload.model_dump())
         db.add(profile)
     else:
-        for key, value in data.items():
+        for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(profile, key, value)
 
     db.commit()

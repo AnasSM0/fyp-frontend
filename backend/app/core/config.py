@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from typing import Annotated
 
@@ -15,9 +16,14 @@ def normalize_sqlalchemy_database_url(database_url: str) -> str:
     return normalized
 
 
+DEFAULT_JWT_SECRET = "change-this-local-demo-secret"
+
+
 class Settings(BaseSettings):
+    app_env: str = "development"
+    enable_demo_login: bool = False
     database_url: str = "postgresql+psycopg://xlr8hire:xlr8hire@localhost:5432/xlr8hire"
-    jwt_secret_key: str = "change-this-local-demo-secret"
+    jwt_secret_key: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 120
     default_ai_provider: str = "deepseek"
@@ -58,14 +64,18 @@ class Settings(BaseSettings):
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_model: str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
-    embedding_provider: str = "stub"
+    # local = fastembed BAAI/bge-small-en-v1.5 (384-d BERT encoder, no API key).
+    embedding_provider: str = "local"
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Model download cache; on Vercel point this at /tmp.
+    embedding_cache_dir: str = ""
     enable_live_embedding_calls: bool = False
     gemini_embedding_model: str = "text-embedding-004"
     ai_evaluation_large_payload_warning_chars: int = 20000
     stub_embedding_dimensions: int = 64
     enable_search_text_fallback: bool = True
     rag_dataset_path: str = "backend/data/rag"
-    rag_embedding_provider: str = "stub"
+    rag_embedding_provider: str = "local"
     rag_embedding_model: str = "deterministic-stub"
     enable_rag_embedding_fallback: bool = True
     enable_rag_assessment: bool = False
@@ -77,7 +87,13 @@ class Settings(BaseSettings):
     enable_rag_evaluation_fallback: bool = True
     rag_evaluation_embedding_mode: str = "local"
     rag_rubric_top_k: int = 5
-    code_runner_enabled: bool = True
+    code_runner_enabled: bool = False
+    # Adaptive interviewer: auto (LangChain+DeepSeek if a key is set, else heuristic) | llm | heuristic | off
+    follow_up_mode: str = "auto"
+    rate_limit_enabled: bool = True
+    # Seed the reviewed-and-generated bank in data/question_bank/*.json as well as the 48 curated questions.
+    question_bank_include_generated: bool = True
+    follow_up_timeout_seconds: float = 8.0
     code_runner_timeout_seconds: int = 3
     code_runner_max_code_chars: int = 12000
     redis_url: str = ""
@@ -95,12 +111,33 @@ class Settings(BaseSettings):
     )
 
     @property
+    def is_production(self) -> bool:
+        # Vercel sets VERCEL=1 on every deployment, so a hosted build counts as
+        # production even if APP_ENV was forgotten.
+        return self.app_env.strip().lower() == "production" or bool(os.environ.get("VERCEL"))
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
     def sqlalchemy_database_url(self) -> str:
         return normalize_sqlalchemy_database_url(self.database_url)
+
+
+def validate_runtime_settings(settings: Settings) -> None:
+    """Refuse to start a production API with demo-only security settings."""
+    if not settings.is_production:
+        return
+    problems: list[str] = []
+    if settings.jwt_secret_key == DEFAULT_JWT_SECRET or len(settings.jwt_secret_key) < 32:
+        problems.append("JWT_SECRET_KEY must be set to a unique value of at least 32 characters")
+    if settings.enable_demo_login:
+        problems.append("ENABLE_DEMO_LOGIN must be false")
+    if settings.code_runner_enabled:
+        problems.append("CODE_RUNNER_ENABLED must be false until an isolated sandbox is used")
+    if problems:
+        raise RuntimeError("Unsafe production settings: " + "; ".join(problems))
 
 
 @lru_cache

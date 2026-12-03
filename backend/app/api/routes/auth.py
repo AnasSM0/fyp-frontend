@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models.user import User
@@ -61,6 +62,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
 @router.post("/demo-login", response_model=TokenResponse)
 def demo_login(payload: DemoLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    if not get_settings().enable_demo_login:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Demo login is disabled. Set ENABLE_DEMO_LOGIN=true for local demos.",
+        )
     seed_demo_accounts(db)
     email = DEMO_CANDIDATE_EMAIL if payload.role == "candidate" else DEMO_RECRUITER_EMAIL
     user = db.scalar(select(User).where(User.email == email))

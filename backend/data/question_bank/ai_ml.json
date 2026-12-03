@@ -1,0 +1,1460 @@
+[
+  {
+    "id": "ai_ml-train-val-test-split-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "scikit-learn", "Machine Learning"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "Why do machine learning workflows split labeled datasets into separate training, validation, and test partitions, and why should the test partition be evaluated only once at the end?",
+    "expected_concepts": ["model fitting", "hyperparameter tuning", "unbiased generalization estimate", "validation overfitting"],
+    "scoring_rubric": {
+      "excellent": "Explains training fits parameters, validation guides model and hyperparameter choices, and holding out the test set until final evaluation prevents optimistic bias from repeated tuning.",
+      "adequate": "Distinguishes the three splits and notes the test set checks final performance, though only partially explains why tuning on test data causes bias.",
+      "poor": "Treats validation and test sets as interchangeable or recommends evaluating on training data to report accuracy."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens if you adjust preprocessing thresholds repeatedly after checking your test-set score?"]
+  },
+  {
+    "id": "ai_ml-overfitting-vs-underfitting-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["scikit-learn", "PyTorch", "Model Evaluation"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do overfitting and underfitting differ, and how can comparing training error against validation error help you tell them apart?",
+    "expected_concepts": ["bias-variance tradeoff", "training vs validation gap", "generalization failure", "model capacity"],
+    "scoring_rubric": {
+      "excellent": "Identifies underfitting as high training and validation error from insufficient capacity, and overfitting as low training error paired with high validation error from memorizing noise.",
+      "adequate": "Correctly defines overfitting and underfitting and mentions checking training versus validation metrics.",
+      "poor": "Confuses overfitting with underfitting or claims lower training loss always guarantees better real-world accuracy."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Give two practical interventions you would try first when observing clear overfitting."]
+  },
+  {
+    "id": "ai_ml-pandas-missing-values-beginner",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["Python", "pandas", "scikit-learn"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "When preparing a tabular pandas DataFrame with missing numeric and categorical entries for a scikit-learn classifier, what imputation choices and pitfalls should you consider?",
+    "expected_concepts": ["median vs mean imputation", "missingness indicator", "unknown category token", "fit on train only"],
+    "scoring_rubric": {
+      "excellent": "Covers mean/median imputation for numeric columns (preferring median under skew), explicit 'missing' categories for categoricals, optional missing-indicator flags, and fitting statistics strictly on training rows.",
+      "adequate": "Lists common imputation techniques like mean, median, or dropping rows, with limited discussion of categorical features or leakage.",
+      "poor": "Recommends filling all missing values with zero indiscriminately or computing global averages before splitting data."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When might the fact that a value is missing carry predictive signal on its own?"]
+  },
+  {
+    "id": "ai_ml-dense-embeddings-semantics-beginner",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["Embeddings", "NLP", "Vector Search"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What are dense text embeddings, and why does cosine similarity between embedding vectors find relevant matches even when two sentences share few exact words?",
+    "expected_concepts": ["continuous vector space", "semantic proximity", "cosine similarity", "synonym representation"],
+    "scoring_rubric": {
+      "excellent": "Explains that embeddings map text into dense numeric vectors where semantically similar phrases lie close in direction, allowing cosine similarity to match synonyms and paraphrases unlike keyword overlap.",
+      "adequate": "Describes embeddings as numeric vector representations capturing meaning and notes cosine similarity measures vector closeness.",
+      "poor": "Confuses dense embeddings with one-hot word counts or claims cosine similarity only checks exact string matching."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why do vector search indexes often prefer cosine similarity over raw Euclidean distance for variable-length texts?"]
+  },
+  {
+    "id": "ai_ml-llm-temperature-top-p-beginner",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["LLMs", "Prompt Engineering", "Inference"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do the temperature and top_p sampling settings influence an LLM's generated output, and what values fit structured data extraction versus creative brainstorming?",
+    "expected_concepts": ["softmax logit scaling", "nucleus sampling", "determinism vs diversity", "task-appropriate settings"],
+    "scoring_rubric": {
+      "excellent": "Explains temperature reshapes token probability sharpness and top_p restricts sampling to the smallest cumulative probability mass, recommending near-zero temperature for reliable extraction and higher values for brainstorming.",
+      "adequate": "Identifies lower temperature as more deterministic and higher temperature or top_p as more varied, matching low values to structured tasks.",
+      "poor": "Claims temperature changes the factual accuracy of model weights or recommends setting both temperature and top_p to maximum for JSON extraction."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why can setting temperature to 0 still occasionally yield slightly different outputs across remote API calls?"]
+  },
+  {
+    "id": "ai_ml-precision-vs-recall-mcq-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Model Evaluation", "Classification", "scikit-learn"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "You are evaluating a medical screening classifier where missing an actual positive case carries severe patient risk, while false alarms lead to an inexpensive follow-up check. Which metric should you prioritize?",
+    "expected_concepts": ["recall sensitivity", "false negative cost", "precision vs recall"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Specificity, because it ignores positive patients completely"},
+          {"id": "b", "text": "Recall, because it measures the fraction of true positive cases successfully caught"},
+          {"id": "c", "text": "Precision, because it guarantees zero false alarms regardless of missed cases"},
+          {"id": "d", "text": "Mean Squared Error, because binary classes always require squared residuals"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-feature-scaling-knn-mcq-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["scikit-learn", "Feature Engineering", "Preprocessing"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Why is standardizing numeric features important before training a k-Nearest Neighbors classifier or a regularized linear model?",
+    "expected_concepts": ["feature scale dominance", "Euclidean distance", "regularization penalty fairness"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "Large-magnitude features otherwise dominate distance calculations and shrinkage penalties unfairly"},
+          {"id": "b", "text": "Standardization converts categorical text strings into ordered integers automatically"},
+          {"id": "c", "text": "k-Nearest Neighbors cannot run mathematically unless every feature lies strictly between zero and one"},
+          {"id": "d", "text": "Standardization removes all duplicate rows from the pandas DataFrame"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-rag-purpose-mcq-beginner",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["RAG", "LLMs", "Vector Databases"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What is the primary reason teams attach retrieved passages via Retrieval-Augmented Generation (RAG) instead of relying solely on an LLM's pretrained knowledge?",
+    "expected_concepts": ["external grounding", "fresh private knowledge", "reduced hallucination"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "RAG permanently updates the LLM's neural network weights after every user query"},
+          {"id": "b", "text": "RAG eliminates the need for any prompt instructions or token limits"},
+          {"id": "c", "text": "RAG converts generative language models into deterministic SQL engines"},
+          {"id": "d", "text": "RAG grounds answers in fresh, private, or domain-specific source text without retraining"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-zero-vs-few-shot-mcq-beginner",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["Prompt Engineering", "LLMs"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "When guiding an LLM to classify support tickets into custom labels and a strict JSON shape, how does few-shot prompting help compared to zero-shot prompting?",
+    "expected_concepts": ["in-context demonstrations", "format adherence", "decision boundary examples"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "Few-shot prompting retrains the model checkpoint inside the API request"},
+          {"id": "b", "text": "Few-shot prompting always reduces input token count to zero"},
+          {"id": "c", "text": "Providing concrete input-output examples clarifies edge cases and expected formatting in context"},
+          {"id": "d", "text": "Zero-shot prompting cannot accept instructions written in English"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-spam-classifier-pipeline-beginner",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["Python", "scikit-learn", "NLP", "TF-IDF"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Outline an end-to-end supervised text classification workflow that ingests labeled support emails from CSV, transforms text into features, trains a baseline classifier, and evaluates results properly.",
+    "expected_concepts": ["stratified split", "TF-IDF inside Pipeline", "logistic regression baseline", "confusion matrix/F1"],
+    "scoring_rubric": {
+      "excellent": "Splits data before fitting TF-IDF inside a scikit-learn Pipeline, trains a clean baseline like logistic regression, and evaluates with precision, recall, F1, and confusion matrix inspection.",
+      "adequate": "Describes loading CSV text, vectorizing with TF-IDF, training a classifier, and checking accuracy or F1 on a test split.",
+      "poor": "Fits TF-IDF on the full dataset prior to splitting or omits held-out evaluation."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why should TF-IDF fitting happen after the train/test split rather than on the full CSV?"]
+  },
+  {
+    "id": "ai_ml-basic-faq-rag-pipeline-beginner",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["RAG", "Embeddings", "pgvector", "LLMs"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a basic Retrieval-Augmented Generation workflow for answering student questions over 200 university policy documents stored in Markdown.",
+    "expected_concepts": ["document chunking", "embedding indexing", "top-k similarity search", "grounded prompt template"],
+    "scoring_rubric": {
+      "excellent": "Covers ingestion chunking with metadata, embedding into a vector store like pgvector, query embedding + top-k retrieval, and a grounded prompt instructing the LLM to cite sources or abstain.",
+      "adequate": "Describes chunking documents, storing embeddings, retrieving top matches, and sending them to an LLM prompt.",
+      "poor": "Stuffs all 200 full documents into every prompt or queries the LLM with no retrieval step."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What metadata should you store alongside each text chunk so the UI can display clickable citations?"]
+  },
+  {
+    "id": "ai_ml-pandas-etl-cleaning-beginner",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["Python", "pandas", "Data Validation"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Describe a reproducible Python data-preparation pipeline using pandas that cleans raw user-event CSV exports, validates required types and ranges, removes duplicates, and saves clean training splits.",
+    "expected_concepts": ["schema assertions", "deduplication keys", "deterministic splitting", "artifact persistence"],
+    "scoring_rubric": {
+      "excellent": "Includes schema/type enforcement, explicit deduplication rules, outlier/null handling logged cleanly, fixed-seed splitting, and saving cleaned splits in Parquet/CSV with metadata.",
+      "adequate": "Covers loading CSVs, dropping duplicates, fixing missing types, and saving cleaned output.",
+      "poor": "Relies on manual one-off notebook edits with no deterministic seed or schema checks."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is Parquet often preferred over CSV for saving intermediate cleaned ML datasets?"]
+  },
+  {
+    "id": "ai_ml-structured-llm-extractor-beginner",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["LLMs", "Pydantic", "Python", "Prompting"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Outline a workflow that takes raw job descriptions, calls an LLM to extract structured skills, seniority, and summary fields as JSON, and validates the output reliably in Python.",
+    "expected_concepts": ["structured output schema", "low temperature", "Pydantic validation", "retry or fallback path"],
+    "scoring_rubric": {
+      "excellent": "Combines clear schema instructions or JSON mode at low temperature with Pydantic parsing, explicit handling for missing optional fields, and bounded retries or fallback on validation failure.",
+      "adequate": "Sends a prompt asking for JSON and validates the response with Pydantic.",
+      "poor": "Uses brittle string splitting on free-form paragraphs with no validation or error handling."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How should the extractor distinguish between required skills and optional nice-to-have skills in the schema?"]
+  },
+  {
+    "id": "ai_ml-batch-prediction-service-beginner",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["scikit-learn", "Python", "PostgreSQL", "MLOps"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Describe a nightly batch prediction workflow that loads a saved scikit-learn model artifact, scores newly registered records from a database, and writes predictions safely for downstream review.",
+    "expected_concepts": ["versioned model artifact", "pipeline consistency", "idempotent DB writes", "prediction logging"],
+    "scoring_rubric": {
+      "excellent": "Loads a pinned Pipeline artifact matching training preprocessing, validates input feature columns, scores in chunks, upserts predictions with model_version and timestamp, and logs summary metrics.",
+      "adequate": "Loads the serialized model, queries new rows, runs predict_proba, and writes results back to the database.",
+      "poor": "Re-trains a brand-new model during inference or overwrites rows without recording which model version produced the score."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is saving the full scikit-learn Pipeline safer than saving only the classifier weights?"]
+  },
+  {
+    "id": "ai_ml-accuracy-trap-churn-beginner",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["scikit-learn", "Model Evaluation", "Classification"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "Your binary customer-churn classifier achieves 97 percent accuracy on the validation split, yet product managers report it misses almost every customer who actually cancels. How do you diagnose and fix this?",
+    "expected_concepts": ["class imbalance", "majority-class baseline", "precision/recall/F1", "class_weight or threshold tuning"],
+    "scoring_rubric": {
+      "excellent": "Recognizes severe class imbalance where predicting 'no churn' yields 97 percent accuracy, inspects the confusion matrix and recall/PR-AUC, and fixes via class_weight='balanced', resampling, or threshold tuning.",
+      "adequate": "Identifies class imbalance making accuracy misleading and checks precision, recall, or F1 instead.",
+      "poor": "Concludes 97 percent accuracy means the model is nearly perfect and blames product reporting."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why should resampling (like SMOTE or undersampling) only be applied to the training fold, never the validation set?"]
+  },
+  {
+    "id": "ai_ml-scaler-leakage-val-beginner",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["scikit-learn", "Preprocessing", "Data Leakage"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A graduate's model scores 0.94 F1 during cross-validation, but drops to 0.78 F1 on fresh unseen records. Inspecting the script shows StandardScaler().fit_transform(X) ran once on the whole dataset before cross_val_score. Explain the bug and fix.",
+    "expected_concepts": ["preprocessing leakage", "test distribution leakage", "scikit-learn Pipeline"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses data leakage because scaling parameters saw validation fold statistics prior to splitting, and fixes it by placing StandardScaler inside a scikit-learn Pipeline passed to cross_val_score.",
+      "adequate": "Identifies that fitting the scaler before splitting leaks test statistics and moves scaling inside each fold.",
+      "poor": "Blames random seed variance or lowers regularization without changing preprocessing order."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Does feature selection before cross-validation cause the same kind of optimistic bias?"]
+  },
+  {
+    "id": "ai_ml-rag-bad-chunking-tables-beginner",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["RAG", "Document Parsing", "Embeddings"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "Users report your RAG assistant fails to answer pricing questions even though the exact figures exist in an uploaded PDF table. Inspecting retrieved chunks shows column headers separated from row numbers. How do you fix this?",
+    "expected_concepts": ["structure-aware chunking", "overlap windows", "table extraction to Markdown"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses naive fixed-character splitting breaking table structure, and fixes it using layout-aware PDF/Markdown extraction that keeps tables intact or repeats headers across overlapping semantic chunks.",
+      "adequate": "Identifies broken chunk boundaries splitting headers from values and increases overlap or parses tables cleanly.",
+      "poor": "Increases LLM temperature or blames the LLM weights for missing text that was never retrieved properly."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can inspecting retrieved chunks separately from the final LLM answer speed up RAG troubleshooting?"]
+  },
+  {
+    "id": "ai_ml-llm-json-parse-wrapper-beginner",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["Python", "LLMs", "JSON"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "Your Python service calls an LLM for JSON output, but roughly 15 percent of calls raise JSONDecodeError in json.loads because the response includes conversational text or fenced blocks around the JSON. How do you resolve this reliably?",
+    "expected_concepts": ["native JSON mode / structured outputs", "response extraction", "Pydantic validation and retry"],
+    "scoring_rubric": {
+      "excellent": "Enables provider structured JSON/schema output mode where supported, sets low temperature, strips fenced wrappers safely as a fallback parser, and validates with Pydantic plus bounded retries.",
+      "adequate": "Uses provider JSON mode or extracts the JSON substring before parsing with try/except.",
+      "poor": "Uses eval() on raw LLM output strings or drops failing user requests silently."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is calling Python's eval() on untrusted LLM text dangerous compared to json.loads()?"]
+  },
+  {
+    "id": "ai_ml-pandas-setting-with-copy-beginner",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["Python", "pandas"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A data-cleaning function filters active users with df[df['active']]['age'].fillna(30, inplace=True), yet the original df still contains missing ages afterward and logs a pandas warning. What went wrong and how do you fix it?",
+    "expected_concepts": ["chained indexing", "copy vs view", "df.loc assignment"],
+    "scoring_rubric": {
+      "excellent": "Explains chained indexing creates a temporary copy rather than modifying df in place, and fixes it with explicit single-step indexing using df.loc[df['active'], 'age'] = ... or .copy().",
+      "adequate": "Recognizes chained indexing causes SettingWithCopyWarning and switches to .loc assignment.",
+      "poor": "Suppresses pandas warnings globally without verifying whether df actually updated."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is returning a new DataFrame via .assign() or .copy() often cleaner than mutating inputs in place?"]
+  },
+  {
+    "id": "ai_ml-cosine-similarity-numpy-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "NumPy", "Embeddings"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a Python function cosine_similarity(a: np.ndarray, b: np.ndarray) -> float using NumPy that returns the cosine similarity between two 1D vectors, returning 0.0 safely if either vector has zero norm and raising ValueError on mismatched shapes.",
+    "expected_concepts": ["dot product", "L2 norm", "zero-vector guard", "shape validation"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Validates 1D matching shapes, computes np.dot(a, b) / (norm_a * norm_b), returns 0.0 when either norm is zero, and casts result to Python float.",
+      "adequate": "Computes dot product divided by norms with a zero-division check, missing shape validation.",
+      "poor": "Divides by zero on empty/zero vectors or computes Euclidean distance instead of cosine similarity."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If all document vectors are pre-normalized to unit length, what faster operation equals cosine similarity?"]
+  },
+  {
+    "id": "ai_ml-f1-metrics-from-counts-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "Model Evaluation"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a Python function compute_metrics(tp: int, fp: int, fn: int) -> dict[str, float] that computes precision, recall, and f1_score, returning 0.0 for any metric whose denominator is zero.",
+    "expected_concepts": ["precision formula", "recall formula", "harmonic mean F1", "zero-division handling"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Correctly calculates precision = tp/(tp+fp), recall = tp/(tp+fn), and f1 = 2*p*r/(p+r) with clean zero-denominator guards returning 0.0.",
+      "adequate": "Implements precision, recall, and F1 accurately for nonzero counts, missing one zero-division guard.",
+      "poor": "Uses arithmetic mean instead of harmonic mean for F1 or crashes with ZeroDivisionError."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does F1 use the harmonic mean rather than the arithmetic average of precision and recall?"]
+  },
+  {
+    "id": "ai_ml-chunk-text-overlap-beginner",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "RAG", "Text Processing"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a Python function chunk_words(text: str, chunk_size: int, overlap: int) -> list[str] that splits whitespace-separated words into overlapping chunks of up to chunk_size words, raising ValueError if chunk_size <= 0 or overlap >= chunk_size or overlap < 0.",
+    "expected_concepts": ["sliding window step", "input validation", "infinite-loop prevention", "whitespace tokenization"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Validates bounds (preventing step <= 0), handles empty text returning [], advances by chunk_size - overlap, and avoids duplicating a redundant trailing sub-chunk.",
+      "adequate": "Splits words using a sliding window of step chunk_size - overlap with basic parameter validation.",
+      "poor": "Allows overlap >= chunk_size causing an infinite loop or drops the final partial chunk."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is splitting by token count rather than character count important when targeting an LLM context limit?"]
+  },
+  {
+    "id": "ai_ml-accuracy-misleading-comm-beginner",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["Model Evaluation", "Classification"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder is thrilled that a fraud detector hits 99 percent accuracy when only 1 percent of transactions are fraudulent. Explain why accuracy is misleading here and which numbers matter instead.",
+    "expected_concepts": ["imbalanced baseline", "catching real fraud (recall)", "false alarm rate (precision)"],
+    "scoring_rubric": {
+      "excellent": "Uses a concrete example showing a trivial 'never flag fraud' rule also scores 99 percent, then explains catching actual fraud (recall) versus avoiding annoyed customers (precision) in plain language.",
+      "adequate": "Explains 99 percent of transactions are normal so accuracy ignores missed fraud, mentioning precision and recall.",
+      "poor": "Relies on undefined mathematical formulas or agrees 99 percent accuracy proves the model is production-ready."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would you ask the stakeholder to weigh the business cost of a missed fraud case versus a blocked legitimate card?"]
+  },
+  {
+    "id": "ai_ml-rag-vs-finetuning-comm-beginner",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["RAG", "Fine-Tuning", "LLMs"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A teammate wants to fine-tune an open-weight LLM on internal HR policies that change every month. Explain the tradeoff between RAG and fine-tuning for this use case.",
+    "expected_concepts": ["knowledge freshness", "citation traceability", "style vs facts", "operational cost"],
+    "scoring_rubric": {
+      "excellent": "Explains RAG excels at fresh, verifiable, frequently updated facts with access control and citations, whereas fine-tuning teaches tone, format, or domain style at higher update cost.",
+      "adequate": "Recommends RAG for changing HR policies because re-indexing documents is much faster and cheaper than retraining weights.",
+      "poor": "Claims fine-tuning guarantees zero hallucinations or that RAG cannot quote exact policy rules."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When could combining both RAG and light fine-tuning make sense?"]
+  },
+  {
+    "id": "ai_ml-baseline-first-comm-beginner",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["scikit-learn", "PyTorch", "ML Workflow"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A junior teammate wants to jump straight into training a deep neural network on a 3,000-row tabular dataset. Explain why starting with a simple baseline model first is better engineering practice.",
+    "expected_concepts": ["benchmark reference", "pipeline verification", "fast iteration", "data size fit"],
+    "scoring_rubric": {
+      "excellent": "Explains a simple baseline validates the data pipeline and metric end to end in minutes, establishes a quantitative bar to beat, and often matches or beats deep nets on small tabular data.",
+      "adequate": "Notes simple models train faster, are easier to interpret, and set a benchmark before trying complex models.",
+      "poor": "Claims neural networks never work on tabular data or ignores baseline benchmarking."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What baseline would you choose first for a 3,000-row tabular classification problem?"]
+  },
+  {
+    "id": "ai_ml-hallucination-risk-comm-beginner",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["LLMs", "RAG", "AI Safety"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a non-technical product stakeholder why an LLM can state fabricated facts or citations fluently, and what practical product guardrails reduce user risk.",
+    "expected_concepts": ["probabilistic next-token prediction", "retrieval grounding", "source links", "human review"],
+    "scoring_rubric": {
+      "excellent": "Explains in plain words that LLMs predict plausible language rather than querying a verified truth table, and highlights retrieval citations, 'I do not know' fallbacks, and user verification UI.",
+      "adequate": "States LLMs can invent plausible-sounding answers and recommends showing source citations and disclaimers.",
+      "poor": "Claims better prompt wording eliminates hallucinations 100 percent of the time."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can clickable inline citations help users catch an unsupported claim in seconds?"]
+  },
+  {
+    "id": "ai_ml-feature-scaling-comm-beginner",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["scikit-learn", "Feature Engineering"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why mixing annual income in dollars (20,000 to 200,000) and years of experience (0 to 15) without scaling breaks distance-based models, while decision trees do not care.",
+    "expected_concepts": ["unit magnitude bias", "Euclidean distance sensitivity", "scale-invariant tree splits"],
+    "scoring_rubric": {
+      "excellent": "Explains that a small dollar difference numerically swamps years of experience in Euclidean distances or L2 penalties, whereas decision trees split one feature threshold at a time regardless of units.",
+      "adequate": "Notes income has a much larger numeric range than years so distance models weight it heavily, while trees evaluate thresholds per column.",
+      "poor": "Claims decision trees also fail unless every column is normalized to z-scores."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens if you apply standard scaling to a sparse one-hot matrix and lose sparsity?"]
+  },
+  {
+    "id": "ai_ml-stratified-vs-group-cv-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["scikit-learn", "Validation", "Python"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "When is StratifiedKFold preferred over standard KFold cross-validation, and in what situations must you switch to GroupKFold or time-aware splitting instead?",
+    "expected_concepts": ["class proportion preservation", "entity leakage across rows", "temporal ordering", "realistic validation"],
+    "scoring_rubric": {
+      "excellent": "Explains StratifiedKFold preserves class ratios across folds for imbalanced classification, GroupKFold keeps multiple rows from the same user/patient together to prevent leakage, and time splits prevent future-to-past leakage.",
+      "adequate": "Identifies StratifiedKFold for class balance and GroupKFold when related records must stay in one fold.",
+      "poor": "Recommends random KFold for all datasets regardless of user grouping or timestamps."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Suppose a candidate takes three assessments over six months; why does splitting by assessment row leak information?"]
+  },
+  {
+    "id": "ai_ml-l1-vs-l2-regularization-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Machine Learning", "scikit-learn", "Statistics"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do L1 (Lasso) and L2 (Ridge) regularization penalize model weights differently, especially regarding feature sparsity and handling strongly correlated predictors?",
+    "expected_concepts": ["L1 sparsity/feature selection", "L2 weight shrinkage", "correlated feature behavior", "ElasticNet compromise"],
+    "scoring_rubric": {
+      "excellent": "Contrasts L1's absolute penalty driving weak weights to exact zero (arbitrarily picking one of correlated features) against L2's squared penalty shrinking weights smoothly and sharing weight across correlated features.",
+      "adequate": "Identifies L1 as producing sparse models with zero weights and L2 as shrinking all weights smoothly without zeroing them.",
+      "poor": "Claims L2 removes features to zero or that regularization increases training set accuracy."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How does ElasticNet combine L1 and L2 penalties to get the best of both behaviors?"]
+  },
+  {
+    "id": "ai_ml-hybrid-search-bm25-vector-intermediate",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["RAG", "BM25", "pgvector", "Search"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Why does combining sparse lexical search like BM25 with dense vector similarity and reciprocal rank fusion frequently beat pure vector retrieval in technical search?",
+    "expected_concepts": ["exact identifier/acronym matching", "semantic paraphrase recall", "rank fusion normalization", "complementary failure modes"],
+    "scoring_rubric": {
+      "excellent": "Explains dense vectors capture paraphrases but can miss exact part numbers, error strings, or rare acronyms where BM25 excels, and RRF merges incompatible score scales cleanly by rank.",
+      "adequate": "Notes hybrid search blends keyword precision with semantic similarity and fuses ranked lists.",
+      "poor": "Claims dense embeddings always match exact SKUs better than BM25 or suggests adding raw BM25 scores directly to cosine scores without normalization."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is summing raw BM25 scores and cosine similarities directly without rank or score normalization unreliable?"]
+  },
+  {
+    "id": "ai_ml-embedding-model-consistency-intermediate",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["Embeddings", "pgvector", "NLP"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Why must indexed document vectors and incoming search query vectors come from the exact same embedding model and version, and what happens if one vector dimension or normalization convention changes?",
+    "expected_concepts": ["incompatible latent spaces", "dimension mismatch", "asymmetric query/doc prefixes", "re-indexing requirement"],
+    "scoring_rubric": {
+      "excellent": "Explains different models or versions place concepts in unrelated coordinate spaces even at the same dimension, requiring matching model version, matching asymmetric prompt prefixes if used, and full re-indexing on upgrades.",
+      "adequate": "Notes mismatched embedding models produce meaningless similarity scores and different dimensions fail database vector inserts.",
+      "poor": "Assumes any two 768-dimensional embedding models share the same coordinate space."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why do some retrieval embedding models expect a 'query: ' prefix on queries and a 'passage: ' prefix on documents?"]
+  },
+  {
+    "id": "ai_ml-prompt-injection-rag-defenses-intermediate",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["LLMs", "RAG", "AI Security"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "What is indirect prompt injection in a RAG or resume-screening assistant, and what layered defenses limit its impact?",
+    "expected_concepts": ["untrusted retrieved text", "instruction vs data separation", "least-privilege tools", "output validation"],
+    "scoring_rubric": {
+      "excellent": "Explains malicious instructions hidden inside retrieved documents or resumes can hijack LLM behavior, and mitigates via clear data delimiters, least-privilege tool permissions, human confirmation for sensitive actions, and schema checks.",
+      "adequate": "Identifies hidden instructions inside user-supplied documents overriding prompt rules and suggests sandboxing retrieved text and limiting tool actions.",
+      "poor": "Assumes adding 'please ignore malicious text' in the prompt makes injection impossible."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is restricting what actions the LLM can trigger often more reliable than trying to detect every adversarial phrasing?"]
+  },
+  {
+    "id": "ai_ml-pr-auc-vs-roc-auc-mcq-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Model Evaluation", "scikit-learn", "Imbalanced Data"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "When evaluating a rare-event classifier where positive examples make up only 0.5 percent of records, why is Precision-Recall AUC often more revealing than ROC AUC?",
+    "expected_concepts": ["false positive rate dilution", "true negative dominance", "precision sensitivity"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "ROC AUC cannot be computed unless both classes have equal counts"},
+          {"id": "b", "text": "Precision-Recall AUC ignores recall completely so thresholds are unnecessary"},
+          {"id": "c", "text": "A huge pool of true negatives keeps ROC's false-positive rate small even when false alarms outnumber true positives"},
+          {"id": "d", "text": "Precision-Recall AUC measures regression error in the original target units"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-two-stage-rerank-mcq-intermediate",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["RAG", "Information Retrieval", "Transformers"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "In a two-stage retrieval funnel, why do teams first fetch 50 candidate chunks with vector search and then score them with a pairwise cross-attention reranker?",
+    "expected_concepts": ["bi-vector speed vs cross-attention accuracy", "candidate recall", "latency budget"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "Precomputed vector search scales to millions of chunks fast, while cross-attention captures fine query-chunk interactions on the top 50"},
+          {"id": "b", "text": "Cross-attention rerankers compress 50 documents into a single 128-bit hash"},
+          {"id": "c", "text": "Vector search can only rank up to five documents per database table"},
+          {"id": "d", "text": "Cross-attention rerankers operate offline without ever seeing the user's query text"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-data-vs-concept-drift-mcq-intermediate",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["MLOps", "Monitoring", "Production ML"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Suppose your salary-prediction model's input experience distribution stays identical, yet inflation and market shifts change the actual salaries paid for the same skills. Which phenomenon occurred?",
+    "expected_concepts": ["concept drift", "covariate shift", "P(y|X) change"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "Feature schema mismatch, because JSON keys were renamed"},
+          {"id": "b", "text": "Training leakage, because the validation split happened before imputation"},
+          {"id": "c", "text": "Pure covariate shift, because only input feature distributions changed while labels stayed fixed"},
+          {"id": "d", "text": "Concept drift, because the relationship between input features and the target label changed"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-sklearn-pipeline-leakage-mcq-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["scikit-learn", "Python", "ML Pipelines"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "What is the main methodological benefit of placing imputers, one-hot transformers, scalers, and the estimator inside a single scikit-learn Pipeline during cross-validation?",
+    "expected_concepts": ["fold-isolated preprocessing", "leakage prevention", "single serializable artifact"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "It automatically parallelizes neural network backpropagation across multiple GPUs"},
+          {"id": "b", "text": "Each cross-validation fold fits transformers strictly on that fold's training split before transforming validation rows"},
+          {"id": "c", "text": "It converts unsupervised clustering models into supervised classifiers"},
+          {"id": "d", "text": "It removes the need for a held-out test split completely"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-hybrid-rag-rerank-service-intermediate",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["RAG", "pgvector", "BM25", "Reranking", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a production RAG question-answering service for an engineering wiki that combines pgvector dense search, PostgreSQL full-text BM25 search, reranking, and strict grounded citations.",
+    "expected_concepts": ["hybrid retrieval + RRF", "reranker top-N selection", "permission filtering", "citation verification"],
+    "scoring_rubric": {
+      "excellent": "Details tenant/ACL filtering before retrieval, combining pgvector and full-text search via RRF, cross-attention reranking top candidates, and prompt grounding with chunk IDs and abstention when evidence is weak.",
+      "adequate": "Combines vector and keyword search, reranks results, and prompts the LLM to include citations.",
+      "poor": "Runs unfiltered vector search only and lets the LLM answer from memory when retrieval returns low scores."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why must user document permissions be filtered during retrieval rather than asking the LLM to hide restricted snippets?"]
+  },
+  {
+    "id": "ai_ml-tabular-training-registry-intermediate",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["scikit-learn", "MLflow", "Python", "MLOps"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Outline a reproducible tabular ML training and promotion workflow covering dataset versioning, experiment tracking, validation quality gates, and artifact storage before deployment.",
+    "expected_concepts": ["immutable dataset hash", "parameter/metric logging", "promotion threshold gate", "packaged Pipeline"],
+    "scoring_rubric": {
+      "excellent": "Tracks dataset snapshot hashes and git/config metadata, logs cross-validation metrics in an experiment tracker, enforces automated metric/slice regression gates, and registers the full Pipeline artifact.",
+      "adequate": "Logs training runs and metrics, validates against a test set, and saves approved model files to a registry.",
+      "poor": "Overwrites a single local pickle file manually whenever a developer likes a notebook run."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What slice-based checks would you run in the quality gate beyond a single overall F1 number?"]
+  },
+  {
+    "id": "ai_ml-llm-eval-harness-ci-intermediate",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["LLMs", "Evaluation", "Pytest", "CI/CD"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an automated offline evaluation harness for an AI assessment scorer so engineers can test prompt or model updates before merging changes.",
+    "expected_concepts": ["golden benchmark set", "deterministic schema assertions", "rubric consistency metrics", "cost/latency tracking"],
+    "scoring_rubric": {
+      "excellent": "Uses a curated golden set covering easy, edge, and adversarial cases, runs deterministic checks (JSON validity, bounds) plus score correlation/agreement metrics and latency/token tracking against baseline thresholds.",
+      "adequate": "Runs prompts on a fixed test suite, verifies JSON format, and compares outputs to expected examples.",
+      "poor": "Tests prompt edits by reading two manual examples in a playground UI."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How do you keep golden evaluation examples representative as real users discover new edge cases?"]
+  },
+  {
+    "id": "ai_ml-semantic-cache-gateway-intermediate",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["Redis", "Embeddings", "LLMs", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an AI API gateway that reduces LLM cost and latency by caching exact and semantically equivalent requests while respecting prompt versions and tenant boundaries.",
+    "expected_concepts": ["exact key + semantic similarity cache", "high similarity threshold", "prompt/model version key", "TTL invalidation"],
+    "scoring_rubric": {
+      "excellent": "Keys cache lookups by tenant, model, and prompt template hash, checks exact match before high-threshold vector lookup, avoids caching user-private personalized answers globally, and applies TTLs.",
+      "adequate": "Hashes exact prompts in Redis and optionally compares query embeddings before returning cached responses.",
+      "poor": "Caches answers solely by raw user text across different prompt versions and private tenants."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why can setting the semantic cache similarity threshold too low (such as 0.80) return dangerously wrong answers?"]
+  },
+  {
+    "id": "ai_ml-incremental-reindex-pipeline-intermediate",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "pgvector", "Python", "Workers"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an incremental document ingestion and re-embedding pipeline for a talent marketplace where profiles are frequently edited, unpublished, or deleted.",
+    "expected_concepts": ["content hash diffing", "soft/hard deletion sync", "idempotent upserts", "atomic chunk replacement"],
+    "scoring_rubric": {
+      "excellent": "Computes content hashes to skip unchanged profiles, replaces a document's chunks atomically in a transaction on edits, removes vectors immediately on unpublish/delete, and queues embedding retries.",
+      "adequate": "Detects updated profiles via timestamps or hashes, regenerates embeddings in a worker, and deletes removed records.",
+      "poor": "Appends new chunks on every profile save without deleting outdated chunks."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens to search relevance if an updated profile keeps both old and new chunks in the vector table?"]
+  },
+  {
+    "id": "ai_ml-temporal-leakage-forecasting-intermediate",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["pandas", "scikit-learn", "Time Series"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A weekly demand-forecasting LightGBM model shows near-zero error under shuffled 5-fold cross-validation, yet misses badly when predicting next week in production. How do you diagnose and fix this?",
+    "expected_concepts": ["temporal leakage", "shuffled CV on time series", "rolling lag features", "TimeSeriesSplit"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses future leakage from random shuffled folds and checks whether rolling averages or target-derived features used future rows, switching to expanding/rolling TimeSeriesSplit and strictly causal lag windows.",
+      "adequate": "Identifies shuffled cross-validation leaking future observations into training and switches to chronological train/test splits.",
+      "poor": "Increases tree depth or adds more lags without changing the shuffled validation strategy."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why can a centered 7-day rolling average feature leak future information into today's prediction?"]
+  },
+  {
+    "id": "ai_ml-rag-lost-in-middle-intermediate",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["RAG", "LLMs", "Context Management"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "To improve recall, an engineer increased RAG retrieval from top-3 to top-25 chunks. Latency tripled and the LLM now misses clear facts that sit inside chunks 10 through 15. How do you diagnose and resolve this?",
+    "expected_concepts": ["lost-in-the-middle attention", "context dilution", "reranking top-k", "token budget"],
+    "scoring_rubric": {
+      "excellent": "Recognizes context dilution and lost-in-the-middle attention effects from stuffing 25 noisy chunks, and fixes by retrieving top-25 then reranking down to the cleanest top-5 ordered by relevance.",
+      "adequate": "Identifies too many noisy chunks hurting LLM focus and latency, and proposes reranking or reducing k.",
+      "poor": "Increases max_tokens or doubles retrieval again to top-50 chunks."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can context compression or deduplicating overlapping chunks help fit more unique facts into fewer tokens?"]
+  },
+  {
+    "id": "ai_ml-pgvector-prefilter-empty-intermediate",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["pgvector", "PostgreSQL", "Vector Search"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A pgvector ANN query with WHERE status = 'published' AND location = 'Lahore' ORDER BY embedding <=> :q LIMIT 10 returns only 2 rows, even though 40 matching rows exist in the table. Why does this happen and how do you fix it?",
+    "expected_concepts": ["post-filtering ANN loss", "ef_search / probes tuning", "iterative scan or partial index"],
+    "scoring_rubric": {
+      "excellent": "Explains ANN index traversal visits top global candidates first before applying selective SQL WHERE filters (dropping non-matching hits), and resolves via higher hnsw.ef_search, pgvector iterative index scans, or partitioned/filtered indexing.",
+      "adequate": "Identifies post-filtering dropping non-matching neighbors from a fixed candidate list and raises probes/ef_search or widens the candidate fetch.",
+      "poor": "Assumes pgvector deleted the other 38 rows or removes the WHERE filter completely."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When a query filters to a very small subset like 50 rows total, why can an exact sequential scan beat an ANN index?"]
+  },
+  {
+    "id": "ai_ml-embedding-truncation-silent-intermediate",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["Embeddings", "Transformers", "NLP"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Long 2,000-word call transcripts embedded with a 512-token embedding model produce nearly identical similarity searches when only the final paragraph changes, causing urgent escalations at the end of calls to go unfound. Diagnose and fix.",
+    "expected_concepts": ["silent max-token truncation", "chunk-level indexing", "token length monitoring"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses silent truncation past 512 tokens discarding the tail of every transcript, and fixes by splitting long transcripts into overlapping token-bounded chunks (or using a long-context embedding model) and aggregating chunk hits.",
+      "adequate": "Recognizes the 512-token limit cuts off the ending and switches to chunking documents before embedding.",
+      "poor": "Blames cosine similarity math or shortens user search queries."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When aggregating multiple chunk scores back to a parent transcript, what is the difference between max-chunk score and mean-chunk score?"]
+  },
+  {
+    "id": "ai_ml-unseen-category-prod-crash-intermediate",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["scikit-learn", "pandas", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A deployed scikit-learn pricing endpoint starts returning HTTP 500 ValueError exceptions right after marketing launches a campaign with a new channel value 'tiktok_ads' unseen during training. How do you fix this safely?",
+    "expected_concepts": ["handle_unknown='ignore'", "OneHotEncoder unknown categories", "input schema monitoring"],
+    "scoring_rubric": {
+      "excellent": "Identifies strict unknown-category failure in the categorical transformer, fixes the training Pipeline with handle_unknown='ignore' (or rare-bucket grouping / OrdinalEncoder unknown_value), and logs unknown-category rates as drift alerts.",
+      "adequate": "Updates the categorical transformer to ignore or map unknown categories instead of crashing.",
+      "poor": "Drops incoming production requests with unseen categories silently or manually edits the CSV and restarts."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is logging the frequency of unknown categories still crucial even after enabling handle_unknown='ignore'?"]
+  },
+  {
+    "id": "ai_ml-reciprocal-rank-fusion-coding-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "Search", "RAG"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a Python function reciprocal_rank_fusion(ranked_lists: list[list[str]], k: int = 60) -> list[tuple[str, float]] that fuses multiple ranked document ID lists using 1 / (k + rank) with 1-based ranks and returns (doc_id, score) pairs sorted by score descending.",
+    "expected_concepts": ["RRF formula", "1-based ranking", "dictionary score accumulation", "deterministic tie-breaking"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Accumulates 1.0 / (k + rank) using 1-based positions across lists (deduplicating if needed per list), sorts descending by score with deterministic tie-breaking, and handles empty inputs cleanly.",
+      "adequate": "Implements RRF score summation across lists and returns sorted tuples, with minor issues on 0-vs-1 indexing or tie-breaking.",
+      "poor": "Averages raw list indices incorrectly or crashes on empty sublists."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["How does the smoothing constant k=60 affect the influence of rank 1 versus rank 10?"]
+  },
+  {
+    "id": "ai_ml-top-k-cosine-numpy-coding-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "NumPy", "Vector Search"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a vectorized Python function top_k_cosine(query: np.ndarray, matrix: np.ndarray, k: int) -> list[tuple[int, float]] using NumPy that returns the top k (row_index, similarity) pairs sorted descending, safely handling zero-norm rows, k <= 0, and k > len(matrix).",
+    "expected_concepts": ["vectorized matrix multiply", "safe norm division", "argsort/argpartition", "edge-case guards"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Computes vectorized dot products divided by clamped norms (zero rows yield 0.0), clamps k to [0, n], selects and sorts top-k descending without Python loops over rows.",
+      "adequate": "Uses NumPy matrix multiplication and sorting for top-k retrieval, with minor gaps on zero-norm rows or k bounds.",
+      "poor": "Loops row by row calling scalar functions or crashes with division by zero / index out of bounds."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["Why is np.argpartition faster than full np.argsort when matrix has 1 million rows and k is 10?"]
+  },
+  {
+    "id": "ai_ml-retry-structured-llm-coding-intermediate",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "Asyncio", "LLMs", "Pydantic"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write an async Python function extract_with_retry(call_llm, prompt: str, parse_fn, max_retries: int = 2) that calls await call_llm(current_prompt), validates with parse_fn(raw), and on ValueError appends the error message to retry up to max_retries times before raising.",
+    "expected_concepts": ["bounded retry loop", "error-guided reprompting", "async/await", "final exception propagation"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Runs up to max_retries + 1 attempts, catches validation exceptions, feeds concise error context into the next prompt without mutating the base prompt cumulatively into huge strings, and raises the last error on exhaustion.",
+      "adequate": "Implements the async retry loop calling parse_fn and passing error feedback on retry.",
+      "poor": "Retries infinitely, catches all exceptions blindly including auth errors, or forgets await."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["Which errors from call_llm (such as HTTP 401 invalid API key) should fail immediately instead of retrying?"]
+  },
+  {
+    "id": "ai_ml-threshold-precision-recall-comm-intermediate",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["Classification", "Model Evaluation", "Product ML"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A product stakeholder wants fewer false flags in an automated spam filter without retraining the model right away. Explain the tradeoff of raising the classification probability threshold.",
+    "expected_concepts": ["decision threshold tuning", "precision vs recall shift", "zero-retraining lever"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly that raising the threshold from 0.50 to say 0.80 cuts false alarms (higher precision) while letting more borderline spam slip through (lower recall), without needing model retraining.",
+      "adequate": "States higher thresholds reduce false positives at the cost of catching fewer true positives.",
+      "poor": "Claims changing the threshold improves both precision and recall simultaneously or requires retraining weights."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can a two-threshold band route borderline probabilities to human review?"]
+  },
+  {
+    "id": "ai_ml-model-routing-cost-comm-intermediate",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["LLMs", "Cost Optimization", "Architecture"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between routing simple classification tasks to a small fast LLM while reserving a frontier reasoning model for complex evaluations versus sending every request to the largest model.",
+    "expected_concepts": ["cost and latency savings", "routing complexity", "quality parity testing", "fallback escalation"],
+    "scoring_rubric": {
+      "excellent": "Balances big latency and token-cost reductions on routine tasks against router maintenance, potential accuracy gaps on subtle edge cases, and the need for per-task evaluation gates.",
+      "adequate": "Notes smaller models save money and time for simple prompts while larger models handle hard reasoning.",
+      "poor": "Assumes smaller models always match frontier reasoning quality or ignores routing failure modes."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How would you verify on a golden dataset that the smaller model maintains acceptable accuracy before switching traffic?"]
+  },
+  {
+    "id": "ai_ml-trees-vs-neural-tabular-comm-intermediate",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["XGBoost", "LightGBM", "PyTorch", "Tabular ML"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why gradient boosted trees like XGBoost or LightGBM typically beat deep neural networks on medium-sized tabular business datasets.",
+    "expected_concepts": ["axis-aligned splits", "heterogeneous feature handling", "sample efficiency", "tuning/compute cost"],
+    "scoring_rubric": {
+      "excellent": "Explains boosted trees handle mixed feature scales, missing values, and sharp tabular threshold interactions naturally with strong inductive bias on 1k-100k rows at much lower compute and tuning effort.",
+      "adequate": "States gradient boosted trees usually achieve higher accuracy faster with less data and tuning on tabular rows.",
+      "poor": "Claims neural networks are strictly for images and can never learn tabular relationships."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["In what kind of multimodal dataset would a neural network still beat standalone boosted trees?"]
+  },
+  {
+    "id": "ai_ml-rag-rerank-latency-comm-intermediate",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["RAG", "Reranking", "Latency"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain the tradeoff between adding a pairwise reranking model to a RAG search pipeline versus returning top vector hits directly to the LLM.",
+    "expected_concepts": ["relevance improvement", "extra inference latency", "fewer tokens sent to LLM"],
+    "scoring_rubric": {
+      "excellent": "Explains that reranking improves top-k precision and lets you pass fewer, cleaner chunks to the LLM (often saving LLM generation time/tokens), traded against extra reranker latency and compute.",
+      "adequate": "Notes reranking improves search accuracy at the cost of some added search latency.",
+      "poor": "Claims reranking adds zero compute cost or eliminates the vector retrieval step."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can keeping the reranked candidate pool small (such as top 25 instead of top 200) keep latency under 100ms?"]
+  },
+  {
+    "id": "ai_ml-eval-dataset-investment-comm-intermediate",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["Evaluation", "LLMs", "Product ML"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder asks why the team wants to spend two days building an evaluation dataset before tweaking prompts for an AI feature. Explain why this investment speeds up delivery.",
+    "expected_concepts": ["regression prevention", "measurable progress", "faster safe iteration"],
+    "scoring_rubric": {
+      "excellent": "Explains in business terms that without a benchmark test set, fixing one bad answer often silently breaks ten working ones, whereas an eval suite turns guesswork into fast, measurable progress.",
+      "adequate": "Explains the dataset lets the team verify prompt changes automatically instead of breaking old behaviors.",
+      "poor": "Claims evaluation datasets are only academic paperwork that delays shipping."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How small can an initial useful evaluation dataset be to catch major regressions?"]
+  },
+  {
+    "id": "ai_ml-probability-calibration-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["scikit-learn", "Calibration", "Model Evaluation"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Why can predicted probabilities from Random Forests, boosted trees, or SVMs be poorly calibrated even when ROC AUC is high, and how do Platt scaling and isotonic calibration correct them without data leakage?",
+    "expected_concepts": ["rank ordering vs calibration", "reliability diagram / Brier score", "Platt sigmoid vs isotonic", "separate calibration fold"],
+    "scoring_rubric": {
+      "excellent": "Explains high ROC AUC only reflects rank order while probabilities may cluster away from 0/1 or drift from true frequencies, measured via Brier score/ECE, and corrected via sigmoid or isotonic regression fit on a held-out calibration fold.",
+      "adequate": "Describes calibration aligning predicted confidence with observed frequencies via Platt scaling or isotonic regression on held-out data.",
+      "poor": "Assumes any model with 0.90 AUC outputs true calibrated probabilities automatically."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why can fitting isotonic calibration on a very small calibration set overfit compared to Platt scaling?"]
+  },
+  {
+    "id": "ai_ml-ragas-retrieval-vs-generation-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["RAG", "Evaluation", "LLMs"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "When diagnosing quality drops in a RAG assistant, how do retrieval evaluation metrics (context recall and context precision) differ from generation metrics (faithfulness and answer relevance)?",
+    "expected_concepts": ["component-level attribution", "context recall/precision", "faithfulness grounding", "failure isolation"],
+    "scoring_rubric": {
+      "excellent": "Separates whether the retriever fetched the right evidence cleanly (recall/precision) from whether the LLM stayed grounded in retrieved context (faithfulness) and directly addressed the user question (answer relevance).",
+      "adequate": "Distinguishes retrieval quality metrics from generation grounding and relevance metrics to isolate bottlenecks.",
+      "poor": "Measures only end-to-end string similarity like BLEU without separating retrieval from generation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If context recall is 0.95 but faithfulness is 0.55, which layer of your RAG pipeline needs fixing?"]
+  },
+  {
+    "id": "ai_ml-hnsw-vs-ivfflat-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["pgvector", "ANN Search", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do HNSW and IVFFlat approximate nearest-neighbor indexes in pgvector differ in build behavior, RAM usage, query recall/latency knobs, and resilience to incremental inserts?",
+    "expected_concepts": ["graph vs inverted clusters", "memory footprint", "ef_search vs probes", "centroid drift on inserts"],
+    "scoring_rubric": {
+      "excellent": "Contrasts HNSW's hierarchical proximity graph (higher RAM/build cost, strong recall/latency, handles incremental inserts well) against IVFFlat's k-means Voronoi lists (lower RAM, faster build, sensitive to training data distribution and probes tuning).",
+      "adequate": "Compares HNSW graph search against IVFFlat clustered lists in terms of memory, speed, and recall tuning.",
+      "poor": "Claims ANN indexes return 100 percent exact nearest neighbors faster than sequential scan with zero memory overhead."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What happens if you create an IVFFlat index on an empty PostgreSQL table before bulk-inserting embeddings?"]
+  },
+  {
+    "id": "ai_ml-lora-qlora-finetuning-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["PyTorch", "LoRA", "QLoRA", "LLMs"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do LoRA and QLoRA reduce GPU memory requirements during LLM fine-tuning compared to updating all weights, and when is parameter-efficient fine-tuning genuinely warranted over prompting or RAG?",
+    "expected_concepts": ["frozen base + low-rank adapters", "optimizer state savings", "4-bit quantization (QLoRA)", "when to fine-tune"],
+    "scoring_rubric": {
+      "excellent": "Explains freezing base weights and training tiny low-rank A/B matrices slashes gradient and optimizer-state VRAM (with QLoRA adding 4-bit NF4 base quantization), warranted for strict style/domain tasks where prompting/RAG falls short.",
+      "adequate": "Describes training small adapter matrices instead of all parameters and using 4-bit quantization in QLoRA to save VRAM.",
+      "poor": "Claims LoRA injects new real-time facts permanently without needing training data or evaluation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why do Adam optimizer states consume far more GPU memory than the raw model weights during full fine-tuning?"]
+  },
+  {
+    "id": "ai_ml-shadow-and-canary-mlops-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["MLOps", "Deployment", "Monitoring"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do shadow deployments and canary rollouts de-risk promoting a new ML model to production, and what telemetry must be logged before shifting 100 percent of live traffic?",
+    "expected_concepts": ["zero-impact shadow scoring", "bounded canary blast radius", "latency/prediction drift", "automated rollback"],
+    "scoring_rubric": {
+      "excellent": "Contrasts shadow scoring (running candidate asynchronously without affecting user responses) against canary routing (serving a small traffic slice), logging latency, error rates, score distributions, and delayed outcomes with rollback triggers.",
+      "adequate": "Explains shadow mode tests live inputs silently and canary exposes a small percentage of users while monitoring metrics.",
+      "poor": "Switches 100 percent of live traffic immediately after offline test accuracy improves."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must shadow traffic never trigger duplicate side effects like sending emails or charging cards?"]
+  },
+  {
+    "id": "ai_ml-kv-cache-prefix-mcq-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["LLMs", "Inference", "Transformers"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Why does keeping a static, identical shared instruction prefix at the very start of every LLM prompt improve time-to-first-token and lower cost on modern inference engines?",
+    "expected_concepts": ["KV-cache prefix reuse", "prefill compute savings", "cache-friendly prompt ordering"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "Static prefixes skip tokenization completely and send raw bytes into attention weights"},
+          {"id": "b", "text": "Static prefixes force the model to reduce output vocabulary size to 100 tokens"},
+          {"id": "c", "text": "Dynamic timestamps at the top of the prompt improve prefix cache hit rates"},
+          {"id": "d", "text": "Inference engines can reuse cached Key-Value attention tensors from the prefill phase across requests sharing that exact prefix"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-residual-layernorm-mcq-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PyTorch", "Transformers", "Deep Learning"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "How do residual skip connections paired with Layer Normalization help train deep Transformer stacks reliably?",
+    "expected_concepts": ["gradient highway", "activation scale stabilization", "vanishing gradient mitigation"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "They remove all nonlinear activations so the entire Transformer becomes a single linear layer"},
+          {"id": "b", "text": "Skip connections provide direct gradient paths across layers while LayerNorm stabilizes activation distributions"},
+          {"id": "c", "text": "LayerNorm normalizes across the entire training dataset epoch to eliminate batch variance"},
+          {"id": "d", "text": "Residual connections freeze earlier attention layers automatically after epoch one"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-abstention-threshold-mcq-advanced",
+    "role": "ai_ml",
+    "category": "role_specific",
+    "tech_stack": ["RAG", "AI Safety", "Evaluation"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "In a high-stakes compliance RAG assistant, what is the purpose of pairing a minimum retrieval relevance threshold with an explicit abstention fallback?",
+    "expected_concepts": ["selective prediction", "evidence gating", "hallucination suppression"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "It stops the LLM from fabricating plausible answers when no retrieved evidence meets the relevance bar"},
+          {"id": "b", "text": "It forces the LLM to raise temperature until a creative answer appears"},
+          {"id": "c", "text": "It deletes low-scoring documents permanently from the vector database"},
+          {"id": "d", "text": "It guarantees 100 percent recall across every user question"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-label-noise-datacentric-mcq-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Quality", "Model Evaluation", "MLOps"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "On a 2,000-row dataset where annotators disagreed on 18 percent of labels, why does cleaning label noise usually lift production F1 more than extensive hyperparameter tuning?",
+    "expected_concepts": ["Bayes error ceiling", "label quality leverage", "data-centric AI"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "Hyperparameter grids cannot alter tree depth or learning rate on datasets under 5,000 rows"},
+          {"id": "b", "text": "Cleaning labels removes the need for a validation split"},
+          {"id": "c", "text": "Contradictory labels inject irreducible error and mislead both training loss and validation metrics"},
+          {"id": "d", "text": "Noisy labels cause PyTorch optimizers to ignore gradient clipping"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "ai_ml-multi-provider-orchestrator-advanced",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "LLMs", "Reliability", "Observability"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Architect a multi-provider AI orchestration service supporting a primary LLM provider, ordered fallback providers, structured provenance metadata, strict timeouts, and circuit breaking without silently masking validation failures.",
+    "expected_concepts": ["provider interface abstraction", "bounded retries & circuit breaker", "provenance metadata", "fail-fast vs fallback errors"],
+    "scoring_rubric": {
+      "excellent": "Defines a unified provider adapter, triggers fallback only on transient timeouts/5xx/rate-limits (never invalid client input), tracks circuit-breaker state, and records requested_provider, actual_provider, model, fallback_used, and latency.",
+      "adequate": "Implements primary-to-secondary provider fallback with timeouts and returns provider metadata in the response.",
+      "poor": "Retries indefinitely on 4xx schema errors or hides which provider actually generated the report."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why should an invalid request schema (422) never trigger fallback to a secondary AI provider?"]
+  },
+  {
+    "id": "ai_ml-drift-monitoring-retraining-advanced",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["MLOps", "PostgreSQL", "Python", "Monitoring"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a production ML monitoring and retraining loop that tracks input feature drift, prediction score shifts, delayed ground-truth labels, and human-gated model promotion.",
+    "expected_concepts": ["feature PSI/KS drift", "delayed label join", "alerting thresholds", "shadow/human approval gate"],
+    "scoring_rubric": {
+      "excellent": "Logs inference features/predictions with request IDs, monitors covariate/prediction drift continuously, joins delayed ground-truth outcomes when available, triggers candidate retraining pipelines, and gates promotion on validation + human review.",
+      "adequate": "Monitors input feature drift and prediction distributions, triggering retraining followed by validation checks.",
+      "poor": "Auto-deploys nightly retrained weights straight to production with no drift diagnostics or validation gates."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you distinguish harmless seasonal feature shifts from drift that actually degrades model accuracy?"]
+  },
+  {
+    "id": "ai_ml-agentic-tool-guardrails-advanced",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["LLMs", "Tool Calling", "Security", "FastAPI"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design an LLM tool-calling assistant for querying candidate records and drafting recruiter invitations while enforcing strict schema validation, read-versus-write authorization, iteration caps, and audit trails.",
+    "expected_concepts": ["typed tool schemas", "RBAC enforcement outside LLM", "human confirmation for writes", "step/token budgets"],
+    "scoring_rubric": {
+      "excellent": "Validates every tool call with strict schemas, enforces user RBAC inside backend tool executors (never trusting model args), requires explicit user confirmation before external writes/invites, caps loop steps, and logs full audit trails.",
+      "adequate": "Defines typed tools with step limits, separates read and write actions, and logs tool executions.",
+      "poor": "Gives the LLM raw SQL execution or sends external invites automatically without confirmation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What happens if an untrusted document contains text trying to trick the assistant into calling a write tool?"]
+  },
+  {
+    "id": "ai_ml-large-scale-semantic-dedup-advanced",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["Embeddings", "ANN Search", "Python", "Data Pipelines"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a scalable near-duplicate detection pipeline for 5 million job postings using normalized text, embeddings, approximate nearest neighbors, and graph clustering without O(N^2) pairwise comparisons.",
+    "expected_concepts": ["exact hash pre-pass", "ANN radius query", "connected components / union-find", "canonical selection"],
+    "scoring_rubric": {
+      "excellent": "Applies cheap exact-hash/MinHash filtering first, indexes normalized embeddings in ANN (FAISS/HNSW), queries top-k neighbors above a cosine threshold per batch, clusters via union-find, and picks canonical records.",
+      "adequate": "Combines exact hashing with ANN neighbor lookup above a similarity threshold to group duplicates.",
+      "poor": "Computes a full 5M by 5M pairwise cosine similarity matrix in memory."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why can transitive chaining in connected components accidentally merge dissimilar postings if your similarity threshold is slightly too loose?"]
+  },
+  {
+    "id": "ai_ml-active-learning-hitl-advanced",
+    "role": "ai_ml",
+    "category": "system_design",
+    "tech_stack": ["Python", "Active Learning", "Evaluation", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a human-in-the-loop active learning workflow that selects the most informative production samples for expert labeling to improve an imbalanced classifier efficiently.",
+    "expected_concepts": ["uncertainty + diversity sampling", "labeling queue with consensus", "golden holdout protection", "periodic retraining"],
+    "scoring_rubric": {
+      "excellent": "Combines margin/entropy uncertainty sampling with diversity clustering (and stratified random sampling to avoid blind spots), tracks inter-annotator agreement in a review queue, protects a fixed test set, and schedules versioned retrains.",
+      "adequate": "Queues low-confidence predictions for human annotation and merges verified labels into the next training cycle.",
+      "poor": "Labels only highest-confidence predictions or mixes newly sampled examples into the static benchmark test set."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why should an active learning sampler keep a small percentage of random samples alongside uncertain ones?"]
+  },
+  {
+    "id": "ai_ml-train-serve-imputation-skew-advanced",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["scikit-learn", "pandas", "FastAPI", "Production ML"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Offline batch scoring produces great predictions, but live FastAPI single-request predictions drift systematically whenever optional numeric fields are null. Investigation shows the API runs pandas fillna(df.median()) on the single-row DataFrame. Diagnose and fix.",
+    "expected_concepts": ["train-serve skew", "single-row median NaN", "saved SimpleImputer statistics", "unified Pipeline"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses train-serve skew because taking median() of a one-row DataFrame with NaN stays NaN (or differs from training distribution), and fixes it by persisting fitted training imputation statistics inside a unified scikit-learn Pipeline.",
+      "adequate": "Identifies live preprocessing recomputing medians per request instead of reusing training medians.",
+      "poor": "Replaces missing live values with arbitrary constants like -999 that the model never saw in training."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can integration tests running the exact same input record through batch and online paths catch train-serve skew early?"]
+  },
+  {
+    "id": "ai_ml-pgvector-hnsw-filter-recall-advanced",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["pgvector", "PostgreSQL", "HNSW", "Vector Search"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "After adding an HNSW index on 2 million candidate embeddings, filtered semantic queries for niche skills like 'Rust AND Zurich' return far fewer than k matches despite dozens of qualifying profiles existing. How do you diagnose and fix this?",
+    "expected_concepts": ["HNSW post-filtering starvation", "iterative_scan in pgvector", "composite/hybrid filtering", "EXPLAIN ANALYZE verification"],
+    "scoring_rubric": {
+      "excellent": "Verifies index behavior with EXPLAIN ANALYZE, diagnoses HNSW traversal terminating after ef_search steps before finding enough filter-matching rows, and resolves using pgvector iterative_scan, higher ef_search, or pre-filtered exact fallback on selective predicates.",
+      "adequate": "Recognizes HNSW searches unfiltered neighbors before applying WHERE clauses and tunes ef_search or switches to iterative/exact scan for rare filters.",
+      "poor": "Rebuilds the exact same HNSW index with smaller ef_construction or drops the WHERE filters."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does checking the count of rows passing the WHERE filter first let you dynamically pick exact scan vs HNSW?"]
+  },
+  {
+    "id": "ai_ml-llm-judge-position-bias-advanced",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["LLMs", "Evaluation", "Prompting"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Your pairwise LLM-as-a-judge evaluator scores Candidate Response A higher than Response B 78 percent of the time, even when A and B are swapped or identical in quality. How do you diagnose and mitigate this bias?",
+    "expected_concepts": ["position bias", "order-swapped double evaluation", "pointwise rubric anchoring", "human calibration"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses position bias via A/B swap testing, mitigates by running both orders (A-then-B and B-then-A) requiring consistency or averaging scores, adding explicit anchored rubrics, and calibrating against human labels.",
+      "adequate": "Identifies position bias by swapping candidate order and averages or checks consistency across both orders.",
+      "poor": "Assumes the first model really is better or removes rubric criteria completely."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What is verbosity bias in LLM judges, and how can you test whether your evaluator suffers from it?"]
+  },
+  {
+    "id": "ai_ml-pytorch-embedding-oom-advanced",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["PyTorch", "Transformers", "GPU Inference"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A PyTorch embedding service passes unit tests on short sentences, yet crashes intermittently with CUDA out-of-memory errors in production when a batch contains several 4,000-token documents. How do you fix this?",
+    "expected_concepts": ["quadratic self-attention memory", "length-sorted dynamic batching", "torch.inference_mode", "token-budget microbatching"],
+    "scoring_rubric": {
+      "excellent": "Explains quadratic attention memory scaling with max batch sequence length, wraps inference in torch.inference_mode(), sorts/groups inputs by length, and uses dynamic token-budget batching with max-length chunking.",
+      "adequate": "Reduces batch size for long sequences, disables gradient tracking with inference_mode/no_grad, and sorts by length to avoid excess padding.",
+      "poor": "Simply catches CUDA OOM and retries the exact same giant batch."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does padding a batch of 31 short 20-token sentences alongside one 4,000-token document waste 32x attention memory?"]
+  },
+  {
+    "id": "ai_ml-post-event-target-leakage-advanced",
+    "role": "ai_ml",
+    "category": "debugging",
+    "tech_stack": ["pandas", "scikit-learn", "Data Leakage", "Feature Engineering"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A loan-default model achieves 0.99 ROC AUC in offline backtesting, yet live loan approvals show poor risk separation. Feature inspection reveals a top predictor named collections_contacted_flag populated only weeks after default. Diagnose and prevent recurrence.",
+    "expected_concepts": ["post-outcome target leakage", "point-in-time feature correctness", "decision-time snapshot", "leakage audit"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses post-outcome leakage where a future event feature reveals the label, removes all post-decision columns, enforces point-in-time feature joins at application timestamp, and treats >0.98 offline AUC on noisy human tasks as a leakage red flag.",
+      "adequate": "Identifies collections_contacted_flag as unavailable at prediction time and removes it from training.",
+      "poor": "Keeps the leaky feature in training and passes a dummy False value during live scoring."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What other subtle timestamp columns in database tables commonly introduce point-in-time leakage like updated_at?"]
+  },
+  {
+    "id": "ai_ml-mmr-rerank-coding-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "NumPy", "RAG", "Information Retrieval"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a Python function maximal_marginal_relevance(query_emb: np.ndarray, doc_embs: np.ndarray, k: int, lambda_mult: float = 0.5) -> list[int] using NumPy that greedily selects up to k diverse document indices maximizing lambda_mult * sim(doc, query) - (1 - lambda_mult) * max_selected sim(doc, selected).",
+    "expected_concepts": ["greedy iterative selection", "cosine normalization", "relevance vs redundancy balance", "candidate masking"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Safely normalizes query and document vectors, picks the highest query-similarity doc first, iteratively selects the unselected index maximizing the MMR objective against already selected docs, and handles k<=0 or empty doc_embs.",
+      "adequate": "Implements the greedy MMR selection loop balancing query similarity and max similarity to selected items.",
+      "poor": "Selects top-k by query similarity only without penalizing redundancy among selected documents."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["How can you precompute or incrementally update the max similarity to selected documents in O(N) per step instead of recomputing all pairs every iteration?"]
+  },
+  {
+    "id": "ai_ml-psi-drift-detector-coding-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "NumPy", "MLOps", "Statistics"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a Python function compute_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10, eps: float = 1e-6) -> float that derives quantile bin edges from expected, computes bucket proportions for both arrays clamped with eps, and returns sum((a_i - e_i) * ln(a_i / e_i)).",
+    "expected_concepts": ["quantile bin edges", "histogram proportions", "zero-bin epsilon smoothing", "PSI formula"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Computes quantile edges on expected (handling duplicate edges or -inf/+inf outer bounds safely), bins both arrays into normalized proportions, applies eps floor before log ratio, and returns float PSI.",
+      "adequate": "Computes histogram proportions on quantile bins with epsilon smoothing and evaluates the PSI summation.",
+      "poor": "Builds separate bin edges independently for expected and actual, or crashes on empty bins with log(0)."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["What happens to np.quantile bin edges if 40 percent of your baseline feature values are exact zeros?"]
+  },
+  {
+    "id": "ai_ml-token-budget-packer-coding-advanced",
+    "role": "ai_ml",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "RAG", "Optimization"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a Python function pack_context(chunks: list[dict], max_tokens: int) -> list[dict] where each chunk has keys id, doc_id, text, score, and tokens. Deduplicate by id, enforce at most two chunks per doc_id for diversity, greedily select highest-scoring chunks fitting within max_tokens, and return selected chunks ordered by score descending.",
+    "expected_concepts": ["greedy budget packing", "ID deduplication", "per-document cap", "constraint checking"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles max_tokens <= 0, sorts descending by score (deduplicating repeated IDs keeping highest score), enforces <= 2 chunks per doc_id, skips oversized chunks while checking smaller remaining ones, and returns selected items cleanly.",
+      "adequate": "Sorts by score, deduplicates IDs, enforces the per-doc limit, and respects max_tokens.",
+      "poor": "Stops packing on the first chunk that exceeds remaining tokens without checking smaller chunks, or violates the doc_id diversity cap."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["Why might ordering final selected chunks by original document position or putting top items at start and end beat strict descending score order inside an LLM prompt?"]
+  },
+  {
+    "id": "ai_ml-managed-api-vs-selfhost-comm-advanced",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["LLMs", "MLOps", "Infrastructure"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "An engineering stakeholder asks whether the company should switch from managed LLM APIs to self-hosting open-weight models on dedicated GPUs. Explain the key tradeoff dimensions.",
+    "expected_concepts": ["utilization vs variable pricing", "ops/scaling burden", "data residency & privacy", "model quality gap"],
+    "scoring_rubric": {
+      "excellent": "Compares predictable fixed GPU cost at high steady utilization, data residency, and customization against GPU ops/autoscaling overhead, cold starts, and frontier quality gaps versus pay-per-token managed APIs.",
+      "adequate": "Contrasts managed API simplicity and frontier quality against self-hosting privacy and cost savings at high scale.",
+      "poor": "Claims self-hosting is always cheaper even at low spiky traffic or ignores GPU maintenance overhead."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["At what traffic pattern (spiky MVP versus steady 24/7 high throughput) does the cost crossover typically favor self-hosting?"]
+  },
+  {
+    "id": "ai_ml-abstention-ux-stakeholder-comm-advanced",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["RAG", "AI Product", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder complains that your AI assistant sometimes says 'I cannot verify this from available documents' instead of answering. Explain why strategic abstention protects user trust.",
+    "expected_concepts": ["hallucination trust erosion", "precision-coverage balance", "graceful fallback UX"],
+    "scoring_rubric": {
+      "excellent": "Explains in clear product terms that one confident false answer destroys user confidence far faster than an honest 'not enough evidence' message paired with helpful next steps or search links.",
+      "adequate": "Explains abstention avoids inventing wrong answers when evidence is missing, preserving credibility.",
+      "poor": "Agrees to force the model to guess an answer for every query so coverage hits 100 percent."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What UX elements can turn an abstention dead-end into a helpful experience for the user?"]
+  },
+  {
+    "id": "ai_ml-llm-judge-limitations-comm-advanced",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["Evaluation", "LLMs"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the biases and blind spots of relying solely on an LLM-as-a-judge for automated quality scoring, and how to anchor it with human checks.",
+    "expected_concepts": ["position/verbosity/self-preference bias", "rubric anchoring", "human agreement calibration"],
+    "scoring_rubric": {
+      "excellent": "Details verbosity, position, and self-preference biases plus factual blind spots on niche domains, and recommends binary/anchored rubric criteria, position swapping, and measuring Cohen's kappa against human labels.",
+      "adequate": "Notes LLM judges favor longer or first-listed answers and suggests checking agreement against human annotations.",
+      "poor": "Treats LLM judge scores as ground-truth objective measurements needing no calibration."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why do narrow binary yes/no rubric checks often produce higher human agreement than asking an LLM for a 1-to-10 score?"]
+  },
+  {
+    "id": "ai_ml-retraining-cadence-comm-advanced",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["MLOps", "Governance", "Production ML"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain the tradeoff between fully automated daily model retraining versus scheduled, human-reviewed model releases to a stakeholder in a regulated hiring or fintech product.",
+    "expected_concepts": ["freshness vs auditability", "silent regression risk", "reproducibility & compliance"],
+    "scoring_rubric": {
+      "excellent": "Balances rapid adaptation to fresh trends against silent data-poisoning/regression risks, audit trail requirements, and compliance stability, recommending automated candidate builds gated by human sign-off.",
+      "adequate": "Contrasts faster adaptation from daily auto-retraining against safety, reproducibility, and compliance control from reviewed releases.",
+      "poor": "Suggests pushing daily auto-retrained weights straight to production without human review in a regulated domain."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does separating model weight releases from deterministic feature-store updates give you fresh features safely?"]
+  },
+  {
+    "id": "ai_ml-embedding-upgrade-migration-comm-advanced",
+    "role": "ai_ml",
+    "category": "communication",
+    "tech_stack": ["Embeddings", "pgvector", "Product Engineering"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A product stakeholder wants to swap in a newly released embedding model this afternoon for better search quality. Explain why existing indexed documents cannot be queried directly with the new model and how a zero-downtime migration works.",
+    "expected_concepts": ["incompatible vector spaces", "full backfill cost", "dual-write or shadow index swap"],
+    "scoring_rubric": {
+      "excellent": "Explains in clear non-technical terms that old and new models use incompatible numeric coordinates, so teams backfill a parallel index or column in the background and flip search traffic atomically once complete.",
+      "adequate": "Explains all stored documents must be re-embedded with the new model before switching search queries over.",
+      "poor": "Assumes you can upgrade query embeddings immediately while keeping old document vectors."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can storing the raw source text and embedding_model_version column make future embedding upgrades painless?"]
+  }
+]

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Cpu, Eye, Globe2, Inbox, ShieldCheck, TrendingUp, Zap } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
+import { AnonymityToggle } from "@/components/dashboard/anonymity-toggle";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/api/evaluation-service";
 import { CandidateEmbeddingStatus, EvaluationReportDetail } from "@/lib/api/types";
 import { visibilityScoreFromReport } from "@/lib/report-display-adapter";
+import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 import {
   canUseCandidateInvitesDemoFallback,
   getCandidateInvites,
@@ -63,6 +65,9 @@ export default function StudentVisibilityPage() {
       ? visibilityScore
       : 0;
   const verifiedScore = backendReport ? Math.round(backendReport.verified_score) : null;
+  const meetsPublishThreshold = backendReport
+    ? backendReport.verified_score >= PUBLISH_MIN_VERIFIED_SCORE
+    : usingDemoFallback;
   const recruiterViewValue = usingDemoFallback ? String(recruiterViews) : "--";
   const embeddingReady = Boolean(embeddingStatus?.has_embedding);
   const canRebuildEmbedding = Boolean(
@@ -217,6 +222,7 @@ export default function StudentVisibilityPage() {
           { label: "Profile Visibility" },
         ]}
       />
+      <AnonymityToggle />
 
       <section className="rounded-[20px] border border-[var(--color-border)] bg-white p-7 shadow-sm">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
@@ -303,7 +309,13 @@ export default function StudentVisibilityPage() {
                     : "Publish your verified report before recruiter discovery."}
             </div>
             <div className="mt-4 flex flex-col gap-3">
-              {!effectiveProfilePublished && (backendReport || usingDemoFallback) && (
+              {!effectiveProfilePublished && backendReport && !meetsPublishThreshold && (
+                <div className="rounded-[10px] border border-[var(--color-border)] px-4 py-3 text-[13px] text-[var(--color-text-secondary)]">
+                  A verified score of {PUBLISH_MIN_VERIFIED_SCORE} or more is needed to publish. Your latest report scored{" "}
+                  {verifiedScore}. Retake the assessment to improve it.
+                </div>
+              )}
+              {!effectiveProfilePublished && (backendReport || usingDemoFallback) && meetsPublishThreshold && (
                 <button
                   onClick={handlePublishVisibility}
                   disabled={actionState !== "idle" || loadState === "loading" || loadState === "error"}

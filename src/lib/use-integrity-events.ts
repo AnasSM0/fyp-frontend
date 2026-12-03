@@ -71,7 +71,10 @@ export function useIntegrityEvents(sessionId: string | null, enabled: boolean) {
       if (document.hidden) recordIntegrityEvent("TAB_HIDDEN");
     };
     const onBlur = () => recordIntegrityEvent("WINDOW_BLUR");
-    const onPaste = () => recordIntegrityEvent("PASTE_ATTEMPT");
+    const onPaste = (event: ClipboardEvent) =>
+      recordIntegrityEvent("PASTE_ATTEMPT", {
+        pasted_chars: event.clipboardData?.getData("text")?.length ?? 0,
+      });
     const onCopy = () => recordIntegrityEvent("COPY_ATTEMPT");
     const onContextMenu = () => recordIntegrityEvent("RIGHT_CLICK");
 

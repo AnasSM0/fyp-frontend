@@ -71,6 +71,7 @@ interface BuilderForm {
   degree: string;
   graduationYear: string;
   gpa: string;
+  gpaScale: string;
   targetRole: string;
   experienceLevel: string;
   careerGoal: string;
@@ -122,6 +123,7 @@ const DEFAULT_FORM: BuilderForm = {
   degree: "",
   graduationYear: "",
   gpa: "",
+  gpaScale: "4",
   targetRole: "Full Stack Developer",
   experienceLevel: "student",
   careerGoal: "",
@@ -158,6 +160,18 @@ function textOrNull(value: string): string | null {
   return trimmed || null;
 }
 
+const GPA_SCALES = ["4", "5", "10"] as const;
+
+// GPA is required: it is 30% of the Verified Score (backend scoring_service.py).
+function gpaValidationError(form: BuilderForm): string | null {
+  const gpa = Number(form.gpa);
+  const scale = Number(form.gpaScale);
+  if (!form.gpa.trim() || !Number.isFinite(gpa)) return "Enter your GPA. It counts for 30% of your Verified Score.";
+  if (!GPA_SCALES.includes(form.gpaScale as (typeof GPA_SCALES)[number])) return "Choose your GPA scale (out of 4, 5 or 10).";
+  if (gpa < 0 || gpa > scale) return `GPA must be between 0 and ${scale}.`;
+  return null;
+}
+
 function profileDraftFromForm(form: BuilderForm, aiDraft: OnboardingProfileDraft | null): OnboardingProfileDraft {
   return {
     ...aiDraft,
@@ -192,6 +206,7 @@ function profileUpdateFromForm(
     degree: draft.degree ?? existingProfile?.degree ?? null,
     graduation_year: draft.graduation_year ?? existingProfile?.graduation_year ?? null,
     gpa: draft.gpa ?? existingProfile?.gpa ?? null,
+    gpa_scale: numberOrNull(form.gpaScale) ?? existingProfile?.gpa_scale ?? null,
     target_role: draft.target_role ?? existingProfile?.target_role ?? null,
     experience_level: draft.experience_level ?? existingProfile?.experience_level ?? "student",
     tech_stack: stack,
@@ -422,6 +437,7 @@ export default function TalentProfileBuilderPage() {
           degree: profile.degree ?? current.degree,
           graduationYear: profile.graduation_year ? String(profile.graduation_year) : current.graduationYear,
           gpa: profile.gpa ? String(profile.gpa) : current.gpa,
+          gpaScale: profile.gpa_scale ? String(profile.gpa_scale) : current.gpaScale,
           targetRole: profile.target_role ?? current.targetRole,
           experienceLevel: profile.experience_level ?? current.experienceLevel,
           skills: profile.tech_stack?.length ? profile.tech_stack : current.skills,
@@ -595,6 +611,11 @@ export default function TalentProfileBuilderPage() {
       setProfileError("Add your name, target role, and at least one skill before saving.");
       return;
     }
+    const gpaError = gpaValidationError(form);
+    if (gpaError) {
+      setProfileError(gpaError);
+      return;
+    }
     setIsSavingProfile(true);
     setProfileError(null);
     setProfileNotice(null);
@@ -755,7 +776,23 @@ export default function TalentProfileBuilderPage() {
                       <Field label="University" value={form.university} onChange={(value) => updateForm({ university: value })} placeholder="e.g. FAST NUCES" review={reviewStatusForField("university", form.university, resumeParseResult)} />
                       <Field label="Degree" value={form.degree} onChange={(value) => updateForm({ degree: value })} placeholder="e.g. BS Computer Science" review={reviewStatusForField("degree", form.degree, resumeParseResult)} />
                       <Field label="Graduation year" value={form.graduationYear} onChange={(value) => updateForm({ graduationYear: value })} placeholder="2026" type="number" review={reviewStatusForField("graduation_year", form.graduationYear, resumeParseResult)} />
-                      <Field label="GPA" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
+                      <Field label="GPA (required)" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
+                      <label className="block">
+                        <span className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+                          GPA scale (required)
+                        </span>
+                        <select
+                          value={form.gpaScale}
+                          onChange={(event) => updateForm({ gpaScale: event.target.value })}
+                          className="w-full rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-3 text-sm text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:ring-4 focus:ring-violet-500/10"
+                        >
+                          {GPA_SCALES.map((scale) => (
+                            <option key={scale} value={scale}>
+                              Out of {scale}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
                   </StepCard>
                 )}

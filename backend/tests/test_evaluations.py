@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from types import SimpleNamespace
 import logging
@@ -20,6 +21,7 @@ from app.services.ai_call_audit import end_ai_call, start_ai_call
 from app.services.ai_provider_factory import build_ai_provider
 from app.services.gemini_provider import FallbackAIProvider
 from app.services.evaluation_service import (
+    PUBLISH_MIN_VERIFIED_SCORE,
     apply_deterministic_score_caps,
     generate_evaluation_report,
     report_generation_lock,
@@ -29,6 +31,7 @@ from app.services.question_bank_seed import seed_question_bank
 from app.services.scoring_service import (
     calculate_verified_score,
     capped_project_quality,
+    GPARequiredError,
     normalize_gpa,
 )
 
@@ -53,6 +56,7 @@ def create_candidate_profile(client: TestClient, token: str, **overrides) -> dic
         "degree": "BS Computer Science",
         "graduation_year": 2026,
         "gpa": 3.7,
+        "gpa_scale": 4.0,
         "target_role": "Full Stack Developer",
         "experience_level": "Student / Early Career",
         "tech_stack": ["React", "Next.js", "TypeScript", "FastAPI"],
@@ -1849,32 +1853,42 @@ def test_publish_latest_and_report_by_session(
 
     latest = client.get("/evaluations/reports/me/latest", headers=headers)
     by_session = client.get(f"/evaluations/reports/session/{session_id}", headers=headers)
+
+    # Publishing re-scores from the stored AI score and the profile GPA (3.7 / 4.0 -> 92),
+    # so the gate is driven through ai_test_score: 0.7 x 45 + 0.3 x 92 = 59.
+    stored = db_session.get(EvaluationReport, report["id"])
+    stored.integrity_score = 100
+    stored.ai_test_score = 45
+    db_session.commit()
+    too_low = client.post(f"/evaluations/reports/{report['id']}/publish", headers=headers)
+    published_after_rejection = db_session.get(EvaluationReport, report["id"]).published
+
+    stored.ai_test_score = 48  # 0.7 x 48 + 0.3 x 92 = 61
+    db_session.commit()
     published = client.post(f"/evaluations/reports/{report['id']}/publish", headers=headers)
 
     assert latest.status_code == 200
     assert latest.json()["id"] == report["id"]
     assert by_session.status_code == 200
     assert by_session.json()["id"] == report["id"]
+    assert too_low.status_code == 422
+    assert published_after_rejection is False
     assert published.status_code == 200
     assert published.json()["report"]["published"] is True
+    assert published.json()["report"]["verified_score"] >= PUBLISH_MIN_VERIFIED_SCORE
 
 
 def test_verified_score_and_gpa_normalization() -> None:
-    assert normalize_gpa(3.6) == (90, "gpa_4_scale")
-    assert normalize_gpa(8.5) == (85, "gpa_10_scale")
-    assert normalize_gpa(None) == (70, "missing_neutral_fallback")
-    project = AIProjectQualityEvaluation(
-        project_quality_score=60,
-        clarity_score=60,
-        technical_depth_score=60,
-        role_relevance_score=60,
-        stack_alignment_score=60,
-        complexity_score=60,
-        impact_score=60,
-        summary="ok",
-        limitations=[],
-    )
-    assert calculate_verified_score(80, project, 90, 100) == 79
+    assert normalize_gpa(3.6, 4.0) == 90
+    assert normalize_gpa(8.5, 10.0) == 85
+    assert normalize_gpa(4.0, 5.0) == 80
+    for gpa, scale in [(None, 4.0), (3.5, None), (3.5, 7.0), (4.5, 4.0)]:
+        with pytest.raises(GPARequiredError):
+            normalize_gpa(gpa, scale)
+    # 0.70 x 80 + 0.30 x 90 = 83, no integrity penalty at 100
+    assert calculate_verified_score(80, 90, 100) == 83
+    # integrity 80 costs 3 points
+    assert calculate_verified_score(80, 90, 80) == 80
 
 
 def test_missing_profile_evidence_caps_project_quality(client: TestClient, db_session: Session) -> None:

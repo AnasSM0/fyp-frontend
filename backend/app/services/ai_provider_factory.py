@@ -172,6 +172,10 @@ def onboarding_chain(requested_provider: str, settings) -> list[str]:
 
 def build_ai_provider(provider_name: str | None = None, *, capability: str = "evaluation") -> FallbackAIProvider:
     settings = get_settings()
+    if bool(getattr(settings, "is_production", False)):
+        # The X-AI-Provider header is a development tool. In production a client
+        # must not pick the provider (for example "stub", which fakes scores).
+        provider_name = None
     explicit_provider_requested = normalize_provider_name(provider_name) is not None
     requested_provider = normalize_provider_name(provider_name) or normalize_provider_name(
         settings.default_ai_provider

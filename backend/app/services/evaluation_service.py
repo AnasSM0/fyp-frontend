@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from fastapi import HTTPException, status
 
+from app.services.skill_tags_service import derive_verified_skills
+from app.services.integrity_analysis_service import analyze_session_integrity
 from app.core.config import get_settings
 from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
@@ -42,6 +44,8 @@ from app.services.ai_provider_factory import build_ai_provider
 from app.services.integrity_service import integrity_penalty_for_score, integrity_summary_for_session
 from app.services.scoring_service import (
     aggregate_answer_scores,
+    SCORE_VERSION,
+    GPARequiredError,
     calculate_verified_score,
     capped_project_quality,
     normalize_gpa,
@@ -760,6 +764,8 @@ def question_wise_scores(
             "candidate_answer": answer.answer_text,
             "code_text": answer.code_text,
             "category": answer.assessment_question.category,
+            "skill_area": (answer.ai_evaluation or {}).get("skill_area") or answer.assessment_question.category,
+            "question_kind": getattr(answer.assessment_question, "kind", None) or "planned",
             "difficulty": answer.assessment_question.difficulty,
             "question_type": answer.assessment_question.question_type,
             "score": int(
@@ -1559,6 +1565,7 @@ def generate_batched_evaluation_report(
 
     answers = session_question_answers(session)
     frozen_question_ids = validate_report_source_of_truth(session, answers)
+    integrity_evidence = analyze_session_integrity(db, session)
     integrity_summary = integrity_summary_for_session(db, session)
 
     # --- Rubric retrieval phase ---
@@ -1737,13 +1744,11 @@ def generate_batched_evaluation_report(
     )
     project_quality.project_quality_score = capped_project_score
     aggregate_scores = aggregate_answer_scores(answers, answer_evaluations)
-    academic_score, academic_score_source = normalize_gpa(profile.gpa)
+    academic_score, academic_score_source = academic_score_for_profile(profile)
     integrity_score = integrity_summary.integrity_score
     integrity_penalty = integrity_penalty_for_score(integrity_score)
     verified_score = calculate_verified_score(
         aggregate_scores["ai_test_score"],
-        project_quality,
-        aggregate_scores["communication_score"],
         academic_score,
         integrity_score=integrity_score,
     )
@@ -1804,6 +1809,7 @@ def generate_batched_evaluation_report(
         "project_score_source": project_score_source,
         "academic_score": academic_score,
         "academic_score_source": academic_score_source,
+        "score_version": SCORE_VERSION,
         "integrity_score": integrity_score,
         "integrity_penalty": integrity_penalty,
         "integrity_summary": integrity_summary.model_dump(),
@@ -1834,6 +1840,7 @@ def generate_batched_evaluation_report(
     report.academic_score = academic_score
     report.integrity_score = integrity_score
     report.verified_score = verified_score
+    attach_assessment_evidence(report_json, profile, integrity_evidence)
     report.report_json = report_json
     report.recruiter_summary = recruiter_summary
 
@@ -1941,14 +1948,13 @@ def _generate_evaluation_report_unlocked(
     )
     project_quality.project_quality_score = capped_project_score
     aggregate_scores = aggregate_answer_scores(answers, answer_evaluations)
-    academic_score, academic_score_source = normalize_gpa(profile.gpa)
+    academic_score, academic_score_source = academic_score_for_profile(profile)
+    integrity_evidence = analyze_session_integrity(db, session)
     integrity_summary = integrity_summary_for_session(db, session)
     integrity_score = integrity_summary.integrity_score
     integrity_penalty = integrity_penalty_for_score(integrity_score)
     verified_score = calculate_verified_score(
         aggregate_scores["ai_test_score"],
-        project_quality,
-        aggregate_scores["communication_score"],
         academic_score,
         integrity_score=integrity_score,
     )
@@ -1977,6 +1983,7 @@ def _generate_evaluation_report_unlocked(
         "project_score_source": project_score_source,
         "academic_score": academic_score,
         "academic_score_source": academic_score_source,
+        "score_version": SCORE_VERSION,
         "integrity_score": integrity_score,
         "integrity_penalty": integrity_penalty,
         "integrity_summary": integrity_summary.model_dump(),
@@ -2008,6 +2015,7 @@ def _generate_evaluation_report_unlocked(
     report.academic_score = academic_score
     report.integrity_score = integrity_score
     report.verified_score = verified_score
+    attach_assessment_evidence(report_json, profile, integrity_evidence)
     report.report_json = report_json
     report.recruiter_summary = recruiter_summary
 
@@ -2031,6 +2039,8 @@ def generate_evaluation_report(
     provider_name: str | None = None,
 ) -> EvaluationReport:
     ensure_session_ready(session)
+    # Fail before any AI call: the Verified Score needs a GPA.
+    academic_score_for_profile(session.candidate)
     settings = get_settings()
 
     existing = db.scalar(select(EvaluationReport).where(EvaluationReport.session_id == session.id))
@@ -2212,7 +2222,80 @@ def coach_report_for_user(
     )
 
 
+def attach_assessment_evidence(report_json: dict, profile: CandidateProfile, integrity_evidence: list[dict]) -> None:
+    """Evidence-linked skill tags and reviewable integrity signals for the report."""
+    verified_skills = derive_verified_skills(report_json.get("question_wise_scores") or [])
+    report_json["verified_skills"] = verified_skills
+    report_json["integrity_evidence"] = integrity_evidence
+    if profile is not None:
+        profile.verified_skills = verified_skills
+
+
+# Minimum verified score for a report to enter recruiter discovery. The frontend
+# mirrors this value (src/lib/config.ts PUBLISH_MIN_VERIFIED_SCORE).
+PUBLISH_MIN_VERIFIED_SCORE = 60
+
+
+def academic_score_for_profile(profile: CandidateProfile | None) -> tuple[int, str]:
+    gpa = getattr(profile, "gpa", None)
+    gpa_scale = getattr(profile, "gpa_scale", None)
+    try:
+        return normalize_gpa(gpa, gpa_scale), f"gpa_{gpa_scale:g}_scale"
+    except GPARequiredError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+
+
+def rescore_report(report: EvaluationReport, profile: CandidateProfile) -> bool:
+    """Recompute the Verified Score from stored AI and integrity scores and the
+    candidate's current GPA. Returns True if anything changed. Raises 422 when
+    the profile has no usable GPA."""
+    academic_score, academic_score_source = academic_score_for_profile(profile)
+    verified_score = calculate_verified_score(
+        int(round(report.ai_test_score)),
+        academic_score,
+        integrity_score=int(round(report.integrity_score)),
+    )
+    report_json = dict(report.report_json or {})
+    if (
+        report.verified_score == verified_score
+        and report.academic_score == academic_score
+        and report_json.get("score_version") == SCORE_VERSION
+    ):
+        return False
+    report.academic_score = academic_score
+    report.verified_score = verified_score
+    report_json.update(
+        {
+            "academic_score": academic_score,
+            "academic_score_source": academic_score_source,
+            "verified_score": verified_score,
+            "score_version": SCORE_VERSION,
+        }
+    )
+    report.report_json = report_json
+    return True
+
+
+def rescore_reports_for_profile(db: Session, profile: CandidateProfile) -> int:
+    """Re-score every report after a GPA change. Skips silently if GPA is missing."""
+    if getattr(profile, "gpa", None) is None or getattr(profile, "gpa_scale", None) is None:
+        return 0
+    reports = db.scalars(select(EvaluationReport).where(EvaluationReport.candidate_id == profile.id)).all()
+    return sum(1 for report in reports if rescore_report(report, profile))
+
+
 def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
+    # Reports scored under an older formula are brought up to date first.
+    if report.candidate is not None:
+        rescore_report(report, report.candidate)
+    if (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"A verified score of at least {PUBLISH_MIN_VERIFIED_SCORE} is required to publish. "
+                f"This report scored {round(report.verified_score or 0)}."
+            ),
+        )
     report.published = True
     if report.candidate is not None:
         report.candidate.profile_visibility = True
@@ -2224,6 +2307,12 @@ def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
             report_json = dict(report.report_json or {})
             report_json["embedding_rebuild_warning"] = str(exc)
             report.report_json = report_json
+        try:
+            from app.services.notification_service import alert_recruiters_for_new_candidate
+
+            alert_recruiters_for_new_candidate(db, report.candidate.id, report.candidate.target_role)
+        except Exception as exc:  # alerts must never block publishing
+            logger.warning("[NEW_CANDIDATE_ALERT_FAILED] candidate_id=%s error=%s", report.candidate_id, exc)
     db.commit()
     db.refresh(report)
     return report

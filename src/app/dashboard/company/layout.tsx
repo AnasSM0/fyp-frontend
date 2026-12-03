@@ -2,30 +2,33 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart2,
-  Bell,
   Bookmark,
   Briefcase,
   LayoutDashboard,
-  MessageSquare,
+  LogOut,
   Search,
   Settings,
+  Trophy,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DashboardNavItem, MobileDashboardNav } from "@/components/dashboard/mobile-dashboard-nav";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { getRecruiterDashboardSummary } from "@/lib/api/recruiter-marketplace-service";
+import { AuthGuard } from "@/components/auth/auth-guard";
+import { logout } from "@/lib/api/auth-service";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/dashboard/company/search", icon: Search, label: "Discover" },
+  { href: "/dashboard/company/leaderboard", icon: Trophy, label: "Leaderboard" },
   { href: "/dashboard/company/saved", icon: Bookmark, label: "Shortlist" },
   { href: "/dashboard/company/offers", icon: Briefcase, label: "Requests / Invites" },
   { href: "/dashboard/company/analytics", icon: BarChart2, label: "Analytics" },
-  { href: "/dashboard/company/messages", icon: MessageSquare, label: "Messages" },
   { href: "/dashboard/company/settings", icon: Settings, label: "Settings" },
 ];
 
@@ -35,7 +38,16 @@ function isActive(pathname: string, href: string) {
 }
 
 export default function CompanyLayout({ children }: { children: ReactNode }) {
+  return (
+    <AuthGuard role="recruiter">
+      <CompanyShell>{children}</CompanyShell>
+    </AuthGuard>
+  );
+}
+
+function CompanyShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [pendingInvites, setPendingInvites] = useState(0);
 
   useEffect(() => {
@@ -108,6 +120,17 @@ export default function CompanyLayout({ children }: { children: ReactNode }) {
               <span className="text-[11px] text-[var(--color-text-muted)]">Settings</span>
             </div>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              router.replace("/login");
+            }}
+            className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-[14px] font-semibold text-[var(--color-text-secondary)] hover:bg-white hover:text-red-500"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
         </div>
       </aside>
 
@@ -119,14 +142,7 @@ export default function CompanyLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Link
-              href="/dashboard/company/offers"
-              aria-label="View recruiter requests"
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-accent)]"
-            >
-              <Bell className="h-5 w-5" />
-              {pendingInvites > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-[var(--color-warning)]" />}
-            </Link>
+            <NotificationBell />
             <Link
               href="/dashboard/company/settings"
               aria-label="Open settings"

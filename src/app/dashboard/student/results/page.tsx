@@ -1,5 +1,7 @@
 "use client";
 
+import { VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
+import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -287,17 +289,32 @@ export default function ResultsPage() {
   const data = backendDisplayData ?? (isDemoFallbackReport ? DEMO_PRESETS[performance] : null);
   const effectiveProfilePublished = backendReport ? backendReport.published : isDemoFallbackReport ? profilePublished : false;
   const ringColor = data ? (data.overallScore >= 80 ? "#8b5cf6" : data.overallScore >= 60 ? "#f59e0b" : "#f43f5e") : "#8b5cf6";
-  const decisionTrace = data
-    ? data.performance.slice(0, 3).map((item, index) => ({
-        label: item.label,
-        weight: index === 0 ? "60%" : index === 1 ? "20%" : "10%",
-        reasoning:
-          data.transcript[index]?.ai ??
-          data.strengths[index] ??
-          "Backend report evidence contributes to this verified score.",
-        status: backendReport ? "Backend verified" : "Demo fallback",
-      }))
-    : [];
+  // Verified Score = 70% AI assessment + 30% GPA - integrity penalty (backend scoring_service.py).
+  const decisionTrace = backendReport
+    ? [
+        {
+          label: `AI assessment: ${Math.round(backendReport.ai_test_score)}/100`,
+          weight: "70%",
+          reasoning:
+            "Technical depth, problem solving, reasoning, system design and code quality across your answers, scored by the AI evaluator.",
+        },
+        {
+          label: `GPA: ${Math.round(backendReport.academic_score)}/100`,
+          weight: "30%",
+          reasoning: "Your GPA as a percentage of its scale. Update it in your profile and existing reports are re-scored.",
+        },
+        {
+          label: `Integrity: ${Math.round(backendReport.integrity_score)}/100`,
+          weight: `-${backendReport.report_json.integrity_penalty ?? 0} pts`,
+          reasoning: "Tab switches, focus loss and paste events during the assessment can reduce the score by up to 15 points.",
+        },
+      ]
+    : data
+      ? [
+          { label: "AI assessment", weight: "70%", reasoning: "Demo fallback: no backend report is loaded." },
+          { label: "GPA", weight: "30%", reasoning: "Demo fallback: no backend report is loaded." },
+        ]
+      : [];
   const reportDebugMetadata = backendReport
     ? {
         ...reportGenerationDebugMetadata(backendReport),
@@ -650,7 +667,7 @@ export default function ResultsPage() {
 
   const status = resultStatus(data.overallScore);
   const primaryRoleFit = data.roleFit[0];
-  const marketplaceEligible = data.overallScore >= 60;
+  const marketplaceEligible = data.overallScore >= PUBLISH_MIN_VERIFIED_SCORE;
   const recommendedNextSteps = backendReport
     ? asStringArray(backendReport.report_json.recommended_improvements).slice(0, 4)
     : data.weaknesses.slice(0, 3);
@@ -835,6 +852,16 @@ export default function ResultsPage() {
             </div>
           </div>
         </section>
+
+        {backendReport && (
+          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
+            <h2 className="mb-1 text-xl font-bold">Skills verified in this assessment</h2>
+            <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
+              Tagged automatically from your answers. Each tag links to the questions that showed it, and recruiters see the same list.
+            </p>
+            <VerifiedSkillChips skills={backendReport.report_json.verified_skills} />
+          </section>
+        )}
 
         <section className="grid gap-6 lg:grid-cols-3">
           <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-6">

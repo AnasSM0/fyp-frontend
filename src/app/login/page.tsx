@@ -39,16 +39,24 @@ export default function LoginPage() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const requestedRole = new URLSearchParams(window.location.search).get("role");
+    const params = new URLSearchParams(window.location.search);
+    const requestedRole = params.get("role");
     if (requestedRole === "candidate" || requestedRole === "recruiter") {
       setSelectedRole(requestedRole);
       setRole(requestedRole);
+    }
+    if (params.get("expired") === "1") {
+      setAuthNotice("Your session expired. Sign in again to continue.");
     }
   }, [setRole]);
 
   const finishAuth = (session: AuthSession) => {
     setRole(session.user.role);
-    router.push(dashboardForRole(session.user.role));
+    // Only return to an internal page inside the signed-in user's own portal.
+    const next = new URLSearchParams(window.location.search).get("next");
+    const home = dashboardForRole(session.user.role);
+    const safeNext = next && (next === home || next.startsWith(`${home}/`)) ? next : null;
+    router.push(safeNext ?? home);
   };
 
   const runLocalFallback = async (fallbackRole: UserRole) => {
@@ -208,9 +216,6 @@ export default function LoginPage() {
                   <label htmlFor="password" className="text-[13px] font-medium text-[var(--color-text-primary)] group-focus-within:text-[var(--color-accent)] transition-colors">
                     Password
                   </label>
-                  <Link href="/forgot-password" className="text-[12px] font-medium text-[var(--color-accent)] hover:underline">
-                    Forgot password?
-                  </Link>
                 </div>
                 <div className="relative">
                   <input 

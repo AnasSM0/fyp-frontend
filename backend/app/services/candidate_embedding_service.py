@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from fastapi import HTTPException, status
 
+from app.db.vector_type import pgvector_value
 from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile
 from app.models.semantic import CandidateEmbedding
@@ -73,35 +76,46 @@ def best_role_fit(report: EvaluationReport) -> float:
     return max(scores) if scores else float(report.ai_test_score)
 
 
+def scrub_candidate_name(text: str, full_name: str | None) -> str:
+    """Replace the candidate's name (full and each part) with a neutral phrase.
+
+    AI recruiter summaries often start with the candidate's name; it must not
+    reach the vector index (identity leak and no skill meaning).
+    """
+    if not text or not full_name or not full_name.strip():
+        return text
+    names = [full_name.strip(), *[part for part in full_name.split() if len(part) >= 3]]
+    for name in sorted(set(names), key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(name)}\b", "The candidate", text, flags=re.IGNORECASE)
+    return re.sub(r"(The candidate\s+)+The candidate", "The candidate", text)
+
+
 def build_embedding_text(profile: CandidateProfile, report: EvaluationReport) -> str:
+    """Text that describes what the candidate can do, for semantic matching.
+
+    Numbers (scores, GPA), availability and weaknesses are left out on purpose:
+    they carry no meaning for a sentence encoder, and weaknesses would make a
+    query for a skill match the people who are weak at it. Scores and filters
+    are applied separately in ranking. The candidate's name is never included.
+    """
     report_json = report.report_json or {}
     strengths = report_json.get("strengths") or []
-    weaknesses = report_json.get("weaknesses") or []
-    role_fit = report_json.get("role_fit") or []
-    integrity = report_json.get("integrity_summary") or {}
     project_quality = report_json.get("project_quality") or {}
-    parts = [
-        f"Candidate: {profile.full_name or 'Unnamed candidate'}",
-        f"Target role: {profile.target_role or 'unspecified'}",
-        f"Experience level: {profile.experience_level or 'unspecified'}",
-        f"Skills: {', '.join(profile.skills or [])}",
-        f"Tech stack: {', '.join(profile.tech_stack or [])}",
-        f"Education: {profile.degree or ''} {profile.university or ''} graduation {profile.graduation_year or ''}",
-        f"GPA: {profile.gpa if profile.gpa is not None else 'not provided'}",
-        f"Availability: {profile.availability_status}",
-        f"Verified score: {report.verified_score}",
-        f"AI test score: {report.ai_test_score}",
-        f"Project quality score: {report.project_quality_score}",
-        f"Communication score: {report.communication_score}",
-        f"Integrity score: {report.integrity_score}",
-        f"Integrity risk: {integrity.get('risk_level', 'clean')}",
-        f"Project quality summary: {project_quality.get('summary', '')}",
-        f"Strengths: {'; '.join(strengths)}",
-        f"Weaknesses: {'; '.join(weaknesses)}",
-        f"Role fit: {role_fit}",
-        f"Recruiter summary: {report.recruiter_summary}",
+    verified_skills = [
+        item.get("skill") for item in (report_json.get("verified_skills") or []) if isinstance(item, dict)
     ]
-    return "\n".join(parts)
+    role = profile.target_role or "software developer"
+    parts = [
+        f"{role}. {profile.experience_level or ''}".strip(),
+        f"Skills: {', '.join(profile.skills or [])}" if profile.skills else "",
+        f"Tech stack: {', '.join(profile.tech_stack or [])}" if profile.tech_stack else "",
+        f"Verified in assessment: {', '.join(skill for skill in verified_skills if skill)}" if verified_skills else "",
+        f"Strengths: {'; '.join(str(item) for item in strengths)}" if strengths else "",
+        f"Projects: {project_quality.get('summary')}" if project_quality.get("summary") else "",
+        f"Summary: {report.recruiter_summary}" if report.recruiter_summary else "",
+        f"Degree: {profile.degree}" if profile.degree else "",
+    ]
+    return scrub_candidate_name("\n".join(part for part in parts if part), profile.full_name)
 
 
 def discoverable_report_for_profile(db: Session, profile: CandidateProfile) -> EvaluationReport:
@@ -150,7 +164,7 @@ def rebuild_candidate_embedding(
         )
         db.add(embedding)
     embedding.embedding_text = embedding_text
-    embedding.embedding = result.vector
+    embedding.embedding = pgvector_value(result.vector)
     embedding.embedding_json = result.vector
     embedding.embedding_model = result.model
     embedding.embedding_provider = result.provider

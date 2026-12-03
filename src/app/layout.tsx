@@ -6,6 +6,7 @@ import { DemoControl } from "@/components/providers/demo-control";
 import { PageTransition } from "@/components/ui/page-transition";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ProviderSwitcher } from "@/components/dev/provider-switcher";
+import { appConfig } from "@/lib/config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -47,8 +48,12 @@ export default function RootLayout({
             <PageTransition>
               {children}
             </PageTransition>
-            <DemoControl />
-            <ProviderSwitcher />
+            {appConfig.devToolsEnabled && (
+              <>
+                <DemoControl />
+                <ProviderSwitcher />
+              </>
+            )}
             {/* Agentation disabled so the app can boot without loading the package. */}
             {/* {process.env.NODE_ENV === "development" && <Agentation />} */}
           </DemoProvider>

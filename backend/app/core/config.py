@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     code_runner_enabled: bool = False
     # Adaptive interviewer: auto (LangChain+DeepSeek if a key is set, else heuristic) | llm | heuristic | off
     follow_up_mode: str = "auto"
+    rate_limit_enabled: bool = True
+    # Seed the reviewed-and-generated bank in data/question_bank/*.json as well as the 48 curated questions.
+    question_bank_include_generated: bool = True
     follow_up_timeout_seconds: float = 8.0
     code_runner_timeout_seconds: int = 3
     code_runner_max_code_chars: int = 12000

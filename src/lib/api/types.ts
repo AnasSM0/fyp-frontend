@@ -48,10 +48,12 @@ export interface CandidateProfile {
   experience_level: string | null;
   tech_stack: string[];
   skills: string[];
+  verified_skills?: VerifiedSkill[];
   portfolio_url: string | null;
   linkedin_url: string | null;
   resume_url: string | null;
   profile_visibility: boolean;
+  anonymous_until_bid?: boolean;
   availability_status: CandidateAvailabilityStatus;
   profile_complete: boolean;
 }
@@ -71,6 +73,7 @@ export interface CandidateProfileUpdate {
   linkedin_url?: string | null;
   resume_url?: string | null;
   profile_visibility?: boolean;
+  anonymous_until_bid?: boolean;
   availability_status?: CandidateAvailabilityStatus;
   profile_complete?: boolean;
 }
@@ -263,6 +266,8 @@ export interface EvaluationReportJson {
   academic_score?: number;
   academic_score_source?: string;
   score_version?: string;
+  verified_skills?: VerifiedSkill[];
+  integrity_evidence?: IntegrityEvidence[];
   integrity_score?: number;
   integrity_penalty?: number;
   integrity_summary?: Record<string, unknown>;
@@ -572,9 +577,12 @@ export interface RecruiterReportPreview {
   strengths: string[];
   growth_areas: string[];
   question_feedback_preview: Array<Record<string, unknown>>;
+  verified_skills?: VerifiedSkill[];
+  integrity_evidence?: IntegrityEvidence[];
 }
 
 export interface RecruiterCandidateProfile {
+  identity_hidden?: boolean;
   candidate_id: string;
   profile_id: string;
   full_name: string | null;
@@ -602,6 +610,22 @@ export interface RecruiterInviteCreate {
   message?: string | null;
   proposed_role?: string | null;
   interview_mode?: "online" | "onsite" | null;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string;
+  perks?: string[];
+  interview_window?: string | null;
+}
+
+export interface BidTerms {
+  salary_min: number | null;
+  salary_max: number | null;
+  currency: string | null;
+  perks: string[];
+  interview_window: string | null;
+  response_message: string | null;
+  responded_at: string | null;
+  interview_confirmed_at: string | null;
 }
 
 export interface RecruiterInviteCandidateSummary {
@@ -622,6 +646,14 @@ export interface RecruiterInviteItem {
   created_at: string;
   updated_at: string;
   candidate: RecruiterInviteCandidateSummary;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string | null;
+  perks?: string[];
+  interview_window?: string | null;
+  response_message?: string | null;
+  responded_at?: string | null;
+  interview_confirmed_at?: string | null;
 }
 
 export interface RecruiterInviteListResponse {
@@ -642,6 +674,39 @@ export interface CandidateRequestItem {
   status: InviteStatus;
   created_at: string;
   updated_at: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency?: string | null;
+  salary_range?: string | null;
+  perks?: string[];
+  interview_window?: string | null;
+  response_message?: string | null;
+  responded_at?: string | null;
+  interview_confirmed_at?: string | null;
+  company_reputation?: CompanyReputation | null;
+  can_review?: boolean;
+  my_review?: { id: string; rating: number; comment: string | null; created_at: string } | null;
+}
+
+export interface CompanyReputation {
+  bids_last_90_days: number;
+  accepted_bids: number;
+  response_rate: number | null;
+  median_response_hours: number | null;
+  average_rating: number | null;
+  review_count: number;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
 }
 
 export interface CandidateRequestListResponse {
@@ -745,4 +810,153 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body" | "headers">
 export interface ApiFallbackContext {
   error: unknown;
   operation: string;
+}
+
+/** Skill demonstrated in the assessment, with the questions that evidence it. */
+export interface VerifiedSkill {
+  skill: string;
+  level: "advanced" | "proficient" | "developing";
+  score: number;
+  evidence_question_ids: string[];
+  source: "assessment";
+}
+
+/** Server-side integrity signal, for human review. */
+export interface IntegrityEvidence {
+  type: "FAST_RESPONSE_ANOMALY" | "PASTE_HEAVY" | "CODE_SIMILARITY" | "AI_TEXT_PATTERN";
+  severity: "low" | "medium" | "high";
+  explanation: string;
+  question_id?: string;
+  [key: string]: unknown;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  candidate_id: string;
+  full_name: string | null;
+  target_role: string | null;
+  domain: string;
+  domain_label: string;
+  verified_score: number;
+  ai_test_score: number;
+  integrity_score: number;
+  top_skills: string[];
+  summary: string | null;
+  is_shortlisted: boolean;
+  invite_status: "pending" | "accepted" | "declined" | "withdrawn" | null;
+}
+
+export interface LeaderboardResponse {
+  domain: string;
+  domain_label: string;
+  domains: Record<string, string>;
+  total: number;
+  page: number;
+  page_size: number;
+  items: LeaderboardEntry[];
+}
+
+export interface CandidateRank {
+  published: boolean;
+  global_rank: number | null;
+  global_total: number | null;
+  domain: string | null;
+  domain_label: string | null;
+  domain_rank: number | null;
+  domain_total: number | null;
+  percentile: number | null;
+  verified_score: number | null;
+}
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: string;
+  filters: Record<string, unknown>;
+  alerts_enabled: boolean;
+  created_at: string;
+}
+
+export interface RecommendationItem {
+  reason: string;
+  candidate: RecruiterCandidateSearchItem;
+}
+
+export interface RecommendationResponse {
+  personalized: boolean;
+  signals: string[];
+  items: RecommendationItem[];
+}
+
+export interface CommunicationAnalysis {
+  analyzed: boolean;
+  reason?: string;
+  words?: number;
+  confidence_score?: number;
+  clarity_score?: number;
+  structure_score?: number;
+  hedging_quotes?: string[];
+  decisive_quotes?: string[];
+}
+
+export interface TranscriptItem {
+  order: number;
+  question_id: string;
+  kind: "planned" | "follow_up";
+  parent_question_id: string | null;
+  question_text: string;
+  question_type: string;
+  category: string;
+  answer_text: string | null;
+  code_text: string | null;
+  duration_seconds: number | null;
+  verified_run_result: { status: string; passed_count: number; total_count: number; runtime_ms: number } | null;
+  score: number | null;
+  feedback: string | null;
+  evidence_found: string[];
+  missing_concepts: string[];
+  ai_communication_score: number | null;
+  communication_analysis: CommunicationAnalysis;
+}
+
+export interface CandidateTranscript {
+  candidate_id: string;
+  display_name: string | null;
+  report_id: string;
+  verified_score: number;
+  communication_summary: {
+    ai_communication_score: number | null;
+    confidence_score: number | null;
+    confidence_label: string | null;
+    clarity_score: number | null;
+    structure_score: number | null;
+    answers_analysed: number;
+    method: string;
+  };
+  items: TranscriptItem[];
+}
+
+export interface RecruiterAnalytics {
+  bids_sent: number;
+  bids_by_status: Record<"pending" | "accepted" | "declined" | "withdrawn", number>;
+  acceptance_rate: number | null;
+  interviews_confirmed: number;
+  searches_last_30_days: number;
+  saved_searches: number;
+  shortlisted: number;
+  avg_verified_score_shortlisted: number | null;
+  top_search_terms: string[];
+  reputation: CompanyReputation;
+}
+
+export interface CompanyProfileData {
+  company_name: string | null;
+  recruiter_name: string | null;
+  website: string | null;
+  industry: string | null;
+  company_size: string | null;
+  role_title: string | null;
+  preferred_roles: string[];
+  preferred_skills: string[];
+  min_verified_score: number | null;
 }

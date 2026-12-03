@@ -1,0 +1,1598 @@
+[
+  {
+    "id": "frontend-semantic-html-landmarks-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTML5", "Accessibility", "DOM"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "Why should a page use semantic HTML elements such as header, nav, main, and footer instead of generic div elements? Give two concrete benefits for users and browsers.",
+    "expected_concepts": ["semantic HTML", "screen reader navigation", "document outline", "landmark roles"],
+    "scoring_rubric": {
+      "excellent": "Clearly links landmark elements to assistive technology navigation, built-in keyboard expectations, and clearer document structure for crawlers and maintainers.",
+      "adequate": "Mentions accessibility or readability benefits and names at least two semantic tags accurately.",
+      "poor": "Treats semantic tags as purely visual styling helpers or confuses them with CSS classes."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "When is a generic div or span still the right element to reach for?"
+    ]
+  },
+  {
+    "id": "frontend-css-box-model-sizing-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["CSS", "Layout", "HTML5"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How does setting box-sizing to border-box change the rendered width of an element that has width 300px, padding 20px, and a 2px border? Contrast that with the default content-box behavior.",
+    "expected_concepts": ["CSS box model", "content-box", "border-box", "padding and border"],
+    "scoring_rubric": {
+      "excellent": "Calculates exact total widths of 300px under border-box and 344px under content-box and explains how padding and border are included or added.",
+      "adequate": "Correctly states that border-box includes padding and border inside the declared width while content-box adds them outside.",
+      "poor": "Confuses margin with padding or miscalculates how border-box handles the element dimensions."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why do most CSS resets apply border-box globally using the universal selector?"
+    ]
+  },
+  {
+    "id": "frontend-js-const-let-scope-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JavaScript", "ES6", "Browser"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What is the difference between var, let, and const in JavaScript regarding scope, hoisting, and reassignment? Clarify what happens when a const variable holds an object or array.",
+    "expected_concepts": ["block scope", "function scope", "temporal dead zone", "reference immutability"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes function versus block scoping, explains hoisting and the temporal dead zone, and clarifies that const prevents binding reassignment rather than property mutation.",
+      "adequate": "Correctly contrasts reassignment rules and scoping differences between var, let, and const.",
+      "poor": "Claims const makes objects deeply immutable or confuses block scope with global scope."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How would you prevent properties of a configuration object from being modified at runtime?"
+    ]
+  },
+  {
+    "id": "frontend-react-props-vs-state-beginner",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "TypeScript", "UI"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "In React, how do props and component state differ in ownership, mutability, and when each triggers a re-render? Give a practical example of data that belongs in state versus props.",
+    "expected_concepts": ["unidirectional data flow", "props immutability", "local state", "re-rendering"],
+    "scoring_rubric": {
+      "excellent": "Explains parent ownership and read-only props versus internal mutable state, notes that updates to either trigger re-renders, and provides a clear UI example.",
+      "adequate": "Accurately distinguishes inputs passed from a parent from data managed inside the component.",
+      "poor": "Suggests components should mutate props directly or cannot identify what triggers a re-render."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What happens when you derive a value during render instead of storing it in state?"
+    ]
+  },
+  {
+    "id": "frontend-ts-interface-vs-type-beginner",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["TypeScript", "React", "JavaScript"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "In TypeScript, when can you use interface and type interchangeably for object shapes, and what are two capabilities unique to one or the other?",
+    "expected_concepts": ["TypeScript interfaces", "type aliases", "union types", "declaration merging"],
+    "scoring_rubric": {
+      "excellent": "Notes both describe object shapes and function signatures, while type supports unions, intersections, and tuples and interface supports declaration merging.",
+      "adequate": "States that both define object shapes and identifies at least one real difference such as unions or merging.",
+      "poor": "Claims interfaces exist at runtime or states that types cannot represent objects."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Which convention would you follow when typing React component props in a shared UI library?"
+    ]
+  },
+  {
+    "id": "frontend-css-specificity-order-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["CSS", "HTML5", "Browser"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Which CSS selector has the highest specificity when targeting the same paragraph element?",
+    "expected_concepts": ["CSS specificity", "ID selector", "class selector", "element selector"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "#main-content .card p"},
+          {"id": "b", "text": "section.wrapper div.card p.lead"},
+          {"id": "c", "text": "body main article section p"},
+          {"id": "d", "text": ".card .lead.highlight"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-aria-button-vs-div-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTML5", "ARIA", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "If you use a native HTML button element instead of a clickable div with a role attribute, what behavior do you get automatically without extra JavaScript?",
+    "expected_concepts": ["native button semantics", "keyboard activation", "focusability", "accessibility tree"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Automatic form validation across every input on the page"},
+          {"id": "b", "text": "Tab focusability plus activation with both Enter and Space keys"},
+          {"id": "c", "text": "Built-in debouncing so double clicks only fire once"},
+          {"id": "d", "text": "Automatic dark mode contrast adjustment by the browser"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-react-key-prop-lists-beginner",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "DOM", "UI"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Why is using the array index as the key prop problematic when rendering a list whose items can be reordered, inserted, or deleted?",
+    "expected_concepts": ["React reconciliation", "list keys", "DOM identity", "component state preservation"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "React throws a fatal runtime exception whenever an array index is passed as a key"},
+          {"id": "b", "text": "Numeric keys prevent CSS classes from applying to list items"},
+          {"id": "c", "text": "React matches elements by position instead of item identity, causing stale local state or misplaced DOM updates"},
+          {"id": "d", "text": "Array index keys disable event bubbling for click handlers inside list items"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-js-promise-states-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JavaScript", "Promises", "Async"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Which statement accurately describes the lifecycle of a JavaScript Promise?",
+    "expected_concepts": ["Promise states", "pending fulfilled rejected", "immutability", "async handling"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "A rejected Promise automatically retries three times before invoking catch"},
+          {"id": "b", "text": "A Promise can transition back from fulfilled to pending when reused"},
+          {"id": "c", "text": "A Promise executes only when await or then is attached to it"},
+          {"id": "d", "text": "A Promise starts pending and settles once into either fulfilled or rejected, after which its state cannot change"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-responsive-navbar-layout-beginner",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["HTML5", "CSS", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a responsive top navigation bar that shows a brand logo, four links, and a primary call-to-action on desktop, and collapses into an accessible mobile menu on narrow viewports. Describe the HTML structure, CSS layout strategy, and keyboard interaction.",
+    "expected_concepts": ["Flexbox", "media queries", "aria-expanded", "mobile drawer"],
+    "scoring_rubric": {
+      "excellent": "Specifies semantic nav markup, responsive CSS breakpoints with Flexbox, an accessible toggle button using aria-expanded, and clean keyboard navigation.",
+      "adequate": "Covers responsive desktop-to-mobile layout changes and includes a toggle control for smaller screens.",
+      "poor": "Omits mobile collapse handling or ignores keyboard and screen reader accessibility for the toggle menu."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How would you handle closing the mobile menu when a user presses the Escape key?"
+    ]
+  },
+  {
+    "id": "frontend-reusable-modal-component-beginner",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "TypeScript", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design the public props API and DOM behavior for a reusable confirmation modal component in React. Include how callers control open state, render custom body content, and allow users to dismiss it reliably.",
+    "expected_concepts": ["controlled component", "React children", "dialog semantics", "Escape dismissal"],
+    "scoring_rubric": {
+      "excellent": "Defines clean typed props for open state and callbacks, includes title and children slots, uses dialog role or native dialog, and supports backdrop and Escape dismissal.",
+      "adequate": "Proposes sensible props for opening, closing, and rendering modal content with basic dismissal.",
+      "poor": "Hardcodes modal text inside the component or provides no way for the parent to control visibility."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Where should keyboard focus move when the modal opens and closes?"
+    ]
+  },
+  {
+    "id": "frontend-client-form-validation-flow-beginner",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "HTML5", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a registration form flow with email, password, and confirm-password fields that validates user input cleanly before submission. Explain when error messages appear, how loading state is handled, and how errors are linked to inputs.",
+    "expected_concepts": ["form validation", "onBlur vs onSubmit", "aria-describedby", "submit disable state"],
+    "scoring_rubric": {
+      "excellent": "Balances blur and submit validation timing, prevents duplicate submissions during pending requests, and associates accessible error messages via aria-describedby and aria-invalid.",
+      "adequate": "Describes field validation rules, loading feedback during submit, and inline error display.",
+      "poor": "Relies solely on browser alert popups or allows unguarded duplicate form submissions."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How would you handle field-level validation errors returned by the backend after submit?"
+    ]
+  },
+  {
+    "id": "frontend-theme-switcher-styling-beginner",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["CSS", "JavaScript", "localStorage"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a light and dark theme switcher for a web application that respects the user operating system preference on first visit and remembers manual overrides. Describe how styling tokens and persistence should be structured.",
+    "expected_concepts": ["CSS custom properties", "prefers-color-scheme", "localStorage", "data-theme attribute"],
+    "scoring_rubric": {
+      "excellent": "Uses CSS custom properties scoped to a root class or attribute, initializes from prefers-color-scheme, and persists explicit user selections in localStorage.",
+      "adequate": "Uses theme variables and stores the selected theme in browser storage across reloads.",
+      "poor": "Duplicates every stylesheet rule manually or ignores system preference on initial load."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How can you avoid a brief flash of the wrong theme before React hydrates?"
+    ]
+  },
+  {
+    "id": "frontend-search-filter-list-page-beginner",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "TypeScript", "UI"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a job-listings page in React where users can search by keyword, filter by remote availability, and clear all active filters. Describe what belongs in state, what should be derived during render, and how empty results are presented.",
+    "expected_concepts": ["derived state", "controlled inputs", "empty state UI", "single source of truth"],
+    "scoring_rubric": {
+      "excellent": "Keeps raw items and filter criteria separate, computes the filtered list during render without duplicate state, and provides a clear empty state with a reset action.",
+      "adequate": "Separates filter inputs from the list data and handles basic filtering and resetting.",
+      "poor": "Stores filtered results in separate synced state that risks drifting out of sync with the source list."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What changes if the list grows from 50 items to 50,000 items on the server?"
+    ]
+  },
+  {
+    "id": "frontend-flexbox-overflow-clipping-beginner",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["CSS", "Flexbox", "Layout"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A card component inside a horizontal flex container holds a long single-word URL that pushes the card wider than the viewport and ignores text-overflow ellipsis. What CSS behavior causes this, and how do you fix the flex child?",
+    "expected_concepts": ["flex min-width auto", "min-width 0", "text truncation", "overflow hidden"],
+    "scoring_rubric": {
+      "excellent": "Identifies that flex items default to min-width auto preventing shrinking below content size, and applies min-width 0 along with overflow hidden or word wrapping.",
+      "adequate": "Points to overflow rules and min-width constraints on the flex child to allow truncation.",
+      "poor": "Only blames parent padding or suggests changing flex-direction instead of addressing flex item minimum sizing."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How does Grid behave similarly with minmax and long unbreakable strings?"
+    ]
+  },
+  {
+    "id": "frontend-react-state-mutation-rerender-beginner",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["React", "JavaScript", "State"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A student writes a React click handler that pushes a new item onto the existing tasks array and passes that same array reference to setTasks, yet the UI never updates. Why did React skip updating the component, and how should the handler be written?",
+    "expected_concepts": ["referential equality", "Object.is comparison", "immutable state updates", "array spread"],
+    "scoring_rubric": {
+      "excellent": "Explains that React compares state by reference with Object.is so mutating the array in place looks unchanged, and recommends creating a new array via spread or concat.",
+      "adequate": "Notes that mutating state directly fails to trigger a re-render and advises returning a new array.",
+      "poor": "Suggests calling setTasks twice or adding forceUpdate instead of immutable updates."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How do you safely update a nested property inside an object stored in React state?"
+    ]
+  },
+  {
+    "id": "frontend-fetch-missing-error-check-beginner",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["JavaScript", "Fetch API", "HTTP"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A login handler wraps fetch in a try/catch block, yet when the server returns a 401 response the catch block never runs and the handler tries to read profile fields from an error payload. Why does fetch behave this way, and how do you fix the handler?",
+    "expected_concepts": ["fetch promise rejection", "response.ok", "HTTP status handling", "network vs HTTP error"],
+    "scoring_rubric": {
+      "excellent": "Explains that fetch only rejects on network failures or aborts, not HTTP 4xx/5xx responses, and checks response.ok or response.status before parsing JSON.",
+      "adequate": "Identifies that 401 does not reject the fetch promise and checks response.ok to throw or branch.",
+      "poor": "Blames async/await syntax or assumes catch handles all non-200 HTTP responses."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What happens if the server returns an HTML error page instead of JSON on a 502 response?"
+    ]
+  },
+  {
+    "id": "frontend-label-input-focus-broken-beginner",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["HTML5", "React", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "On a React signup form, clicking the text label above an input does not focus the input, and screen readers announce the input without a name. Inspecting the JSX shows a label using the HTML attribute name for instead of htmlFor, with no matching id on the input. How do you fix both issues?",
+    "expected_concepts": ["htmlFor attribute", "explicit label association", "accessible name", "JSX prop mapping"],
+    "scoring_rubric": {
+      "excellent": "Explains that JSX uses htmlFor paired with a unique input id (or wraps the input inside label), restoring click-to-focus and an accessible name.",
+      "adequate": "Replaces for with htmlFor and adds a matching id on the input element.",
+      "poor": "Suggests replacing the label with a placeholder attribute, which removes the persistent accessible label."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "If you render multiple instances of this form component on the same page, how do you avoid duplicate id collisions?"
+    ]
+  },
+  {
+    "id": "frontend-useeffect-infinite-loop-beginner",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["React", "Hooks", "JavaScript"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A profile page freezes the browser tab because a useEffect hook fetches user preferences, calls setPreferences, and passes an inline options object in its dependency array. Why does this trigger an infinite loop, and how do you fix it?",
+    "expected_concepts": ["useEffect dependency array", "object reference identity", "infinite re-render loop", "primitive dependencies"],
+    "scoring_rubric": {
+      "excellent": "Explains that a new object literal is created on every render so reference equality fails in the dependency array, and fixes it using primitive dependencies or moving the object inside the effect.",
+      "adequate": "Identifies that the inline object changes every render and proposes moving it inside useEffect or memoizing it.",
+      "poor": "Removes the dependency array completely without understanding stale values or suggests disabling the linter rule."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why is disabling the exhaustive-deps lint rule usually the wrong workaround here?"
+    ]
+  },
+  {
+    "id": "frontend-debounce-helper-function-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JavaScript", "TypeScript", "Timers"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript or JavaScript debounce function that takes a callback fn and a delay in milliseconds, and returns a new function that only runs fn after delay ms have passed since the most recent call. Preserve arguments passed to the returned function.",
+    "expected_concepts": ["closures", "setTimeout and clearTimeout", "argument forwarding", "debouncing"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Implements a clean closure storing the timer ID, clears any pending timer on each call, schedules fn with preserved arguments and this context, and handles edge cases cleanly.",
+      "adequate": "Uses clearTimeout and setTimeout inside a closure and forwards arguments to the wrapped callback.",
+      "poor": "Fails to clear the previous timer or invokes the callback immediately on every call."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How would you add a cancel method to the returned function for component cleanup?"
+    ]
+  },
+  {
+    "id": "frontend-accessible-toggle-button-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "Accessibility"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a reusable React ToggleButton component in TypeScript that accepts a label, an optional initialPressed boolean, and an onChange callback. It must render a native button with aria-pressed reflecting the current state and update visually and semantically on click.",
+    "expected_concepts": ["React component props", "aria-pressed", "controlled or internal state", "TypeScript typing"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Defines clean TypeScript props, uses a native button element with aria-pressed synced to boolean state, invokes onChange with the next value, and avoids unnecessary DOM complexity.",
+      "adequate": "Renders a button with aria-pressed and toggles state on click while calling onChange.",
+      "poor": "Uses a clickable div without keyboard support or omits aria-pressed synchronization."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How would you extend this component to also work as a fully controlled component when pressed is passed?"
+    ]
+  },
+  {
+    "id": "frontend-filterable-table-component-beginner",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "HTML5"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a React UserDirectory component that accepts an array of users with id, name, and role fields, renders a text input to filter users case-insensitively by name or role, and displays matching rows in a semantic HTML table or an empty message if none match.",
+    "expected_concepts": ["controlled input", "array filtering", "semantic table markup", "stable React keys"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Derives the filtered list cleanly during render without extra effect state, uses semantic table elements with th scope, keys rows by user.id, and renders a clear empty state.",
+      "adequate": "Implements working case-insensitive filtering with a controlled input and renders matching rows in a table.",
+      "poor": "Mutates the prop array, uses array indices as keys, or stores duplicate filtered state that drifts."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What happens if the query has leading or trailing spaces?"
+    ]
+  },
+  {
+    "id": "frontend-semantic-html-accessibility-explain-beginner",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["HTML5", "Accessibility", "CSS"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A product manager asks why the team spent extra time replacing styled div buttons and fake headings with native HTML buttons and h1-h3 tags when the visual appearance looks identical. Explain the business and user impact clearly to a non-technical stakeholder.",
+    "expected_concepts": ["keyboard accessibility", "screen readers", "SEO benefits", "compliance risk"],
+    "scoring_rubric": {
+      "excellent": "Translates semantic HTML into concrete outcomes like keyboard-only usability, assistive technology support, search indexing, and reduced maintenance and compliance risk without jargon.",
+      "adequate": "Explains accessibility and SEO benefits in plain language that a non-technical stakeholder can follow.",
+      "poor": "Uses dense technical terms without explaining how real users or the business benefit."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How would you demonstrate the difference in a two-minute product review?"
+    ]
+  },
+  {
+    "id": "frontend-typescript-over-js-tradeoff-beginner",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["TypeScript", "JavaScript", "React"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A teammate prefers writing plain JavaScript because TypeScript feels slower to set up on small features. Explain the tradeoff between initial setup speed and long-term safety when building a multi-developer React application.",
+    "expected_concepts": ["static type checking", "refactoring confidence", "onboarding speed", "compile-time overhead"],
+    "scoring_rubric": {
+      "excellent": "Acknowledges short-term type authoring overhead while clearly articulating catches at build time, safer refactoring, IDE autocomplete, and easier cross-team collaboration.",
+      "adequate": "Presents both sides fairly and highlights bug prevention and maintainability gains from TypeScript.",
+      "poor": "Dismisses the teammate without weighing tradeoffs or claims TypeScript eliminates all runtime bugs."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Where does TypeScript NOT protect you at runtime, such as with API responses?"
+    ]
+  },
+  {
+    "id": "frontend-client-validation-vs-server-explain-beginner",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["HTML5", "React", "Security"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A junior teammate assumes that adding thorough validation rules to the frontend checkout form means the backend does not need to validate those fields again. Explain why both layers are needed and what role each serves.",
+    "expected_concepts": ["UX feedback", "trust boundary", "server validation", "request tampering"],
+    "scoring_rubric": {
+      "excellent": "Explains that frontend validation exists for immediate user experience while anyone can bypass browser forms via curl or DevTools, making backend validation mandatory for security and integrity.",
+      "adequate": "Distinguishes client-side UX from server-side security validation clearly.",
+      "poor": "Claims frontend validation prevents tampering when combined with TypeScript or minification."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How can a full-stack team share validation schemas without duplicating business rules?"
+    ]
+  },
+  {
+    "id": "frontend-rem-vs-px-units-explain-beginner",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["CSS", "Accessibility", "Responsive UI"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A designer asks why the frontend team converts typography and spacing values from px to rem in CSS instead of keeping hardcoded px everywhere. Explain the accessibility and scaling tradeoff in clear terms.",
+    "expected_concepts": ["root font size", "browser zoom vs text size", "accessibility scaling", "consistent spacing"],
+    "scoring_rubric": {
+      "excellent": "Explains that rem scales with the user's browser root font preference whereas fixed px ignores user font-size overrides, while noting when px still makes sense for hairlines or borders.",
+      "adequate": "Connects rem units to user font-size preferences and proportional layout scaling.",
+      "poor": "Claims rem and px behave identically across all browsers or treats rem as purely an aesthetic preference."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "When might you intentionally keep a 1px value in pixels rather than rem?"
+    ]
+  },
+  {
+    "id": "frontend-component-splitting-stakeholder-beginner",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["React", "UI Architecture", "Testing"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "You want to spend half a day breaking an 800-line profile page file into smaller focused components before adding new features. Explain this engineering decision and its tradeoff to a teammate who wants to ship the next feature immediately.",
+    "expected_concepts": ["maintainability", "reusability", "testability", "scope discipline"],
+    "scoring_rubric": {
+      "excellent": "Frames incremental extraction around fewer merge conflicts, isolated testing, and faster upcoming feature delivery while acknowledging the need to avoid over-abstraction.",
+      "adequate": "Explains how smaller components improve readability and testing while weighing the short delay.",
+      "poor": "Insists on a full rewrite without connecting the effort to feature velocity or team risk."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How do you decide when a component is too small and creates unnecessary indirection?"
+    ]
+  },
+  {
+    "id": "frontend-event-loop-microtasks-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JavaScript", "Browser", "Async"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "In the browser event loop, how do microtasks such as Promise callbacks differ from macrotasks such as setTimeout in execution order? Explain what happens to UI rendering if a loop continuously queues new microtasks.",
+    "expected_concepts": ["microtask queue", "macrotask queue", "call stack", "render starvation"],
+    "scoring_rubric": {
+      "excellent": "Explains that all queued microtasks drain completely after the current stack finishes before the next macrotask or paint frame runs, meaning recursive microtasks starve rendering.",
+      "adequate": "Correctly orders microtasks ahead of macrotasks and notes that heavy microtask work delays rendering.",
+      "poor": "Reverses microtask and macrotask priority or treats setTimeout zero as running before resolved Promises."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why does queueMicrotask exist alongside requestAnimationFrame?"
+    ]
+  },
+  {
+    "id": "frontend-react-controlled-uncontrolled-intermediate",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "Forms", "TypeScript"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Compare controlled and uncontrolled inputs in React in terms of state ownership, DOM synchronization, and re-render frequency. When is an uncontrolled input with refs or FormData preferable?",
+    "expected_concepts": ["controlled inputs", "uncontrolled inputs", "useRef", "FormData"],
+    "scoring_rubric": {
+      "excellent": "Contrasts React-owned value props versus DOM-owned state via refs, notes validation and instant formatting favor controlled inputs, while large forms or file inputs favor uncontrolled.",
+      "adequate": "Explains how controlled inputs use state and onChange while uncontrolled inputs use refs or native DOM values.",
+      "poor": "Confuses uncontrolled inputs with read-only fields or recommends mixing value and defaultValue on the same input."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What warning does React emit if an input switches from undefined to a string value?"
+    ]
+  },
+  {
+    "id": "frontend-nextjs-server-client-components-intermediate",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "React", "TypeScript"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "In Next.js App Router, what separates Server Components from Client Components regarding bundle size, data access, and interactivity? Explain how to compose a Client Component inside a Server Component without forcing the whole subtree to become client-only.",
+    "expected_concepts": ["React Server Components", "use client boundary", "bundle reduction", "children composition"],
+    "scoring_rubric": {
+      "excellent": "Notes Server Components run on the server with zero client JS and direct backend access, while Client Components enable hooks and events, and passing Server Components as children keeps them server-rendered.",
+      "adequate": "Differentiates server-only data fetching from client interactivity and knows the use client directive creates a boundary.",
+      "poor": "Assumes Server Components never render HTML or claims importing a Server Component into a Client Component keeps it on the server."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why should props passed across the server-to-client boundary be serializable?"
+    ]
+  },
+  {
+    "id": "frontend-ts-discriminated-unions-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "React", "State"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do discriminated unions in TypeScript help model asynchronous UI states like loading, success, and error more safely than a single object with optional fields? Describe how exhaustiveness checking works with them.",
+    "expected_concepts": ["discriminated unions", "type narrowing", "never exhaustiveness", "impossible states"],
+    "scoring_rubric": {
+      "excellent": "Shows how a literal tag property lets TypeScript narrow branch fields, eliminates invalid combinations like loading plus error, and uses never in a default branch for compile-time exhaustiveness.",
+      "adequate": "Explains using a shared status tag field to narrow union members and avoid optional-property guesswork.",
+      "poor": "Suggests casting with as any or keeping every field optional inside a single flat interface."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How does this pattern pair with useReducer in complex UI state?"
+    ]
+  },
+  {
+    "id": "frontend-browser-storage-cookies-security-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Browser", "Security", "HTTP"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Compare localStorage, sessionStorage, and HttpOnly cookies for storing session tokens and user preferences in the browser. Which storage choice best protects authentication tokens from cross-site scripting, and why?",
+    "expected_concepts": ["HttpOnly cookies", "XSS exposure", "CSRF awareness", "storage lifetime"],
+    "scoring_rubric": {
+      "excellent": "Compares scope, persistence, and JS accessibility across all three, explains why HttpOnly cookies shield tokens from XSS scripts, and notes cookies require SameSite or CSRF protection.",
+      "adequate": "Identifies HttpOnly cookies as safer against XSS than localStorage and distinguishes sessionStorage tab lifetime.",
+      "poor": "Claims localStorage is encrypted or inaccessible to third-party scripts running on the page."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What does adding SameSite=Lax to a session cookie prevent?"
+    ]
+  },
+  {
+    "id": "frontend-react-useeffect-cleanup-intermediate",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "Hooks", "Browser"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "When a React component registers a window resize listener inside useEffect and returns a cleanup function, when does React invoke that cleanup function?",
+    "expected_concepts": ["useEffect lifecycle", "cleanup function", "memory leak prevention", "dependency changes"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Only when the entire browser tab is closed or refreshed"},
+          {"id": "b", "text": "Before re-running the effect after dependency changes and when the component unmounts"},
+          {"id": "c", "text": "Immediately after the first render before the browser paints"},
+          {"id": "d", "text": "Only when an unhandled error is thrown inside the component"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-css-grid-auto-fit-fill-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["CSS", "CSS Grid", "Responsive UI"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "In a CSS Grid container using repeat(auto-fit, minmax(250px, 1fr)), how does auto-fit behave differently from auto-fill when there are only two cards in a wide 1200px container?",
+    "expected_concepts": ["CSS Grid", "auto-fit vs auto-fill", "minmax", "responsive tracks"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "auto-fit wraps the second card onto a new row while auto-fill keeps both inline"},
+          {"id": "b", "text": "auto-fit locks each track to 250px while auto-fill ignores minmax"},
+          {"id": "c", "text": "auto-fit collapses empty tracks to zero so the two cards expand to fill the row, whereas auto-fill preserves empty track space"},
+          {"id": "d", "text": "auto-fit disables grid gap between columns when fewer than three items exist"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-testing-library-query-priority-intermediate",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["Testing Library", "Jest", "Accessibility"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "According to React Testing Library best practices, which query should be preferred first when locating a submit button in a component test?",
+    "expected_concepts": ["React Testing Library", "accessible queries", "getByRole", "user-centric testing"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "container.querySelector with a CSS class selector"},
+          {"id": "b", "text": "getByTestId on a custom data attribute"},
+          {"id": "c", "text": "getAllByTagName inspecting raw DOM nodes"},
+          {"id": "d", "text": "getByRole using the button role and its accessible name"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-cors-preflight-options-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "Browser", "Security"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Why does a browser send an automatic OPTIONS preflight request before executing a frontend fetch POST carrying an Authorization header and JSON content type to another origin?",
+    "expected_concepts": ["CORS preflight", "same-origin policy", "custom headers", "OPTIONS request"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "Custom headers like Authorization and application/json content type make it a non-simple cross-origin request requiring server permission first"},
+          {"id": "b", "text": "The browser sends OPTIONS before every GET and POST request regardless of origin"},
+          {"id": "c", "text": "Fetch automatically converts JSON payloads into OPTIONS when HTTPS is enabled"},
+          {"id": "d", "text": "Preflight requests encrypt the Authorization header before sending it"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-paginated-data-table-url-state-intermediate",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "React", "TypeScript"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a server-backed candidate directory table in Next.js where page number, sort column, and search query are synchronized with URL query parameters. Explain how data fetching, back-button navigation, and loading indicators behave when filters change.",
+    "expected_concepts": ["URL searchParams", "history navigation", "request cancellation", "loading skeleton"],
+    "scoring_rubric": {
+      "excellent": "Drives table state from URL searchParams, resets page to 1 when search changes, preserves browser back-forward navigation, and shows non-blocking loading feedback.",
+      "adequate": "Syncs filter and pagination state with URL query params and fetches matching server pages.",
+      "poor": "Keeps pagination only in local component state so links cannot be shared and browser back breaks."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How do you prevent stale responses from overwriting newer filter results when users type quickly?"
+    ]
+  },
+  {
+    "id": "frontend-toast-notification-queue-intermediate",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "TypeScript", "Accessibility"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an application-wide toast notification manager in React that any component or API helper can trigger. Cover stacking limits, auto-dismiss timers, manual dismissal, and how screen readers should be notified.",
+    "expected_concepts": ["notification queue", "React Context or Zustand", "ARIA live region", "timer cleanup"],
+    "scoring_rubric": {
+      "excellent": "Provides an imperative or store-backed trigger API, caps visible stack size, cleans up auto-dismiss timers on hover or close, and announces messages in an aria-live region.",
+      "adequate": "Manages a global list of toasts with unique IDs, timed removal, and manual close controls.",
+      "poor": "Allows unbounded toast buildup or forgets screen reader announcements and timer cleanup."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How would you keep an error toast visible until the user dismisses it while auto-closing success toasts?"
+    ]
+  },
+  {
+    "id": "frontend-multi-step-onboarding-wizard-intermediate",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "TypeScript", "localStorage"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a four-step candidate onboarding wizard with per-step validation, step navigation, and draft persistence across accidental page refreshes. Describe state structure, route or step guard logic, and final submission handling.",
+    "expected_concepts": ["wizard state machine", "per-step validation", "draft persistence", "idempotent submit"],
+    "scoring_rubric": {
+      "excellent": "Models unified step data and active step index, validates each step before advancing, saves non-sensitive drafts to storage, and disables resubmit until the final API response returns.",
+      "adequate": "Preserves form values across steps, validates before proceeding, and persists draft state across reloads.",
+      "poor": "Loses user inputs when moving backward between steps or stores sensitive secrets in plain storage."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What happens if the user opens an old draft after a new required field is deployed?"
+    ]
+  },
+  {
+    "id": "frontend-image-gallery-lazy-loading-intermediate",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["HTML5", "Next.js", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a responsive portfolio image gallery that loads quickly on mobile connections without causing layout shifts as thumbnails appear. Explain image sizing, responsive sources, lazy loading strategy, and alt-text rules.",
+    "expected_concepts": ["aspect-ratio reservation", "srcset and sizes", "lazy loading vs LCP", "descriptive alt text"],
+    "scoring_rubric": {
+      "excellent": "Reserves explicit width/height or aspect ratio to avoid layout shift, serves responsive formats and srcset sizes, eager-loads above-the-fold hero imagery while lazy-loading offscreen items, and enforces meaningful alt text.",
+      "adequate": "Uses lazy loading, explicit dimensions, and responsive image attributes to improve load speed and stability.",
+      "poor": "Lazy-loads the main hero image or omits dimensions causing severe layout jumping."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why should the first visible hero image avoid loading=lazy?"
+    ]
+  },
+  {
+    "id": "frontend-protected-route-auth-wrapper-intermediate",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "React", "Auth"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design client-side and route-level authentication protection for a dashboard with candidate and recruiter roles in Next.js. Describe how loading states, unauthorized redirects, and return-to-page flows should work.",
+    "expected_concepts": ["auth session check", "role-based guard", "redirect preservation", "server verification"],
+    "scoring_rubric": {
+      "excellent": "Shows a clean pending check before redirecting unauthenticated users, preserves the intended destination URL, separates role redirects cleanly, and notes that backend/server checks remain authoritative.",
+      "adequate": "Handles loading state during session verification and redirects unauthenticated or wrong-role users cleanly.",
+      "poor": "Flashes private dashboard content before redirecting or treats client-side guards as sufficient security."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How do you handle a session that expires while the user is already inside the dashboard?"
+    ]
+  },
+  {
+    "id": "frontend-stale-closure-interval-bug-intermediate",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["React", "Hooks", "JavaScript"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "An assessment timer component starts a setInterval inside a mount-only useEffect that calls setSecondsLeft(secondsLeft - 1), causing the countdown to get stuck displaying 299 forever. Explain the closure behavior causing this bug and two ways to fix it.",
+    "expected_concepts": ["stale closure", "functional state updater", "useEffect dependencies", "useRef"],
+    "scoring_rubric": {
+      "excellent": "Explains that the callback captures the initial secondsLeft value of 300 from the first render, and fixes it with a functional updater setSecondsLeft(prev => prev - 1) or timestamp-based timing via refs.",
+      "adequate": "Identifies the stale closure over secondsLeft and proposes the functional state updater fix.",
+      "poor": "Suggests increasing the interval duration or misattributes the bug to React batching."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why is computing remaining time against Date.now() often more accurate than decrementing by 1 each second?"
+    ]
+  },
+  {
+    "id": "frontend-race-condition-search-requests-intermediate",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["React", "Fetch API", "AbortController"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Users typing rapidly into an autocomplete search box briefly see results for an older query overwrite the results for their latest query because the earlier network response resolved slower. How do you diagnose and eliminate this race condition in React?",
+    "expected_concepts": ["out-of-order responses", "AbortController", "useEffect cleanup", "ignore flag"],
+    "scoring_rubric": {
+      "excellent": "Identifies out-of-order async resolution and fixes it in useEffect cleanup using AbortController.abort() or a cancelled boolean flag (or a query cache key).",
+      "adequate": "Uses AbortController or an ignore flag during cleanup so stale responses do not commit state.",
+      "poor": "Assumes debouncing alone guarantees responses always arrive in request order."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How should your catch block distinguish an intentional AbortError from a real network failure?"
+    ]
+  },
+  {
+    "id": "frontend-nextjs-hydration-mismatch-date-intermediate",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["Next.js", "React", "SSR"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A Next.js page renders formatted timestamps using new Date().toLocaleTimeString() during SSR and logs a React hydration mismatch warning in the browser console. Why did hydration fail, and how do you resolve it cleanly?",
+    "expected_concepts": ["SSR hydration mismatch", "server vs client timezone", "useEffect client mount", "deterministic rendering"],
+    "scoring_rubric": {
+      "excellent": "Explains that server and browser locales or timestamps differ between SSR and hydration, and resolves it by passing an explicit timezone/format or deferring client-locale formatting to post-mount state.",
+      "adequate": "Recognizes server-client output divergence on initial render and moves dynamic browser formatting into a post-mount effect.",
+      "poor": "Suggests suppressing all hydration warnings globally instead of making initial render deterministic."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What visual flicker can occur if you render null on the server and populate the date inside useEffect?"
+    ]
+  },
+  {
+    "id": "frontend-sticky-header-zindex-stacking-intermediate",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["CSS", "Layout", "Browser"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A dropdown menu with z-index 9999 still renders underneath a sibling card section that has z-index 10, and a sticky header inside a dashboard stops sticking when scrolling. What two CSS rules commonly cause these layout behaviors?",
+    "expected_concepts": ["stacking context", "transform/opacity isolation", "position sticky overflow", "DOM ancestors"],
+    "scoring_rubric": {
+      "excellent": "Explains that parent transform/opacity/filter/z-index creates a new stacking context trapping child z-index, and overflow hidden or auto on an ancestor breaks position sticky.",
+      "adequate": "Identifies stacking context isolation on an ancestor for z-index and ancestor overflow clipping for sticky.",
+      "poor": "Recommends raising z-index to a larger number or switching everything to fixed positioning."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How does rendering dropdowns or tooltips through a React Portal solve stacking context issues?"
+    ]
+  },
+  {
+    "id": "frontend-async-test-flaky-assertion-intermediate",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["Testing Library", "Vitest", "React"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A component test clicks a Save button that triggers a mocked async API call, immediately asserts that a Saved badge is visible with getByText, and passes locally half the time while failing in CI. Why is the test flaky, and how should it be rewritten?",
+    "expected_concepts": ["findBy async queries", "waitFor", "userEvent await", "microtask timing"],
+    "scoring_rubric": {
+      "excellent": "Explains that synchronous getByText executes before the resolved Promise updates state, and replaces it with await screen.findByText or waitFor alongside awaited userEvent.",
+      "adequate": "Switches synchronous queries to async findBy or waitFor so the test waits for the async state transition.",
+      "poor": "Adds arbitrary setTimeout sleeps or blames CI speed without fixing the synchronous assertion."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why should you avoid wrapping side-effectful user clicks inside waitFor?"
+    ]
+  },
+  {
+    "id": "frontend-use-local-storage-hook-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "localStorage"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a generic TypeScript React hook useLocalStorage<T>(key, initialValue) that lazily reads and parses JSON from window.localStorage, falls back safely on SSR or malformed JSON, and persists updates whenever the setter is called.",
+    "expected_concepts": ["generic custom hook", "lazy useState initializer", "SSR window guard", "JSON try-catch"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses a lazy initializer, guards against typeof window === 'undefined', wraps JSON.parse and setItem in try/catch, supports functional updates, and returns a typed tuple.",
+      "adequate": "Implements typed read/write state synced with localStorage and handles missing or invalid JSON safely.",
+      "poor": "Reads localStorage unconditionally during SSR without guards or crashes on corrupted JSON strings."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "How would you keep two browser tabs synchronized when one tab updates that storage key?"
+    ]
+  },
+  {
+    "id": "frontend-accessible-tabs-keyboard-component-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "ARIA"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a React Tabs component in TypeScript accepting an array of items with id, label, and content. Implement tablist, tab, and tabpanel roles with aria-selected, aria-controls, and Left/Right arrow keyboard navigation between tabs.",
+    "expected_concepts": ["WAI-ARIA tabs pattern", "roving tabindex", "arrow key handling", "aria-selected and aria-controls"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Applies role=tablist, role=tab, role=tabpanel, links aria-controls and aria-labelledby, manages focus on ArrowLeft/ArrowRight with wraparound, and updates active panel cleanly.",
+      "adequate": "Renders accessible tab roles and attributes and handles click plus Left/Right arrow switching.",
+      "poor": "Uses plain divs without ARIA attributes or omits keyboard arrow navigation."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "What is the difference between automatic tab activation on arrow press versus manual activation with Enter or Space?"
+    ]
+  },
+  {
+    "id": "frontend-typed-api-fetch-wrapper-intermediate",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "Fetch API", "Error Handling"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a typed async fetchJson<T>(url, options?) helper in TypeScript that supports an optional AbortSignal, rejects with a structured ApiError containing HTTP status on non-2xx responses, handles 204 No Content safely, and returns parsed JSON typed as T.",
+    "expected_concepts": ["TypeScript generics", "custom Error class", "204 empty body handling", "AbortSignal forwarding"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Forwards RequestInit and signal, checks response.ok to throw a typed ApiError with status and parsed error body, safely handles 204 responses without calling response.json(), and returns Promise<T>.",
+      "adequate": "Wraps fetch with generic return typing, checks response.ok, and throws a structured error on failure.",
+      "poor": "Assumes every response contains valid JSON or swallows non-2xx status responses."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "How would you add a timeout using AbortSignal.timeout or a timer without overriding a caller-provided signal?"
+    ]
+  },
+  {
+    "id": "frontend-ssr-vs-csr-tradeoff-intermediate",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Next.js", "React", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate suggests making every page in a Next.js app a Client Component so everything behaves like a traditional single-page app. Explain the tradeoff between Server-Side Rendering, Server Components, and Client-Side Rendering for SEO, first load speed, and server load.",
+    "expected_concepts": ["TTFB vs LCP", "SEO crawlability", "JS bundle size", "server compute cost"],
+    "scoring_rubric": {
+      "excellent": "Compares initial HTML delivery, JavaScript bundle weight, SEO indexing, and server compute tradeoffs clearly, advocating server rendering for public or data-heavy shells and client components where rich interactivity is needed.",
+      "adequate": "Explains key pros and cons of SSR versus CSR across initial load, SEO, and server workload.",
+      "poor": "Treats SSR and CSR as strictly good or bad without acknowledging infrastructure or interactivity tradeoffs."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Which parts of an authenticated dashboard benefit least from SEO and might favor client interactivity?"
+    ]
+  },
+  {
+    "id": "frontend-url-state-vs-global-store-explain-intermediate",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["React", "Next.js", "Zustand"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate wants to put search filters, active tabs, and pagination page numbers into a global Zustand store. Explain why URL search parameters are often a better home for navigation state, and when a global client store is the right choice instead.",
+    "expected_concepts": ["shareable URLs", "browser history", "Zustand client state", "state categorization"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes shareable bookmarkable navigation state in URL params from transient cross-component UI state or auth/draft data suited for Zustand, noting back-button behavior.",
+      "adequate": "Explains why shareability and browser history favor URL params for filters while Zustand suits app-wide UI state.",
+      "poor": "Recommends duplicating the same state in both Zustand and the URL without a single source of truth."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What type of state should never be put in URL query parameters?"
+    ]
+  },
+  {
+    "id": "frontend-wcag-contrast-pm-stakeholder-intermediate",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Accessibility", "CSS", "Design Systems"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A designer and product manager push back on changing a light-gray placeholder and subtle status badge text because it softens the brand aesthetic, even though its contrast ratio is 2.4 to 1. Explain the accessibility risk and propose a practical compromise to the stakeholder.",
+    "expected_concepts": ["WCAG AA 4.5:1", "low-vision readability", "design tokens", "brand compromise"],
+    "scoring_rubric": {
+      "excellent": "Explains WCAG contrast thresholds in user terms (glare, mobile screens, visual impairment), notes legal and usability impact, and proposes a slightly darker brand-aligned token that meets 4.5:1.",
+      "adequate": "Communicates why 2.4:1 fails readability standards and offers a concrete visual adjustment.",
+      "poor": "Either folds on accessibility requirements or offers an inflexible refusal without design alternatives."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Where do WCAG contrast rules differ for large headings versus body text or disabled controls?"
+    ]
+  },
+  {
+    "id": "frontend-testing-user-behavior-vs-internals-explain-intermediate",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Testing Library", "Vitest", "React"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "During a pull request review, a teammate asserts that tests should inspect internal React hook state and spy on helper methods inside a component. Explain the tradeoff between testing user-observable behavior versus component internals.",
+    "expected_concepts": ["refactoring resilience", "black-box UI tests", "Testing Library philosophy", "false confidence"],
+    "scoring_rubric": {
+      "excellent": "Explains that testing internals couples tests to implementation details and breaks on safe refactors, whereas testing visible DOM output and events proves the feature works for users.",
+      "adequate": "Contrasts brittle implementation-coupled tests with resilient user-behavior tests.",
+      "poor": "Claims unit tests of pure utility functions are useless or fails to explain why internal state assertions are fragile."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "When is a pure unit test on an isolated TypeScript helper still better than a full component render test?"
+    ]
+  },
+  {
+    "id": "frontend-bundle-size-third-party-lib-tradeoff-intermediate",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["JavaScript", "Performance", "Build Tools"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate wants to install a 90KB gzipped utility library just to format dates and truncate strings on a landing page. Explain the tradeoff between development convenience and client bundle impact, and suggest lighter alternatives.",
+    "expected_concepts": ["bundle bloat", "parse and execution time", "tree shaking", "native Intl API"],
+    "scoring_rubric": {
+      "excellent": "Weighs maintenance velocity against mobile download, parse, and hydration cost, and suggests tree-shakeable lightweight libraries or native Intl.DateTimeFormat and small local helpers.",
+      "adequate": "Highlights mobile load cost from large dependencies and proposes native browser APIs or smaller packages.",
+      "poor": "Focuses only on disk size in node_modules rather than network transfer and main-thread parse cost."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How can you check whether a package supports tree shaking before adding it?"
+    ]
+  },
+  {
+    "id": "frontend-react-concurrent-transitions-advanced",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "Performance", "UI"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do React concurrent transitions using startTransition or useDeferredValue keep text inputs responsive during heavy list filtering or chart rendering? Explain what React does internally when a new urgent update arrives mid-transition.",
+    "expected_concepts": ["urgent vs transition updates", "interruptible rendering", "useDeferredValue", "main thread responsiveness"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes urgent input updates from interruptible low-priority transitions, explaining that React yields and discards stale background render work when newer urgent input arrives.",
+      "adequate": "Explains that startTransition marks UI updates as non-urgent so typing remains smooth while expensive views update.",
+      "poor": "Confuses React transitions with CSS transitions or claims startTransition moves rendering onto a Web Worker."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "When should you still combine useDeferredValue with React.memo on the expensive child tree?"
+    ]
+  },
+  {
+    "id": "frontend-core-web-vitals-inp-cls-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Performance", "Browser", "Core Web Vitals"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Explain what Interaction to Next Paint (INP) and Cumulative Layout Shift (CLS) measure in real user monitoring, and identify two distinct root causes and fixes for poor scores in each metric.",
+    "expected_concepts": ["INP input latency", "long main-thread tasks", "CLS visual stability", "layout space reservation"],
+    "scoring_rubric": {
+      "excellent": "Defines INP across input delay, processing, and presentation and CLS as unexpected viewport shift weighted by impact and distance, pairing each with concrete fixes like task yielding and reserved dimensions.",
+      "adequate": "Accurately defines both metrics and provides valid optimization techniques for responsiveness and layout stability.",
+      "poor": "Confuses INP with First Contentful Paint or claims CLS only measures initial page load time."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why can a page have a fast LCP score yet still fail INP?"
+    ]
+  },
+  {
+    "id": "frontend-nextjs-isr-cache-invalidation-advanced",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "Caching", "App Router"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Compare time-based revalidation versus on-demand cache invalidation using revalidateTag or revalidatePath in Next.js App Router. When is stale-while-revalidate acceptable, and when is immediate tag invalidation required?",
+    "expected_concepts": ["cache tags", "stale-while-revalidate", "on-demand revalidation", "data freshness"],
+    "scoring_rubric": {
+      "excellent": "Explains background regeneration after TTL expiration versus immediate mutation-driven invalidation via tags or paths, matching each to read-heavy catalog pages versus user-edited content.",
+      "adequate": "Distinguishes periodic TTL revalidation from explicit mutation-triggered invalidation with clear examples.",
+      "poor": "Assumes time-based revalidation updates immediately on every database write or confuses client cache with server cache."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What happens to concurrent requests during the moment a cached page is revalidating?"
+    ]
+  },
+  {
+    "id": "frontend-xss-csp-sanitization-defense-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Security", "DOM", "HTTP"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Why is React JSX text interpolation normally safe from reflected and stored XSS, and which specific frontend patterns still expose an app to XSS? Explain how HTML sanitization and a strict Content Security Policy act as layered defenses.",
+    "expected_concepts": ["automatic output escaping", "dangerouslySetInnerHTML", "javascript URLs", "CSP nonces"],
+    "scoring_rubric": {
+      "excellent": "Notes React escapes text nodes by default, identifies dangerous sinks like dangerouslySetInnerHTML, unvalidated href javascript: URLs, and third-party scripts, and pairs DOMPurify sanitization with nonce-based CSP.",
+      "adequate": "Explains React escaping limits, identifies unsafe HTML or URL sinks, and describes sanitization plus CSP.",
+      "poor": "Claims React prevents all XSS automatically or relies on naive regex string stripping to sanitize HTML."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why is unsafe-inline in a Content Security Policy dangerous for XSS mitigation?"
+    ]
+  },
+  {
+    "id": "frontend-ts-generics-conditional-inference-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "Type Safety", "React"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do constrained generics using extends, keyof, and conditional types with infer enable type-safe form builders or table column definitions? Explain a case where overusing complex conditional types hurts developer experience.",
+    "expected_concepts": ["generic constraints", "keyof lookup", "conditional infer", "type error readability"],
+    "scoring_rubric": {
+      "excellent": "Demonstrates how K extends keyof T enforces valid field paths and infer extracts return or cell types, while recognizing opaque compiler errors and slow typechecking as real downsides.",
+      "adequate": "Explains keyof constraints and conditional type inference with a practical UI library example and notes readability limits.",
+      "poor": "Treats generics as runtime casts or cannot explain what keyof or infer enforces."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How does the satisfies operator help catch config mistakes without widening away literal types?"
+    ]
+  },
+  {
+    "id": "frontend-browser-layout-thrashing-reflow-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Browser", "DOM", "Performance"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "What causes browser layout thrashing (forced synchronous layout) inside a JavaScript loop over DOM elements?",
+    "expected_concepts": ["forced synchronous layout", "read-write batching", "offsetHeight", "render pipeline"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "Animating only transform and opacity properties on composited layers"},
+          {"id": "b", "text": "Using CSS Grid instead of Flexbox for nested containers"},
+          {"id": "c", "text": "Alternating between writing style mutations and reading geometric properties like offsetHeight in each iteration"},
+          {"id": "d", "text": "Batching all DOM measurements before applying any style updates"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-nextjs-route-handler-caching-advanced",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "Caching", "HTTP"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "If a Next.js App Router page displays user-specific personalized data fetched on the server, what risk occurs if you accidentally mark that fetch as force-cache without scoping by user?",
+    "expected_concepts": ["shared data cache", "dynamic rendering", "user data leakage", "cookies opt-out"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "The page automatically downgrades to client-side rendering only"},
+          {"id": "b", "text": "Browser localStorage is wiped whenever the user refreshes"},
+          {"id": "c", "text": "Next.js refuses to compile any Server Component using force-cache"},
+          {"id": "d", "text": "One user's response can be cached in the shared server cache and served to another user"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-react-error-boundary-limits-advanced",
+    "role": "frontend",
+    "category": "role_specific",
+    "tech_stack": ["React", "Error Handling", "UI"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Which type of error is NOT caught by a React Error Boundary component?",
+    "expected_concepts": ["Error Boundary scope", "event handler errors", "async callbacks", "render errors"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "An uncaught exception thrown inside an async onClick event handler"},
+          {"id": "b", "text": "A TypeError thrown during a child component's render phase"},
+          {"id": "c", "text": "An error thrown inside a class component lifecycle method"},
+          {"id": "d", "text": "An error thrown in a child component's constructor"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-aria-live-region-politeness-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["ARIA", "Accessibility", "DOM"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "When implementing a live search results counter that updates as a user types, why should you use aria-live=\"polite\" instead of aria-live=\"assertive\" and avoid recreating the container node on each render?",
+    "expected_concepts": ["aria-live politeness", "screen reader interruption", "persistent live node", "announcement reliability"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Assertive live regions cannot contain numeric characters in most screen readers"},
+          {"id": "b", "text": "Polite waits for current speech to finish instead of interrupting typing, and mounting the live node upfront ensures screen readers detect text changes"},
+          {"id": "c", "text": "Polite live regions automatically debounce network requests on input elements"},
+          {"id": "d", "text": "Recreating the container node disables keyboard focus across the entire document"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "frontend-virtualized-infinite-feed-advanced",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "Performance", "DOM"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a frontend feed capable of smoothly scrolling through 20,000 variable-height candidate cards while loading pages incrementally from an API. Address DOM virtualization, height measurement, scroll position restoration, and keyboard accessibility.",
+    "expected_concepts": ["windowing virtualization", "IntersectionObserver", "dynamic height measurement", "scroll restoration"],
+    "scoring_rubric": {
+      "excellent": "Uses windowed virtualization with overscan and measured height caching, cursor pagination via IntersectionObserver, preserves scroll position across navigation, and notes keyboard find/focus caveats.",
+      "adequate": "Proposes list virtualization paired with incremental cursor fetching and basic height estimation.",
+      "poor": "Renders all 20,000 DOM nodes directly or ignores dynamic row height recalculation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What breaks with browser Ctrl+F search inside a virtualized list, and how can apps mitigate it?"
+    ]
+  },
+  {
+    "id": "frontend-optimistic-updates-offline-sync-advanced",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "TanStack Query", "TypeScript"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design an optimistic bookmarking and notes workflow in a recruiter workspace where updates appear immediately, concurrent edits on the same candidate do not corrupt cached lists, and failed mutations roll back gracefully.",
+    "expected_concepts": ["optimistic UI", "snapshot rollback", "query cancellation", "idempotency key"],
+    "scoring_rubric": {
+      "excellent": "Cancels in-flight refetches before applying optimistic cache updates, snapshots previous state for rollback on failure, handles rapid toggles with serialized mutations or idempotency keys, and invalidates on settle.",
+      "adequate": "Updates local cache optimistically, reverts on error using a saved snapshot, and shows error feedback.",
+      "poor": "Mutates UI permanently before server confirmation with no rollback path or concurrency protection."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What happens if a user toggles a bookmark off and back on before the first request completes?"
+    ]
+  },
+  {
+    "id": "frontend-microfrontend-shared-auth-shell-advanced",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "TypeScript", "Design Systems"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design the frontend integration layer for an assessment platform split into a marketing portal, a candidate test runner, and a recruiter dashboard sharing design tokens and authentication. Describe package boundaries, session sharing, and cross-app navigation.",
+    "expected_concepts": ["shared UI package", "cookie domain sharing", "independent deployments", "version alignment"],
+    "scoring_rubric": {
+      "excellent": "Shares versioned UI tokens/components via workspace packages, uses parent-domain HttpOnly cookies or centralized auth redirects for seamless SSO, and defines clear routing and error boundaries.",
+      "adequate": "Separates shared component packages from app shells and explains how auth state carries across portals.",
+      "poor": "Duplicates auth logic and styling tokens across each portal or stores shared tokens insecurely in URLs."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How do you prevent CSS class or global style collisions when two apps share components?"
+    ]
+  },
+  {
+    "id": "frontend-realtime-collaborative-dashboard-advanced",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["WebSockets", "React", "State"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a live interview monitoring dashboard receiving high-frequency WebSocket status events from dozens of active candidates. Explain connection lifecycle management, burst batching to avoid UI stalls, reconnection backoff, and missed-event recovery.",
+    "expected_concepts": ["WebSocket reconnection", "event batching", "exponential backoff", "state reconciliation"],
+    "scoring_rubric": {
+      "excellent": "Batches incoming bursts per animation frame or short window, uses exponential backoff with jitter on disconnect, resynchronizes missed state via REST snapshot on reconnect, and cleans up sockets cleanly.",
+      "adequate": "Manages WebSocket lifecycle, reconnects on drop, and throttles high-frequency UI state updates.",
+      "poor": "Re-renders the entire dashboard synchronously on every incoming message or omits reconnect recovery."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How do you avoid opening duplicate WebSocket connections when React StrictMode mounts effects twice in development?"
+    ]
+  },
+  {
+    "id": "frontend-accessible-combobox-typeahead-advanced",
+    "role": "frontend",
+    "category": "system_design",
+    "tech_stack": ["React", "ARIA", "TypeScript"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design an accessible multi-select skills combobox that filters remote API suggestions as the user types, supports keyboard navigation without stealing focus from the text input, and avoids clipping inside scrollable modals.",
+    "expected_concepts": ["ARIA combobox", "aria-activedescendant", "Portal positioning", "debounced async lookup"],
+    "scoring_rubric": {
+      "excellent": "Keeps DOM focus on the input while tracking highlighted options via aria-activedescendant, debounces and cancels async queries, renders the listbox in a positioned Portal, and announces selection counts.",
+      "adequate": "Covers async filtering, keyboard Up/Down/Enter navigation, and portal rendering outside overflow containers.",
+      "poor": "Moves focus out of the input on every arrow press or renders options inside an overflow-clipped parent."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How should screen readers be informed when a skill chip is removed using Backspace?"
+    ]
+  },
+  {
+    "id": "frontend-memory-leak-detached-listeners-advanced",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["Browser", "DevTools", "JavaScript"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Long-running single-page app sessions steadily grow in heap memory whenever users open and close a chart analytics drawer. Heap snapshots in Chrome DevTools show detached DOM trees retained by an anonymous listener on window. How do you pinpoint the exact retainer and fix the leak?",
+    "expected_concepts": ["detached DOM nodes", "heap snapshot retainers", "removeEventListener reference", "AbortController cleanup"],
+    "scoring_rubric": {
+      "excellent": "Compares heap snapshots across open/close cycles, traces detached DOM nodes to the unremoved window listener or closure, and ensures the exact listener reference or AbortSignal is cleaned up on unmount.",
+      "adequate": "Uses DevTools heap snapshots to inspect detached elements and ensures event listeners are removed on unmount.",
+      "poor": "Only blames browser garbage collection or passes a new inline arrow function to removeEventListener."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why does passing an inline function to addEventListener and another inline function to removeEventListener fail to remove it?"
+    ]
+  },
+  {
+    "id": "frontend-cls-dynamic-banner-shift-advanced",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["CSS", "Performance", "Browser"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A news portal scores 0.34 on Cumulative Layout Shift in production because an async announcement banner injects at the top of the page and custom web fonts swap in two seconds after paint. Diagnose both causes and explain concrete fixes.",
+    "expected_concepts": ["CLS mitigation", "space reservation", "font-display optional or swap", "size-adjust metrics"],
+    "scoring_rubric": {
+      "excellent": "Addresses the injected banner by reserving space, overlaying without pushing content, or rendering via SSR, and fixes font swap shifts using font preloading, size-adjust fallback metrics, or font-display optional.",
+      "adequate": "Identifies both late DOM insertion and web font fallback mismatch and proposes reserving dimensions plus font preloading.",
+      "poor": "Suggests hiding the entire page for three seconds with a blank screen or ignores font metric differences."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why does animating an alert banner with transform: translateY perform better than animating height or top?"
+    ]
+  },
+  {
+    "id": "frontend-context-provider-rerender-storm-advanced",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["React", "Performance", "Context"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Typing in a search box inside a large dashboard feels sluggish because every keystroke re-renders 400 unrelated sidebar and chart components subscribed to a single AppContext providing user, theme, and searchQuery in a fresh inline object. How do you diagnose and eliminate the re-render storm?",
+    "expected_concepts": ["React Profiler", "Context splitting", "value memoization", "selector-based store"],
+    "scoring_rubric": {
+      "excellent": "Uses React DevTools Profiler to confirm context value churn, splits fast-changing state from stable state and dispatch functions, memoizes provider values, or moves volatile state into a selector-based store or local subtree.",
+      "adequate": "Identifies the unmemoized shared context object forcing all consumers to re-render and splits or memoizes contexts.",
+      "poor": "Wraps every child in React.memo without fixing the changing context reference, which still forces consumers to re-render."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why does React.memo on a consumer component not stop it from re-rendering when the Context value it reads changes?"
+    ]
+  },
+  {
+    "id": "frontend-bfcache-blocked-unload-handler-advanced",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["Browser", "Performance", "Navigation"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Clicking the browser Back button on an e-commerce product listing reloads the entire page from scratch instead of restoring instantly from the back/forward cache (bfcache). Chrome DevTools reports an unload listener and an open WebSocket blocking bfcache. How do you restore instant back navigation?",
+    "expected_concepts": ["bfcache eligibility", "pagehide vs unload", "visibilitychange", "connection teardown"],
+    "scoring_rubric": {
+      "excellent": "Replaces deprecated unload listeners with pagehide or visibilitychange for analytics beacons, and closes active WebSockets or IndexedDB locks on pagehide while reconnecting on pageshow.",
+      "adequate": "Identifies unload listeners and active sockets as bfcache blockers and moves cleanup to pagehide/pageshow.",
+      "poor": "Suggests setting Cache-Control no-store, which actually disables bfcache further."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How does navigator.sendBeacon help when flushing analytics on pagehide?"
+    ]
+  },
+  {
+    "id": "frontend-stale-cache-router-navigation-advanced",
+    "role": "frontend",
+    "category": "debugging",
+    "tech_stack": ["Next.js", "App Router", "Caching"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "After a candidate submits an updated profile in a Next.js App Router app and navigates back to the dashboard via Link, the dashboard still displays the old profile summary until a hard browser refresh. What caching layer causes this, and how do you fix the mutation flow?",
+    "expected_concepts": ["Next.js Router Cache", "router.refresh", "revalidatePath", "Server Action invalidation"],
+    "scoring_rubric": {
+      "excellent": "Pinpoints client-side Router Cache or server Data Cache staleness and triggers router.refresh() on client navigation after mutation or invalidates via revalidatePath/revalidateTag in a Server Action.",
+      "adequate": "Recognizes Next.js client/server caching and uses router.refresh or path/tag revalidation after the update.",
+      "poor": "Tells users to force full window.location.reload everywhere instead of using framework invalidation APIs."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What is the difference between calling router.refresh() on the client and revalidatePath() on the server?"
+    ]
+  },
+  {
+    "id": "frontend-request-dedup-cache-utility-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "Promises", "Caching"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript createDedupedFetcher(ttlMs) utility that caches successful GET responses by URL for ttlMs milliseconds and deduplicates simultaneous in-flight requests for the same URL so only one network fetch runs. Failed requests must not stay poisoned in the cache.",
+    "expected_concepts": ["in-flight promise map", "TTL cache expiration", "failure eviction", "TypeScript generics"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Maintains separate or well-structured in-flight and resolved cache maps, shares the pending Promise among concurrent callers, evicts on rejection so retries succeed, and enforces TTL expiration cleanly.",
+      "adequate": "Deduplicates concurrent calls via a pending Promise map and caches resolved values with a timestamp check.",
+      "poor": "Caches rejected Promises indefinitely or fails to deduplicate concurrent calls before the first resolves."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "How would you bound memory growth if thousands of distinct URLs are queried over a long session?"
+    ]
+  },
+  {
+    "id": "frontend-focus-trap-modal-hook-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "Accessibility"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a React hook useFocusTrap(containerRef, isOpen) in TypeScript that saves the previously focused element on open, cycles Tab and Shift+Tab within focusable elements inside containerRef, and restores focus to the trigger element when closed.",
+    "expected_concepts": ["keyboard focus trap", "Tab and Shift+Tab wrap", "focus restoration", "useEffect cleanup"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Captures document.activeElement before trapping, queries non-disabled focusable descendants, wraps forward and backward Tab edges cleanly, handles zero focusable children gracefully, and restores focus on close.",
+      "adequate": "Traps Tab and Shift+Tab inside the container while open and restores previous focus on cleanup.",
+      "poor": "Allows Tab to escape to background elements or forgets to restore focus when closing."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "What happens if the trigger element that opened the modal was removed from the DOM before the modal closes?"
+    ]
+  },
+  {
+    "id": "frontend-virtual-list-slice-component-advanced",
+    "role": "frontend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "Performance"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a fixed-row-height React VirtualList<T> component in TypeScript taking items, itemHeight, containerHeight, overscan, and renderItem props. Render only the visible slice plus overscan items positioned inside a full-height spacer container as the user scrolls.",
+    "expected_concepts": ["windowed rendering", "scroll offset math", "overscan buffer", "spacer container"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Computes startIndex and endIndex clamped to bounds with overscan, sets total height on an inner container, offsets visible items via transform or top, and avoids unnecessary wrapper allocations.",
+      "adequate": "Slices items dynamically based on scrollTop and itemHeight and positions them accurately inside a scrollable viewport.",
+      "poor": "Renders all items in the DOM or breaks scroll bar height proportionality."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "Why is using transform: translateY generally preferred over mutating top on every scroll frame?"
+    ]
+  },
+  {
+    "id": "frontend-optimistic-ui-failure-stakeholder-advanced",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["React", "UX", "State Management"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A product stakeholder wants instant optimistic UI updates for every action in a job application flow, including submitting final assessments and withdrawing applications. Explain the tradeoff between perceived speed and user trust when irreversible or high-stakes actions might fail.",
+    "expected_concepts": ["optimistic UI risk", "irreversible actions", "rollback confusion", "loading confirmation"],
+    "scoring_rubric": {
+      "excellent": "Draws a clear boundary between low-stakes reversible toggles (likes, bookmarks) where optimistic updates shine and high-stakes financial or submission steps where explicit server confirmation protects user trust.",
+      "adequate": "Explains why optimistic updates improve feel for quick toggles but risk confusing users if critical actions roll back.",
+      "poor": "Applies a blanket yes or no without distinguishing reversible low-risk actions from critical submissions."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What UI pattern gives a snappy feel on critical submissions without pretending the request already succeeded?"
+    ]
+  },
+  {
+    "id": "frontend-e2e-vs-unit-testing-tradeoff-advanced",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Playwright", "Testing Library", "CI"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Your engineering lead asks why the team cannot rely solely on Playwright end-to-end tests for frontend quality and skip unit and component tests. Explain the tradeoff in execution speed, failure isolation, CI reliability, and edge-case coverage.",
+    "expected_concepts": ["testing pyramid", "flakiness vs speed", "fault localization", "combinatorial edge cases"],
+    "scoring_rubric": {
+      "excellent": "Contrasts slow full-stack browser setup and broad failure blast radius of E2E tests against fast, deterministic component and unit tests, recommending targeted E2E for critical user journeys.",
+      "adequate": "Explains speed, debugging clarity, and cost differences between E2E and unit/component layers.",
+      "poor": "Claims E2E tests cannot interact with real browsers or dismisses E2E testing altogether."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Which three user journeys in a talent marketplace belong in Playwright E2E coverage?"
+    ]
+  },
+  {
+    "id": "frontend-progressive-enhancement-js-cost-explain-advanced",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Next.js", "HTML5", "Performance"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate how progressive enhancement applies to modern React and Next.js forms, and discuss the tradeoff between shipping rich client-side interactions versus ensuring core flows still work over slow or interrupted networks.",
+    "expected_concepts": ["progressive enhancement", "Server Actions fallback", "network resilience", "hydration latency"],
+    "scoring_rubric": {
+      "excellent": "Explains building baseline semantic HTML forms and server-rendered output that work before hydration completes, then layering optimistic feedback and client polish while noting increased backend form compatibility work.",
+      "adequate": "Defines progressive enhancement in modern SSR apps and balances baseline resilience against rich client behavior.",
+      "poor": "Assumes progressive enhancement means avoiding JavaScript completely on every page."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How does HTML form action integration with Next.js Server Actions support this pattern?"
+    ]
+  },
+  {
+    "id": "frontend-migration-legacy-state-incremental-explain-advanced",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["React", "TanStack Query", "State Management"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "An existing React app keeps all server-fetched API data inside a complex legacy Redux setup alongside UI flags, causing stale data bugs. Explain to your team how you would propose migrating server state incrementally without halting feature delivery.",
+    "expected_concepts": ["server vs client state", "strangler fig migration", "TanStack Query", "delivery risk"],
+    "scoring_rubric": {
+      "excellent": "Separates remote cache concerns (deduping, background refetch, invalidation) from client UI state, and outlines an incremental slice-by-slice migration wrapped behind feature flags or typed hooks instead of a risky big-bang rewrite.",
+      "adequate": "Justifies moving API caching out of Redux and recommends migrating one domain feature at a time.",
+      "poor": "Proposes rewriting the entire state layer in one pull request before shipping any product work."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How do you prevent double-fetching the same endpoint while both stores temporarily coexist?"
+    ]
+  },
+  {
+    "id": "frontend-client-caching-staleness-stakeholder-advanced",
+    "role": "frontend",
+    "category": "communication",
+    "tech_stack": ["Caching", "Next.js", "UX"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A recruiter stakeholder notices that saved candidate counts remain cached for 30 seconds when switching tabs quickly and asks why the dashboard cannot refresh every API endpoint on every single click. Explain the tradeoff between instant freshness, perceived speed, and server load.",
+    "expected_concepts": ["staleTime vs refetch", "perceived performance", "server cost", "selective invalidation"],
+    "scoring_rubric": {
+      "excellent": "Explains how short-lived client caching eliminates redundant spinners and database load, while offering targeted solutions like invalidating immediately on mutations or background refetch on window focus.",
+      "adequate": "Balances server traffic and snappy tab switches against data freshness and suggests mutation-triggered updates.",
+      "poor": "Agrees to disable all caching blindly or blames the user for switching tabs too fast."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Which endpoints in a hiring platform truly require immediate zero-stale reads?"
+    ]
+  }
+]

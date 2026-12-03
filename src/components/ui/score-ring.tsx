@@ -1,5 +1,5 @@
 "use client";
-import { motion, useMotionValue, useTransform, animate, AnimatePresence } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { useEffect, useState } from "react";
 
 export function AnimatedCounter({ target, duration = 2 }: { target: number; duration?: number }) {
@@ -10,7 +10,7 @@ export function AnimatedCounter({ target, duration = 2 }: { target: number; dura
     const controls = animate(count, target, { duration, ease: [0.16, 1, 0.3, 1] });
     const unsub = rounded.on("change", setDisplay);
     return () => { controls.stop(); unsub(); };
-  }, [target]);
+  }, [count, duration, rounded, target]);
   return <span>{display}</span>;
 }
 

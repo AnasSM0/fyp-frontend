@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from fastapi import HTTPException, status
 
+from app.services.identity_service import bid_candidate_ids, display_name, display_text
+from app.services.notification_service import notify
 from app.models.evaluation import EvaluationReport
 from app.models.marketplace import Invite, SavedCandidate
 from app.models.profile import CandidateProfile, CompanyProfile
@@ -60,10 +62,15 @@ def company_for_recruiter(db: Session, recruiter: User) -> CompanyProfile | None
     return db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == recruiter.id))
 
 
-def candidate_summary(profile: CandidateProfile, report: EvaluationReport | None = None) -> CandidateMarketplaceSummary:
+def candidate_summary(
+    profile: CandidateProfile,
+    report: EvaluationReport | None = None,
+    revealed_ids: set[str] | None = None,
+) -> CandidateMarketplaceSummary:
+    revealed = revealed_ids if revealed_ids is not None else {profile.id}
     return CandidateMarketplaceSummary(
         id=profile.id,
-        full_name=profile.full_name,
+        full_name=display_name(profile, revealed),
         university=profile.university,
         target_role=profile.target_role,
         skills=profile.skills,
@@ -71,7 +78,7 @@ def candidate_summary(profile: CandidateProfile, report: EvaluationReport | None
         availability_status=profile.availability_status,
         profile_visibility=profile.profile_visibility,
         verified_score=round(report.verified_score, 2) if report else None,
-        recruiter_summary=report.recruiter_summary if report else None,
+        recruiter_summary=display_text(report.recruiter_summary, profile, revealed) if report else None,
     )
 
 
@@ -89,7 +96,7 @@ def saved_candidate_read(db: Session, saved: SavedCandidate) -> SavedCandidateRe
     report = latest_published_report(db, saved.candidate_id)
     return SavedCandidateRead(
         id=saved.id,
-        candidate=candidate_summary(saved.candidate, report),
+        candidate=candidate_summary(saved.candidate, report, bid_candidate_ids(db, saved.recruiter_id)),
         saved_at=saved.created_at,
     )
 
@@ -296,6 +303,16 @@ def withdraw_invite(db: Session, recruiter: User, invite_id: str) -> RecruiterIn
         entity_id=invite.id,
         metadata={"candidate_id": invite.candidate_id},
     )
+    notify(
+        db,
+        user_id=invite.candidate.user_id,
+        type="bid_withdrawn",
+        title="A bid was withdrawn",
+        body=f"The {invite.role_title} bid is no longer active.",
+        entity_type="invite",
+        entity_id=invite.id,
+        link="/dashboard/student/requests",
+    )
     create_activity(
         db,
         user_id=invite.candidate.user_id,
@@ -347,6 +364,17 @@ def respond_to_invite(
         entity_type="invite",
         entity_id=invite.id,
         metadata={"candidate_id": invite.candidate_id},
+    )
+    notify(
+        db,
+        user_id=invite.recruiter_id,
+        type=f"bid_{payload.status}",
+        title=f"Bid {payload.status}: {invite.role_title}",
+        body=f"{invite.candidate.full_name or 'The candidate'} {payload.status} your bid."
+        + (f" Message: {payload.response_message}" if payload.response_message else ""),
+        entity_type="invite",
+        entity_id=invite.id,
+        link="/dashboard/company/offers",
     )
     db.commit()
     db.refresh(invite)

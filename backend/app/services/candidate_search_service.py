@@ -7,6 +7,8 @@ from collections import OrderedDict
 from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
+from app.services.identity_service import bid_candidate_ids, display_name, display_text
+from app.services.skill_tags_service import verified_skill_names
 from app.core.config import get_settings
 from app.db.vector_type import PGVECTOR_DIMENSIONS
 from app.models.evaluation import EvaluationReport
@@ -95,7 +97,7 @@ def final_match_score(
 
 def candidate_terms(profile: CandidateProfile) -> OrderedDict[str, str]:
     terms: OrderedDict[str, str] = OrderedDict()
-    for value in [*(profile.skills or []), *(profile.tech_stack or [])]:
+    for value in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]:
         terms[value.lower()] = value
     return terms
 
@@ -183,7 +185,9 @@ def result_for_embedding(
     semantic: float,
     provider,
     fallback_mode: bool,
+    revealed_ids: set[str] | None = None,
 ) -> CandidateSearchResult:
+    revealed = revealed_ids or set()
     profile = embedding.candidate
     report = embedding.report
     assert profile is not None
@@ -213,7 +217,7 @@ def result_for_embedding(
         report_id=report.id,
         profile=CandidateSearchProfileSummary(
             id=profile.id,
-            full_name=profile.full_name,
+            full_name=display_name(profile, revealed),
             university=profile.university,
             degree=profile.degree,
             graduation_year=profile.graduation_year,
@@ -230,7 +234,7 @@ def result_for_embedding(
         missing_skills=missing,
         role_fit=round(role_score, 2),
         integrity_risk_level=risk_level,
-        recruiter_summary=report.recruiter_summary,
+        recruiter_summary=display_text(report.recruiter_summary, profile, revealed),
         match_explanation=explanation,
         fallback_mode_used=fallback_mode or explanation_fallback,
     )
@@ -239,6 +243,7 @@ def result_for_embedding(
 def search_candidates(db: Session, user: User, request: CandidateSearchRequest) -> CandidateSearchResponse:
     provider = build_embedding_provider()
     query_embedding = provider.embed_query(request.query)
+    revealed = bid_candidate_ids(db, user.id)
     candidates = [row for row in newest_embeddings(db) if candidate_passes_filters(row, request)]
     results: list[CandidateSearchResult] = []
     fallback_mode = query_embedding.fallback_used
@@ -246,11 +251,11 @@ def search_candidates(db: Session, user: User, request: CandidateSearchRequest) 
         vector = embedding_vector(embedding)
         if vector and vectors_comparable(embedding, query_embedding):
             score = semantic_score(query_embedding.vector, vector)
-            results.append(result_for_embedding(embedding, request, score, provider, fallback_mode))
+            results.append(result_for_embedding(embedding, request, score, provider, fallback_mode, revealed))
         elif get_settings().enable_search_text_fallback and embedding.embedding_text:
             fallback_mode = True
             score = text_similarity_score(request.query, embedding.embedding_text)
-            results.append(result_for_embedding(embedding, request, score, provider, True))
+            results.append(result_for_embedding(embedding, request, score, provider, True, revealed))
 
     results.sort(key=lambda item: item.final_match_score, reverse=True)
     results = results[: request.limit]

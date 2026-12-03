@@ -31,8 +31,9 @@ testpaths = ["tests"]
 pythonpath = ["."]
 # Postgres-only tests (pgvector, constraints, migrations) need the Docker DB:
 #   pytest -m postgres
-addopts = "-m 'not postgres and not slow'"
+addopts = "-m 'not postgres and not slow and not docker'"
 markers = [
   "postgres: needs the local Docker PostgreSQL/pgvector database",
   "slow: downloads or runs a real embedding model",
+  "docker: needs a running Docker daemon and the sandbox images",
 ]

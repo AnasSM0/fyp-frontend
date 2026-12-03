@@ -23,7 +23,7 @@ Early-career hiring depends on resumes that describe what a candidate says, not 
 
 The system has four technical parts. An adaptive assessment engine presents role-specific questions and, after each answer, uses a large language model (DeepSeek, orchestrated with LangChain) or a keyless heuristic to decide whether to ask a follow-up. A scoring component computes the Verified Score as 0.70 times the AI assessment score plus 0.30 times the candidate's GPA (normalised to 0 to 100 from a 4, 5 or 10 point scale), minus an integrity penalty of 0, 3, 8 or 15 points. A matching engine embeds candidate profiles and recruiter queries with a local BERT-architecture model (BAAI/bge-small-en-v1.5, 384 dimensions) and searches them with PostgreSQL pgvector and an HNSW index. A marketplace layer provides bids with salary and perk terms, pre-bid anonymity of the candidate's name and AI-written summaries, notifications, leaderboards, a recommendation feed and company reputation metrics.
 
-The backend is written in FastAPI and the frontend in Next.js. The default test suite of 314 tests, a PostgreSQL and real-model lane of 5 tests, and 2 Playwright browser tests pass. On a local Docker PostgreSQL with a stub AI provider, assessment requests complete in 0.09 to 0.21 s and recruiter search in 0.10 to 0.15 s. The system has not yet been run against a live DeepSeek key, deployed to a hosted environment, or load tested. Static analysis of GitHub repositories, financial bidding, proctoring by computer vision, messaging and password reset were left out of scope.
+The backend is written in FastAPI and the frontend in Next.js. The default test suite of 316 tests, a PostgreSQL and real-model lane of 5 tests, and 2 Playwright browser tests pass. On a local Docker PostgreSQL with a stub AI provider, assessment requests complete in 0.09 to 0.21 s and recruiter search in 0.10 to 0.15 s. On the hosted Vercel and Neon deployment with live DeepSeek, an answer submission took 4.0 s on average and a report 12.8 s, against 3 to 5 minutes in October; both browser tests passed there. The system has not been load tested. Static analysis of GitHub repositories, financial bidding, proctoring by computer vision, messaging and password reset were left out of scope.
 
 [TEAM INPUT] Update the figures if the final test run changes them, and add any live DeepSeek results obtained before submission.
 
@@ -353,7 +353,7 @@ Unit and API tests with pytest on SQLite and a stub AI provider; a PostgreSQL la
 
 | Lane | Result |
 | --- | --- |
-| Backend default lane | 314 passed |
+| Backend default lane | 316 passed |
 | PostgreSQL and real-model lanes | 5 passed |
 | Playwright | 2 of 2 passed |
 
@@ -380,7 +380,7 @@ Nine code-runner escape routes are rejected; the child process receives no secre
 
 ### 6.6 Not verified
 
-Live DeepSeek runs, hosted Vercel and Neon deployment, and load testing have not been done (TEST_REPORT.md, Section 9). [TEAM INPUT] Update this section if any of these are completed before submission.
+A live DeepSeek run and a hosted Vercel and Neon run were completed on 3 December 2026 (TEST_REPORT.md, "Live AI run" and "Hosted run"). Load testing, cold-start measurement and a study of evaluation consistency across many candidates have not been done (TEST_REPORT.md, Section 9).
 
 ---
 
@@ -426,7 +426,7 @@ Single-team development and testing, seeded rather than real users, and a stub p
 
 ### 8.1 Conclusion
 
-HirdUp implements a reverse talent marketplace in which a candidate's standing comes from an adaptive technical assessment and academic record rather than a self-written profile, and recruiters discover and bid on candidates through semantic search while candidates may stay anonymous until a bid. The proposal's core was delivered with documented scope changes: GitHub analysis was removed and the score reweighted to 70/30; DeepSeek with LangChain replaced Gemini; PostgreSQL with pgvector and a local BERT-architecture embedding model replaced Pinecone and hosted embeddings. The suite of 314 default tests, 5 PostgreSQL and real-model tests and 2 browser tests passes. Live-model behaviour, hosted deployment and load behaviour remain to be verified.
+HirdUp implements a reverse talent marketplace in which a candidate's standing comes from an adaptive technical assessment and academic record rather than a self-written profile, and recruiters discover and bid on candidates through semantic search while candidates may stay anonymous until a bid. The proposal's core was delivered with documented scope changes: GitHub analysis was removed and the score reweighted to 70/30; DeepSeek with LangChain replaced Gemini; PostgreSQL with pgvector and a local BERT-architecture embedding model replaced Pinecone and hosted embeddings. The suite of 316 default tests, 5 PostgreSQL and real-model tests and 2 browser tests passes. The full flow was verified with a live model on the hosted deployment; load behaviour and evaluation consistency at scale remain to be studied.
 
 ### 8.2 Future work
 

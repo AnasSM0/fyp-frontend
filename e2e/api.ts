@@ -30,7 +30,35 @@ function variedAnswer() {
   return [...SENTENCES].sort(() => Math.random() - 0.5).slice(0, 6).join(" ");
 }
 
-/** Candidate with a completed, published assessment (API only, stub AI). */
+/**
+ * Live-AI runs (E2E_LLM_ANSWERS=1, DEEPSEEK_API_KEY set): DeepSeek answers like a
+ * strong student, so the real evaluator clears the publish gate. Filler text
+ * scores about 40 with live AI and is blocked, which is the intended behaviour.
+ */
+async function llmAnswer(question: { question_text: string; question_type: string; expected_concepts?: string[] }) {
+  const wantsCode = ["coding", "code_reasoning"].includes(question.question_type);
+  let prompt =
+    "You are a strong final-year computer science student in a technical interview. " +
+    "Answer the question concisely and specifically (120-200 words), covering these concepts where relevant: " +
+    `${(question.expected_concepts ?? []).join(", ")}.\n\nQuestion: ${question.question_text}`;
+  if (wantsCode) prompt += "\n\nAfter the explanation, output the code inside one ```python block.";
+  const response = await fetch(`${process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com"}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "deepseek-chat", messages: [{ role: "user", content: prompt }], max_tokens: 700 }),
+  });
+  if (!response.ok) throw new Error(`DeepSeek answer failed: ${response.status}`);
+  const text: string = (await response.json()).choices[0].message.content.trim();
+  if (wantsCode && text.includes("```")) {
+    const parts = text.split("```");
+    return { answer: (parts[0].trim() || text).slice(0, 11000), code: parts[1]?.replace(/^python/, "").trim() };
+  }
+  return { answer: text.slice(0, 11000), code: undefined };
+}
+
+const useLlmAnswers = process.env.E2E_LLM_ANSWERS === "1";
+
+/** Candidate with a completed, published assessment (API only). */
 export async function publishedCandidate(
   request: APIRequestContext,
   options: { fullName: string; role: string; skills: string[]; anonymous?: boolean }
@@ -63,10 +91,14 @@ export async function publishedCandidate(
     const payload: Record<string, unknown> = { assessment_question_id: question.id, duration_seconds: 240, metadata: {} };
     if (question.objective_question && question.objective_options?.length) {
       payload.selected_option_id = question.objective_options[0].id;
+    } else if (useLlmAnswers) {
+      const { answer, code } = await llmAnswer(question);
+      payload.answer_text = answer;
+      if (code) payload.code_text = code;
     } else {
       payload.answer_text = variedAnswer();
     }
-    if (["coding", "code_reasoning"].includes(question.question_type)) {
+    if (!payload.code_text && ["coding", "code_reasoning"].includes(question.question_type)) {
       payload.code_text = `def solve(x):\n    return x  # ${Math.random()}\n`;
     }
     const answered = await request.post(`${API}/assessments/sessions/${sessionId}/answers`, { headers, data: payload });

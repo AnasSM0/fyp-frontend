@@ -13,14 +13,14 @@ Plan: the execution plan. The phases are stacked PRs; merge them in order.
 | 0: P0 security + 70/30 score | [#1](https://github.com/AnasSM0/fyp-frontend/pull/1) | Open |
 | 1: live Postgres baseline, smoke script, PG test lane | [#2](https://github.com/AnasSM0/fyp-frontend/pull/2) | Open |
 | 2: real semantic matching (bge-small BERT embeddings + pgvector HNSW) | [#3](https://github.com/AnasSM0/fyp-frontend/pull/3) | Open. Paraphrased queries rank the correct role first on live data. |
-| 3: adaptive interviewer (LangChain + DeepSeek follow-ups; heuristic when keyless) | [#4](https://github.com/AnasSM0/fyp-frontend/pull/4) | Open. A live run produced 6 planned and 3 follow-up questions. Live LangChain check pending a DeepSeek key. |
+| 3: adaptive interviewer (LangChain + DeepSeek follow-ups; heuristic when keyless) | [#4](https://github.com/AnasSM0/fyp-frontend/pull/4) | Open. Live LangChain + DeepSeek follow-ups confirmed locally and hosted (3 Dec). |
 | 5: global and domain leaderboards, live rank recalculation | [#6](https://github.com/AnasSM0/fyp-frontend/pull/6) | Open |
 | 6: recommendation feed (saved searches, hiring preferences, search history) | [#7](https://github.com/AnasSM0/fyp-frontend/pull/7) | Open |
 | 7: bids with terms, pre-bid anonymity, notifications, company reputation | [#8](https://github.com/AnasSM0/fyp-frontend/pull/8) | Open. Also fixes keyword search, which previously matched every candidate. |
 | 8: recruiter transcript, verified code, communication analysis, technical report, real data for mock pages | [#9](https://github.com/AnasSM0/fyp-frontend/pull/9) | Open |
 | 4: skill tags, server-side integrity, question bank 48 → 534 | [#5](https://github.com/AnasSM0/fyp-frontend/pull/5) | Open. The bank was written by Antigravity (Gemini) from `SPEC.md`, then validated and de-duplicated. The Gemini quota is now exhausted for about 137 h. |
-| 9: rate limiting, Playwright E2E, deployment runbook | [#10](https://github.com/AnasSM0/fyp-frontend/pull/10) | Open. The hosted deploy is still pending: it needs a Neon branch, a DeepSeek key and your go-ahead. |
-| 10: cleanup, README, academic drafts (SRS, architecture, traceability, tests, thesis, deck) | see below | Open |
+| 9: rate limiting, Playwright E2E, deployment runbook | [#10](https://github.com/AnasSM0/fyp-frontend/pull/10) | Open. Deployed to Vercel + Neon release branch on 3 Dec; hosted smoke and Playwright pass. |
+| 10: cleanup, README, academic drafts (SRS, architecture, traceability, tests, thesis, deck) | [#11](https://github.com/AnasSM0/fyp-frontend/pull/11) | Open |
 
 ## Final status against the proposal (3 Dec 2026)
 
@@ -34,18 +34,23 @@ The scope is the written proposal with the approved changes: GitHub analysis rem
 | §4 Marketplace: bids with terms, anonymous profiles, bid management, company reputation | Implemented |
 | §5 Reporting: technical report, verified code snippets, transcript with communication and confidence analysis | Implemented |
 | Architecture: role portals, JWT, FastAPI services, PostgreSQL + pgvector, notification service | Implemented. Notifications use 30 s polling rather than a socket push. |
-| Hosting on HTTPS | **Open.** The runbook is ready but nothing is deployed yet. |
-| Testing | 314 backend and 2 Playwright tests pass. **Live DeepSeek and the hosted run are not yet verified.** |
+| Hosting on HTTPS | Done on Vercel + Neon (3 Dec): https://fyp-frontend-sigma-lyart.vercel.app |
+| Testing | 316 backend and 2 Playwright tests pass. Live DeepSeek verified locally and on the hosted deployment; load testing not done. |
 | Documentation | Drafts exist in `docs/fyp/` and the team needs to complete them; screenshots and citations are marked `[TEAM INPUT]` and `[CITATION NEEDED]`. |
 
-All 22 feature and architecture checkpoints are implemented, against about 41% on 2 Dec. Three things remain: the live AI verification, the hosted deployment, and the team's finishing of the documents.
+All 22 feature and architecture checkpoints are implemented, against about 41% on 2 Dec. Live AI and the hosted deployment are verified. What remains is the team's part: merging the PRs, reviewing the generated questions, and finishing the documents.
+
+**Hosted run (3 Dec 2026)** on production deployment `dpl_547xwfqALCRFzguWpf2PepKMvEMT` (branch `phase-10-docs`, commit `5542c23`):
+- Smoke with DeepSeek answers: 7 questions (1 LangChain follow-up), Verified Score 80, published, found by vector search, invite accepted. Answer submit 4.02 s average, report 12.84 s, search 0.41 s.
+- Playwright: 2 of 2 passed (`E2E_LLM_ANSWERS=1`).
+- Two host-only defects fixed on the way: the Hugging Face cache needed `/tmp` (`7c0cd02`), and `pgvector` was missing from `pyproject.toml`, which Vercel installs from (`5542c23`, with a manifest-consistency test).
 
 **Phase 1 notes (3 Dec):**
 - Migration 0008 ran on Docker PostgreSQL/pgvector; the backfill covered all 8 existing profiles.
 - `scripts/smoke_e2e.py` passed end to end with stub AI.
 - Local latency is 0.1–0.2 s per assessment request. The October figure of 4–10 s came from remote Neon, not the code.
 - Hosting stays on Vercel: about 353 MB of dependencies against a 500 MB limit, and up to 1800 s per request.
-- **Pending:** a live DeepSeek run of the smoke script, which needs `DEEPSEEK_API_KEY` in `backend/.env`.
+- **Done (3 Dec):** live DeepSeek smoke run locally (score 84) and hosted (score 80).
 
 **3 Dec 2026 — branch `fix/p0-security-and-scoring` in the repository (2 commits)**
 

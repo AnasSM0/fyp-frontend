@@ -16,7 +16,7 @@ Suggested time: 20 minutes of slides plus 10 minutes of demo and questions. Who 
 - Companies find verified students; students do not apply to companies.
 - Verified Score from an adaptive AI assessment plus GPA.
 - Semantic search, anonymous-until-bid profiles, bids with terms.
-- Status: full flow works end to end; live-model and hosted runs still pending.
+- Status: full flow works end to end, verified live on the hosted Vercel + Neon deployment with DeepSeek.
 
 Speaker notes: Introduce the team, the supervisor and the project. State up front that the product was called SkillBid in the March deck and HirdUp since October. Say that the demo today runs with the real application and database, and say clearly whether the AI provider is the live DeepSeek model or the offline stub (see slide 14, preparation).
 
@@ -112,7 +112,7 @@ Speaker notes: The audit found that severity was chosen by the client, so a cand
 
 ## Slide 10: Testing results
 
-- Backend default lane: 314 passed (SQLite, stub AI). PostgreSQL and real-model lanes: 5 passed. Playwright: 2 of 2 passed.
+- Backend default lane: 316 passed (SQLite, stub AI). PostgreSQL and real-model lanes: 5 passed. Playwright: 2 of 2 passed.
 - PostgreSQL lane applies migrations to a fresh pgvector database; Playwright runs candidate to recruiter to accept in the browser.
 - Local latency (Docker Postgres, stub AI): assessment start 0.15 to 0.21 s, answer submit about 0.09 s, report 0.43 to 0.61 s, search 0.10 to 0.15 s.
 - October (remote Neon, live LLM): 4 to 10 s per request, 3 to 5 min per report.
@@ -134,12 +134,12 @@ Speaker notes: Justify each change in one sentence: GitHub scraping was deferred
 
 ## Slide 12: Limitations and what is not yet verified
 
-- Not verified: live DeepSeek runs, hosted Vercel and Neon deployment, load testing.
-- Stub AI in all automated results; live evaluation quality and follow-up quality are unknown.
+- Verified live (3 Dec): hosted Vercel + Neon with DeepSeek, score 80, report in 12.8 s, Playwright 2 of 2.
+- Not verified: load testing, cold starts, evaluation consistency across many candidates.
 - Question bank: 486 of 534 questions machine-generated and unreviewed; rate limiter is in-process; code runner is not a sandbox; GPA is self-reported.
 - Integrity heuristics and search quality were not evaluated against human judgement at scale.
 
-Speaker notes: State these before the examiners find them. For each item, say what will close it: a live smoke run once a DeepSeek key is available, a hosted deployment following `docs/DEPLOYMENT.md`, a load test, and a human review of the bank. [TEAM INPUT] Update this slide with any item completed before the defense.
+Speaker notes: State these before the examiners find them. For each item, say what will close it: a load test, a consistency study over many live evaluations, and a human review of the bank. [TEAM INPUT] Update this slide with any item completed before the defense.
 
 ---
 
@@ -206,7 +206,7 @@ Speaker notes: Total time about 8 minutes. The point to land: the recruiter foun
 
 ## Slide 16: Questions and answers
 
-- Summary: full reverse-marketplace flow delivered; 314 + 5 + 2 automated tests passing; three verification gaps stated openly.
+- Summary: full reverse-marketplace flow delivered; 316 + 5 + 2 automated tests passing, hosted live run passed; remaining gaps stated openly.
 - Likely questions and short answers are in the notes.
 - Thank you.
 

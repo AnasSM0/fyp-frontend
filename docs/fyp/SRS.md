@@ -303,7 +303,7 @@ Not measured: latency with a live DeepSeek key, latency of a hosted deployment, 
 | --- | --- |
 | NFR-REL-01 | Schema changes shall be applied by Alembic migrations 0001 to 0013, and a PostgreSQL test lane shall check that migrations reach head with pgvector. |
 | NFR-REL-02 | A failed AI call, follow-up call, embedding rebuild or alert shall not corrupt or block the main flow. |
-| NFR-REL-03 | The backend shall have automated tests and two Playwright end-to-end specs. Measured on this branch with SQLite and stub AI: 314 tests passed and 5 were deselected by the default marker filter (tests marked `postgres` or `slow`) in about 122 s. The audit recorded 272 passing at the end of Phase 0. |
+| NFR-REL-03 | The backend shall have automated tests and two Playwright end-to-end specs. Measured on this branch with SQLite and stub AI: 316 tests passed and 5 were deselected by the default marker filter (tests marked `postgres` or `slow`) in about 122 s. The audit recorded 272 passing at the end of Phase 0. |
 
 ## 5. External interface requirements
 

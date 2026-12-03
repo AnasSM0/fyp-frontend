@@ -79,12 +79,12 @@ Totals counted from source: 305 `def test_` functions in `backend/tests/` (300 d
 
 | Lane | Command | Result |
 | --- | --- | --- |
-| Backend, default | `pytest` (from `backend/`) | **314 passed** (includes parametrised cases) |
+| Backend, default | `pytest` (from `backend/`) | **316 passed** (includes parametrised cases) |
 | Backend, PostgreSQL and real-model | `pytest -m "postgres or slow"` | **5 passed** (4 PostgreSQL tests against Docker pgvector, 1 real-model test) |
 | Playwright | `npx playwright test` | **2 of 2 passed** |
 | Frontend static checks | `tsc --noEmit`, `npm run build` | Clean type check; build passes (last recorded in `docs/AUDIT_REPORT.md`; re-run before submission) |
 
-Progress of the default lane across phases: 242 passed at the start of the audit, 272 after the security and scoring phase, 314 at the latest run.
+Progress of the default lane across phases: 242 passed at the start of the audit, 272 after the security and scoring phase, 316 at the latest run.
 
 [TEAM INPUT] Paste the final console output of the three commands (with date and commit hash) as an appendix before submission.
 
@@ -160,7 +160,7 @@ The code runner remains **not a sandbox**. The denylist reduces known escape rou
 These items are not covered by any result above and must not be described as tested:
 
 1. **Live DeepSeek at scale.** One live run was made (see "Live AI run" above). The consistency of the evaluation across many candidates, and the quality of follow-up questions over a larger sample, have not been studied.
-2. **Hosted deployment.** The Vercel plus Neon setup in `docs/DEPLOYMENT.md` has not been deployed or exercised. Dependency size (about 353 MB against a 500 MB limit) and function duration limits were checked on paper only. The fastembed model download on a cold start is untested on Vercel.
+2. **Hosted cold starts and regions.** The hosted run (see "Hosted run" below) passed, but cold-start latency, including the first fastembed model download into `/tmp`, was not measured on its own, and the function and database regions were not tuned.
 3. **Load testing.** No concurrent-user test was run. The in-process rate limiter keeps its counters in memory per instance, so it does not coordinate across several serverless instances.
 4. **Retrieval quality at scale.** Search was checked on small seeded data. HNSW recall and latency with thousands of profiles are unmeasured.
 5. **Integrity signal accuracy.** Server-side heuristics (typing speed, paste share, shingle similarity, stock AI phrases) have unit tests for their rules but no false-positive or false-negative study. They produce evidence for a human reviewer, not proof.
@@ -172,7 +172,7 @@ These items are not covered by any result above and must not be described as tes
 ## 10. Known issues and risks
 
 - Local latency figures use a stub provider and a local database and should be labelled as such wherever they are quoted.
-- Playwright tests create accounts; run them only against local or release-branch environments.
+- Playwright tests and the smoke script create accounts; run them only against local or release-branch environments. The hosted run on 3 December created test accounts on the Neon release branch.
 - Test names and counts will change as development continues; regenerate the table in Section 3 before the final submission.
 
 
@@ -196,4 +196,25 @@ The follow-up questions the live decider generated built on the candidate's own 
 - "Let's come back to the 901 SELECTs per request — which of the practices you listed actually explains that number?"
 - "Your answer covered operational concerns rather than validation. Let's refocus: in FastAPI with Pydantic, ..."
 
-The hosted Vercel and Neon run is still pending.
+## Hosted run (3 December 2026)
+
+Production deployment on Vercel (`experimentalServices`: Next.js frontend, FastAPI backend under `/_/backend`) with the Neon release branch, live DeepSeek, LangChain follow-ups and local bge-small embeddings.
+
+Smoke script: `scripts/smoke_e2e.py --base-url https://<deployment>/_/backend --llm-answers`.
+
+| Measure | Result |
+| --- | --- |
+| Questions answered | 7 (6 planned + 1 adaptive follow-up) |
+| Verified Score | 80 (`v2_70ai_30gpa`), published |
+| Found by recruiter vector search (`matching_mode=vector`), invite accepted | yes, yes |
+| Assessment start | 0.45 s |
+| Answer submit (includes the LangChain follow-up decision) | 4.02 s average, 7.34 s max |
+| Report generation | 12.84 s (October baseline: 3-5 min) |
+| Recruiter search | 0.41 s |
+
+Playwright against the same deployment (`E2E_LLM_ANSWERS=1`, so test candidates answer with DeepSeek and clear the publish gate): **2 of 2 passed** in 2.2 min (anonymity 57 s, marketplace flow 1.2 min).
+
+Two defects appeared only on the hosted stack and were fixed before these results:
+
+1. The Hugging Face downloader used by fastembed wrote to a read-only path (`os error 30`). The embedding provider now points every cache variable at `EMBEDDING_CACHE_DIR` (`/tmp/fastembed`).
+2. `pgvector` was listed in `requirements.txt` but not in `pyproject.toml`, which Vercel installs from. The vector column then fell back to JSON: publish failed with "column embedding is of type vector but expression is of type json", and search failed parsing vector text. The package is now declared, `FlexibleVector` refuses to fall back on PostgreSQL, and `tests/test_dependency_manifests.py` checks that both manifests list the same packages.

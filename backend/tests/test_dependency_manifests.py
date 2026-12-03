@@ -10,10 +10,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Pulled in transitively by langchain-deepseek; not imported by the app.
-ALLOWED_ONLY_IN_REQUIREMENTS = {"openai"}
-
-
 def _name(spec: str) -> str:
     return re.split(r"[\[<>=!~ ;]", spec.strip(), maxsplit=1)[0].lower().replace("_", "-")
 
@@ -27,7 +23,7 @@ def test_requirements_and_pyproject_list_the_same_packages():
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     declared = {_name(spec) for spec in pyproject["project"]["dependencies"]}
 
-    assert requirements - declared - ALLOWED_ONLY_IN_REQUIREMENTS == set()
+    assert requirements - declared == set()
     assert declared - requirements == set()
 
 

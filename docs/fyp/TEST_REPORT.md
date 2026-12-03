@@ -159,7 +159,7 @@ The code runner remains **not a sandbox**. The denylist reduces known escape rou
 
 These items are not covered by any result above and must not be described as tested:
 
-1. **Live DeepSeek at scale.** One live run was made (see "Live AI run" above). The consistency of the evaluation across many candidates, and the quality of follow-up questions over a larger sample, have not been studied.
+1. **Live DeepSeek at scale.** Two live runs were made, one local and one hosted (see "Live AI run" and "Hosted run"). The consistency of the evaluation across many candidates, and the quality of follow-up questions over a larger sample, have not been studied.
 2. **Hosted cold starts and regions.** The hosted run (see "Hosted run" below) passed, but cold-start latency, including the first fastembed model download into `/tmp`, was not measured on its own, and the function and database regions were not tuned.
 3. **Load testing.** No concurrent-user test was run. The in-process rate limiter keeps its counters in memory per instance, so it does not coordinate across several serverless instances.
 4. **Retrieval quality at scale.** Search was checked on small seeded data. HNSW recall and latency with thousands of profiles are unmeasured.

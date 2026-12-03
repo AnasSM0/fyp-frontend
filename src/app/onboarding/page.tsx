@@ -17,8 +17,6 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
-  Sparkles,
-  Target,
   Upload,
   Wand2,
   X,
@@ -27,7 +25,6 @@ import {
 import { useRouter } from "next/navigation";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { MeshBackground } from "@/components/ui/mesh-background";
 import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
 import { fadeUp } from "@/lib/motion";
@@ -659,42 +656,40 @@ export default function TalentProfileBuilderPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] antialiased">
-      <MeshBackground />
-      <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/85 px-4 backdrop-blur-xl md:px-6">
+      <header className="glass relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] px-4 md:px-8">
         <div className="flex items-center gap-3">
-          <div>
-            <BrandLogo imageClassName="h-9" />
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">
-              Talent Profile Builder
-            </div>
-          </div>
+          <BrandLogo imageClassName="h-7" />
+          <span className="hidden text-[13px] text-[var(--color-text-secondary)] sm:inline">Profile setup</span>
         </div>
         <ThemeToggle />
       </header>
 
-      <main className="relative z-10 min-h-0 flex-1 p-3 md:p-5">
-        <div className="mx-auto grid h-full max-w-[1240px] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="flex min-h-0 flex-col overflow-hidden rounded-[22px] border border-[var(--color-border)] bg-[var(--color-card)] shadow-sm">
-            <div className="shrink-0 border-b border-[var(--color-border)] p-4 md:p-5">
+      <main className="relative z-10 min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <div className="mx-auto grid h-full max-w-[1200px] gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="flex min-h-0 flex-col overflow-hidden">
+            <div className="shrink-0 pb-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[var(--color-accent)]">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    AI-assisted profile setup
-                  </div>
-                  <h1 className="mt-2 text-2xl font-bold leading-tight md:text-3xl">Build your verified talent profile</h1>
+                  <p className="text-[14px] text-[var(--color-text-secondary)] tabular-nums">
+                    Step {showBuilder ? stepIndex + 2 : 1} of {STEPS.length + 1}
+                  </p>
+                  <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] md:text-large-title">Build your verified talent profile</h1>
                 </div>
                 {showBuilder && (
                   <div className="text-right">
-                    <div className="text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
-                      Profile completion
-                    </div>
-                    <div className="text-2xl font-bold text-[var(--color-accent)]">{completion}%</div>
+                    <div className="text-[13px] text-[var(--color-text-secondary)]">Profile completion</div>
+                    <div className="text-[28px] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{completion}%</div>
                   </div>
                 )}
               </div>
+              <div className="mb-5 h-1 overflow-hidden rounded-full bg-[var(--color-bg-secondary)]" aria-hidden>
+                <div
+                  className="h-full rounded-full bg-[var(--color-accent)] transition-transform duration-500 ease-out origin-left"
+                  style={{ transform: `scaleX(${(showBuilder ? stepIndex + 2 : 1) / (STEPS.length + 1)})` }}
+                />
+              </div>
               {showBuilder && (
-                <div className="grid gap-2 md:grid-cols-5">
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
                   {STEPS.map((step, index) => {
                     const Icon = step.icon;
                     const active = index === stepIndex;
@@ -705,13 +700,13 @@ export default function TalentProfileBuilderPage() {
                         type="button"
                         onClick={() => setStepIndex(index)}
                         className={cn(
-                          "flex items-center gap-2 rounded-[12px] border px-3 py-2 text-left text-[12px] font-bold transition-all",
+                          "flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color] duration-150",
                           active
-                            ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] text-[var(--color-accent)]"
-                            : "border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
+                            ? "bg-[var(--color-text-primary)] text-[var(--color-bg-primary)]"
+                            : "bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                         )}
                       >
-                        {complete ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Icon className="h-4 w-4" />}
+                        {complete ? <CheckCircle2 className="h-4 w-4 text-[var(--color-verified)]" strokeWidth={1.75} /> : <Icon className="h-4 w-4" strokeWidth={1.75} />}
                         {step.label}
                       </button>
                     );
@@ -720,7 +715,7 @@ export default function TalentProfileBuilderPage() {
               )}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto pb-4">
               {onboardingMode === "choice" && (
                 <ChoiceScreen onManual={chooseManualFlow} onResume={chooseResumeFlow} />
               )}
@@ -741,7 +736,7 @@ export default function TalentProfileBuilderPage() {
                 {resumeReviewActive && (
                   <div className="mb-4 rounded-[14px] border border-emerald-500/30 bg-emerald-500/10 p-4">
                     <div className="flex items-start gap-3">
-                      <FileText className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                      <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-verified)]" />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-emerald-600">
                           Resume imported successfully. Please review and complete any missing information before continuing.
@@ -778,13 +773,13 @@ export default function TalentProfileBuilderPage() {
                       <Field label="Graduation year" value={form.graduationYear} onChange={(value) => updateForm({ graduationYear: value })} placeholder="2026" type="number" review={reviewStatusForField("graduation_year", form.graduationYear, resumeParseResult)} />
                       <Field label="GPA (required)" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
                       <label className="block">
-                        <span className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+                        <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
                           GPA scale (required)
                         </span>
                         <select
                           value={form.gpaScale}
                           onChange={(event) => updateForm({ gpaScale: event.target.value })}
-                          className="w-full rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-3 text-sm text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:ring-4 focus:ring-violet-500/10"
+                          className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
                         >
                           {GPA_SCALES.map((scale) => (
                             <option key={scale} value={scale}>
@@ -849,7 +844,7 @@ export default function TalentProfileBuilderPage() {
                     <div className="space-y-5">
                       {SKILL_GROUPS.map((group) => (
                         <div key={group.label}>
-                          <div className="mb-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{group.label}</div>
+                          <div className="mb-2 text-[13px] font-medium text-[var(--color-text-primary)]">{group.label}</div>
                           <div className="flex flex-wrap gap-2">
                             {group.skills.map((skill) => (
                               <SkillChip key={skill} label={skill} active={form.skills.includes(skill)} onClick={() => toggleSkill(skill)} />
@@ -947,7 +942,7 @@ export default function TalentProfileBuilderPage() {
                     "mb-3 rounded-[12px] border px-4 py-3 text-[13px] font-semibold",
                     profileError
                       ? "border-red-500/30 bg-red-500/10 text-red-500"
-                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-[var(--color-verified)]"
                   )}
                 >
                   {profileError ?? profileNotice}
@@ -958,7 +953,7 @@ export default function TalentProfileBuilderPage() {
                   type="button"
                   onClick={goBack}
                   disabled={stepIndex === 0 || isSavingProfile}
-                  className="inline-flex items-center gap-2 rounded-[12px] border border-[var(--color-border)] px-4 py-3 text-sm font-bold text-[var(--color-text-secondary)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] text-[var(--color-text-secondary)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back
@@ -969,7 +964,7 @@ export default function TalentProfileBuilderPage() {
                       type="button"
                       onClick={() => void handleSaveProfile("/dashboard/student")}
                       disabled={isSavingProfile}
-                      className="inline-flex items-center gap-2 rounded-[12px] border border-[var(--color-border)] px-4 py-3 text-sm font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSavingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                       Save Profile
@@ -978,7 +973,7 @@ export default function TalentProfileBuilderPage() {
                       type="button"
                       onClick={() => void handleSaveProfile("/dashboard/student/interview/prep")}
                       disabled={isSavingProfile}
-                      className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-5 py-3 text-sm font-bold text-[var(--color-text-inverse)] hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSavingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
                       Save & Start Assessment
@@ -988,7 +983,7 @@ export default function TalentProfileBuilderPage() {
                   <button
                     type="button"
                     onClick={goNext}
-                    className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-5 py-3 text-sm font-bold text-[var(--color-text-inverse)] hover:bg-[var(--color-accent-hover)]"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] hover:bg-[var(--color-accent-hover)]"
                   >
                     Next
                     <ArrowRight className="h-4 w-4" />
@@ -1000,14 +995,13 @@ export default function TalentProfileBuilderPage() {
           </section>
 
           {showBuilder && (
-          <aside className="hidden min-h-0 flex-col overflow-hidden rounded-[22px] border border-[var(--color-border)] bg-[var(--color-card)] shadow-sm lg:flex">
-            <div className="border-b border-[var(--color-border)] p-5">
+          <aside className="hidden min-h-0 flex-col overflow-hidden rounded-card bg-[var(--color-bg-secondary)] lg:flex">
+            <div className="p-5 pb-3">
               <div className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-[var(--color-accent)]" />
-                <h2 className="text-lg font-bold">Live Talent Preview</h2>
+                <h2 className="text-[17px] font-semibold">Live Talent Preview</h2>
               </div>
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--color-bg-secondary)]">
-                <div className="h-full rounded-full bg-[var(--color-accent)] transition-all" style={{ width: `${completion}%` }} />
+              <div className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--color-bg-subtle)]">
+                <div className="h-full origin-left rounded-full bg-[var(--color-accent)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${completion / 100})` }} />
               </div>
             </div>
 
@@ -1015,10 +1009,10 @@ export default function TalentProfileBuilderPage() {
               <PreviewBlock label="Target Role" value={form.targetRole || "Not selected"} />
               <PreviewBlock label="Experience" value={form.experienceLevel || "Not set"} />
               <div className="mb-5">
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Tech Stack</div>
+                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Tech Stack</div>
                 <div className="flex flex-wrap gap-2">
                   {form.skills.length ? form.skills.slice(0, 10).map((skill) => (
-                    <span key={skill} className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1 text-[12px] font-semibold text-[var(--color-text-secondary)]">
+                    <span key={skill} className="inline-flex items-center gap-1 rounded-full bg-[var(--color-bg-primary)] px-3 py-1 text-[13px] text-[var(--color-text-primary)]">
                       {skill}
                       <button type="button" onClick={() => toggleSkill(skill)} aria-label={`Remove ${skill}`}>
                         <X className="h-3 w-3" />
@@ -1028,18 +1022,18 @@ export default function TalentProfileBuilderPage() {
                 </div>
               </div>
               <div className="mb-5">
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Assessment Focus</div>
+                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Assessment Focus</div>
                 <ul className="space-y-2">
                   {focusItems.slice(0, 5).map((item) => (
                     <li key={item} className="flex gap-2 text-sm text-[var(--color-text-secondary)]">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" />
                       {item}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mb-5 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Missing Fields</div>
+              <div className="mb-5 rounded-[14px] bg-[var(--color-bg-primary)] p-4">
+                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Missing Fields</div>
                 {missing.length ? (
                   <div className="flex flex-wrap gap-2">
                     {missing.slice(0, 6).map((field) => (
@@ -1049,7 +1043,7 @@ export default function TalentProfileBuilderPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm font-semibold text-emerald-500">Profile is ready to save.</p>
+                  <p className="text-sm font-semibold text-[var(--color-verified)]">Profile is ready to save.</p>
                 )}
               </div>
               <AICopilotCard
@@ -1093,15 +1087,13 @@ function StepCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[18px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 md:p-5">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className="rounded-card bg-[var(--color-bg-secondary)] p-5 md:p-7">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="flex gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
-            <Icon className="h-5 w-5" />
-          </div>
+          <Icon className="mt-1 h-5 w-5 shrink-0 text-[var(--color-text-secondary)]" strokeWidth={1.75} aria-hidden />
           <div>
-            <h2 className="text-xl font-bold text-[var(--color-text-primary)]">{title}</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)]">{description}</p>
+            <h2 className="text-title text-[var(--color-text-primary)]">{title}</h2>
+            <p className="mt-1 max-w-2xl text-[15px] leading-6 text-[var(--color-text-secondary)]">{description}</p>
           </div>
         </div>
         {action}
@@ -1114,10 +1106,10 @@ function StepCard({
 function ChoiceScreen({ onManual, onResume }: { onManual: () => void; onResume: () => void }) {
   return (
     <motion.div variants={fadeUp} initial="hidden" animate="visible" className="mx-auto flex h-full max-w-3xl items-center">
-      <div className="w-full rounded-[18px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 md:p-7">
+      <div className="w-full">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-[var(--color-text-primary)]">Build your candidate profile</h2>
-          <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+          <h2 className="text-title text-[var(--color-text-primary)]">How do you want to start?</h2>
+          <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
             Upload your resume to pre-fill the form, or enter your details manually.
           </p>
         </div>
@@ -1125,22 +1117,22 @@ function ChoiceScreen({ onManual, onResume }: { onManual: () => void; onResume: 
           <button
             type="button"
             onClick={onResume}
-            className="rounded-[16px] border border-[var(--color-accent)] bg-[var(--color-accent-light)] p-5 text-left transition hover:bg-[var(--color-bg-subtle)]"
+            className="rounded-tile bg-[var(--color-bg-secondary)] p-7 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.98]"
           >
-            <Upload className="mb-4 h-7 w-7 text-[var(--color-accent)]" />
-            <div className="text-lg font-bold text-[var(--color-text-primary)]">Upload Resume</div>
-            <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+            <Upload className="mb-6 h-7 w-7 text-[var(--color-accent-ink)]" strokeWidth={1.5} />
+            <div className="text-[21px] font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">Upload Resume</div>
+            <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
               Extract profile fields from a PDF or DOCX, then review and edit before saving.
             </p>
           </button>
           <button
             type="button"
             onClick={onManual}
-            className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5 text-left transition hover:bg-[var(--color-bg-subtle)]"
+            className="rounded-tile bg-[var(--color-bg-secondary)] p-7 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.98]"
           >
-            <FileText className="mb-4 h-7 w-7 text-[var(--color-accent)]" />
-            <div className="text-lg font-bold text-[var(--color-text-primary)]">Enter Details Manually</div>
-            <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
+            <FileText className="mb-6 h-7 w-7 text-[var(--color-accent-ink)]" strokeWidth={1.5} />
+            <div className="text-[21px] font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">Enter Details Manually</div>
+            <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
               Continue with the existing onboarding form and fill each section yourself.
             </p>
           </button>
@@ -1167,18 +1159,15 @@ function ResumeUploadScreen({
 }) {
   return (
     <motion.div variants={fadeUp} initial="hidden" animate="visible" className="mx-auto flex h-full max-w-3xl items-center">
-      <div className="w-full rounded-[18px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 md:p-7">
+      <div className="w-full rounded-tile bg-[var(--color-bg-secondary)] p-6 md:p-8">
         <div className="mb-6 flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
-            <Upload className="h-5 w-5" />
-          </div>
           <div>
-            <h2 className="text-2xl font-bold text-[var(--color-text-primary)]">Upload Resume</h2>
+            <h2 className="text-title text-[var(--color-text-primary)]">Upload Resume</h2>
             <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">PDF or DOCX, max 5MB</p>
           </div>
         </div>
-        <label className="block rounded-[16px] border border-dashed border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5">
-          <span className="mb-2 block text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+        <label className="block rounded-card border border-dashed border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5">
+          <span className="mb-2 block text-[13px] font-medium text-[var(--color-text-primary)]">
             Resume file
           </span>
           <input
@@ -1186,7 +1175,7 @@ function ResumeUploadScreen({
             accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             disabled={state === "loading"}
             onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
-            className="block w-full text-sm text-[var(--color-text-secondary)] file:mr-4 file:rounded-[10px] file:border-0 file:bg-[var(--color-accent)] file:px-4 file:py-2 file:text-sm file:font-bold file:text-[var(--color-text-inverse)]"
+            className="block w-full text-sm text-[var(--color-text-secondary)] file:mr-4 file:rounded-full file:border-0 file:bg-[var(--color-accent)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[var(--color-text-inverse)]"
           />
           {file && <span className="mt-3 block text-sm font-semibold text-[var(--color-text-primary)]">{file.name}</span>}
         </label>
@@ -1197,7 +1186,7 @@ function ResumeUploadScreen({
           </div>
         )}
         {error && (
-          <div className="mt-4 rounded-[12px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-500" role="alert">
+          <div className="mt-4 rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300" role="alert">
             {error}
           </div>
         )}
@@ -1206,7 +1195,7 @@ function ResumeUploadScreen({
             type="button"
             onClick={onManual}
             disabled={state === "loading"}
-            className="rounded-[12px] border border-[var(--color-border)] px-4 py-3 text-sm font-bold text-[var(--color-text-secondary)] disabled:opacity-60"
+            className="h-11 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] disabled:opacity-60"
           >
             Enter Details Manually
           </button>
@@ -1214,7 +1203,7 @@ function ResumeUploadScreen({
             type="button"
             onClick={onParse}
             disabled={!file || state === "loading"}
-            className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-5 py-3 text-sm font-bold text-[var(--color-text-inverse)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {state === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             Upload & Parse
@@ -1242,7 +1231,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+      <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
         {label}
         <FieldReviewBadge review={review} />
       </span>
@@ -1251,7 +1240,7 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-3 text-sm text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:ring-4 focus:ring-violet-500/10"
+        className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
       />
     </label>
   );
@@ -1272,13 +1261,13 @@ function TextArea({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</span>
+      <span className="mb-2 block text-[13px] font-medium text-[var(--color-text-primary)]">{label}</span>
       <textarea
         value={value}
         rows={rows}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full resize-none rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-3 text-sm leading-6 text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:ring-4 focus:ring-violet-500/10"
+        className="w-full resize-none rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] leading-6 text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
       />
     </label>
   );
@@ -1299,14 +1288,14 @@ function SelectField({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+      <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
         {label}
         <FieldReviewBadge review={review} />
       </span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-3 text-sm text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:ring-4 focus:ring-violet-500/10"
+        className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
       >
         {values.map((item) => (
           <option key={item} value={item}>
@@ -1337,7 +1326,7 @@ function FieldReviewBadge({ review }: { review?: FieldReviewStatus }) {
 function ExtractedInformation({ rows }: { rows: Array<{ label: string; value: string }> }) {
   return (
     <div className="mt-4 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-3">
-      <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+      <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">
         Extracted Information
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -1346,12 +1335,12 @@ function ExtractedInformation({ rows }: { rows: Array<{ label: string; value: st
           return (
             <div key={row.label} className="flex items-start gap-2 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-sm">
               {present ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" />
               ) : (
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
               )}
               <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{row.label}</div>
+                <div className="text-[13px] text-[var(--color-text-secondary)]">{row.label}</div>
                 <div className={cn("truncate font-semibold", present ? "text-[var(--color-text-primary)]" : "text-amber-600")}>
                   {present ? row.value : `${row.label} missing`}
                 </div>
@@ -1384,7 +1373,7 @@ function SkillChip({ label, active, onClick }: { label: string; active: boolean;
 function PreviewBlock({ label, value }: { label: string; value: string }) {
   return (
     <div className="mb-5">
-      <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+      <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
       <div className="mt-1 text-base font-bold text-[var(--color-text-primary)]">{value}</div>
     </div>
   );
@@ -1406,11 +1395,10 @@ function AICopilotCard({
   onAddSkill: (skill: string) => void;
 }) {
   return (
-    <div className="rounded-[16px] border border-violet-500/20 bg-violet-500/10 p-4">
+    <div className="rounded-[14px] bg-[var(--color-bg-primary)] p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
-          <div className="text-sm font-bold text-[var(--color-text-primary)]">AI copilot</div>
+          <div className="text-[15px] font-semibold text-[var(--color-text-primary)]">Suggestions</div>
         </div>
         {aiResponse && (
           <span className="rounded-full bg-[var(--color-bg-primary)] px-2.5 py-1 text-[10px] font-bold text-[var(--color-text-muted)]">
@@ -1431,7 +1419,7 @@ function AICopilotCard({
               key={skill}
               type="button"
               onClick={() => onAddSkill(skill)}
-              className="rounded-full border border-violet-500/20 bg-[var(--color-bg-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-accent)]"
+              className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[13px] font-medium text-[var(--color-accent-ink)]"
             >
               + {skill}
             </button>
@@ -1442,7 +1430,7 @@ function AICopilotCard({
         <button
           type="button"
           onClick={onApply}
-          className="mt-3 inline-flex items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-3 py-2 text-[12px] font-bold text-[var(--color-text-inverse)]"
+          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white active:scale-[0.97] transition-transform"
         >
           <Check className="h-3.5 w-3.5" />
           Apply AI suggestions

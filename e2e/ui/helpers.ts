@@ -52,7 +52,8 @@ export async function expectCleanScreen(page: Page, opts: { width?: number } = {
       if (Number(style.fontWeight) > 600) heavy.push(`${describe(el)} weight ${style.fontWeight}`);
       const fontSize = parseFloat(style.fontSize) || 16;
       const tracking = style.letterSpacing === "normal" ? 0 : parseFloat(style.letterSpacing) / fontSize;
-      if (style.textTransform === "uppercase" && tracking > 0.05) shouting.push(describe(el));
+      // Sentence case everywhere: flag any uppercased label, and any tracked-out text.
+      if (style.textTransform === "uppercase" || tracking > 0.05) shouting.push(describe(el));
     }
 
     const gradients: string[] = [];

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { backendAvailable, demoLogin, expectCleanScreen, setTheme } from "./helpers";
+import { backendAvailable, demoLogin, expectCleanScreen, expectRealBackend, setTheme } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
   test(`student requests ${theme}`, async ({ page }) => {
@@ -31,8 +31,10 @@ test("recruiter screens with data", async ({ page }) => {
   test.skip(!(await backendAvailable()), "recruiter data needs the HirdUp API");
   await demoLogin(page, "recruiter");
   await page.goto("/dashboard/company/search");
-  await expect(page.getByPlaceholder("e.g. AI ML FastAPI RAG")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Search", exact: true })).toBeVisible();
+  await expectRealBackend(page);
+  await page.getByPlaceholder("e.g. AI ML FastAPI RAG").fill("backend developer");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("link", { name: /Open Profile/ }).first()).toBeVisible({ timeout: 60_000 });
   await expectCleanScreen(page, { width: 1440 });
   await page.getByRole("link", { name: /Open Profile/ }).first().click();
   await expect(page.getByText("Verified Insights")).toBeVisible();

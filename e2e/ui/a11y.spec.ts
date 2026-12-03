@@ -98,9 +98,19 @@ test.describe("student shell", () => {
     await expect(page.locator("text=Not done").first()).toBeAttached();
   });
 
-  test("interview text areas have names", async ({ page }) => {
+  test("interview answer controls have names", async ({ page }) => {
     await page.goto("/dashboard/student/interview");
-    await expect(page.getByRole("textbox", { name: "Approach note" })).toBeVisible({ timeout: 60_000 });
+    // The current question decides the control: a code note, a written answer, or one-of-many options.
+    const named = page
+      .getByRole("textbox", { name: "Approach note" })
+      .or(page.getByRole("textbox", { name: "Your Answer" }))
+      .or(page.getByRole("radiogroup", { name: "Choose one answer" }));
+    await expect(named.first()).toBeVisible({ timeout: 60_000 });
+    const group = page.getByRole("radiogroup", { name: "Choose one answer" });
+    if (await group.count()) {
+      expect(await group.getByRole("radio").count()).toBeGreaterThan(1);
+      expect(await group.locator('[role="radio"][tabindex="0"]').count()).toBe(1);
+    }
   });
 
   test("onboarding chips expose pressed state", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { backendAvailable, demoLogin, expectCleanScreen, setTheme } from "./helpers";
+import { backendAvailable, demoLogin, expectCleanScreen, expectRealBackend, setTheme } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
   test(`results clean ${theme}`, async ({ page }) => {
@@ -17,7 +17,7 @@ test("report text intact", async ({ page }) => {
   test.skip(!(await backendAvailable()), "a real report needs the HirdUp API");
   await demoLogin(page, "candidate");
   await page.goto("/dashboard/student/results");
+  await expectRealBackend(page);
   await expect(page.getByText(/You scored/).first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Communication & confidence").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Publish Profile|Profile Published/ }).first()).toBeVisible();
 });

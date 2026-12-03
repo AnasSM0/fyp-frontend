@@ -10,6 +10,12 @@ export async function demoLogin(page: Page, role: "candidate" | "recruiter") {
   await page.waitForURL(role === "candidate" ? /\/dashboard\/student$/ : /\/dashboard\/company$/, { timeout: 60_000 });
 }
 
+/** Fails if the page fell back to local demo data, which hides real backend problems. */
+export async function expectRealBackend(page: Page) {
+  await page.waitForTimeout(1500);
+  await expect(page.getByText(/Backend unavailable/i)).toHaveCount(0);
+}
+
 /** Must run before the first navigation: next-themes reads localStorage.theme on load. */
 export async function setTheme(page: Page, theme: "light" | "dark") {
   await page.addInitScript((value) => {
@@ -101,7 +107,7 @@ export async function expectCleanScreen(page: Page, opts: { width?: number } = {
 /** True when the HirdUp API answers; tests that need real recruiter data skip otherwise. */
 export async function backendAvailable(): Promise<boolean> {
   try {
-    const response = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(1500) });
+    const response = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(5000) });
     return response.ok;
   } catch {
     return false;

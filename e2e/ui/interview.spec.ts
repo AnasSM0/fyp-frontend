@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { backendAvailable, demoLogin, expectCleanScreen, setTheme } from "./helpers";
+import { backendAvailable, demoLogin, expectCleanScreen, expectRealBackend, setTheme } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
   test(`prep ${theme}`, async ({ page }) => {
@@ -17,6 +17,7 @@ test("interview screen", async ({ page }) => {
   test.skip(!(await backendAvailable()), "starting an assessment needs the HirdUp API");
   await demoLogin(page, "candidate");
   await page.goto("/dashboard/student/interview/prep");
+  await expectRealBackend(page);
   await expect(page.getByRole("button", { name: /Start Assessment|Continue Assessment/ }).first()).toBeVisible();
   await page.getByRole("button", { name: /Start Assessment|Continue Assessment/ }).first().click();
   await expect(page.getByRole("button", { name: "Submit Answer" })).toBeVisible({ timeout: 90_000 });

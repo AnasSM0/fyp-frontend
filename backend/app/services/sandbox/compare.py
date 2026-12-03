@@ -13,6 +13,8 @@ def _is_number(v: Any) -> bool:
 def values_equal(actual: Any, expected: Any, *, unordered: bool = False, tol: float = 1e-6) -> bool:
     """Deep equality: floats within ``tol``, maps ignore key order, lists ordered
     unless ``unordered`` (which applies to the top-level list only)."""
+    if isinstance(actual, int) and isinstance(expected, int) and not isinstance(actual, bool) and not isinstance(expected, bool):
+        return actual == expected
     if _is_number(actual) and _is_number(expected):
         if isinstance(actual, float) and math.isnan(actual):
             return isinstance(expected, float) and math.isnan(expected)
@@ -62,10 +64,15 @@ def _valid_topological_order(args: dict, actual: Any) -> bool:
         nodes = list(range(args["n"]))
     else:
         nodes = sorted({x for e in edges for x in e})
-    if not isinstance(actual, (list, tuple)) or Counter(actual) != Counter(nodes):
+    if not isinstance(actual, (list, tuple)):
+        return False
+    try:
+        if Counter(actual) != Counter(nodes):
+            return False
+    except TypeError:  # unhashable candidate output
         return False
     position = {node: i for i, node in enumerate(actual)}
-    return all(position[u] < position[v] for u, v in edges)
+    return all(u in position and v in position and position[u] < position[v] for u, v in edges)
 
 
 def _same_multiset(args: dict, actual: Any) -> bool:

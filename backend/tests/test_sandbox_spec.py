@@ -125,3 +125,28 @@ def test_rows_equal_respects_order_flag():
     assert not rows_equal(a, b, order_matters=True)
     assert rows_equal(a, b, order_matters=False)
     assert not rows_equal(a, [[1, "x"]], order_matters=False)
+
+
+def test_large_ints_compare_exactly():
+    assert not values_equal(1_000_000, 1_000_001)
+    assert values_equal(2**80, 2**80)
+    assert not values_equal(2**80, 2**80 + 1)
+    assert values_equal(1.0, 1)
+
+
+def test_parse_rejects_unhashable_kind_and_language():
+    with pytest.raises(SpecError):
+        parse_execution_spec({**PAGINATE, "kind": []})
+    with pytest.raises(SpecError):
+        parse_execution_spec({**PAGINATE, "languages": [[]]})
+    with pytest.raises(SpecError):
+        parse_execution_spec({**PAGINATE, "starter": {"python": "x", "bad": 1}, "languages": ["python"]})
+
+
+def test_topological_checker_never_raises_on_garbage():
+    args = {"n": 3, "edges": [[0, 1], [1, 2]]}
+    check = CHECKERS["valid_topological_order"]
+    assert check(args, [[0], [1], [2]]) is False
+    assert check(args, [{"a": 1}, 1, 2]) is False
+    assert check(args, "012") is False
+    assert check({"n": 2, "edges": [[0, 5]]}, [0, 1]) is False

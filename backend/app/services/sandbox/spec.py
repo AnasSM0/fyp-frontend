@@ -103,7 +103,7 @@ def _require_code_map(data: dict, key: str, languages: list[str]) -> dict[str, s
     if not isinstance(value, dict):
         raise SpecError(f"{key} must map language to code")
     for lang, code in value.items():
-        if lang not in LANGUAGES:
+        if not isinstance(lang, str) or lang not in LANGUAGES:
             raise SpecError(f"{key} has unknown language {lang!r}")
         if lang not in languages:
             raise SpecError(f"{key} has language {lang!r} not listed in languages")
@@ -132,14 +132,14 @@ def parse_execution_spec(data: dict) -> ExecutionSpec:
     if not isinstance(data, dict):
         raise SpecError("execution spec must be an object")
     kind = data.get("kind")
-    if kind not in RUNNABLE_KINDS:
+    if not isinstance(kind, str) or kind not in RUNNABLE_KINDS:
         raise SpecError(f"kind must be one of {sorted(RUNNABLE_KINDS)}, got {kind!r}")
 
     languages = data.get("languages")
     if not isinstance(languages, list) or not languages:
         raise SpecError("languages must be a non-empty list")
     for lang in languages:
-        if lang not in LANGUAGES:
+        if not isinstance(lang, str) or lang not in LANGUAGES:
             raise SpecError(f"unknown language {lang!r}")
 
     spec = ExecutionSpec(

@@ -18,14 +18,14 @@ export function JourneyChecklist({
   const nextIndex = items.findIndex((item) => !item.complete);
 
   return (
-    <section className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+    <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-[16px] font-medium text-[var(--color-text-primary)]">{title}</h2>
-        <span className="font-mono text-[12px] text-[var(--color-text-muted)]">
+        <h2 className="text-[17px] font-semibold text-[var(--color-text-primary)]">{title}</h2>
+        <span className="text-[13px] text-[var(--color-text-secondary)] tabular-nums">
           {completeCount} of {items.length} done
         </span>
       </div>
-      <ol className="divide-y divide-[var(--color-border)]">
+      <ol className="divide-y divide-[var(--color-border-subtle)]">
         {items.map((item, index) => (
           <li key={item.label} className="flex gap-3 py-3 first:pt-0 last:pb-0">
             {item.complete ? (

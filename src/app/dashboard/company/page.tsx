@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import { JourneyChecklist } from "@/components/dashboard/journey-checklist";
+import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   getRecruiterDashboardSummary,
   recruiterMarketplaceErrorMessage,
@@ -52,18 +54,13 @@ export default function CompanyDashboard() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
-      <header>
-        <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--color-text-primary)]">Dashboard</h1>
-        <p className="mt-2 text-[14px] text-[var(--color-text-secondary)]">
-          Published candidate profiles, ranked by assessment evidence and fit for the role you describe
-        </p>
-      </header>
+      <PageTitle title="Dashboard" description="Published candidate profiles, ranked by assessment evidence and fit for the role you describe" />
 
-      <section className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
-        <label htmlFor="ideal-candidate" className="text-[14px] font-medium text-[var(--color-text-primary)]">
+      <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+        <label htmlFor="ideal-candidate" className="text-[17px] font-semibold text-[var(--color-text-primary)]">
           Describe the candidate you need
         </label>
-        <p className="mt-0.5 text-[13px] text-[var(--color-text-muted)]">Role, stack and level in plain words. Search matches by meaning, not exact keywords.</p>
+        <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">Role, stack and level in plain words. Search matches by meaning, not exact keywords.</p>
         <textarea
           id="ideal-candidate"
           value={query}
@@ -71,30 +68,22 @@ export default function CompanyDashboard() {
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) handleDiscover();
           }}
-          className="mt-3 min-h-[96px] w-full resize-none rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-3 text-[14px] leading-6 text-[var(--color-text-primary)] outline-none transition-colors duration-150 placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)]"
+          className="mt-3 min-h-[96px] w-full resize-none rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-3.5 text-[15px] leading-6 text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
           placeholder="e.g. AI ML FastAPI RAG"
         />
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            className="h-9 rounded-[8px] border border-[var(--color-border)] px-3.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)]"
-          >
+          <Button variant="secondary" onClick={() => setQuery("")}>
             Clear
-          </button>
-          <button
-            type="button"
-            onClick={handleDiscover}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)]"
-          >
-            <Search className="h-4 w-4" strokeWidth={1.5} />
+          </Button>
+          <Button onClick={handleDiscover}>
+            <Search className="h-4 w-4" strokeWidth={1.75} />
             Discover Candidates
-          </button>
+          </Button>
         </div>
       </section>
 
       {loadError && (
-        <div role="alert" className="rounded-[10px] border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
+        <div role="alert" className="rounded-control bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
           {loadError}
         </div>
       )}
@@ -121,7 +110,7 @@ export default function CompanyDashboard() {
         <div>
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[16px] font-medium text-[var(--color-text-primary)]">Recommended verified talent</h2>
+              <h2 className="text-[17px] font-semibold text-[var(--color-text-primary)]">Recommended verified talent</h2>
               <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
                 {personalized
                   ? "Top matches from your saved searches, hiring preferences and recent searches"
@@ -142,12 +131,12 @@ export default function CompanyDashboard() {
               </div>
             ))}
             {!loadError && recommended.length === 0 && (
-              <div className="rounded-[10px] border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-[14px] text-[var(--color-text-secondary)]">
+              <div className="rounded-card border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-[14px] text-[var(--color-text-secondary)]">
                 No verified candidates yet. Run the recruiter demo seed or publish candidate reports.
               </div>
             )}
           </div>
-          <Link href="/dashboard/company/search" className="mt-4 inline-flex h-10 items-center gap-2 rounded-[8px] border border-[var(--color-border)] px-4 text-[13px] font-medium text-[var(--color-text-primary)] sm:hidden">
+          <Link href="/dashboard/company/search" className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-4 text-[14px] font-medium text-[var(--color-text-primary)] sm:hidden">
             Open Discover
             <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </Link>
@@ -159,9 +148,9 @@ export default function CompanyDashboard() {
 
 function MetricCard({ label, value, detail }: { label: string; value: number | undefined; detail: string }) {
   return (
-    <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+    <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
       <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
-      <div className="mt-2 font-mono text-[28px] font-medium leading-none text-[var(--color-text-primary)]">
+      <div className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)]">
         {value === undefined ? "–" : value.toLocaleString("en-US")}
       </div>
       <p className="mt-2 text-[12px] text-[var(--color-text-muted)]">{detail}</p>

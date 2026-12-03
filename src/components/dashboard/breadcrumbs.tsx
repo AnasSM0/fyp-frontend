@@ -20,9 +20,9 @@ export function Breadcrumbs({
       {backHref && (
         <Link
           href={backHref}
-          className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--color-bg-secondary)] pl-2 pr-3 text-[13px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           {backLabel}
         </Link>
       )}
@@ -32,11 +32,11 @@ export function Breadcrumbs({
           return (
             <span key={`${item.label}-${index}`} className="flex items-center gap-2">
               {item.href && !isLast ? (
-                <Link href={item.href} className="font-medium text-[var(--color-text-muted)] hover:text-[var(--color-accent)]">
+                <Link href={item.href} className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
                   {item.label}
                 </Link>
               ) : (
-                <span className={isLast ? "font-bold text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]"}>
+                <span className={isLast ? "font-medium text-[var(--color-text-primary)]" : "text-[var(--color-text-secondary)]"}>
                   {item.label}
                 </span>
               )}

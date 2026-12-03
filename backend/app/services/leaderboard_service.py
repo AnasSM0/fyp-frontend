@@ -12,6 +12,7 @@ the earlier report (first to reach the score), then report id.
 
 from __future__ import annotations
 
+from app.services.identity_service import bid_candidate_ids, display_name, display_text
 from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile
 from app.models.user import User
@@ -77,6 +78,7 @@ def leaderboard(
     start = (safe_page - 1) * safe_size
     shortlisted = recruiter_shortlisted_ids(db, recruiter)
     invites = recruiter_active_invites(db, recruiter)
+    revealed = bid_candidate_ids(db, recruiter.id)
     items = []
     for offset, (profile, report, role_key) in enumerate(entries[start : start + safe_size]):
         invite = invites.get(profile.id)
@@ -84,7 +86,7 @@ def leaderboard(
             LeaderboardEntry(
                 rank=start + offset + 1,
                 candidate_id=profile.id,
-                full_name=profile.full_name,
+                full_name=display_name(profile, revealed),
                 target_role=profile.target_role,
                 domain=role_key,
                 domain_label=DOMAINS.get(role_key, role_key),
@@ -92,7 +94,7 @@ def leaderboard(
                 ai_test_score=round(report.ai_test_score, 2),
                 integrity_score=round(report.integrity_score, 2),
                 top_skills=verified_skill_names(profile.verified_skills)[:4] or (profile.skills or [])[:4],
-                summary=report.recruiter_summary,
+                summary=display_text(report.recruiter_summary, profile, revealed),
                 is_shortlisted=profile.id in shortlisted,
                 invite_status=invite.status if invite else None,
             )

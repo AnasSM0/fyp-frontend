@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Cpu, Eye, Globe2, Inbox, ShieldCheck, TrendingUp, Zap } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
+import { AnonymityToggle } from "@/components/dashboard/anonymity-toggle";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
@@ -221,6 +222,7 @@ export default function StudentVisibilityPage() {
           { label: "Profile Visibility" },
         ]}
       />
+      <AnonymityToggle />
 
       <section className="rounded-[20px] border border-[var(--color-border)] bg-white p-7 shadow-sm">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">

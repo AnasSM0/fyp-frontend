@@ -95,11 +95,53 @@ class Smoke:
         return data["access_token"]
 
 
-def answer_payload(question: dict, rng: random.Random) -> dict:
+def llm_answer(question: dict) -> tuple[str, str | None]:
+    """Ask DeepSeek to answer like a strong student (live runs only), so the real
+    evaluator sees genuine answers instead of filler."""
+    import os
+
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    key = os.environ.get("DEEPSEEK_API_KEY") or settings.deepseek_api_key
+    if not key:
+        raise SmokeFailure("--llm-answers needs DEEPSEEK_API_KEY")
+    wants_code = question.get("question_type") in {"coding", "code_reasoning"}
+    prompt = (
+        "You are a strong final-year computer science student in a technical interview. "
+        "Answer the question concisely and specifically (120-200 words), covering these concepts where relevant: "
+        f"{', '.join(question.get('expected_concepts') or [])}.\n\nQuestion: {question['question_text']}"
+    )
+    if wants_code:
+        prompt += "\n\nAfter the explanation, output the code inside one ```python block."
+    response = httpx.post(
+        f"{settings.deepseek_base_url}/chat/completions",
+        headers={"Authorization": f"Bearer {key}"},
+        json={"model": settings.deepseek_model, "messages": [{"role": "user", "content": prompt}], "max_tokens": 700},
+        timeout=120,
+    )
+    response.raise_for_status()
+    text = response.json()["choices"][0]["message"]["content"].strip()
+    code = None
+    if wants_code and "```" in text:
+        parts = text.split("```")
+        code = parts[1].removeprefix("python").strip() if len(parts) > 1 else None
+        text = parts[0].strip() or text
+    return text[:11000], code
+
+
+def answer_payload(question: dict, rng: random.Random, use_llm: bool = False) -> dict:
     payload: dict = {"assessment_question_id": question["id"], "duration_seconds": 180, "metadata": {"smoke": True}}
     options = question.get("objective_options") or []
     if question.get("objective_question") and options:
         payload["selected_option_id"] = options[0]["id"]
+        return payload
+    if use_llm:
+        text, code = llm_answer(question)
+        payload["answer_text"] = text
+        if code:
+            payload["code_text"] = code
         return payload
     payload["answer_text"] = varied_answer(rng)
     if question.get("requires_code") or question.get("question_type") in {"coding", "code_reasoning"}:
@@ -107,7 +149,7 @@ def answer_payload(question: dict, rng: random.Random) -> dict:
     return payload
 
 
-def run(base_url: str, timeout: float) -> dict:
+def run(base_url: str, timeout: float, use_llm: bool = False) -> dict:
     rng = random.Random()
     smoke = Smoke(base_url, timeout)
     smoke.call("GET", "/health")
@@ -144,7 +186,7 @@ def run(base_url: str, timeout: float) -> dict:
         if asked > 20:
             raise SmokeFailure("assessment did not finish after 20 questions")
         start = time.perf_counter()
-        result = smoke.call("POST", f"/assessments/sessions/{session_id}/answers", token=candidate, json=answer_payload(question, rng))
+        result = smoke.call("POST", f"/assessments/sessions/{session_id}/answers", token=candidate, json=answer_payload(question, rng, use_llm))
         answer_times.append(time.perf_counter() - start)
         question = result["next_question"]
     smoke.timings["answer_submit_avg_s"] = round(sum(answer_times) / len(answer_times), 2)
@@ -206,9 +248,10 @@ def main() -> int:
     parser.add_argument("--base-url", default="http://localhost:8000")
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("--json", action="store_true", help="print only the JSON result")
+    parser.add_argument("--llm-answers", action="store_true", help="answer with DeepSeek (live runs), so the real evaluator sees genuine answers")
     args = parser.parse_args()
     try:
-        result = run(args.base_url, args.timeout)
+        result = run(args.base_url, args.timeout, args.llm_answers)
     except (SmokeFailure, httpx.HTTPError) as exc:
         print(f"SMOKE FAILED: {exc}", file=sys.stderr)
         return 1

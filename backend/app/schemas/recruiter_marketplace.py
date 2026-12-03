@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 MatchingMode = Literal["vector", "keyword_fallback"]
@@ -72,6 +72,7 @@ class RecruiterCandidateProfileResponse(BaseModel):
     candidate_id: str
     profile_id: str
     full_name: str | None
+    identity_hidden: bool = False
     target_role: str | None
     university: str | None
     degree: str | None
@@ -96,6 +97,19 @@ class RecruiterInviteCreate(BaseModel):
     message: str | None = Field(default=None, max_length=4000)
     proposed_role: str | None = Field(default=None, max_length=160)
     interview_mode: Literal["online", "onsite"] | None = None
+    # Bid terms (proposal: "a preliminary salary range or perk")
+    salary_min: int | None = Field(default=None, ge=0, le=100_000_000)
+    salary_max: int | None = Field(default=None, ge=0, le=100_000_000)
+    currency: str = Field(default="PKR", min_length=3, max_length=8)
+    perks: list[str] = Field(default_factory=list, max_length=10)
+    interview_window: str | None = Field(default=None, max_length=160)
+
+    @model_validator(mode="after")
+    def salary_range_is_ordered(self) -> "RecruiterInviteCreate":
+        if self.salary_min is not None and self.salary_max is not None and self.salary_min > self.salary_max:
+            raise ValueError("salary_min cannot be greater than salary_max")
+        self.perks = [perk.strip()[:80] for perk in self.perks if perk and perk.strip()]
+        return self
 
 
 class RecruiterInviteCandidateSummary(BaseModel):
@@ -116,6 +130,14 @@ class RecruiterInviteItem(BaseModel):
     created_at: datetime
     updated_at: datetime
     candidate: RecruiterInviteCandidateSummary
+    salary_min: int | None = None
+    salary_max: int | None = None
+    currency: str | None = None
+    perks: list[str] = Field(default_factory=list)
+    interview_window: str | None = None
+    response_message: str | None = None
+    responded_at: datetime | None = None
+    interview_confirmed_at: datetime | None = None
 
 
 class RecruiterInviteListResponse(BaseModel):
@@ -128,6 +150,29 @@ class CandidateRequestCompany(BaseModel):
     industry: str | None = None
 
 
+class CompanyReputation(BaseModel):
+    bids_last_90_days: int
+    accepted_bids: int
+    response_rate: float | None = None
+    median_response_hours: float | None = None
+    average_rating: float | None = None
+    review_count: int = 0
+
+
+class CompanyReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class CompanyReviewRead(BaseModel):
+    id: str
+    rating: int
+    comment: str | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class CandidateRequestItem(BaseModel):
     id: str
     recruiter_id: str
@@ -138,6 +183,18 @@ class CandidateRequestItem(BaseModel):
     status: InviteStatus
     created_at: datetime
     updated_at: datetime
+    salary_min: int | None = None
+    salary_max: int | None = None
+    currency: str | None = None
+    salary_range: str | None = None
+    perks: list[str] = Field(default_factory=list)
+    interview_window: str | None = None
+    response_message: str | None = None
+    responded_at: datetime | None = None
+    interview_confirmed_at: datetime | None = None
+    company_reputation: CompanyReputation | None = None
+    can_review: bool = False
+    my_review: CompanyReviewRead | None = None
 
 
 class CandidateRequestListResponse(BaseModel):

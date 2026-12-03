@@ -149,7 +149,7 @@ export function CandidateSummaryCard({
         </div>
       )}
       {message && (
-        <div className="mt-4 rounded-[10px] border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
+        <div role="alert" className="mt-4 rounded-[10px] border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
           {message}
         </div>
       )}

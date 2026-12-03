@@ -3,7 +3,7 @@
 import { createSavedSearch, deleteSavedSearch, getSavedSearches } from "@/lib/api/recruiter-marketplace-service";
 import type { SavedSearch } from "@/lib/api/types";
 import { useEffect, useState } from "react";
-import { Bookmark, Filter, Search, X, Zap } from "lucide-react";
+import { Bookmark, Filter, Search, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { CandidateSummaryCard } from "@/components/dashboard/candidate-summary-card";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -109,16 +109,20 @@ export default function TalentSearchPage() {
 
         <div className="mt-6 flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--color-text-muted)]" />
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--color-text-secondary)]" strokeWidth={1.75} aria-hidden />
             <input
+              type="search"
+              name="q"
+              aria-label="Describe the candidate"
+              autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => event.key === "Enter" && void handleSearch()}
               placeholder="e.g. AI ML FastAPI RAG"
-              className="h-14 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] pl-12 pr-4 text-[14px] outline-none focus:border-[var(--color-accent)]"
+              className="h-12 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] pl-12 pr-4 text-[15px] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
             />
           </div>
-          <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="h-14 rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 text-[14px] font-bold text-[var(--color-text-secondary)]">
+          <select aria-label="Sort results" name="sort" value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="h-12 rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 text-[15px] text-[var(--color-text-primary)]">
             <option value="match">Sort: Match</option>
             <option value="score">Sort: Score</option>
             <option value="recent">Sort: Recent</option>
@@ -127,11 +131,13 @@ export default function TalentSearchPage() {
             value={minScore}
             onChange={(event) => setMinScore(event.target.value)}
             inputMode="numeric"
+            name="minScore"
+            aria-label="Minimum score"
             placeholder="Min score"
-            className="h-14 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 text-[14px] outline-none focus:border-[var(--color-accent)] md:w-28"
+            className="h-12 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 text-[14px] outline-none focus:border-[var(--color-accent)] md:w-28"
           />
           <button type="button" onClick={() => void handleSearch()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-6 py-3 text-[14px] font-medium text-white hover:bg-[var(--color-accent-hover)] transition-[transform,background-color] active:scale-[0.97]">
-            {isSearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Zap className="h-4 w-4" />}
+            {isSearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden /> : null}
             {isSearching ? "Searching" : "Search"}
           </button>
           <button
@@ -162,23 +168,25 @@ export default function TalentSearchPage() {
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <div className="mr-1 flex items-center gap-1.5 text-[12px] font-bold text-[var(--color-text-muted)]">
-            <Filter className="h-3.5 w-3.5" />
+          <div className="mr-1 flex items-center gap-1.5 text-[13px] text-[var(--color-text-secondary)]">
+            <Filter className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
             Skills
           </div>
           {FILTERS.map((filter) => (
             <button
               key={filter}
+              type="button"
+              aria-pressed={activeFilters.includes(filter)}
               onClick={() => toggleFilter(filter)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-[12px] font-bold",
+                "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors",
                 activeFilters.includes(filter)
-                  ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] text-[var(--color-accent)]"
-                  : "border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]"
+                  ? "bg-[var(--color-text-primary)] text-[var(--color-bg-primary)]"
+                  : "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
               )}
             >
               {filter}
-              {activeFilters.includes(filter) && <X className="ml-1 inline h-3 w-3" />}
+              {activeFilters.includes(filter) && <X className="ml-1 inline h-3 w-3" aria-hidden />}
             </button>
           ))}
         </div>

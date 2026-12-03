@@ -10,7 +10,7 @@ import { LandingNav } from "@/components/landing/landing-nav";
 import { Rankings } from "@/components/landing/rankings";
 import { ScoreMoment } from "@/components/landing/score-moment";
 
-const headline = "text-[36px] font-semibold leading-[1.1] tracking-[-0.025em] md:text-headline";
+const headline = "text-balance text-[36px] font-semibold leading-[1.1] tracking-[-0.025em] md:text-headline";
 const intro = "mt-4 text-[19px] leading-[1.4] tracking-[-0.01em] text-[var(--color-text-secondary)] md:text-intro";
 
 export default function LandingPage() {

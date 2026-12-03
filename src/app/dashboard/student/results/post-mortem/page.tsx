@@ -376,7 +376,7 @@ export default function ImprovementPlanPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--color-bg-primary)] px-4 py-6 text-[var(--color-text-primary)] sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--color-bg-primary)] px-4 py-6 text-[var(--color-text-primary)] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
@@ -694,6 +694,6 @@ export default function ImprovementPlanPage() {
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

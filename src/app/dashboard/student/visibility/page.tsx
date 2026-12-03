@@ -220,7 +220,7 @@ export default function StudentVisibilityPage() {
     "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <main className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
       <div>
         <Breadcrumbs
           backHref="/dashboard/student"
@@ -357,7 +357,7 @@ export default function StudentVisibilityPage() {
         summary="Published report, provider, rubric, and search embedding metadata."
         metadata={visibilityDebugMetadata}
       />
-    </main>
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { IBM_Plex_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { DemoControl } from "@/components/providers/demo-control";
-import { PageTransition } from "@/components/ui/page-transition";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ProviderSwitcher } from "@/components/dev/provider-switcher";
 import { appConfig } from "@/lib/config";
@@ -34,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plexMono.variable} h-full antialiased light scroll-smooth`}
+      className={`${inter.variable} ${plexMono.variable} h-full antialiased light motion-safe:scroll-smooth`}
       suppressHydrationWarning
     >
       <body 
@@ -48,9 +48,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <DemoProvider>
-            <PageTransition>
-              {children}
-            </PageTransition>
+            <MotionProvider>{children}</MotionProvider>
             {appConfig.devToolsEnabled && (
               <>
                 <DemoControl />

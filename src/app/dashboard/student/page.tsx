@@ -319,7 +319,7 @@ export default function StudentDashboardPage() {
     : "Your profile is not published yet";
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
       <PageTitle
         title="Dashboard"
         description={
@@ -426,7 +426,7 @@ export default function StudentDashboardPage() {
             </Link>
           </div>
           <div className="space-y-3">
-            {inviteActionError && <p className="text-[13px] text-rose-600">{inviteActionError}</p>}
+            {inviteActionError && <p role="alert" className="text-[13px] text-rose-600">{inviteActionError}</p>}
             {pendingInvites.slice(0, 2).map((invite) => (
               <article key={invite.id} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -443,7 +443,7 @@ export default function StudentDashboardPage() {
                     <button onClick={() => void handleDashboardInviteResponse(invite.id, "accepted")} className="h-8 flex-1 rounded-full bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white transition-[transform,background-color] duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.97]">
                       Accept
                     </button>
-                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "declined")} className="h-8 flex-1 rounded-full bg-[var(--color-bg-secondary)] px-3.5 text-[13px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
+                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "declined")} className="h-8 flex-1 rounded-full bg-[var(--color-card)] px-3.5 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
                       Decline
                     </button>
                   </div>
@@ -494,7 +494,7 @@ export default function StudentDashboardPage() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

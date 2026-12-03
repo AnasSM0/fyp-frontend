@@ -451,7 +451,7 @@ export default function AssessmentSetupPage() {
   const tone = stateTone(prepState.view);
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1080px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-[1080px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
       <Breadcrumbs
         backHref="/dashboard/student"
         items={[
@@ -595,6 +595,6 @@ export default function AssessmentSetupPage() {
           </aside>
         </section>
       )}
-    </main>
+    </div>
   );
 }

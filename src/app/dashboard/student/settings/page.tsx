@@ -35,7 +35,7 @@ export default function StudentSettingsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/student" items={[{ label: "Student Dashboard", href: "/dashboard/student" }, { label: "Settings" }]} />
       <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Settings</h1>
       {message && <p className="mt-2 text-[13px] text-red-600">{message}</p>}
@@ -85,6 +85,6 @@ export default function StudentSettingsPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

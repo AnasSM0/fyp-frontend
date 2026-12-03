@@ -79,7 +79,7 @@ export default function StudentRequestsPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1080px] flex-col gap-6 px-4 py-8 md:px-8 md:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-[1080px] flex-col gap-6 px-4 py-8 md:px-8 md:py-10">
       <div>
         <Breadcrumbs backHref="/dashboard/student" items={[{ label: "Dashboard", href: "/dashboard/student" }, { label: "Interview bids" }]} />
         <PageTitle
@@ -153,6 +153,7 @@ export default function StudentRequestsPage() {
                       value={replies[invite.id] ?? ""}
                       onChange={(event) => setReplies((current) => ({ ...current, [invite.id]: event.target.value }))}
                       placeholder="Optional message to the company"
+                      aria-label="Message to the company"
                       rows={2}
                       className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-[14px] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
                     />
@@ -184,7 +185,7 @@ export default function StudentRequestsPage() {
           <MarketplaceEmptyState icon={Inbox} title={`No ${activeStatus} bids`} description="Bids appear here as companies discover your verified profile." actionHref="/dashboard/student/visibility" actionLabel="Check visibility" />
         )}
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -252,7 +253,7 @@ function ReviewForm({ inviteId, onDone }: { inviteId: string; onDone: () => void
           </button>
         ))}
       </div>
-      <input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Optional comment" className="mb-2 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-[14px] outline-none focus:border-[var(--color-accent)]" />
+      <input value={comment} onChange={(event) => setComment(event.target.value)} aria-label="Review comment" placeholder="Optional comment" className="mb-2 w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-[14px] outline-none focus:border-[var(--color-accent)]" />
       <button type="button" disabled={!rating || busy} onClick={() => void submit()} className="h-9 w-full rounded-full bg-[var(--color-accent)] px-3 text-[14px] font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-50">
         Submit review
       </button>

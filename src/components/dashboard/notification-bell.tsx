@@ -53,8 +53,20 @@ export function NotificationBell() {
     const onClick = (event: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) setOpen(false);
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if (panelRef.current && !panelRef.current.contains(event.target as Node)) setOpen(false);
+    };
     window.addEventListener("mousedown", onClick);
-    return () => window.removeEventListener("mousedown", onClick);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("focusin", onFocusIn);
+    return () => {
+      window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("focusin", onFocusIn);
+    };
   }, [open]);
 
   const openItem = async (item: AppNotification) => {
@@ -77,10 +89,12 @@ export function NotificationBell() {
       <button
         type="button"
         aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+        aria-expanded={open}
+        aria-controls="notification-panel"
         onClick={() => setOpen((value) => !value)}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
       >
-        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
         {unread > 0 && (
           <span className="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-[var(--color-accent)] px-1 text-center text-[10px] font-semibold leading-[16px] text-white tabular-nums">
             {unread > 9 ? "9+" : unread}
@@ -88,7 +102,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
+        <div id="notification-panel" role="region" aria-label="Notifications" className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
           <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3">
             <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">Notifications</span>
             {unread > 0 && (

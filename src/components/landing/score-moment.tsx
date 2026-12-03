@@ -39,8 +39,9 @@ export function ScoreMoment() {
   return (
     <div ref={ref} className="text-center">
       <p className="text-[21px] font-semibold text-[#A1A1A6]">Verified score</p>
-      <p className="mt-2 text-[120px] font-semibold leading-none tracking-[-0.04em] text-[#F5F5F7] tabular-nums md:text-[200px]" aria-label="82 out of 100">
-        {value}
+      <p className="mt-2 text-[120px] font-semibold leading-none tracking-[-0.04em] text-[#F5F5F7] tabular-nums md:text-[200px]">
+        <span aria-hidden>{value}</span>
+        <span className="sr-only">82 out of 100</span>
       </p>
       <p className="mx-auto mt-6 max-w-[30rem] text-[19px] leading-[1.4] text-[#A1A1A6] md:text-intro">
         Out of 100, with every answer behind it. Recruiters read the evidence, not just the number.

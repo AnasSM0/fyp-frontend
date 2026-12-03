@@ -549,18 +549,36 @@ function ObjectiveOptions({
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
       <div className="mb-3">
-        <p className="text-[15px] font-bold text-[var(--color-text-primary)]">Choose one answer</p>
+        <p id="objective-options-label" className="text-[15px] font-semibold text-[var(--color-text-primary)]">Choose one answer</p>
         <p className="text-[12px] text-[var(--color-text-muted)]">
           This objective check is scored by the backend. The answer key is hidden until evaluation is complete.
         </p>
       </div>
-      <div className="grid gap-2 overflow-y-auto">
+      <div
+        className="grid gap-2 overflow-y-auto"
+        role="radiogroup"
+        aria-labelledby="objective-options-label"
+        onKeyDown={(event) => {
+          if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(event.key)) return;
+          event.preventDefault();
+          const current = options.findIndex((option) => option.id === selectedOptionId);
+          const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+          const next = options[(current + step + options.length) % options.length];
+          onSelect(next.id);
+          (event.currentTarget.querySelector(`[data-option-id="${next.id}"]`) as HTMLElement | null)?.focus();
+        }}
+      >
         {options.map((option, index) => {
           const selected = selectedOptionId === option.id;
+          const focusable = selected || (!selectedOptionId && index === 0);
           return (
             <button
               key={option.id}
               type="button"
+              role="radio"
+              aria-checked={selected}
+              tabIndex={focusable ? 0 : -1}
+              data-option-id={option.id}
               onClick={() => onSelect(option.id)}
               className={`flex items-start gap-3 rounded-[10px] border p-3 text-left transition ${
                 selected
@@ -598,9 +616,10 @@ function AnswerGuideDisclosure({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 text-left"
       >
-        <span className="text-[13px] font-bold text-[var(--color-text-secondary)]">Answer guide</span>
+        <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">Answer guide</span>
         {open ? (
           <ChevronUp className="h-4 w-4 text-[var(--color-text-muted)]" />
         ) : (
@@ -1131,10 +1150,11 @@ export default function AIInterviewPage() {
           {!finishAvailable && (
             <button
               onClick={handleSaveDraft}
-              className="hidden h-9 items-center gap-2 rounded-full px-3.5 text-[14px] font-medium text-[var(--color-text-secondary)] transition-[background-color,color] duration-150 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] md:flex"
+              aria-label={draftSaved ? "Draft Saved" : "Save Draft"}
+              className="flex h-9 items-center gap-2 rounded-full px-2.5 text-[14px] font-medium text-[var(--color-text-secondary)] transition-[background-color,color] duration-150 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] md:px-3.5"
             >
-              <Save className="w-4 h-4" strokeWidth={1.5} />
-              {draftSaved ? "Draft Saved" : "Save Draft"}
+              <Save className="w-4 h-4" strokeWidth={1.5} aria-hidden />
+              <span className="hidden md:inline">{draftSaved ? "Draft Saved" : "Save Draft"}</span>
             </button>
           )}
 
@@ -1210,10 +1230,11 @@ export default function AIInterviewPage() {
                 </div>
               )}
               <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] p-3">
-                <p className="text-[13px] text-[var(--color-text-secondary)]">
+                <label htmlFor="approach-note" className="text-[13px] text-[var(--color-text-secondary)]">
                   Approach note
-                </p>
+                </label>
                 <textarea
+                  id="approach-note"
                   value={inputValue}
                   onChange={(event) => {
                     setInputValue(event.target.value);
@@ -1341,7 +1362,7 @@ export default function AIInterviewPage() {
                   spellCheck={false}
                   aria-label="Code answer editor"
                   placeholder="# Write the implementation or patch for this question here."
-                  className="h-full flex-1 resize-none overflow-auto border-0 bg-[#1E1E1E] p-5 font-mono text-[13px] leading-[22px] text-[#D4D4D4] outline-none"
+                  className="h-full flex-1 resize-none overflow-auto border-0 bg-[#1E1E1E] p-5 font-mono text-[13px] leading-[22px] text-[#D4D4D4] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent)]"
                 />
               </>
             ) : (
@@ -1365,7 +1386,7 @@ export default function AIInterviewPage() {
                   <>
                     <div className="flex shrink-0 items-center justify-between gap-3">
                       <div>
-                        <p className="text-[15px] font-bold text-[var(--color-text-primary)]">Your Answer</p>
+                        <label htmlFor="written-answer" className="text-[15px] font-semibold text-[var(--color-text-primary)]">Your Answer</label>
                         <p className="text-[12px] text-[var(--color-text-muted)]">{answerGuidance.expectation}</p>
                       </div>
                       <button
@@ -1379,6 +1400,7 @@ export default function AIInterviewPage() {
                       </button>
                     </div>
                     <textarea
+                      id="written-answer"
                       value={inputValue}
                       onChange={(event) => {
                         setInputValue(event.target.value);
@@ -1397,6 +1419,8 @@ export default function AIInterviewPage() {
           {finishAvailable ? null : isCodeFocused ? (
             <div className="shrink-0 border-t border-[#333]">
               <button
+                type="button"
+                aria-expanded={consoleOpen}
                 onClick={() => setConsoleOpen((v) => !v)}
                 className="w-full h-10 bg-[#252526] hover:bg-[#2D2D30] flex items-center justify-between px-5 transition-colors"
               >

@@ -812,7 +812,7 @@ export default function ResultsPage() {
                 <div key={skill.label}>
                   <div className="mb-2 flex justify-between gap-4">
                     <span className="text-sm font-semibold">{skill.label}</span>
-                    <span className="font-mono text-sm font-bold text-[var(--color-accent)]"><AnimatedCounter value={skill.pct} />%</span>
+                    <span className="text-[15px] font-semibold tabular-nums"><AnimatedCounter value={skill.pct} />%</span>
                   </div>
                   <ScoreBar pct={skill.pct} color={skill.color} delay={index * 0.05} />
                 </div>
@@ -912,13 +912,15 @@ export default function ResultsPage() {
               return (
                 <div key={index} className="overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)]">
                   <button
+                    type="button"
+                    aria-expanded={open}
                     onClick={() => setOpenQ(open ? null : index)}
                     className="flex w-full items-start gap-4 px-5 py-4 text-left"
                   >
-                    <span className="mt-0.5 font-mono text-xs font-bold text-[var(--color-accent)]">Q{index + 1}</span>
+                    <span className="mt-0.5 text-[13px] text-[var(--color-text-secondary)] tabular-nums">Q{index + 1}</span>
                     <span className="flex-1 text-sm font-semibold leading-6">{item.question}</span>
-                    <span className="shrink-0 font-mono text-sm font-bold text-[var(--color-accent)]">{item.score}/100</span>
-                    {open ? <ChevronUp className="mt-0.5 h-4 w-4 text-[var(--color-text-muted)]" /> : <ChevronDown className="mt-0.5 h-4 w-4 text-[var(--color-text-muted)]" />}
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums">{item.score}/100</span>
+                    {open ? <ChevronUp className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden /> : <ChevronDown className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden />}
                   </button>
                   <AnimatePresence>
                     {open && (

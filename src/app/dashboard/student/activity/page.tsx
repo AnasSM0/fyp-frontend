@@ -52,7 +52,7 @@ export default function StudentActivityPage() {
   }, []);
 
   return (
-    <main className="mx-auto min-h-full w-full max-w-[980px] px-4 py-8 md:px-8">
+    <div className="mx-auto min-h-full w-full max-w-[980px] px-4 py-8 md:px-8">
       <Breadcrumbs
         backHref="/dashboard/student"
         items={[
@@ -110,6 +110,6 @@ export default function StudentActivityPage() {
           />
         )}
       </section>
-    </main>
+    </div>
   );
 }

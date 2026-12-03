@@ -91,6 +91,12 @@ function CompanyShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <a
+        href="#app-main"
+        className="sr-only z-[200] rounded-full bg-[var(--color-accent)] px-4 py-2 text-[14px] font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Skip to content
+      </a>
       <aside className="fixed left-0 top-0 z-50 hidden h-screen w-[248px] border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] md:block">
         <div className="flex h-full flex-col p-4">
           <Link href="/dashboard/company" className="mb-6 flex flex-col gap-1 rounded-[8px] px-3 py-2">
@@ -105,6 +111,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "group flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px] transition-colors duration-150",
                     active
@@ -158,7 +165,16 @@ function CompanyShell({ children }: { children: ReactNode }) {
       <div className="min-h-screen md:ml-[248px]">
         <GlassBar as="header" className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between px-4 md:left-[248px] md:px-8">
           <div className="flex items-center gap-3">
-            <MobileDashboardNav nav={NAV} title="HirdUp" subtitle="Company Portal" homeHref="/dashboard/company" />
+            <MobileDashboardNav
+              nav={NAV}
+              title="HirdUp"
+              subtitle="Company portal"
+              homeHref="/dashboard/company"
+              onSignOut={() => {
+                logout();
+                router.replace("/login");
+              }}
+            />
             <span className="text-[15px] font-medium text-[var(--color-text-primary)]">{pageTitle}</span>
           </div>
           <div className="flex items-center gap-3">
@@ -174,7 +190,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
           </div>
         </GlassBar>
 
-        <div className="pt-16">{children}</div>
+        <div id="app-main" tabIndex={-1} className="pt-16 outline-none">{children}</div>
       </div>
     </>
   );

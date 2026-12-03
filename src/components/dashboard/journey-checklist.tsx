@@ -29,7 +29,7 @@ export function JourneyChecklist({
         {items.map((item, index) => (
           <li key={item.label} className="flex gap-3 py-3 first:pt-0 last:pb-0">
             {item.complete ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" strokeWidth={1.5} />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" strokeWidth={1.5} aria-hidden />
             ) : (
               <Circle
                 className={cn(
@@ -37,6 +37,7 @@ export function JourneyChecklist({
                   index === nextIndex ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]"
                 )}
                 strokeWidth={1.5}
+                aria-hidden
               />
             )}
             <div>
@@ -47,6 +48,7 @@ export function JourneyChecklist({
                 )}
               >
                 {item.label}
+                <span className="sr-only">{item.complete ? ", Completed" : ", Not done"}</span>
               </div>
               <p className="mt-0.5 text-[13px] leading-5 text-[var(--color-text-muted)]">{item.description}</p>
             </div>

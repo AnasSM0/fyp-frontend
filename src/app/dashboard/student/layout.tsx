@@ -124,6 +124,12 @@ function StudentShell({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <a
+        href="#app-main"
+        className="sr-only z-[200] rounded-full bg-[var(--color-accent)] px-4 py-2 text-[14px] font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Skip to content
+      </a>
       <aside className="fixed left-0 top-0 z-50 hidden h-dvh w-[248px] flex-col overflow-hidden border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] md:flex">
         <div className="flex h-full flex-col p-4">
           <Link href="/dashboard/student" className="mb-6 flex flex-col gap-1 rounded-[8px] px-3 py-2">
@@ -138,6 +144,7 @@ function StudentShell({ children }: { children: ReactNode }) {
                 <Link
                   key={href}
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "group flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px] transition-colors duration-150",
                     active
@@ -188,12 +195,24 @@ function StudentShell({ children }: { children: ReactNode }) {
       <div className="h-dvh overflow-hidden bg-[var(--color-bg-primary)] md:ml-[248px]">
         <GlassBar as="header" scrollTarget="app-main" className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between px-4 md:left-[248px] md:px-8">
           <div className="flex items-center gap-3">
-            <MobileDashboardNav nav={NAV} title="HirdUp" subtitle="Student Portal" homeHref="/dashboard/student" />
-            <form onSubmit={handleSearch} className="hidden h-9 w-72 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-3.5 focus-within:shadow-[var(--shadow-focus)] md:flex">
+            <MobileDashboardNav
+              nav={NAV}
+              title="HirdUp"
+              subtitle="Student portal"
+              homeHref="/dashboard/student"
+              onSignOut={() => {
+                logout();
+                router.replace("/login");
+              }}
+            />
+            <form onSubmit={handleSearch} role="search" className="hidden h-9 w-72 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-3.5 focus-within:shadow-[var(--shadow-focus)] md:flex">
               <Search className="h-4 w-4 text-[var(--color-text-muted)]" strokeWidth={1.5} />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                type="search"
+                name="q"
+                aria-label="Search activity and requests"
                 className="w-full border-none bg-transparent text-[14px] outline-none placeholder:text-[var(--color-text-muted)]"
                 placeholder="Search activity or requests"
               />
@@ -212,7 +231,7 @@ function StudentShell({ children }: { children: ReactNode }) {
           </div>
         </GlassBar>
 
-        <main id="app-main" className="h-dvh min-h-0 overflow-y-auto pt-16">{children}</main>
+        <main id="app-main" tabIndex={-1} className="h-dvh min-h-0 scroll-pt-16 overflow-y-auto pt-16 outline-none">{children}</main>
       </div>
     </>
   );

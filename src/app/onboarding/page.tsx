@@ -767,11 +767,11 @@ export default function TalentProfileBuilderPage() {
                     description="These are normal profile fields. No AI needed."
                   >
                     <div className="grid gap-4 md:grid-cols-2">
-                      <Field label="Full name" value={form.fullName} onChange={(value) => updateForm({ fullName: value })} placeholder="e.g. Anas Malik" review={reviewStatusForField("full_name", form.fullName, resumeParseResult)} />
+                      <Field label="Full name" autoComplete="name" value={form.fullName} onChange={(value) => updateForm({ fullName: value })} placeholder="e.g. Anas Malik" review={reviewStatusForField("full_name", form.fullName, resumeParseResult)} />
                       <Field label="University" value={form.university} onChange={(value) => updateForm({ university: value })} placeholder="e.g. FAST NUCES" review={reviewStatusForField("university", form.university, resumeParseResult)} />
                       <Field label="Degree" value={form.degree} onChange={(value) => updateForm({ degree: value })} placeholder="e.g. BS Computer Science" review={reviewStatusForField("degree", form.degree, resumeParseResult)} />
                       <Field label="Graduation year" value={form.graduationYear} onChange={(value) => updateForm({ graduationYear: value })} placeholder="2026" type="number" review={reviewStatusForField("graduation_year", form.graduationYear, resumeParseResult)} />
-                      <Field label="GPA (required)" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
+                      <Field label="GPA (required)" inputMode="decimal" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
                       <label className="block">
                         <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
                           GPA scale (required)
@@ -803,17 +803,18 @@ export default function TalentProfileBuilderPage() {
                         <button
                           key={item.role}
                           type="button"
+                          aria-pressed={form.targetRole === item.role}
                           onClick={() => updateForm({ targetRole: item.role })}
                           className={cn(
-                            "rounded-[16px] border p-4 text-left transition-all",
+                            "rounded-card p-4 text-left transition-[background-color,box-shadow] duration-150",
                             form.targetRole === item.role
-                              ? "border-[var(--color-accent)] bg-[var(--color-accent-light)]"
-                              : "border-[var(--color-border)] bg-[var(--color-bg-secondary)] hover:bg-[var(--color-bg-subtle)]"
+                              ? "bg-[var(--color-bg-primary)] shadow-[inset_0_0_0_2px_var(--color-accent)]"
+                              : "bg-[var(--color-bg-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)]"
                           )}
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="font-bold text-[var(--color-text-primary)]">{item.role}</div>
-                            {form.targetRole === item.role && <Check className="h-4 w-4 text-[var(--color-accent)]" />}
+                            {form.targetRole === item.role && <Check className="h-4 w-4 text-[var(--color-accent-ink)]" aria-hidden />}
                           </div>
                           <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.focus}</p>
                         </button>
@@ -835,8 +836,8 @@ export default function TalentProfileBuilderPage() {
                     title="Skills and tech stack"
                     description="Select what you have used hands-on. AI can suggest missing role-fit signals."
                     action={
-                      <button type="button" onClick={() => void runAiAssist("skills")} className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-2 text-[12px] font-bold text-[var(--color-accent)]">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                      <button type="button" disabled={aiState === "loading"} onClick={() => void runAiAssist("skills")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
+                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
                         Improve with AI
                       </button>
                     }
@@ -861,9 +862,11 @@ export default function TalentProfileBuilderPage() {
                           onChange={(event) => setCustomSkill(event.target.value)}
                           onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), addCustomSkill())}
                           placeholder="Add custom skill"
-                          className="min-w-0 flex-1 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-accent)]"
+                          aria-label="Add custom skill"
+                          name="customSkill"
+                          className="min-w-0 flex-1 rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
                         />
-                        <button type="button" onClick={addCustomSkill} className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-4 py-2.5 text-sm font-bold text-[var(--color-text-inverse)]">
+                        <button type="button" onClick={addCustomSkill} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-4 text-[15px] font-medium text-white transition-[transform,background-color] active:scale-[0.97]">
                           <Plus className="h-4 w-4" />
                           Add
                         </button>
@@ -878,8 +881,8 @@ export default function TalentProfileBuilderPage() {
                     title="Projects and evidence"
                     description="Give the assessment useful context without making the profile feel like a chat transcript."
                     action={
-                      <button type="button" onClick={() => void runAiAssist("project")} className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-2 text-[12px] font-bold text-[var(--color-accent)]">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                      <button type="button" onClick={() => void runAiAssist("project")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
+                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
                         Improve with AI
                       </button>
                     }
@@ -889,12 +892,12 @@ export default function TalentProfileBuilderPage() {
                       <TextArea label="What you personally built" value={form.projectContribution} onChange={(value) => updateForm({ projectContribution: value })} placeholder="Mention specific components, APIs, database work, integrations, or debugging you handled." rows={3} />
                       <div className="grid gap-4 md:grid-cols-2">
                         <Field label="Project stack" value={form.projectStack} onChange={(value) => updateForm({ projectStack: value })} placeholder="React, FastAPI, PostgreSQL" review={reviewStatusForField("tech_stack", form.projectStack || form.skills, resumeParseResult)} />
-                        <Field label="Portfolio link" value={form.portfolioUrl} onChange={(value) => updateForm({ portfolioUrl: value })} placeholder="https://..." review={reviewStatusForField("portfolio_url", form.portfolioUrl, resumeParseResult)} />
+                        <Field label="Portfolio link" value={form.portfolioUrl} onChange={(value) => updateForm({ portfolioUrl: value })} type="url" placeholder="https://…" review={reviewStatusForField("portfolio_url", form.portfolioUrl, resumeParseResult)} />
                       </div>
                       <TextArea label="Hardest technical challenge" value={form.hardestChallenge} onChange={(value) => updateForm({ hardestChallenge: value })} placeholder="What broke, what tradeoff did you make, or what design decision mattered?" rows={2} />
                       <div className="grid gap-4 md:grid-cols-2">
-                        <Field label="LinkedIn" value={form.linkedinUrl} onChange={(value) => updateForm({ linkedinUrl: value })} placeholder="https://linkedin.com/in/..." review={reviewStatusForField("linkedin_url", form.linkedinUrl, resumeParseResult)} />
-                        <Field label="Resume URL" value={form.resumeUrl} onChange={(value) => updateForm({ resumeUrl: value })} placeholder="https://..." />
+                        <Field label="LinkedIn" value={form.linkedinUrl} onChange={(value) => updateForm({ linkedinUrl: value })} type="url" placeholder="https://linkedin.com/in/…" review={reviewStatusForField("linkedin_url", form.linkedinUrl, resumeParseResult)} />
+                        <Field label="Resume URL" value={form.resumeUrl} onChange={(value) => updateForm({ resumeUrl: value })} type="url" placeholder="https://…" />
                       </div>
                     </div>
                   </StepCard>
@@ -906,8 +909,8 @@ export default function TalentProfileBuilderPage() {
                     title="AI assessment blueprint"
                     description="This is how your profile will guide the RAG-backed assessment."
                     action={
-                      <button type="button" onClick={() => void runAiAssist("blueprint")} className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-2 text-[12px] font-bold text-[var(--color-accent)]">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                      <button type="button" onClick={() => void runAiAssist("blueprint")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
+                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
                         Generate Blueprint
                       </button>
                     }
@@ -1221,6 +1224,8 @@ function Field({
   placeholder,
   type = "text",
   review,
+  autoComplete,
+  inputMode,
 }: {
   label: string;
   value: string;
@@ -1228,6 +1233,8 @@ function Field({
   placeholder: string;
   type?: string;
   review?: FieldReviewStatus;
+  autoComplete?: string;
+  inputMode?: "text" | "decimal" | "numeric" | "url";
 }) {
   return (
     <label className="block">
@@ -1240,6 +1247,9 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        spellCheck={type === "url" ? false : undefined}
         className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
       />
     </label>
@@ -1357,12 +1367,13 @@ function SkillChip({ label, active, onClick }: { label: string; active: boolean;
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-3 py-2 text-[13px] font-bold transition-all",
+        "h-9 rounded-full px-3.5 text-[14px] font-medium transition-colors duration-150",
         active
-          ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] text-[var(--color-accent)]"
-          : "border-[var(--color-border)] bg-[var(--color-bg-primary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
+          ? "bg-[var(--color-text-primary)] text-[var(--color-bg-primary)]"
+          : "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)]"
       )}
     >
       {label}

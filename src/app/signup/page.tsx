@@ -124,8 +124,10 @@ export default function SignUpPage() {
           <Field label="Email address" id="email">
             <input
               type="email"
+              name="email"
               required
               autoComplete="email"
+              spellCheck={false}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@company.com"
@@ -138,6 +140,7 @@ export default function SignUpPage() {
                 type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
+                name="password"
                 autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -151,7 +154,7 @@ export default function SignUpPage() {
               aria-label={showPassword ? "Hide password" : "Show password"}
               className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]"
             >
-              {showPassword ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              {showPassword ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />}
             </button>
           </div>
 
@@ -168,7 +171,7 @@ export default function SignUpPage() {
           ) : null}
 
           <Button type="submit" size="lg" className="mt-1 w-full" loading={isSubmitting}>
-            {isSubmitting ? "Creating Account..." : "Create Account"}
+            {isSubmitting ? "Creating Account…" : "Create Account"}
           </Button>
         </form>
 

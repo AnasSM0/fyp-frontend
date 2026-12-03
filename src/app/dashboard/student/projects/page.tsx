@@ -28,7 +28,7 @@ export default function StudentProjectsPage() {
   const projectQuality = (report?.report_json.project_quality ?? null) as { summary?: string; limitations?: string[] } | null;
 
   return (
-    <main className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/student" items={[{ label: "Student Dashboard", href: "/dashboard/student" }, { label: "Projects / Portfolio" }]} />
       <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Projects &amp; Portfolio</h1>
       <p className="mt-2 max-w-2xl text-[15px] text-[var(--color-text-secondary)]">
@@ -68,6 +68,6 @@ export default function StudentProjectsPage() {
           <p className="text-[13px] text-[var(--color-text-secondary)]">Complete an assessment to see how your project evidence was evaluated.</p>
         )}
       </section>
-    </main>
+    </div>
   );
 }

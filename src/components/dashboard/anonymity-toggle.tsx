@@ -10,14 +10,18 @@ export function AnonymityToggle() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     getCandidateProfile()
       .then((profile) => setEnabled(Boolean(profile.anonymous_until_bid)))
-      .catch(() => setEnabled(null));
+      .catch(() => setEnabled(null))
+      .finally(() => setLoaded(true));
   }, []);
 
-  if (enabled === null) return null;
+  // Without the profile API there is nothing to toggle; while it loads, hold the row's space so nothing jumps.
+  if (loaded && enabled === null) return null;
+  const pending = !loaded;
 
   const toggle = async () => {
     setSaving(true);
@@ -42,14 +46,15 @@ export function AnonymityToggle() {
             Recruiters see your verified score, skills and assessment evidence, but not your name or profile links,
             until they send you an interview bid. This reduces bias in who gets shortlisted.
           </p>
-          {message && <p className="mt-1 text-[13px] text-rose-600 dark:text-rose-400">{message}</p>}
+          {message && <p role="alert" className="mt-1 text-[13px] text-rose-600 dark:text-rose-400">{message}</p>}
         </div>
       </div>
       <button
         type="button"
         role="switch"
-        aria-checked={enabled}
-        disabled={saving}
+        aria-checked={Boolean(enabled)}
+        aria-busy={pending || undefined}
+        disabled={saving || pending}
         onClick={() => void toggle()}
         className={cn(
           "relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-60",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
 import { createRecruiterInvite, recruiterMarketplaceErrorMessage } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateSearchItem } from "@/lib/api/types";
@@ -28,6 +28,25 @@ export function InviteComposer({
   const [interviewWindow, setInterviewWindow] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Dialog behaviour: Esc closes, focus moves inside and returns afterwards, the page behind stops scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -56,11 +75,11 @@ export function InviteComposer({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-[22px] bg-[var(--color-card)] p-6 shadow-float ring-1 ring-[var(--color-border-subtle)] md:p-8">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center overscroll-contain bg-black/40 p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="invite-composer-title" onClick={(event) => event.stopPropagation()} className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-[22px] bg-[var(--color-card)] p-6 shadow-float ring-1 ring-[var(--color-border-subtle)] md:p-8">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-title text-[var(--color-text-primary)]">
+            <h2 id="invite-composer-title" className="text-title text-[var(--color-text-primary)]">
               Invite {candidate.full_name || "candidate"}
             </h2>
             <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
@@ -115,7 +134,7 @@ export function InviteComposer({
             <input
               value={role}
               onChange={(event) => setRole(event.target.value)}
-              className="w-full rounded-[10px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] font-medium outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
             />
           </label>
           <label className="space-y-2 text-[13px] font-medium text-[var(--color-text-primary)]">
@@ -123,7 +142,7 @@ export function InviteComposer({
             <select
               value={interviewMode}
               onChange={(event) => setInterviewMode(event.target.value as "online" | "onsite")}
-              className="w-full rounded-[10px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] font-medium outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
             >
               <option value="online">Online</option>
               <option value="onsite">Onsite</option>
@@ -137,12 +156,12 @@ export function InviteComposer({
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             rows={4}
-            className="w-full resize-none rounded-[10px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] font-medium leading-6 outline-none focus:border-[var(--color-accent)]"
+            className="w-full resize-none rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2.5 text-[15px] leading-6 text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
           />
         </label>
 
         {error && (
-          <div className="mt-4 rounded-control border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          <div role="alert" className="mt-4 rounded-control border border-rose-200 bg-rose-50 px-4 py-3 text-[14px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             {error}
           </div>
         )}

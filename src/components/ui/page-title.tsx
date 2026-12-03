@@ -13,7 +13,7 @@ export function PageTitle({
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-large-title">
+        <h1 className="text-balance text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-large-title">
           {title}
         </h1>
         {description ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -78,7 +79,9 @@ export function KitShowcase() {
 
       <Section tone="black">
         <Reveal>
-          <p className="text-center text-headline">82</p>
+          <p className="text-center text-headline">
+            <AnimatedCounter value={82} />
+          </p>
           <p className="mt-2 text-center text-intro text-[#A1A1A6]">Section on black with a reveal</p>
         </Reveal>
       </Section>

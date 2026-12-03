@@ -130,7 +130,7 @@ export default function CandidateProfilePage() {
     <main className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company/search" backLabel="Back to Discover" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover", href: "/dashboard/company/search" }, { label: candidate.full_name || "Candidate" }]} />
 
-      {error && <div className="mb-4 rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-700">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300">{error}</div>}
 
       <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -181,13 +181,20 @@ export default function CandidateProfilePage() {
         </div>
       </section>
 
-      <nav className="mt-6 flex gap-2 overflow-x-auto border-b border-[var(--color-border)]">
+      <div role="tablist" aria-label="Profile sections" className="mt-6 flex gap-2 overflow-x-auto border-b border-[var(--color-border-subtle)]">
         {TABS.map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`shrink-0 px-4 py-3 text-[14px] font-bold ${activeTab === tab ? "border-b-2 border-[var(--color-accent)] text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}>
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-[15px] font-medium transition-colors ${activeTab === tab ? "border-[var(--color-text-primary)] text-[var(--color-text-primary)]" : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}
+          >
             {tab}
           </button>
         ))}
-      </nav>
+      </div>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">

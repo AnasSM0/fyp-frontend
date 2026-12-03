@@ -13,7 +13,7 @@ export function Hero() {
 
   return (
     <section className="overflow-hidden px-5 pb-20 pt-28 text-center md:px-10 md:pb-28 md:pt-40">
-      <h1 className="hero-step mx-auto max-w-[14ch] text-[48px] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--color-text-primary)] md:text-hero">
+      <h1 className="hero-step mx-auto max-w-[14ch] text-balance text-[48px] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--color-text-primary)] md:text-hero">
         Stop applying.{" "}
         <br />
         Get discovered.

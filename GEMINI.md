@@ -1,4 +1,4 @@
-﻿# GSD Project Guide: HirdUp
+# GSD Project Guide: HirdUp
 
 ## Context
 HirdUp is an AI-driven reverse recruitment platform. This project uses Next.js 16 (App Router), Tailwind v4, and Framer Motion. The current goal is a July 13th demo of an end-to-end AI interview flow.
@@ -15,7 +15,8 @@ HirdUp is an AI-driven reverse recruitment platform. This project uses Next.js 1
 4. PORTALS: Maintain 'Calm Intelligence' design across Student and Company portals.
 
 ## Reference Docs
-- [[.planning/PROJECT.md]]
-- [[.planning/REQUIREMENTS.md]]
-- [[.planning/ROADMAP.md]]
-- [[.planning/STATE.md]]
+- [[README.md]]
+- [[docs/fyp/SRS.md]]
+- [[docs/fyp/ARCHITECTURE.md]]
+- [[docs/fyp/TRACEABILITY.md]]
+- Historical planning notes: docs/archive/

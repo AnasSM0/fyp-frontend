@@ -126,3 +126,22 @@ body {
   0% { transform: translateX(-150%); }
   100% { transform: translateX(150%); }
 }
+
+/* One-page technical report: print only the report body. */
+@media print {
+  aside,
+  header,
+  nav,
+  [data-print-hidden] {
+    display: none !important;
+  }
+  .md\:ml-\[248px\] {
+    margin-left: 0 !important;
+  }
+  .pt-16 {
+    padding-top: 0 !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

@@ -11,7 +11,16 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.services.integrity_analysis_service import check_answer_speed
 from app.services.scoring_service import gpa_problem
+from app.services.interviewer_chain import (
+    FOLLOW_UP_ELIGIBLE_TYPES,
+    MAX_FOLLOW_UPS_PER_SESSION,
+    FollowUpContext,
+    FollowUpDecision,
+    build_follow_up_decider,
+    decide_follow_up,
+)
 from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models.assessment import (
@@ -1169,6 +1178,8 @@ def question_read(question: AssessmentQuestion) -> AssessmentQuestionRead:
         scoring_rubric=sanitized_scoring_rubric(question),
         **public_execution_metadata(question),
         **public_objective_metadata(question),
+        kind=question.kind or "planned",
+        parent_question_id=question.parent_question_id,
     )
 
 
@@ -1239,6 +1250,13 @@ def start_assessment_session(db: Session, user: User, force_new: bool = False) -
         selection_trace = metadata.get("selection_trace") if isinstance(metadata, dict) else None
         if isinstance(selection_trace, list) and index < len(selection_trace):
             scoring_rubric["selection_metadata"] = selection_trace[index]
+        templates = (
+            question.follow_up_templates
+            if isinstance(question, QuestionBank)
+            else (question.rag_document.sample_followups or [])
+        )
+        if templates:
+            scoring_rubric["follow_up_templates"] = [str(item) for item in templates if item][:3]
         db.add(
             AssessmentQuestion(
                 session_id=session.id,
@@ -1294,6 +1312,123 @@ def start_assessment_session(db: Session, user: User, force_new: bool = False) -
         round((time.perf_counter() - started_at) * 1000),
     )
     return session_detail(session)
+
+
+def follow_up_eligible(session: AssessmentSession, question: AssessmentQuestion) -> bool:
+    if (question.kind or "planned") != "planned":
+        return False  # never follow up on a follow-up
+    if question.question_type not in FOLLOW_UP_ELIGIBLE_TYPES:
+        return False
+    existing = [item for item in session.questions if (item.kind or "planned") == "follow_up"]
+    if len(existing) >= MAX_FOLLOW_UPS_PER_SESSION:
+        return False
+    return not any(item.parent_question_id == question.id for item in existing)
+
+
+def insert_follow_up_question(
+    db: Session,
+    session: AssessmentSession,
+    parent: AssessmentQuestion,
+    decision: FollowUpDecision,
+    decider_name: str,
+) -> AssessmentQuestion:
+    """Insert a follow-up straight after its parent, shifting later questions down.
+
+    Later questions are unanswered (answers follow the current question), and are
+    moved in descending order so the (session_id, order_index) unique constraint
+    holds after every single UPDATE on PostgreSQL.
+    """
+    later = sorted(
+        (item for item in session.questions if item.order_index > parent.order_index),
+        key=lambda item: item.order_index,
+        reverse=True,
+    )
+    for item in later:
+        item.order_index += 1
+        db.flush()
+    concepts = decision.targets_concepts or list(parent.expected_concepts or [])
+    follow_up = AssessmentQuestion(
+        session_id=session.id,
+        question_bank_id=parent.question_bank_id,
+        order_index=parent.order_index + 1,
+        question_text=decision.question_text,
+        question_type="text",
+        category=parent.category,
+        difficulty=parent.difficulty,
+        time_limit_seconds=min(parent.time_limit_seconds or 300, 300),
+        expected_concepts=concepts,
+        scoring_rubric={
+            "follow_up": {
+                "parent_question_id": parent.id,
+                "reason": decision.reason,
+                "decider": decider_name,
+            },
+            "rubric": (parent.scoring_rubric or {}).get("rubric", {}),
+        },
+        kind="follow_up",
+        parent_question_id=parent.id,
+    )
+    db.add(follow_up)
+    session.total_questions = (session.total_questions or 0) + 1
+    db.commit()
+    db.refresh(session)
+    return follow_up
+
+
+def maybe_insert_follow_up(
+    db: Session,
+    session: AssessmentSession,
+    question: AssessmentQuestion,
+    answer: AssessmentAnswer,
+) -> AssessmentQuestion | None:
+    if not follow_up_eligible(session, question):
+        return None
+    decider = build_follow_up_decider()
+    if decider is None:
+        return None
+    profile = session.candidate
+    context = FollowUpContext(
+        question_text=question.question_text,
+        question_type=question.question_type,
+        expected_concepts=list(question.expected_concepts or []),
+        answer_text=answer.answer_text or "",
+        code_text=answer.code_text or "",
+        templates=list((question.scoring_rubric or {}).get("follow_up_templates") or []),
+        target_role=getattr(profile, "target_role", "") or "",
+    )
+    decision = decide_follow_up(decider, context)
+    if decision is None:
+        return None
+    try:
+        return insert_follow_up_question(db, session, question, decision, decider.name)
+    except Exception as exc:
+        db.rollback()
+        db.refresh(session)
+        logger.warning("[ASSESSMENT_FOLLOW_UP_INSERT_FAILED] session_id=%s error=%s", session.id, exc)
+        return None
+
+
+def record_server_run_result(db: Session, session: AssessmentSession, question_id: str, code: str, result) -> None:
+    """Keep the server's own test-run result so reports never rely on a
+    client-reported run summary (proposal: code verified for logic)."""
+    import hashlib
+
+    metadata = dict(session.session_plan_metadata or {})
+    runs = dict(metadata.get("server_run_results") or {})
+    runs[question_id] = {
+        "status": result.status,
+        "passed_count": result.passed_count,
+        "failed_count": result.failed_count,
+        "total_count": result.total_count,
+        "runtime_ms": result.runtime_ms,
+        "test_results": [
+            {"name": item.name, "passed": item.passed} for item in (result.test_results or [])
+        ],
+        "code_sha256": hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest(),
+    }
+    metadata["server_run_results"] = runs
+    session.session_plan_metadata = metadata
+    db.commit()
 
 
 def submit_answer(
@@ -1366,6 +1501,16 @@ def submit_answer(
             detail="Submit answer_text, code_text, or both",
         )
     answer_metadata = dict(payload.metadata or {})
+    # Only a run the server executed counts as verified; a client-supplied
+    # summary is discarded, and a run of different code than submitted is ignored.
+    answer_metadata.pop("latest_run_result", None)
+    server_run = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
+    if server_run and code_text:
+        import hashlib
+
+        if server_run.get("code_sha256") == hashlib.sha256(code_text.encode("utf-8")).hexdigest():
+            answer_metadata["latest_run_result"] = server_run
+            answer_metadata["run_result_source"] = "server"
     if selected_option_id:
         answer_metadata["selected_option_id"] = selected_option_id
     ai_evaluation = {}
@@ -1395,6 +1540,20 @@ def submit_answer(
     save_ms = round((time.perf_counter() - save_started_at) * 1000)
     db.refresh(session)
     db.refresh(answer)
+
+    if check_answer_speed(db, session, question, answer) is not None:
+        db.commit()
+
+    follow_up_started_at = time.perf_counter()
+    follow_up = maybe_insert_follow_up(db, session, question, answer)
+    if follow_up is not None:
+        logger.info(
+            "[ASSESSMENT_FOLLOW_UP_INSERTED] session_id=%s parent_question_id=%s follow_up_id=%s decision_ms=%s",
+            session.id,
+            question.id,
+            follow_up.id,
+            round((time.perf_counter() - follow_up_started_at) * 1000),
+        )
 
     next_question = current_question(session)
     logger.info(

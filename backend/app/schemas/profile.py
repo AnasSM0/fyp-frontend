@@ -18,6 +18,7 @@ class CandidateProfileBase(BaseModel):
     linkedin_url: str | None = Field(default=None, max_length=500)
     resume_url: str | None = Field(default=None, max_length=500)
     profile_visibility: bool = False
+    anonymous_until_bid: bool = False
     availability_status: str = Field(default="open", max_length=40)
     profile_complete: bool = False
 
@@ -35,6 +36,7 @@ class CandidateProfileUpdate(CandidateProfileBase):
 class CandidateProfileRead(CandidateProfileBase):
     id: str
     user_id: str
+    verified_skills: list[dict] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -46,6 +48,9 @@ class CompanyProfileBase(BaseModel):
     industry: str | None = Field(default=None, max_length=120)
     company_size: str | None = Field(default=None, max_length=80)
     role_title: str | None = Field(default=None, max_length=120)
+    preferred_roles: list[str] = Field(default_factory=list, max_length=10)
+    preferred_skills: list[str] = Field(default_factory=list, max_length=20)
+    min_verified_score: float | None = Field(default=None, ge=0, le=100)
 
 
 class CompanyProfileUpdate(CompanyProfileBase):

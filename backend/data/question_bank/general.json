@@ -1,0 +1,1460 @@
+[
+  {
+    "id": "general-array-vs-linked-list-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Memory Management"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How does a dynamic array differ from a singly linked list in memory layout, random index access speed, and inserting an element in the middle?",
+    "expected_concepts": ["contiguous memory", "O(1) random indexing", "pointer overhead", "O(n) element shifting"],
+    "scoring_rubric": {
+      "excellent": "Explains contiguous memory and O(1) indexed access versus O(n) middle-insert shifts in dynamic arrays, contrasted with node-pointer traversal (O(n) lookup) and O(1) link rewiring once positioned in singly linked lists.",
+      "adequate": "Correctly contrasts fast array indexing with pointer-based linked lists and middle insertions, though omits memory locality or pointer space overhead.",
+      "poor": "Claims linked lists support O(1) random index lookup or fails to distinguish contiguous versus node-allocated memory."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why do dynamic arrays often outperform linked lists in practice even for small sequential scans?"]
+  },
+  {
+    "id": "general-stack-vs-queue-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Computer Science"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do a stack and a queue differ in element ordering, and what practical programming problems is each structure best suited for?",
+    "expected_concepts": ["LIFO ordering", "FIFO ordering", "push pop enqueue dequeue", "practical use cases"],
+    "scoring_rubric": {
+      "excellent": "Defines stacks as LIFO (undo history, call frames, bracket matching) and queues as FIFO (task scheduling, print buffers, breadth-first traversal) with core O(1) operations.",
+      "adequate": "Distinguishes LIFO from FIFO and gives one valid example for each, though misses operation complexity or concrete runtime examples.",
+      "poor": "Confuses LIFO and FIFO ordering or cannot describe when to pick one over the other."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can you implement a queue using two stacks, and what is the amortized cost per operation?"]
+  },
+  {
+    "id": "general-hash-table-lookup-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Hash Tables"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How does a hash table map keys to storage buckets to achieve fast average lookup, and what happens when two distinct keys produce the same bucket index?",
+    "expected_concepts": ["hash function", "modulo bucket mapping", "hash collisions", "chaining or open addressing"],
+    "scoring_rubric": {
+      "excellent": "Explains hashing a key into an array bucket index for O(1) average lookup and describes collision resolution via separate chaining or open addressing plus resizing on high load factor.",
+      "adequate": "Describes hashing keys to indices and defines collisions with one resolution strategy, though omits load factor or worst-case degradation.",
+      "poor": "Claims hash functions never produce duplicate indices or confuses hash tables with binary search trees."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens to lookup time complexity if every inserted key lands in the exact same bucket?"]
+  },
+  {
+    "id": "general-git-merge-vs-rebase-beginner",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Git", "Version Control"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What is the difference between git merge and git rebase when bringing updates from the main branch into your feature branch?",
+    "expected_concepts": ["merge commit", "rewriting commit history", "linear history", "shared branch safety"],
+    "scoring_rubric": {
+      "excellent": "Explains that git merge preserves branch topology via a two-parent merge commit, whereas git rebase replays local commits onto main with new commit hashes to form a linear history and should not be run on shared public branches.",
+      "adequate": "Accurately distinguishes merge commits from replayed linear commits, with minor gaps on commit hash rewriting or shared-branch risks.",
+      "poor": "Claims merge and rebase produce identical commit graphs or recommends force-pushing rebased shared branches indiscriminately."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is rebasing a branch that teammates already pulled from risky?"]
+  },
+  {
+    "id": "general-http-get-vs-post-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "Networking"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do HTTP GET and POST requests differ in terms of semantic intent, safety, idempotency, and caching?",
+    "expected_concepts": ["safe and idempotent retrieval", "non-idempotent creation", "request body vs query string", "HTTP caching"],
+    "scoring_rubric": {
+      "excellent": "Explains that GET retrieves resources safely and idempotently using URL parameters and is cacheable, whereas POST submits a body to trigger state changes or create resources and is neither safe nor idempotent by default.",
+      "adequate": "Identifies GET for reading and POST for submitting/creating with body payloads, though misses idempotency or caching semantics.",
+      "poor": "Claims GET requests are encrypted while POST requests are not, or confuses PUT with POST."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why do browsers warn users before refreshing a page loaded via a POST submission, unlike a GET request?"]
+  },
+  {
+    "id": "general-big-o-binary-search-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Complexity Analysis", "Searching"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What is the worst-case time complexity of locating a target element in a sorted array of n items using binary search?",
+    "expected_concepts": ["Big-O notation", "logarithmic search", "divide and conquer"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "O(log n)" },
+          { "id": "b", "text": "O(1)" },
+          { "id": "c", "text": "O(n)" },
+          { "id": "d", "text": "O(n log n)" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-git-commit-vs-push-beginner",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Git", "Version Control"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "In Git, what is the fundamental difference between running git commit and git push?",
+    "expected_concepts": ["local repository", "remote repository", "distributed version control"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "git commit stages untracked files, while git push saves them locally" },
+          { "id": "b", "text": "git commit records staged snapshots in the local repository, while git push uploads local commits to a remote repository" },
+          { "id": "c", "text": "git commit deletes local branches, while git push merges them into main" },
+          { "id": "d", "text": "git commit always writes directly to GitHub, while git push only updates tags" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-unit-vs-integration-test-beginner",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Testing", "Software Engineering"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What primarily distinguishes a unit test from an integration test in an automated test suite?",
+    "expected_concepts": ["unit testing", "integration testing", "dependency isolation"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "Unit tests only run in production, whereas integration tests run locally" },
+          { "id": "b", "text": "Unit tests do not use assertions, whereas integration tests use assertions" },
+          { "id": "c", "text": "A unit test verifies a small component in isolation using test doubles, whereas an integration test verifies multiple real components working together" },
+          { "id": "d", "text": "Integration tests must always automate a web browser UI" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-dns-resolution-purpose-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Networking", "DNS"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What primary task does DNS perform before a client opens a TCP connection to api.example.com?",
+    "expected_concepts": ["DNS lookup", "domain to IP resolution", "networking fundamentals"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "It encrypts the HTTP payload with a symmetric session key" },
+          { "id": "b", "text": "It compresses static JSON responses into binary packets" },
+          { "id": "c", "text": "It issues a signed authentication token for the user" },
+          { "id": "d", "text": "It translates the human-readable hostname into one or more numeric IP addresses" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-url-shortener-core-beginner",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["HTTP", "Data Structures", "Web Basics"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design the core modules and data flow for a basic URL shortener service that creates unique short keys for long URLs and redirects visitors when a short link is requested.",
+    "expected_concepts": ["unique key generation", "key-to-URL mapping", "HTTP 301 vs 302 redirect", "input validation"],
+    "scoring_rubric": {
+      "excellent": "Defines create and redirect endpoints, collision-free short key generation (base62 counter or random + uniqueness check), URL validation, persistent mapping, and HTTP redirect status behavior.",
+      "adequate": "Covers short-key creation, storage lookup, and redirect flow cleanly, with minor gaps around collision handling or URL validation.",
+      "poor": "Omits how short keys map back to original URLs or stores mappings only in transient local variables."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What is the difference between returning a 301 permanent redirect versus a 302 temporary redirect if you want to count every click?"]
+  },
+  {
+    "id": "general-todo-cli-modular-beginner",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Clean Architecture", "CLI", "Testing"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a clean modular structure for a command-line task manager application that adds, lists, and completes tasks stored in a local JSON file while staying easy to unit test.",
+    "expected_concepts": ["separation of concerns", "storage interface", "domain logic isolation", "error handling"],
+    "scoring_rubric": {
+      "excellent": "Separates CLI argument parsing, core task domain logic, and file-persistence adapter behind a clean interface so core task operations can be unit tested without touching disk.",
+      "adequate": "Splits CLI handling from task operations and file I/O, though leaves file paths or printing tightly coupled to business logic.",
+      "poor": "Places argument parsing, business rules, and raw file writes inside a single monolithic main loop."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would separating the storage interface make it easy to swap the JSON file for SQLite later?"]
+  },
+  {
+    "id": "general-in-memory-rate-limiter-beginner",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Data Structures", "API Fundamentals"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design an in-memory per-user request limiter component for a single server process that allows at most 60 requests per minute per user and cleans up expired entries.",
+    "expected_concepts": ["hash map keyed by user", "fixed or sliding window timestamps", "HTTP 429 response", "memory eviction"],
+    "scoring_rubric": {
+      "excellent": "Uses a dictionary keyed by user ID storing a timestamp queue or counter window, checks and rejects excess calls cleanly, and prunes inactive keys so memory does not grow forever.",
+      "adequate": "Tracks per-user request counts and window resets in a map, though overlooks pruning stale users from memory.",
+      "poor": "Applies a single global counter across all users or scans all historical requests across every user on each call."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens to this in-memory limiter if you scale the application horizontally from one server to four servers?"]
+  },
+  {
+    "id": "general-structured-logger-module-beginner",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Observability", "Software Engineering"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a reusable logging component for an application that supports severity levels, structured key-value context fields, and configurable output targets such as console or file.",
+    "expected_concepts": ["log levels filtering", "structured JSON fields", "sink/transport abstraction", "sensitive field redaction"],
+    "scoring_rubric": {
+      "excellent": "Defines level thresholds (DEBUG through ERROR), structured JSON record formatting with timestamp and context fields, pluggable output sinks, and redaction of secrets.",
+      "adequate": "Includes log levels, structured fields, and console/file outputs, with minor gaps on redaction or sink decoupling.",
+      "poor": "Wraps bare print statements without severity filtering or structured metadata."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is structured JSON logging easier to search in production than plain concatenated text strings?"]
+  },
+  {
+    "id": "general-lru-cache-component-beginner",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Data Structures", "Caching"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design an in-memory Least Recently Used (LRU) cache component with a fixed maximum capacity, specifying the internal data structures needed so both reads and writes run in constant time.",
+    "expected_concepts": ["hash map for O(1) lookup", "doubly linked list for recency", "capacity eviction", "head/tail pointers"],
+    "scoring_rubric": {
+      "excellent": "Combines a hash map pointing to doubly linked list nodes so lookups are O(1), accessed nodes move to the most-recent end in O(1), and the tail node is evicted when capacity is exceeded.",
+      "adequate": "Pairs a hash map with a linked list for recency tracking, with minor gaps on why the list must be doubly linked.",
+      "poor": "Uses an array or plain hash map requiring an O(n) scan to find the least recently used entry."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why does a singly linked list fail to give O(1) removal when an existing key in the middle of the cache is accessed?"]
+  },
+  {
+    "id": "general-off-by-one-pagination-beginner",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Programming Fundamentals", "Testing"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A paginated list function returning 10 items per page drops every 10th item when advancing from page 1 to page 2, returning items 0 through 8 and then 10 through 18. How do you diagnose and fix this bug?",
+    "expected_concepts": ["off-by-one error", "zero-based vs one-based indexing", "inclusive vs exclusive slice bounds", "boundary unit test"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses an off-by-one slice or offset calculation (such as exclusive upper bound or page * size + 1), fixes start = (page - 1) * pageSize and end = start + pageSize, and adds boundary tests.",
+      "adequate": "Identifies the off-by-one range calculation and adjusts start/end indices, without mentioning regression boundary tests.",
+      "poor": "Cannot trace how page numbers map to array slice offsets or suggests changing pageSize."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What edge-case inputs should your unit test cover for a pagination helper function?"]
+  },
+  {
+    "id": "general-mutable-default-argument-beginner",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Python", "Programming Fundamentals"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A Python function defined with items=[] as a default parameter unexpectedly retains values from earlier calls whenever callers omit the second argument. Explain why this happens and how to fix it.",
+    "expected_concepts": ["function definition evaluation time", "shared mutable object", "None sentinel pattern"],
+    "scoring_rubric": {
+      "excellent": "Explains that Python evaluates default argument expressions once at function definition time so all calls share the same list instance, and fixes it using items=None with items = [] inside the body.",
+      "adequate": "Identifies that the default list is shared across calls and replaces it with None initialization.",
+      "poor": "Blames Python garbage collection or claims local variables inside functions persist across calls."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why does using a tuple or integer as a default argument not cause this same bug?"]
+  },
+  {
+    "id": "general-floating-point-equality-beginner",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Data Representation", "Programming Fundamentals"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A validation function checks whether 0.1 + 0.2 == 0.3 and rejects valid payments because the expression evaluates to false. Explain why this occurs and how to fix it safely.",
+    "expected_concepts": ["IEEE 754 binary representation", "precision rounding error", "integer cents or Decimal", "epsilon tolerance"],
+    "scoring_rubric": {
+      "excellent": "Explains that IEEE 754 binary floats cannot represent 0.1 or 0.2 exactly (yielding 0.30000000000000004), and recommends integer minor units (cents) or Decimal for money, or epsilon tolerance for scientific floats.",
+      "adequate": "Identifies floating-point rounding inaccuracy and recommends Decimal, integer cents, or epsilon comparison.",
+      "poor": "Claims the language compiler has a math bug or suggests casting floats to strings blindly."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["For financial totals, why is storing integer cents or Decimal better than keeping floats and comparing with an epsilon tolerance?"]
+  },
+  {
+    "id": "general-unawaited-async-write-beginner",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Async Programming", "Error Handling"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "An API endpoint returns HTTP 200 success to the caller immediately, yet a disk write triggered inside the handler intermittently fails seconds later and leaves empty files behind. How do you diagnose and fix this flow?",
+    "expected_concepts": ["missing await on promise/task", "unhandled rejection", "atomic file write", "error propagation"],
+    "scoring_rubric": {
+      "excellent": "Identifies that the asynchronous write was fired without awaiting its completion or catching errors, fixes it by awaiting the write inside try/catch before returning 200, and writes to a temp file then renames atomically.",
+      "adequate": "Recognizes the missing await before sending the HTTP response and adds proper error handling.",
+      "poor": "Suggests adding a fixed sleep timer before returning 200 instead of awaiting the asynchronous operation."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How does writing to a temporary file and renaming prevent downstream readers from seeing half-written files?"]
+  },
+  {
+    "id": "general-symlink-cycle-recursion-beginner",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Recursion", "OS Basics"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A recursive folder scanner function crashes with a stack overflow error on a Linux directory tree that contains symbolic links pointing back to parent folders. Diagnose the root cause and how to fix the function.",
+    "expected_concepts": ["cycle in directory graph", "visited realpath tracking", "symlink handling", "iterative stack alternative"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses an infinite recursion cycle caused by following symbolic links back to ancestor directories, and fixes it by skipping symlinks or tracking canonical real paths in a visited set (and optionally switching to an explicit stack).",
+      "adequate": "Recognizes the symlink loop causing infinite recursion and suggests tracking visited directories or not following symlinks.",
+      "poor": "Suggests merely increasing the maximum recursion depth limit."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["If your directory scanner switches from recursion to an explicit stack or queue, what bug still happens if you forget the visited set?"]
+  },
+  {
+    "id": "general-valid-parentheses-stack-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Stacks"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function is_valid_brackets(s) in a language of your choice that takes a string containing only (), [], and {} characters and returns true if every bracket is closed in the proper matching order.",
+    "expected_concepts": ["stack push and pop", "closing-to-opening map", "empty stack check", "O(n) linear pass"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses a stack and bracket mapping in O(n) time, returns false on mismatch or popping an empty stack, and checks that the stack is empty at the end.",
+      "adequate": "Implements stack matching accurately for typical cases, with minor edge-case misses like odd-length or unclosed trailing brackets.",
+      "poor": "Only counts bracket totals without checking nesting order (e.g., incorrectly accepting '([)]')."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What is the time and auxiliary space complexity of your function in the worst case?"]
+  },
+  {
+    "id": "general-two-sum-hash-map-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Hash Tables"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function two_sum(nums, target) that takes an integer array and a target integer and returns the two distinct indices whose values sum to target in O(n) average time.",
+    "expected_concepts": ["complement lookup", "hash map value-to-index", "single pass", "distinct index check"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Iterates once storing value-to-index in a hash map, checks whether (target - num) was already seen before inserting the current index, and runs in O(n) time and space.",
+      "adequate": "Correctly solves Two Sum in O(n) with a two-pass hash map, handling same-element index exclusion properly.",
+      "poor": "Uses O(n^2) nested loops or reuses the same index twice when target equals 2 * num."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How would your approach change if the input array were already sorted and you needed O(1) extra space?"]
+  },
+  {
+    "id": "general-word-frequency-top-k-beginner",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Strings"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function top_k_words(text, k) that normalizes text to lowercase, ignores basic punctuation, counts word frequencies, and returns the k most frequent words ordered by descending frequency.",
+    "expected_concepts": ["token normalization", "frequency hash map", "sorting or min-heap", "edge cases empty or k <= 0"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Normalizes case and strips punctuation cleanly, counts frequencies in a hash map, handles k <= 0 or empty strings, and sorts or uses a heap to return the top k words deterministically.",
+      "adequate": "Tokenizes, counts frequencies, and returns top k words, with minor gaps in punctuation stripping or k bounds checks.",
+      "poor": "Fails to count frequencies properly or treats 'Hello,' and 'hello' as distinct words."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If the input contained millions of distinct words and k was 10, how could a min-heap improve space or sorting time?"]
+  },
+  {
+    "id": "general-automated-tests-stakeholder-beginner",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Testing", "Software Engineering"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder asks why writing automated tests slows down the first week of feature delivery. Explain the short-term versus long-term tradeoff of skipping automated tests.",
+    "expected_concepts": ["regression safety net", "manual QA bottleneck", "refactoring confidence", "compounding bug cost"],
+    "scoring_rubric": {
+      "excellent": "Acknowledges the modest upfront effort while explaining clearly that tests catch regressions instantly on future changes, prevent costly production bugs, and keep delivery speed steady as the product grows.",
+      "adequate": "Explains that tests prevent bugs later and save manual testing time, though frames the tradeoff abstractly without connecting to delivery speed.",
+      "poor": "Dismisses the stakeholder's timeline concern or claims tests guarantee zero bugs forever."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When prototyping a short-lived throwaway experiment, when might you intentionally write fewer tests?"]
+  },
+  {
+    "id": "general-early-return-readability-beginner",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Clean Practices", "Maintainability"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a junior teammate why replacing four levels of nested if-else blocks with guard clauses and early returns improves readability and reduces mistakes.",
+    "expected_concepts": ["shallow nesting", "guard clauses", "happy path clarity", "reduced cognitive load"],
+    "scoring_rubric": {
+      "excellent": "Explains that guard clauses handle invalid or edge cases up front and keep the main happy path unindented at top level, reducing mental state tracking and forgotten else branches.",
+      "adequate": "States that early returns reduce indentation and make functions easier to read.",
+      "poor": "Claims early returns make functions run significantly faster at the CPU level or insists multiple returns are bad practice."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Are there situations where a single exit point or cleanup block (like finally or defer) matters alongside early returns?"]
+  },
+  {
+    "id": "general-tcp-vs-udp-tradeoff-beginner",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Networking", "TCP", "UDP"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between TCP and UDP when choosing a transport protocol for live multiplayer player-position updates versus in-game text chat.",
+    "expected_concepts": ["ordered reliable delivery", "head-of-line blocking", "low-latency datagrams", "workload matching"],
+    "scoring_rubric": {
+      "excellent": "Explains that TCP's acknowledgments, ordering, and retransmissions suit text chat where every message matters, whereas UDP avoids stalling newer position packets behind lost old ones in real-time movement.",
+      "adequate": "Correctly pairs TCP with reliable chat and UDP with fast real-time positions, with brief explanation of packet retransmission delay.",
+      "poor": "Claims UDP cannot work over the internet or thinks TCP is always faster."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["If you choose UDP for game state updates, what happens if an older position packet arrives after a newer one?"]
+  },
+  {
+    "id": "general-atomic-git-commits-beginner",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Git", "Collaboration"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why creating small, focused Git commits with clear messages is more helpful to the team than bundling five unrelated changes into one Friday-evening commit.",
+    "expected_concepts": ["faster peer review", "safe git revert", "bisecting regressions", "intent documentation"],
+    "scoring_rubric": {
+      "excellent": "Explains that small atomic commits make reviews clearer, let teammates safely revert a single broken change without undoing unrelated features, and make bisecting regressions and reading project history far easier.",
+      "adequate": "Mentions easier reviews and simpler rollbacks with focused commits.",
+      "poor": "Focuses only on GitHub contribution graphs or cannot give concrete team benefits."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What should a commit message focus on besides listing which filenames were edited?"]
+  },
+  {
+    "id": "general-dry-vs-premature-abstraction-beginner",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Clean Practices", "Refactoring"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between removing duplicated logic right away versus waiting until two features actually share the same stable business rules.",
+    "expected_concepts": ["Rule of Three", "wrong abstraction cost", "coupling unrelated features", "incidental vs essential duplication"],
+    "scoring_rubric": {
+      "excellent": "Explains that premature shared helpers couple features that may diverge soon—leading to tangled boolean flags—so a little duplication is often cheaper until a clear, stable pattern emerges.",
+      "adequate": "Balances avoiding copy-paste bugs against creating overly complex shared helpers too early.",
+      "poor": "Insists duplication must always be eliminated on sight regardless of context."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What warning signs tell you that a shared helper function has become the wrong abstraction?"]
+  },
+  {
+    "id": "general-process-vs-thread-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["OS Basics", "Concurrency"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How does an OS process differ from a thread in memory isolation, context-switching cost, fault containment, and inter-task communication?",
+    "expected_concepts": ["isolated virtual address space", "shared heap memory", "IPC vs synchronization primitives", "crash isolation"],
+    "scoring_rubric": {
+      "excellent": "Explains that processes have isolated virtual address spaces (higher switch/IPC cost, strong fault isolation), whereas threads share a process's heap and file descriptors (cheaper switching and shared memory, but require locks and one crash can bring down the process).",
+      "adequate": "Distinguishes isolated process memory from shared thread memory and notes communication and crash tradeoffs.",
+      "poor": "Claims threads have completely separate memory spaces or cannot run concurrently on multi-core CPUs."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why does switching between two threads of the same process typically cost less than switching between two separate processes?"]
+  },
+  {
+    "id": "general-amortized-complexity-array-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Complexity Analysis", "Data Structures"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Why does appending to a dynamically resized array have O(1) amortized time complexity even though resizing and copying all elements occasionally takes O(n) time?",
+    "expected_concepts": ["geometric capacity doubling", "aggregate copy cost", "worst-case spike vs amortized average", "linear resize trap"],
+    "scoring_rubric": {
+      "excellent": "Shows that doubling capacity spreads the O(n) copy cost across n/2 prior constant-time appends (total copies < 2n for n appends), giving O(1) amortized cost, unlike growing by a fixed constant (+10) which degrades to O(n^2) total.",
+      "adequate": "Explains doubling capacity makes resizes rarer as the array grows so average append time stays O(1).",
+      "poor": "Claims resizing never happens or argues amortized O(1) means every single append takes identical constant time."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why would growing a dynamic array by a fixed increment of 100 elements instead of doubling degrade n appends to O(n^2) total time?"]
+  },
+  {
+    "id": "general-bfs-vs-dfs-graphs-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Graphs"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do Breadth-First Search and Depth-First Search differ in frontier data structure, memory behavior on wide versus deep graphs, and finding shortest paths in unweighted graphs?",
+    "expected_concepts": ["queue vs stack", "shortest unweighted path guarantee", "memory width vs depth", "cycle detection visited set"],
+    "scoring_rubric": {
+      "excellent": "Explains BFS uses a queue to explore layer-by-layer and guarantees shortest unweighted paths (using O(width) memory), while DFS uses a stack/recursion to explore deep branches first (O(depth) memory) and suits topological sorting or cycle detection.",
+      "adequate": "Correctly links BFS to queues/shortest paths and DFS to stacks/deep traversal, with less detail on memory tradeoffs.",
+      "poor": "Claims DFS finds shortest unweighted paths or forgets visited tracking on cyclic graphs."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why does BFS fail to guarantee the shortest path when graph edges have varying positive weights?"]
+  },
+  {
+    "id": "general-test-doubles-stub-mock-fake-intermediate",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Testing", "Software Engineering"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do stubs, mocks, and fakes differ as automated test doubles, and when should you prefer each one?",
+    "expected_concepts": ["canned responses (stub)", "interaction verification (mock)", "lightweight working implementation (fake)", "brittle test coupling"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes stubs (returning fixed inputs for state verification), mocks (asserting specific method calls/arguments), and fakes (working simplified implementations like in-memory stores), noting mocks can couple tests tightly to internals.",
+      "adequate": "Accurately distinguishes stubs, mocks, and fakes with at least one sensible usage example for each.",
+      "poor": "Treats stub, mock, and fake as identical synonyms."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why can overusing strict mocks make refactoring internal implementation details painful even when behavior stays unchanged?"]
+  },
+  {
+    "id": "general-tls-handshake-https-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Networking", "Security", "HTTPS"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "What happens during a TLS handshake when a client establishes an HTTPS connection to a server, and why does TLS combine asymmetric and symmetric cryptography?",
+    "expected_concepts": ["X.509 certificate verification", "key exchange (ECDHE)", "symmetric session key", "confidentiality and integrity"],
+    "scoring_rubric": {
+      "excellent": "Explains server identity verification via CA-signed certificate, ephemeral asymmetric key exchange to agree on a shared secret, and switching to fast symmetric AEAD encryption for bulk traffic confidentiality and integrity.",
+      "adequate": "Describes certificate verification and using asymmetric crypto to establish a faster symmetric session key.",
+      "poor": "Claims TLS encrypts all HTTP payloads using only the server's public key or confuses TLS with HTTP Basic Auth."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What security property does Ephemeral Diffie-Hellman (ECDHE) provide if the server's long-term private key is compromised years later?"]
+  },
+  {
+    "id": "general-quicksort-worst-case-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Complexity Analysis", "Sorting"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "What is the worst-case time complexity of naive Quicksort when the first element is always chosen as the pivot on an already-sorted array of n elements?",
+    "expected_concepts": ["Quicksort", "pivot selection", "worst-case quadratic complexity"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "O(n^2)" },
+          { "id": "b", "text": "O(n log n)" },
+          { "id": "c", "text": "O(n)" },
+          { "id": "d", "text": "O(log n)" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-git-revert-shared-branch-intermediate",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Git", "Version Control"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Which Git operation safely backs out a buggy commit that was already pushed to a shared main branch without rewriting commit history?",
+    "expected_concepts": ["git revert", "immutable shared history", "inverse commit"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "git reset --hard HEAD~1 followed by git push --force" },
+          { "id": "b", "text": "git revert <commit-hash> to create a new commit applying the inverse diff" },
+          { "id": "c", "text": "git checkout <commit-hash> and delete the local main branch" },
+          { "id": "d", "text": "git rebase -i to drop the commit and force-push main" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-virtual-memory-page-fault-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["OS Basics", "Memory Management"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "What triggers a page fault in a modern virtual memory manager?",
+    "expected_concepts": ["virtual memory", "page table", "MMU trap"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "Every time a CPU reads a value from L1 cache" },
+          { "id": "b", "text": "When two threads allocate objects on the same stack frame" },
+          { "id": "c", "text": "When a process accesses a virtual memory page that is not currently mapped to an active physical RAM frame in the page table" },
+          { "id": "d", "text": "Only when a physical RAM stick suffers a hardware parity failure" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-dependency-injection-benefit-intermediate",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Clean Practices", "Testing", "Object-Oriented Practices"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "What is the main testability and maintainability advantage of passing dependencies into a service constructor rather than instantiating concrete clients directly inside the class?",
+    "expected_concepts": ["dependency injection", "loose coupling", "isolated unit testing"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "It eliminates the need for any interface or type definitions" },
+          { "id": "b", "text": "It automatically turns synchronous I/O calls into parallel threads" },
+          { "id": "c", "text": "It forces every dependency to become a global singleton" },
+          { "id": "d", "text": "It decouples the class from concrete implementations so tests can substitute lightweight fakes or stubs" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-extensible-report-exporter-intermediate",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Object-Oriented Patterns", "Clean Practices"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an extensible report exporter framework so engineers can add new output formats such as CSV, JSON, and PDF without modifying the core export orchestration logic.",
+    "expected_concepts": ["strategy or adapter interface", "registry mapping", "Open-Closed Principle", "streaming output buffer"],
+    "scoring_rubric": {
+      "excellent": "Defines a common Exporter interface, registers format implementations in a lookup registry, keeps orchestration format-agnostic (Open-Closed), and supports streaming large datasets cleanly.",
+      "adequate": "Uses an interface/strategy pattern per format and a factory/registry, though omits streaming or validation details.",
+      "poor": "Hardcodes a growing if/else chain inside the core export runner for every new format."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How would you test the core export orchestrator without invoking a real PDF generator library?"]
+  },
+  {
+    "id": "general-resilient-http-client-breaker-intermediate",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Networking", "Reliability", "HTTP"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a resilient HTTP client wrapper for calling an external payment provider that handles slow responses and intermittent outages using timeouts, bounded retries, and a circuit breaker.",
+    "expected_concepts": ["connect and read timeouts", "exponential backoff with jitter", "idempotent retry safety", "circuit breaker states"],
+    "scoring_rubric": {
+      "excellent": "Configures explicit connect/read timeouts, retries only transient errors and safe/idempotent requests with exponential backoff plus jitter, and uses Closed/Open/Half-Open circuit states to fail fast during outages.",
+      "adequate": "Includes timeouts, retries with backoff, and a circuit breaker, though misses jitter or idempotency guardrails on non-GET retries.",
+      "poor": "Retries indefinitely in a tight loop without timeouts or circuit breaking."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is adding random jitter to exponential backoff important when hundreds of clients fail at the same instant?"]
+  },
+  {
+    "id": "general-in-memory-pub-sub-bus-intermediate",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Concurrency", "Software Patterns"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an in-memory publish-subscribe event bus supporting topic subscriptions, clean unsubscription, and fault isolation so one failing subscriber does not prevent other subscribers from receiving events.",
+    "expected_concepts": ["topic-to-listeners registry", "unsubscribe token/handle", "per-subscriber exception isolation", "thread-safe snapshot iteration"],
+    "scoring_rubric": {
+      "excellent": "Maintains a thread-safe map of topics to subscriber callbacks, returns an unsubscribe handle, iterates over a copy of subscribers so mutations during publish are safe, and wraps each dispatch in error handling.",
+      "adequate": "Supports subscribe, publish, unsubscribe, and try/catch around handlers, with minor gaps on concurrent modification during dispatch.",
+      "poor": "Aborts publishing to remaining listeners if the first subscriber throws an exception or leaks callbacks forever."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What bug occurs if a subscriber calls unsubscribe() while the event bus is iterating over that topic's listener list?"]
+  },
+  {
+    "id": "general-streaming-file-upload-service-intermediate",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["HTTP", "OS Basics", "I/O Streaming"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a file upload handler capable of accepting 500 MB user uploads concurrently without loading entire files into RAM, while enforcing size limits, checking file signatures, and computing SHA-256 checksums.",
+    "expected_concepts": ["chunked streaming I/O", "early byte-limit cutoff", "magic-byte header check", "incremental hash calculation"],
+    "scoring_rubric": {
+      "excellent": "Streams incoming request chunks directly to temporary storage or object storage while updating a running SHA-256 digest, inspects initial magic bytes, aborts early if size exceeds limit, and cleans up aborted temp files.",
+      "adequate": "Uses streaming chunks and incremental hashing to keep memory bounded, though misses magic-byte checks or temp-file cleanup on failure.",
+      "poor": "Buffers the entire 500 MB upload into a byte array in memory before hashing and writing."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is checking a file's magic bytes safer than trusting the filename extension or Content-Type header alone?"]
+  },
+  {
+    "id": "general-feature-flag-evaluator-intermediate",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Clean Practices", "Software Engineering"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a feature flag evaluation module supporting boolean flags, user allowlists, deterministic percentage rollouts, and safe fallback defaults if configuration fails to load.",
+    "expected_concepts": ["deterministic user hashing", "evaluation precedence", "in-memory snapshot with fallback", "default safe values"],
+    "scoring_rubric": {
+      "excellent": "Evaluates overrides/allowlists before hashing (flag_key + user_id) modulo 100 for sticky rollouts, serves last-known-good atomic snapshots on reload failures, and falls back to explicit call-site defaults.",
+      "adequate": "Implements allowlists, percentage bucketing, and defaults, though uses random numbers instead of deterministic hashing per user.",
+      "poor": "Throws unhandled exceptions across the application whenever the flag config file is temporarily unavailable."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why must percentage rollouts hash both the flag name and user ID together rather than hashing only the user ID?"]
+  },
+  {
+    "id": "general-memory-leak-event-listeners-intermediate",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Memory Management", "Profiling"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A long-running server's heap usage grows steadily over 24 hours until it crashes with an out-of-memory error, and heap snapshots reveal thousands of retained request closures attached to a global event emitter. How do you diagnose and fix this?",
+    "expected_concepts": ["heap snapshot comparison", "retained closure references", "missing listener cleanup", "weak references or once listeners"],
+    "scoring_rubric": {
+      "excellent": "Compares sequential heap snapshots to identify retained closures pinned by the global emitter, removes listeners in finally/cleanup hooks (or uses once/AbortSignal/WeakRef), and adds listener-count monitoring.",
+      "adequate": "Identifies unremoved event listeners holding closures in memory and recommends detaching them after request completion.",
+      "poor": "Suggests merely increasing heap memory limits or forcing periodic manual garbage collection without removing listener leaks."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How does comparing two heap snapshots taken 10 minutes apart help separate a real memory leak from normal temporary allocations?"]
+  },
+  {
+    "id": "general-race-condition-check-then-act-intermediate",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Concurrency", "Testing"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Two concurrent worker threads occasionally create duplicate invoices for the same order because both check whether an invoice exists, both see none, and both insert one. Diagnose this concurrency bug and fix it.",
+    "expected_concepts": ["check-then-act race condition", "TOCTOU", "unique constraint or mutex", "atomic upsert"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses a Time-of-Check-to-Time-of-Use (TOCTOU) race condition and fixes it atomically at the shared source of truth (unique constraint + upsert/conflict handling or keyed mutex across workers).",
+      "adequate": "Identifies the race between check and insert and proposes a lock or unique constraint.",
+      "poor": "Suggests adding a small random delay before checking or assumes single-process thread locks work across multiple separate servers."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is a local in-process mutex insufficient to prevent this race if two separate worker containers handle the same order?"]
+  },
+  {
+    "id": "general-git-detached-head-recovery-intermediate",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Git", "Version Control"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A teammate checks out an older commit hash to inspect past behavior, makes two new commits there, switches back to main, and thinks their two commits vanished forever. Explain what happened and how to recover the commits.",
+    "expected_concepts": ["detached HEAD state", "dangling unreachable commits", "git reflog", "creating a recovery branch"],
+    "scoring_rubric": {
+      "excellent": "Explains the commits were created on a detached HEAD (no branch pointer updated), uses git reflog to locate the latest dangling commit hash, and creates or merges a new branch pointing to it before garbage collection runs.",
+      "adequate": "Identifies detached HEAD and suggests checking git reflog to recover the commit hash onto a branch.",
+      "poor": "Claims the commits were permanently deleted immediately on checkout and must be rewritten from scratch."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Roughly how long does Git keep unreachable commits in the reflog before garbage collection prunes them?"]
+  },
+  {
+    "id": "general-flaky-midnight-clock-test-intermediate",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Testing", "Clean Practices"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A unit test verifying token expiration passes reliably all afternoon locally, yet fails intermittently in CI around midnight UTC or across different developer time zones. Diagnose what causes this flakiness and make the test deterministic.",
+    "expected_concepts": ["wall-clock dependency", "timezone mismatch", "injected clock interface", "frozen fake time"],
+    "scoring_rubric": {
+      "excellent": "Identifies reliance on real system wall-clock time or local timezone in production logic/tests, and fixes it by injecting a deterministic Clock dependency or mocking UTC time in tests.",
+      "adequate": "Recognizes time-of-day/timezone dependency and recommends freezing time or passing explicit timestamps in tests.",
+      "poor": "Suggests re-running CI jobs when they fail or skipping the test near midnight."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Besides wall-clock time, what are two other common sources of flakiness in automated unit tests?"]
+  },
+  {
+    "id": "general-tcp-timeout-vs-refused-intermediate",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Networking", "TCP", "Troubleshooting"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Requests from an API container to an internal microservice hang for 30 seconds and fail with a connection timeout instead of failing immediately with connection refused. Explain what this networking symptom points to and how to troubleshoot it.",
+    "expected_concepts": ["dropped SYN packets (firewall/routing)", "RST packet (closed port)", "DNS/routing/security group check", "nc or curl diagnostics"],
+    "scoring_rubric": {
+      "excellent": "Explains that connection refused means packets reached the host and got a TCP RST from a closed port, whereas a hang/timeout indicates dropped SYN packets (firewall/security group, wrong IP/subnet, or stalled host), and checks DNS, route/security rules, and packet connectivity.",
+      "adequate": "Distinguishes closed-port immediate rejection from silent packet drops (firewall or unreachable host) and suggests checking network rules.",
+      "poor": "Assumes timeout and connection refused have the exact same cause and tells the user to just restart the microservice process."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why do many cloud firewalls silently drop packets instead of replying with TCP RST or ICMP unreachable?"]
+  },
+  {
+    "id": "general-merge-overlapping-intervals-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Intervals"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a function merge_intervals(intervals) that takes a list of [start, end] pairs in arbitrary order and returns a sorted list with all overlapping or touching intervals merged.",
+    "expected_concepts": ["sorting by start", "overlap comparison", "max end merge", "empty input handling"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Sorts intervals by start time (O(n log n)), merges when current_start <= last_end using max(last_end, current_end), and handles empty or single-element lists cleanly.",
+      "adequate": "Implements sort-and-merge logic accurately, with minor edge misses on empty input or touching endpoints.",
+      "poor": "Fails to sort intervals first or compares only adjacent intervals from the unsorted input."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["What is the time and space complexity of your implementation?"]
+  },
+  {
+    "id": "general-lru-cache-implementation-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Caching"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Implement an LRUCache class initialized with a positive integer capacity, providing get(key) and put(key, value) methods that both operate in O(1) average time and evict the least recently used entry when full.",
+    "expected_concepts": ["hash map plus doubly linked list", "sentinel head/tail nodes", "recency promotion on get and put", "capacity eviction"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Implements O(1) get and put using a map plus doubly linked list (or OrderedDict), updates recency on both get hits and put overwrites, and cleanly evicts the LRU tail key on overflow.",
+      "adequate": "Supports O(1) operations and eviction correctly, with minor pointer edge cases or forgetting to refresh recency on put of an existing key.",
+      "poor": "Uses O(n) array scanning or fails to evict the least recently used key accurately."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["How would you adapt this LRUCache to also expire entries automatically after a TTL of 60 seconds?"]
+  },
+  {
+    "id": "general-binary-tree-level-order-intermediate",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Trees"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a function level_order(root) that traverses a binary tree level by level from top to bottom and returns a list of lists containing each level's node values from left to right.",
+    "expected_concepts": ["FIFO queue", "level size snapshot", "null root guard", "O(n) traversal"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles a null root returning [], uses a FIFO queue and captures len(queue) per iteration to group each level cleanly in O(n) time and space.",
+      "adequate": "Produces correct level-by-level grouped lists using a queue, with minor verbosity or null-handling oversight.",
+      "poor": "Returns a flat list without grouping levels or performs depth-first traversal without tracking depth."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["How could you modify this function with minimal changes to output odd levels left-to-right and even levels right-to-left (zigzag order)?"]
+  },
+  {
+    "id": "general-time-vs-space-caching-intermediate",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Complexity Analysis", "Caching"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the time-versus-space tradeoff of precomputing and caching expensive lookup results in memory versus recomputing them on demand for every request.",
+    "expected_concepts": ["latency reduction", "memory footprint", "cache invalidation complexity", "hit-rate economics"],
+    "scoring_rubric": {
+      "excellent": "Contrasts faster response times and lower CPU load against RAM consumption, cache warm-up, and stale-data invalidation risks, noting caching pays off when hit rates are high and data changes slowly.",
+      "adequate": "Explains faster reads versus higher memory usage and mentions cache staleness.",
+      "poor": "Claims caching has zero downsides or makes every function faster regardless of hit rate."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What metrics would you check before deciding whether a cache is actually helping an endpoint?"]
+  },
+  {
+    "id": "general-technical-debt-stakeholder-intermediate",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Software Engineering", "Collaboration"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a non-technical product stakeholder what technical debt means in a core checkout module and why allocating sprint time to refactor it lowers future delivery risk.",
+    "expected_concepts": ["compounding change friction", "incident risk", "business impact framing", "targeted incremental cleanup"],
+    "scoring_rubric": {
+      "excellent": "Translates technical debt into business outcomes—slower feature estimates, higher regression rates, and longer outage recovery—and proposes scoped, incremental refactoring tied to upcoming roadmap work rather than a full rewrite.",
+      "adequate": "Clearly explains why messy internals slow down future features and cause bugs without heavy jargon.",
+      "poor": "Demands halting all product features for months to rewrite everything or uses purely technical jargon."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How do you decide which messy modules deserve immediate cleanup versus leaving untouched because they rarely change?"]
+  },
+  {
+    "id": "general-git-history-workflow-tradeoff-intermediate",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Git", "Collaboration"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to your engineering team the tradeoff between enforcing a linear Git history via squash-and-merge or rebase versus preserving full feature branch topology with merge commits.",
+    "expected_concepts": ["readable linear log", "git bisect simplicity", "loss of granular PR commits", "conflict resolution effort"],
+    "scoring_rubric": {
+      "excellent": "Contrasts linear history's clean changelog, easy revert, and smooth git bisect against losing per-commit review context (with squash) or repeated conflict resolution (with multi-commit rebase).",
+      "adequate": "Outlines cleaner linear history versus preserving exact branch merge context.",
+      "poor": "Presents one Git workflow as universally superior without acknowledging team size or bisect tradeoffs."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When squashing a pull request into a single commit on main, what important details should be preserved in the squash commit message?"]
+  },
+  {
+    "id": "general-testing-pyramid-tradeoff-intermediate",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Testing", "CI/CD"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why relying almost entirely on end-to-end browser tests slows down feedback loops compared to balancing fast unit tests, focused integration tests, and targeted end-to-end tests.",
+    "expected_concepts": ["execution speed", "flakiness and diagnostics", "test pyramid balance", "cost of maintenance"],
+    "scoring_rubric": {
+      "excellent": "Explains that end-to-end tests catch real wiring issues but are slow, brittle, and pinpoint failures poorly, whereas fast unit/integration tests isolate logic bugs in seconds and reserve E2E tests for critical user journeys.",
+      "adequate": "Explains speed and flakiness differences between unit tests and browser E2E tests.",
+      "poor": "Claims end-to-end tests are useless or that unit tests eliminate the need for integration testing."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Which critical paths in an application still deserve end-to-end tests even when unit test coverage is high?"]
+  },
+  {
+    "id": "general-composition-vs-inheritance-intermediate",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Object-Oriented Practices", "Clean Practices"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why favoring object composition over deep inheritance hierarchies keeps shared behavior flexible as requirements evolve.",
+    "expected_concepts": ["fragile base class", "runtime swappability", "explicit dependencies", "avoiding combinatorial subclasses"],
+    "scoring_rubric": {
+      "excellent": "Explains that deep inheritance tightly couples subclasses to base-class changes and breaks when classes need mixed behaviors, whereas composition delegates to focused interfaces that can be swapped or tested independently.",
+      "adequate": "Shows how composition avoids rigid class trees and lets objects combine behaviors cleanly.",
+      "poor": "Claims inheritance is always an error or cannot explain the fragile base class problem."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When is simple single-level inheritance still a clean, natural fit?"]
+  },
+  {
+    "id": "general-deadlock-coffman-conditions-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Concurrency", "OS Basics"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "What are the four Coffman conditions required simultaneously for a resource deadlock to occur, and how can concurrent software break one of those conditions in practice?",
+    "expected_concepts": ["mutual exclusion", "hold and wait", "no preemption", "circular wait ordering"],
+    "scoring_rubric": {
+      "excellent": "Lists Mutual Exclusion, Hold and Wait, No Preemption, and Circular Wait, and explains practical prevention such as enforcing a global lock acquisition order to eliminate circular wait or timed try-lock backoffs.",
+      "adequate": "Names all four Coffman conditions and mentions breaking circular wait via consistent lock ordering.",
+      "poor": "Confuses deadlock with livelock or starvation, or misses multiple Coffman conditions."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does livelock differ from deadlock even though neither thread makes forward progress?"]
+  },
+  {
+    "id": "general-consistent-hashing-ring-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Distributed Basics", "Data Structures"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How does consistent hashing distribute keys across a changing pool of cache servers compared to simple hash(key) % N, and why are virtual nodes added to the hash ring?",
+    "expected_concepts": ["hash ring placement", "minimal K/N key remapping", "virtual nodes uniformity", "heterogeneous capacity"],
+    "scoring_rubric": {
+      "excellent": "Explains that modulo N remaps nearly all keys on node changes whereas consistent hashing places nodes and keys on a ring so only O(K/N) keys move, and virtual nodes smooth load skew and allow weighted capacity.",
+      "adequate": "Contrasts massive remapping under modulo N with localized movement on a ring and notes virtual nodes balance key distribution.",
+      "poor": "Claims consistent hashing prevents hot keys entirely or requires zero key movement when nodes join."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Even with 200 virtual nodes per server, what traffic pattern can still overload a single cache shard, and how do teams mitigate it?"]
+  },
+  {
+    "id": "general-tcp-flow-vs-congestion-control-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Networking", "TCP"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How does TCP flow control differ from TCP congestion control, and how do their respective windows interact to determine how much unacknowledged data a sender can keep in flight?",
+    "expected_concepts": ["receiver advertised rwnd", "network congestion cwnd", "min(rwnd, cwnd)", "loss-triggered backoff"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes flow control (protecting the receiver's buffer via advertised rwnd) from congestion control (protecting intermediate network links via cwnd), noting the sender limits in-flight bytes to min(rwnd, cwnd) and shrinks cwnd on loss/ECN.",
+      "adequate": "Accurately separates receiver buffer pacing from network congestion pacing and mentions rwnd/cwnd.",
+      "poor": "Conflates flow control and congestion control or claims TCP sends unlimited packets until the connection closes."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why do high-bandwidth, high-latency links require TCP window scaling to reach full throughput?"]
+  },
+  {
+    "id": "general-cpu-cache-locality-false-sharing-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["OS Basics", "Performance", "Hardware Basics"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do CPU cache lines create spatial locality advantages for contiguous traversal, and how does false sharing severely degrade multi-threaded performance?",
+    "expected_concepts": ["64-byte cache lines", "hardware prefetching", "cache coherence invalidation", "cache-line padding"],
+    "scoring_rubric": {
+      "excellent": "Explains that CPUs fetch contiguous 64-byte cache lines so sequential array scans hit L1/L2 caches, while false sharing occurs when threads on different cores modify independent variables on the same cache line, triggering constant MESI invalidation ping-pong.",
+      "adequate": "Describes cache lines helping contiguous scans and false sharing causing cross-core cache invalidations on adjacent fields.",
+      "poor": "Confuses false sharing with data race corruption or claims cache lines only exist on disk drives."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can padding or thread-local accumulation eliminate false sharing in a multi-threaded counter array?"]
+  },
+  {
+    "id": "general-gc-generations-tail-latency-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Runtime Internals", "Memory Management"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How does generational garbage collection exploit object lifetime patterns to reduce overhead, and why can old-generation collection or compaction still cause tail-latency spikes?",
+    "expected_concepts": ["weak generational hypothesis", "young minor GC vs major GC", "stop-the-world root/compaction pause", "allocation rate pressure"],
+    "scoring_rubric": {
+      "excellent": "Explains that most objects die young so minor collections quickly copy survivors out of eden, whereas promoted long-lived objects fill the old generation and trigger expensive full mark/compact stop-the-world pauses causing p99 latency spikes.",
+      "adequate": "Describes young versus old generations and notes full collections pause application threads.",
+      "poor": "Claims garbage collectors never pause threads or collect every object on every allocation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does allocating fewer short-lived temporary objects per request reduce p99 tail latency even in a generational collector?"]
+  },
+  {
+    "id": "general-trie-lookup-complexity-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Complexity Analysis"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "If L is the length of a queried string and N is the total number of strings stored, what is the worst-case time complexity of searching for an exact string in a Trie with a fixed-size alphabet?",
+    "expected_concepts": ["Trie", "prefix tree complexity", "character-by-character traversal"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "O(L)" },
+          { "id": "b", "text": "O(N)" },
+          { "id": "c", "text": "O(N log L)" },
+          { "id": "d", "text": "O(L * N)" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-mutex-vs-semaphore-ownership-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Concurrency", "OS Basics"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "What core ownership distinction separates a mutex from a counting semaphore in concurrent synchronization?",
+    "expected_concepts": ["mutex ownership", "semaphore signaling", "synchronization primitives"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "A mutex allows up to N threads inside a critical section, while a semaphore allows only one" },
+          { "id": "b", "text": "A mutex is owned by the thread that acquired it and must be released by that same thread, whereas any thread can signal a semaphore" },
+          { "id": "c", "text": "A semaphore can only synchronize threads within a single process, while a mutex only works across networks" },
+          { "id": "d", "text": "Mutexes never block waiting threads and always spin at 100% CPU" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-http11-hol-blocking-http2-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Networking", "HTTP"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Which bottleneck in HTTP/1.1 persistent connections directly motivated multiplexed streams in HTTP/2?",
+    "expected_concepts": ["HTTP/1.1 head-of-line blocking", "stream multiplexing", "connection pooling"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "HTTP/1.1 lacked support for POST request bodies" },
+          { "id": "b", "text": "HTTP/1.1 forced every request to bypass DNS resolution" },
+          { "id": "c", "text": "HTTP/1.1 could only receive one active response at a time per TCP connection, causing head-of-line blocking" },
+          { "id": "d", "text": "HTTP/1.1 could not run over TLS encryption" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-mutation-testing-purpose-advanced",
+    "role": "general",
+    "category": "role_specific",
+    "tech_stack": ["Testing", "Quality Engineering"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "What quality signal does mutation testing evaluate that line coverage and branch coverage miss?",
+    "expected_concepts": ["mutation testing", "assertion strength", "test suite sensitivity"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "How fast the compiler optimizes recursive tail calls" },
+          { "id": "b", "text": "How many HTTP endpoints return 200 status under load" },
+          { "id": "c", "text": "Whether production servers have enough RAM for unit test binaries" },
+          { "id": "d", "text": "Whether existing tests actually fail when small deliberate faults (mutants) are injected into program logic" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "general-distributed-id-generator-advanced",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Distributed Basics", "Bit Manipulation"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a unique 64-bit ID generator for a fleet of independent API servers that produces roughly time-ordered numeric IDs at high throughput without contacting a central database on every request.",
+    "expected_concepts": ["Snowflake bit layout", "timestamp + worker ID + sequence", "clock rollback protection", "coordination-free generation"],
+    "scoring_rubric": {
+      "excellent": "Partitions 64 bits into sign, millisecond epoch timestamp, unique worker/machine ID, and per-millisecond sequence counter, handling sequence overflow by waiting for next ms and guarding against NTP clock regressions.",
+      "adequate": "Proposes timestamp plus node ID and sequence bits, with minor gaps on clock skew or sequence exhaustion.",
+      "poor": "Uses sequential auto-increment from one database or random 32-bit integers prone to collisions."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What could happen if a server's NTP sync jumps the wall clock backward by 50 milliseconds, and how should the generator respond?"]
+  },
+  {
+    "id": "general-distributed-sliding-rate-limiter-advanced",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Distributed Basics", "Caching", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a distributed rate limiter shared across multiple stateless API instances that enforces accurate per-client limits without allowing double-burst spikes across minute boundaries.",
+    "expected_concepts": ["sliding window log or counter", "atomic Redis Lua script", "key TTL expiration", "fail-open vs fail-closed policy"],
+    "scoring_rubric": {
+      "excellent": "Uses centralized Redis with atomic Lua execution (sliding window sorted set or weighted previous+current counter), sets TTLs to bound memory, and defines clear fail-open/fail-closed behavior if Redis degrades.",
+      "adequate": "Uses Redis atomic operations with sliding window math and TTLs, though misses multi-step race atomicity or Redis outage behavior.",
+      "poor": "Uses naive fixed-window counters per instance in local memory or non-atomic read-then-increment across servers."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does a sliding window counter approximate exact sliding-window accuracy using far less memory than storing every individual request timestamp?"]
+  },
+  {
+    "id": "general-graceful-shutdown-worker-pool-advanced",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["OS Basics", "Concurrency", "Containers"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a graceful shutdown lifecycle for a containerized worker pool pulling jobs from a queue so rolling deployments finish in-flight work cleanly without dropping messages or hanging indefinitely.",
+    "expected_concepts": ["SIGTERM handling", "stop fetching new jobs", "in-flight drain with deadline", "nack or visibility timeout"],
+    "scoring_rubric": {
+      "excellent": "Traps SIGTERM, flips readiness unhealthy and stops polling new jobs, waits up to a bounded grace period (below container SIGKILL timeout) for active workers to finish or cancel via context, and releases unfinished jobs before closing connections.",
+      "adequate": "Handles SIGTERM by stopping new work and waiting for active jobs, though misses bounded timeout before SIGKILL or releasing stuck jobs.",
+      "poor": "Exits immediately on SIGTERM, killing active jobs mid-flight."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must the worker's internal drain timeout be shorter than Kubernetes' terminationGracePeriodSeconds?"]
+  },
+  {
+    "id": "general-bounded-blocking-queue-advanced",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Concurrency", "Data Structures"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a thread-safe bounded blocking producer-consumer queue using mutexes and condition variables so producers block when full and consumers block when empty without busy-waiting.",
+    "expected_concepts": ["ring buffer", "mutex plus not_full and not_empty condition variables", "while-loop predicate recheck", "spurious wakeups"],
+    "scoring_rubric": {
+      "excellent": "Pairs a fixed-capacity ring buffer with a mutex and two condition variables (not_full, not_empty), uses while loops around wait() to guard against spurious wakeups and stolen slots, and signals the opposite condition after enqueue/dequeue.",
+      "adequate": "Uses mutex and condition variables for full/empty states, though uses an if check instead of a while loop around wait().",
+      "poor": "Uses polling sleep loops (busy-waiting) or unprotected queue operations."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is using a while loop instead of an if statement around a condition variable wait critical even when only one producer and one consumer exist?"]
+  },
+  {
+    "id": "general-backpressure-streaming-pipeline-advanced",
+    "role": "general",
+    "category": "system_design",
+    "tech_stack": ["Concurrency", "Networking", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a multi-stage event ingestion pipeline where fast network producers feed slower downstream writers, using bounded queues and explicit backpressure so memory never grows unbounded.",
+    "expected_concepts": ["bounded channel buffers", "end-to-end backpressure propagation", "shedding/429 at ingress", "batching downstream writes"],
+    "scoring_rubric": {
+      "excellent": "Replaces unbounded queues with fixed-capacity buffers between stages, propagates pushback upstream to slow socket reads or return HTTP 429/503 with Retry-After at the edge, and batches downstream I/O efficiently.",
+      "adequate": "Adds bounded queues and rejects/throttles producers when full, with less detail on upstream propagation.",
+      "poor": "Queues everything in an unbounded in-memory list until the process crashes with out-of-memory errors."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["When a buffer fills up at the edge, what criteria determine whether to block the caller, return 429 load shedding, or drop older telemetry?"]
+  },
+  {
+    "id": "general-fd-leak-too-many-open-files-advanced",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["OS Basics", "Networking", "Troubleshooting"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "After running smoothly for three days, a backend service stops accepting new sockets and logs Too many open files errors. How do you diagnose which resource is leaking and fix it permanently?",
+    "expected_concepts": ["lsof or /proc/pid/fd inspection", "unclosed HTTP responses or files", "try-with-resources/finally/defer", "TIME_WAIT vs leaked FDs"],
+    "scoring_rubric": {
+      "excellent": "Inspects open file descriptors via lsof or /proc/<pid>/fd to identify whether files or sockets are leaking, traces unclosed handles/HTTP response bodies on error paths, enforces deterministic close blocks (finally/with/defer), and checks ulimit/FD metrics.",
+      "adequate": "Uses lsof to find leaked files or sockets and ensures resources are closed in finally blocks.",
+      "poor": "Only raises ulimit -n to a higher number, delaying the crash without fixing the descriptor leak."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does reading only the status of an HTTP client response without closing or draining its body often leak TCP connections in pooled clients?"]
+  },
+  {
+    "id": "general-cache-stampede-thundering-herd-advanced",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Caching", "Concurrency", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Every 5 minutes when a hot cached catalog key expires, thousands of concurrent requests miss the cache simultaneously and hammer the origin service into a cascading outage. Diagnose this failure pattern and mitigate it.",
+    "expected_concepts": ["cache stampede / thundering herd", "singleflight request coalescing", "jittered TTLs", "stale-while-revalidate"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses a cache stampede (thundering herd) on synchronized expiry and mitigates it via singleflight/per-key mutex coalescing so only one request recomputes, plus TTL jitter and probabilistic early refresh or stale-while-revalidate.",
+      "adequate": "Identifies the thundering herd on key expiry and recommends request coalescing or staggered TTLs.",
+      "poor": "Simply shortens the TTL further or removes caching completely."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does stale-while-revalidate keep tail latency flat even for the one request that triggers background cache refresh?"]
+  },
+  {
+    "id": "general-event-loop-starvation-blocking-io-advanced",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Async Programming", "Concurrency", "OS Basics"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "An asynchronous API server handles hundreds of requests effortlessly until a new route introduces a synchronous HTTP library call or heavy CPU loop, freezing all unrelated endpoints even while CPU sits at 8%. Explain the starvation and fix it.",
+    "expected_concepts": ["event-loop blocking", "cooperative multitasking starvation", "async I/O client", "worker thread pool offloading"],
+    "scoring_rubric": {
+      "excellent": "Explains that a single-threaded event loop relies on cooperative yields at await points, so blocking synchronous I/O or CPU work freezes the entire loop; diagnoses with event-loop lag metrics and fixes via truly async I/O or offloading to a worker pool.",
+      "adequate": "Identifies blocking the event loop thread and replaces the synchronous call with an async equivalent or worker thread.",
+      "poor": "Blames lack of server RAM or adds more async keywords around a synchronous library call."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does wrapping a synchronous blocking function in an async wrapper without moving it off the event loop still freeze all other requests?"]
+  },
+  {
+    "id": "general-clock-skew-jwt-failure-advanced",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Distributed Basics", "Security", "Networking"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Users intermittently receive 401 unauthorized errors immediately after logging in when their next request lands on a different server instance whose system clock lags 90 seconds behind the auth node. Diagnose why and fix it.",
+    "expected_concepts": ["iat/nbf future timestamp rejection", "NTP clock drift", "clock skew leeway", "NTP synchronization"],
+    "scoring_rubric": {
+      "excellent": "Identifies that the verifying node rejects the token's iat/nbf claim as 'issued in the future' due to 90s clock skew; fixes both infrastructure (healthy NTP sync) and verification leeway (small tolerated clock skew window) and logs clock drift.",
+      "adequate": "Recognizes clock skew breaking iat/nbf validation across servers and proposes NTP sync plus leeway.",
+      "poor": "Recommends disabling token expiration checks completely or forcing sticky sessions forever."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must the tolerated clock skew leeway remain small (e.g., 30-60 seconds) rather than hours?"]
+  },
+  {
+    "id": "general-git-bisect-regression-hunt-advanced",
+    "role": "general",
+    "category": "debugging",
+    "tech_stack": ["Git", "Testing", "Troubleshooting"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A subtle latency regression crept into the main branch somewhere across the last 300 commits, and reading every diff manually is impractical. Explain how to isolate the exact offending commit quickly and reliably.",
+    "expected_concepts": ["git bisect binary search", "automated benchmark script", "skipping unbuildable commits", "O(log N) ~9 steps"],
+    "scoring_rubric": {
+      "excellent": "Uses git bisect with a known good commit and bad HEAD (finding the culprit in ~9 steps via binary search), automates verification with git bisect run and an exit-code benchmark script (exit 125 for unbuildable commits), and adds a regression test.",
+      "adequate": "Explains running git bisect between good and bad commits to binary-search the 300 commits.",
+      "poor": "Suggests manually checking out commits one by one from HEAD backward."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["In git bisect run, what exit status tells Git to skip a commit that fails to compile so it does not misclassify it as the regression?"]
+  },
+  {
+    "id": "general-topological-sort-cycle-detection-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Graphs"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a function build_order(tasks, dependencies) that takes a list of task names and directed pairs [prereq, task], returning a valid topological execution order or raising/returning an error if a dependency cycle exists.",
+    "expected_concepts": ["Kahn's BFS in-degree or 3-color DFS", "cycle detection", "disconnected tasks included", "O(V + E) complexity"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Implements Kahn's algorithm (in-degree map + queue) or 3-state DFS in O(V + E) time, includes tasks with zero dependencies, and detects cycles when fewer than V tasks are emitted.",
+      "adequate": "Produces valid topological order for acyclic graphs and checks for cycles, with minor gaps on isolated nodes or duplicate edges.",
+      "poor": "Loops infinitely on cyclic inputs or drops tasks that have no incoming/outgoing edges."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["If multiple tasks have zero remaining prerequisites at the same time, how could you guarantee the output order is deterministic?"]
+  },
+  {
+    "id": "general-trie-insert-search-delete-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Data Structures", "Trees"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Implement a Trie class supporting insert(word), search(word), starts_with(prefix), and delete(word), ensuring delete unmarks word completion and prunes orphaned child nodes without affecting overlapping words.",
+    "expected_concepts": ["TrieNode children map and is_end", "recursive or stack pruning on delete", "shared prefix preservation", "empty string edge case"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Implements all four methods cleanly, preserves shared prefixes when deleting (e.g., deleting 'car' keeps 'cart', deleting 'cart' keeps 'car'), and prunes childless non-terminal nodes.",
+      "adequate": "Implements insert, search, starts_with, and unmarks is_end on delete, though leaves unused empty nodes behind.",
+      "poor": "Deletes shared prefix nodes and breaks overlapping words, or confuses starts_with with full-word search."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["How could you compress long chains of single-child nodes in a Trie to reduce memory usage?"]
+  },
+  {
+    "id": "general-token-bucket-rate-limiter-advanced",
+    "role": "general",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Concurrency", "Data Structures"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Implement a thread-safe TokenBucket class initialized with max_capacity and refill_rate_per_sec, providing allow_request(tokens=1) that refills tokens using monotonic time, caps at capacity, and atomically grants or denies requests.",
+    "expected_concepts": ["monotonic clock elapsed time", "lazy token refill", "mutex lock synchronization", "capacity clamping"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Acquires a mutex lock, computes elapsed time using a monotonic clock, lazily refills tokens clamped to max_capacity, validates tokens > 0, and atomically deducts when sufficient.",
+      "adequate": "Implements lazy refill and capacity clamping accurately, with minor gaps such as using wall clock instead of monotonic clock or missing lock.",
+      "poor": "Spawns background timers without locking or lets token count grow past max_capacity."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["Why is a monotonic clock preferred over wall-clock time when calculating elapsed refill duration?"]
+  },
+  {
+    "id": "general-delivery-semantics-tradeoff-advanced",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Distributed Basics", "Messaging"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between at-least-once and exactly-once delivery claims in distributed messaging, and why designing idempotent consumers with at-least-once delivery is usually the practical choice.",
+    "expected_concepts": ["network partition ambiguity", "idempotency keys", "end-to-end vs broker-only exactly-once", "latency and coordination cost"],
+    "scoring_rubric": {
+      "excellent": "Explains that genuine end-to-end exactly-once across external side effects is infeasible due to acknowledgment loss, whereas at-least-once plus idempotent consumers achieves effectively-once outcomes with simpler, faster infrastructure.",
+      "adequate": "Contrasts duplicate risk with coordination overhead and recommends idempotent message handlers.",
+      "poor": "Claims enabling an exactly-once flag on a message broker prevents duplicate side effects in external APIs automatically."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What concrete mechanism makes a consumer that charges credit cards or sends emails safely idempotent?"]
+  },
+  {
+    "id": "general-sync-vs-async-export-stakeholder-advanced",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["HTTP", "Async Processing", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A product stakeholder asks why generating a 10,000-row PDF report cannot happen synchronously inside the HTTP button-click request. Explain the timeout, worker exhaustion, and retry tradeoffs of moving heavy jobs to a background queue.",
+    "expected_concepts": ["gateway/browser HTTP timeouts", "thread/connection pool exhaustion", "HTTP 202 polling or webhook UX", "resilient job retries"],
+    "scoring_rubric": {
+      "excellent": "Explains in clear product terms that slow HTTP requests hit proxy timeouts and tie up server workers for everyone else, whereas queuing returns immediately with progress status, tolerates retries safely, and notifies the user when ready.",
+      "adequate": "Explains HTTP timeout limits and server capacity protection while proposing status polling or email notification.",
+      "poor": "Suggests merely bumping load-balancer timeouts to 10 minutes or blames the frontend framework."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can the UI keep the experience feeling responsive right after offloading the export to a background job?"]
+  },
+  {
+    "id": "general-observability-pillars-advanced",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Observability", "Troubleshooting"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate how metrics, structured logs, and distributed traces complement one another when diagnosing intermittent p99 tail-latency spikes across multiple microservices.",
+    "expected_concepts": ["metrics for alerting/trends", "traces for cross-service bottleneck spans", "logs for rich event context", "correlation trace IDs"],
+    "scoring_rubric": {
+      "excellent": "Shows how metrics detect the p99 spike cheaply, distributed traces pinpoint which service span or retry caused the delay, and trace-correlated structured logs reveal exact parameters and error details.",
+      "adequate": "Distinguishes metrics, logs, and traces clearly with sensible roles during incident triage.",
+      "poor": "Claims verbose debug logs alone are enough for cross-service latency debugging at scale."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is tail-based or head-based trace sampling needed at high request volume rather than storing 100% of traces?"]
+  },
+  {
+    "id": "general-api-versioning-vs-evolution-advanced",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["HTTP", "API Evolution", "Collaboration"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate and product stakeholder the tradeoff between launching a breaking /v2 API endpoint versus evolving the existing API using additive, backward-compatible changes.",
+    "expected_concepts": ["dual-version maintenance burden", "client migration coordination", "additive non-breaking fields", "deprecation policy"],
+    "scoring_rubric": {
+      "excellent": "Explains that additive changes avoid splitting engineering support across parallel versions and forcing client upgrades, reserving /v2 versions for unavoidable semantic breaks with clear sunset timelines.",
+      "adequate": "Balances the maintenance cost of multiple API versions against the cleanliness of breaking redesigns.",
+      "poor": "Recommends shipping breaking field renames directly on /v1 or creating /v2 for every minor new optional field."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What specific types of JSON response or request changes are considered breaking even if they look small?"]
+  },
+  {
+    "id": "general-cap-theorem-partition-tradeoff-advanced",
+    "role": "general",
+    "category": "communication",
+    "tech_stack": ["Distributed Basics", "Consistency"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate what the CAP theorem implies during a real network partition between data nodes, and the practical tradeoff between refusing writes for consistency versus serving potentially stale data for availability.",
+    "expected_concepts": ["partitions are unavoidable", "CP vs AP during partition", "normal-case PACELC latency tradeoff", "domain-driven choice"],
+    "scoring_rubric": {
+      "excellent": "Clarifies that network partitions must be tolerated, so during a partition a distributed store chooses CP (rejecting uncoordinated writes to prevent split-brain, e.g., balances) or AP (staying writable/readable with later conflict resolution, e.g., shopping carts), plus normal latency tradeoffs.",
+      "adequate": "Correctly explains choosing between consistency (CP) and availability (AP) only when a network partition happens.",
+      "poor": "Claims a system can simply pick CA and avoid network partitions in distributed cloud environments."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Even when no network partition is occurring, what latency-versus-consistency tradeoff still applies (as described by PACELC)?"]
+  }
+]

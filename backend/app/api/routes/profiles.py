@@ -80,13 +80,11 @@ def upsert_company_profile(
     db: Session = Depends(get_db),
 ) -> CompanyProfile:
     profile = db.scalar(select(CompanyProfile).where(CompanyProfile.user_id == current_user.id))
-    data = payload.model_dump()
-
     if profile is None:
-        profile = CompanyProfile(user_id=current_user.id, **data)
+        profile = CompanyProfile(user_id=current_user.id, **payload.model_dump())
         db.add(profile)
     else:
-        for key, value in data.items():
+        for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(profile, key, value)
 
     db.commit()

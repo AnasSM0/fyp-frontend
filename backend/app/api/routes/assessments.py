@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.services.assessment_service import record_server_run_result
 from app.api.deps import require_candidate
 from app.db.session import get_db
 from app.models.user import User
@@ -114,7 +115,9 @@ def run_question_code(
             status_code=status.HTTP_409_CONFLICT,
             detail="Code can only be run for the current assessment question",
         )
-    return run_python_code_for_question(question, payload.code)
+    result = run_python_code_for_question(question, payload.code)
+    record_server_run_result(db, session, question.id, payload.code, result)
+    return result
 
 
 @router.post("/sessions/{session_id}/finish", response_model=AssessmentSessionDetail)

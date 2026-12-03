@@ -21,6 +21,7 @@ from app.api.routes import (
     search,
 )
 from app.core.config import get_settings, validate_runtime_settings
+from app.core.rate_limit import RateLimitMiddleware
 
 settings = get_settings()
 validate_runtime_settings(settings)
@@ -31,6 +32,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.add_middleware(RateLimitMiddleware, enabled=settings.rate_limit_enabled)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

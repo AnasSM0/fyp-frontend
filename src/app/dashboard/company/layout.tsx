@@ -17,6 +17,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DashboardNavItem, MobileDashboardNav } from "@/components/dashboard/mobile-dashboard-nav";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
+import { GlassBar } from "@/components/ui/glass-bar";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { getCompanyProfile, getRecruiterDashboardSummary } from "@/lib/api/recruiter-marketplace-service";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -90,7 +91,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <aside className="fixed left-0 top-0 z-50 hidden h-screen w-[248px] border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)] md:block">
+      <aside className="fixed left-0 top-0 z-50 hidden h-screen w-[248px] border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] md:block">
         <div className="flex h-full flex-col p-4">
           <Link href="/dashboard/company" className="mb-6 flex flex-col gap-1 rounded-[8px] px-3 py-2">
             <BrandLogo imageClassName="h-7" />
@@ -107,12 +108,12 @@ function CompanyShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "group flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px] transition-colors duration-150",
                     active
-                      ? "bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border)]"
-                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                      ? "bg-[var(--color-bg-primary)] font-medium text-[var(--color-text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-[#2C2C2E]"
+                      : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
                   )}
                 >
                   <Icon
-                    className={cn("h-4 w-4 shrink-0", active ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]")}
+                    className={cn("h-4 w-4 shrink-0", active ? "text-[var(--color-accent-ink)]" : "text-[var(--color-text-secondary)]")}
                     strokeWidth={1.5}
                   />
                   <span className="truncate">{label}</span>
@@ -155,7 +156,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-h-screen md:ml-[248px]">
-        <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 md:left-[248px] md:px-8">
+        <GlassBar as="header" className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between px-4 md:left-[248px] md:px-8">
           <div className="flex items-center gap-3">
             <MobileDashboardNav nav={NAV} title="HirdUp" subtitle="Company Portal" homeHref="/dashboard/company" />
             <span className="text-[15px] font-medium text-[var(--color-text-primary)]">{pageTitle}</span>
@@ -171,7 +172,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
               <Settings className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </Link>
           </div>
-        </header>
+        </GlassBar>
 
         <div className="pt-16">{children}</div>
       </div>

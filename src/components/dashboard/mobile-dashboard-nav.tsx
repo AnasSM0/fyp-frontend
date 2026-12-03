@@ -33,26 +33,26 @@ export function MobileDashboardNav({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open navigation"
-        className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-primary)]"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)]"
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-5 w-5" strokeWidth={1.75} />
       </button>
       {open && (
-        <div className="fixed inset-0 z-[100] bg-black/40">
-          <div className="h-full w-[86vw] max-w-[320px] bg-[var(--color-bg-secondary)] p-5 shadow-2xl">
+        <div className="fixed inset-0 z-[100] bg-black/30" onClick={() => setOpen(false)}>
+          <div className="h-full w-[86vw] max-w-[320px] bg-[var(--color-bg-secondary)] p-4 shadow-float" onClick={(event) => event.stopPropagation()}>
             <div className="mb-6 flex items-center justify-between">
               <Link href={homeHref} onClick={() => setOpen(false)} className="flex items-center gap-3">
                 <div>
-                  <BrandLogo imageClassName="h-8" />
+                  <BrandLogo imageClassName="h-7" />
                   <span className="sr-only">{title}</span>
-                  <div className="text-[11px] font-semibold text-[var(--color-text-muted)]">{subtitle}</div>
+                  <div className="text-[12px] text-[var(--color-text-secondary)]">{subtitle}</div>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-[10px] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
+                className="rounded-full p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -68,11 +68,11 @@ export function MobileDashboardNav({
                     className={cn(
                       "flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15px]",
                       active
-                        ? "bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)]"
-                        : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                        ? "bg-[var(--color-bg-primary)] font-medium text-[var(--color-text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-[#2C2C2E]"
+                        : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
                     )}
                   >
-                    <Icon className="h-[18px] w-[18px] text-[var(--color-text-muted)]" strokeWidth={1.5} />
+                    <Icon className="h-[18px] w-[18px] text-[var(--color-text-secondary)]" strokeWidth={1.5} />
                     {label}
                   </Link>
                 );

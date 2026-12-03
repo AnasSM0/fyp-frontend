@@ -78,21 +78,21 @@ export function NotificationBell() {
         type="button"
         aria-label={unread ? `${unread} unread notifications` : "Notifications"}
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-accent)]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-[var(--color-warning)] px-1 text-center text-[10px] font-bold leading-[18px] text-white">
+          <span className="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-[var(--color-accent)] px-1 text-center text-[10px] font-semibold leading-[16px] text-white tabular-nums">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-[80] w-[340px] rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] shadow-xl">
-          <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
-            <span className="text-[14px] font-bold text-[var(--color-text-primary)]">Notifications</span>
+        <div className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
+          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3">
+            <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">Notifications</span>
             {unread > 0 && (
-              <button type="button" onClick={() => void readAll()} className="text-[12px] font-bold text-[var(--color-accent)]">
+              <button type="button" onClick={() => void readAll()} className="text-[13px] font-medium text-[var(--color-accent-ink)]">
                 Mark all read
               </button>
             )}
@@ -109,7 +109,7 @@ export function NotificationBell() {
                   !item.read_at && "bg-[var(--color-accent-light)]"
                 )}
               >
-                <div className="text-[13px] font-bold text-[var(--color-text-primary)]">{item.title}</div>
+                <div className="text-[14px] font-medium text-[var(--color-text-primary)]">{item.title}</div>
                 {item.body && <div className="mt-0.5 text-[12px] leading-5 text-[var(--color-text-secondary)]">{item.body}</div>}
                 <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">{timeAgo(item.created_at)}</div>
               </button>

@@ -22,6 +22,7 @@ import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import { canUseProfileDemoFallback, getCandidateProfile } from "@/lib/api/profile-service";
 import { canUseCandidateInvitesDemoFallback, getCandidateInvites } from "@/lib/api/invite-service";
 import { BrandLogo } from "@/components/brand-logo";
+import { GlassBar } from "@/components/ui/glass-bar";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
@@ -123,7 +124,7 @@ function StudentShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <aside className="fixed left-0 top-0 z-50 hidden h-dvh w-[248px] flex-col overflow-hidden border-r border-[var(--color-border)] bg-[var(--color-bg-secondary)] md:flex">
+      <aside className="fixed left-0 top-0 z-50 hidden h-dvh w-[248px] flex-col overflow-hidden border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] md:flex">
         <div className="flex h-full flex-col p-4">
           <Link href="/dashboard/student" className="mb-6 flex flex-col gap-1 rounded-[8px] px-3 py-2">
             <BrandLogo imageClassName="h-7" />
@@ -140,12 +141,12 @@ function StudentShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "group flex h-9 items-center gap-2.5 rounded-[8px] px-3 text-[14px] transition-colors duration-150",
                     active
-                      ? "bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border)]"
-                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                      ? "bg-[var(--color-bg-primary)] font-medium text-[var(--color-text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-[#2C2C2E]"
+                      : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
                   )}
                 >
                   <Icon
-                    className={cn("h-4 w-4 shrink-0", active ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]")}
+                    className={cn("h-4 w-4 shrink-0", active ? "text-[var(--color-accent-ink)]" : "text-[var(--color-text-secondary)]")}
                     strokeWidth={1.5}
                   />
                   <span className="truncate">{label}</span>
@@ -185,10 +186,10 @@ function StudentShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="h-dvh overflow-hidden bg-[var(--color-bg-primary)] md:ml-[248px]">
-        <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 md:left-[248px] md:px-8">
+        <GlassBar as="header" scrollTarget="app-main" className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between px-4 md:left-[248px] md:px-8">
           <div className="flex items-center gap-3">
             <MobileDashboardNav nav={NAV} title="HirdUp" subtitle="Student Portal" homeHref="/dashboard/student" />
-            <form onSubmit={handleSearch} className="hidden h-9 w-72 items-center gap-2 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 focus-within:border-[var(--color-accent-border)] md:flex">
+            <form onSubmit={handleSearch} className="hidden h-9 w-72 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-3.5 focus-within:shadow-[var(--shadow-focus)] md:flex">
               <Search className="h-4 w-4 text-[var(--color-text-muted)]" strokeWidth={1.5} />
               <input
                 value={query}
@@ -209,9 +210,9 @@ function StudentShell({ children }: { children: ReactNode }) {
               <Settings className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </Link>
           </div>
-        </header>
+        </GlassBar>
 
-        <main className="mt-16 h-[calc(100dvh-4rem)] min-h-0 overflow-y-auto">{children}</main>
+        <main id="app-main" className="h-dvh min-h-0 overflow-y-auto pt-16">{children}</main>
       </div>
     </>
   );

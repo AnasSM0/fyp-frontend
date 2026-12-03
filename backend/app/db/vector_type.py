@@ -27,7 +27,11 @@ class FlexibleVector(TypeDecorator):
     cache_ok = True
 
     def load_dialect_impl(self, dialect):
-        if dialect.name == "postgresql" and PgVector is not None:
+        if dialect.name == "postgresql":
+            if PgVector is None:
+                # Falling back to JSON here sends vectors as ::JSON and reads them
+                # back as text, which breaks every insert and search. Fail loudly.
+                raise RuntimeError("The pgvector package is required on PostgreSQL (pip install pgvector).")
             return dialect.type_descriptor(PgVector())
         return dialect.type_descriptor(JSON())
 

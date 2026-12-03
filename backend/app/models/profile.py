@@ -35,6 +35,9 @@ class CandidateProfile(Base):
     linkedin_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     profile_visibility: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Pre-bid anonymity: name and identifying links stay hidden from a recruiter
+    # until that recruiter sends a bid.
+    anonymous_until_bid: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     availability_status: Mapped[str] = mapped_column(String(40), default="open", nullable=False)
     profile_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

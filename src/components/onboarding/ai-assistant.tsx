@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Brain, Fingerprint, Zap } from "lucide-react";
 import { EASE } from "@/lib/motion";
@@ -12,7 +12,7 @@ interface AIAssistantProps {
   completeness: { [key: string]: boolean };
 }
 
-export function StickyAIAssistant({ currentSection, totalSections, insight, completeness }: AIAssistantProps) {
+export function StickyAIAssistant({ currentSection, insight, completeness }: AIAssistantProps) {
   const completedCount = Object.values(completeness).filter(Boolean).length;
   const totalFields = 10; // Foundation(3) + Stack(3) + Proof(2) + Trajectory(2)
   const progress = (completedCount / totalFields) * 100;

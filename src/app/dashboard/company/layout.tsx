@@ -9,7 +9,6 @@ import {
   Briefcase,
   LayoutDashboard,
   LogOut,
-  MessageSquare,
   Search,
   Settings,
   Trophy,
@@ -30,7 +29,6 @@ const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company/saved", icon: Bookmark, label: "Shortlist" },
   { href: "/dashboard/company/offers", icon: Briefcase, label: "Requests / Invites" },
   { href: "/dashboard/company/analytics", icon: BarChart2, label: "Analytics" },
-  { href: "/dashboard/company/messages", icon: MessageSquare, label: "Messages" },
   { href: "/dashboard/company/settings", icon: Settings, label: "Settings" },
 ];
 

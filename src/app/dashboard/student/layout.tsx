@@ -12,7 +12,6 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
-  MessageSquare,
   Search,
   Settings,
 } from "lucide-react";
@@ -35,7 +34,6 @@ const NAV: DashboardNavItem[] = [
   { href: "/dashboard/student/requests", icon: Inbox, label: "Recruiter Requests" },
   { href: "/dashboard/student/activity", icon: Activity, label: "Activity" },
   { href: "/dashboard/student/projects", icon: FolderOpen, label: "Projects / Portfolio" },
-  { href: "/dashboard/student/messages", icon: MessageSquare, label: "Messages" },
   { href: "/dashboard/student/settings", icon: Settings, label: "Settings" },
 ];
 

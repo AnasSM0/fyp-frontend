@@ -135,7 +135,7 @@ export default function CandidateProfilePage() {
       <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="flex flex-col gap-5 md:flex-row">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent)]">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent-ink)]">
               {(candidate.full_name || "C").split(" ").map((part) => part[0]).join("").slice(0, 2)}
             </div>
             <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export default function CandidateProfilePage() {
                 </p>
                 <Link
                   href={`/dashboard/company/candidate/report?candidateId=${candidate.candidate_id}`}
-                  className="rounded-full border border-[var(--color-border)] px-3 py-2 text-[12px] font-medium text-[var(--color-accent)] transition-[transform,background-color] active:scale-[0.97]"
+                  className="rounded-full border border-[var(--color-border)] px-3 py-2 text-[12px] font-medium text-[var(--color-accent-ink)] transition-[transform,background-color] active:scale-[0.97]"
                 >
                   One-page technical report
                 </Link>
@@ -295,7 +295,7 @@ function Panel({ title, icon: Icon, children }: { title: string; icon: typeof Sh
   return (
     <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
           <Icon className="h-5 w-5" />
         </div>
         <h2 className="text-title text-[var(--color-text-primary)]">{title}</h2>

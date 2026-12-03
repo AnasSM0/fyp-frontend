@@ -415,7 +415,7 @@ function CountdownTimer({ initial }: { initial: number }) {
 
   return (
     <div
-      className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium tabular-nums transition-colors ${
+      className={`flex h-9 items-center gap-1.5 rounded-full px-3 font-mono text-[15px] font-medium tabular-nums transition-colors ${
         isLow ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]"
       }`}
       aria-label={`Time left ${mins} minutes ${secs} seconds`}
@@ -1182,7 +1182,7 @@ export default function AIInterviewPage() {
         <div className="border-b border-[var(--color-border)] bg-[var(--color-card)] px-6 py-3 text-[13px] text-[var(--color-text-secondary)]">
           <div className="mx-auto max-w-[1200px]">
             {interviewMode === "loading" && (
-              <span className="text-[var(--color-text-secondary)]">Loading your assessment session</span>
+              <span className="text-[var(--color-text-secondary)]">Loading backend assessment session...</span>
             )}
             {backendError && (
               <span className="text-rose-600 dark:text-rose-400" role="alert">{backendError}</span>
@@ -1207,7 +1207,7 @@ export default function AIInterviewPage() {
           {/* Panel Header */}
           <div className="px-5 py-3 border-b border-[var(--color-border)] flex justify-between items-center bg-[var(--color-card)] shrink-0">
             <h2 className="text-[13px] font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[var(--color-accent)]" strokeWidth={1.5} />
+              <FileText className="w-4 h-4 text-[var(--color-accent-ink)]" strokeWidth={1.5} />
               Question Details
             </h2>
             <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-primary)]">
@@ -1340,7 +1340,7 @@ export default function AIInterviewPage() {
             {finishAvailable ? (
               <div className="flex flex-1 items-center justify-center p-6">
                 <div className="max-w-xl rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 text-center">
-                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                     <FileText className="h-5 w-5" strokeWidth={1.8} />
                   </div>
                   <p className="text-lg font-bold text-[var(--color-text-primary)]">All questions answered</p>

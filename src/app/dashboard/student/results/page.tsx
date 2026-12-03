@@ -606,7 +606,7 @@ export default function ResultsPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-primary)] px-6 text-[var(--color-text-primary)]">
         <div className="max-w-xl rounded-[14px] bg-[var(--color-bg-secondary)] p-8 text-center shadow-sm">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
             {isBusy ? <RefreshCw className="h-6 w-6 animate-spin" /> : <Brain className="h-6 w-6" />}
           </div>
           <h1 className="text-[28px] font-semibold tracking-[-0.02em] md:text-large-title">{title}</h1>
@@ -711,7 +711,7 @@ export default function ResultsPage() {
           metadata={reportDebugMetadata}
         />
 
-        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="grid gap-8 lg:grid-cols-[260px_1fr] lg:items-center">
             <div className="mx-auto flex flex-col items-center text-center">
               <div className="relative">
@@ -775,20 +775,13 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
             <h2 className="text-title">What your score means</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {scoreBreakdown.map((item, index) => (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.04 }}
-                className="rounded-[14px] bg-[var(--color-bg-secondary)] p-5"
-              >
+              <div key={item.label} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <span className="font-semibold">{item.label === "AI Integrity" ? "Integrity" : item.label}</span>
                   <span className="text-[17px] font-semibold tabular-nums text-[var(--color-text-primary)]"><AnimatedCounter value={item.score} />%</span>
@@ -797,13 +790,13 @@ export default function ResultsPage() {
                 <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
                   {scoreExplanation(item.label, item.score)}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
 
         <section className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
-          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
               <h2 className="text-title">Verified skills</h2>
             </div>
@@ -820,7 +813,7 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
               <h2 className="text-title">Best matching roles</h2>
             </div>
@@ -828,13 +821,13 @@ export default function ResultsPage() {
               {data.roleFit.map((role, index) => (
                 <div key={role.role} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-3 flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                       <Target className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
                         <span className="truncate font-semibold">{role.role}</span>
-                        <span className="font-mono text-sm font-bold text-[var(--color-accent)]">{role.pct}%</span>
+                        <span className="font-mono text-sm font-bold text-[var(--color-accent-ink)]">{role.pct}%</span>
                       </div>
                       <div className="text-xs text-[var(--color-text-muted)]">{role.badge}</div>
                     </div>
@@ -847,7 +840,7 @@ export default function ResultsPage() {
         </section>
 
         {backendReport && (
-          <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
+          <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
             <h2 className="mb-1 text-title">Skills verified in this assessment</h2>
             <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
               Tagged automatically from your answers. Each tag links to the questions that showed it, and recruiters see the same list.
@@ -883,7 +876,7 @@ export default function ResultsPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 shadow-sm">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 shadow-sm">
             <h2 className="mb-4 text-title">Recommended Next Steps</h2>
             <div className="space-y-3">
               {recommendedNextSteps.length ? recommendedNextSteps.map((text, index) => (
@@ -902,7 +895,7 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
             <h2 className="text-title">How you performed question by question</h2>
           </div>
@@ -959,9 +952,9 @@ export default function ResultsPage() {
         </section>
 
         <section className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                 <Brain className="h-5 w-5" />
               </div>
               <div>
@@ -973,7 +966,7 @@ export default function ResultsPage() {
                 <div key={index} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <span className="font-semibold">{trace.label}</span>
-                    <span className="text-xs font-bold text-[var(--color-accent)]">Weight {trace.weight}</span>
+                    <span className="text-xs font-bold text-[var(--color-accent-ink)]">Weight {trace.weight}</span>
                   </div>
                   <p className="text-sm leading-6 text-[var(--color-text-secondary)]">{trace.reasoning}</p>
                 </div>
@@ -981,9 +974,9 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                 <Users className="h-5 w-5" />
               </div>
               <div>
@@ -998,14 +991,14 @@ export default function ResultsPage() {
               </div>
               <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                 <div className="text-[13px] text-[var(--color-text-secondary)]">Verified score</div>
-                <div className="mt-2 font-mono text-2xl font-bold text-[var(--color-accent)]">{data.overallScore}/100</div>
+                <div className="mt-2 font-mono text-2xl font-bold text-[var(--color-accent-ink)]">{data.overallScore}/100</div>
                 <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{data.fit}</div>
               </div>
               <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                 <div className="text-[13px] text-[var(--color-text-secondary)]">Strongest skills</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(strongestSkills.length ? strongestSkills : data.strengths.slice(0, 2)).map((skill) => (
-                    <span key={skill} className="rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
+                    <span key={skill} className="rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent-ink)]">
                       {skill}
                     </span>
                   ))}
@@ -1027,7 +1020,7 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 text-center md:p-10">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 text-center md:p-10">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] md:text-[40px]">
             {marketplaceEligible ? "Publish your verified profile" : "Improve and retake the assessment"}
           </h2>

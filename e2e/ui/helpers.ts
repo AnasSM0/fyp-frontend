@@ -19,6 +19,8 @@ export async function setTheme(page: Page, theme: "light" | "dark") {
 
 type SlopReport = {
   overflow: number;
+  innerOverflow: string[];
+  weakViolet: string[];
   heavy: string[];
   shouting: string[];
   gradients: string[];
@@ -63,7 +65,24 @@ export async function expectCleanScreen(page: Page, opts: { width?: number } = {
       if (getComputedStyle(el).backgroundImage.includes("gradient(")) gradients.push(describe(el));
     }
 
+    // Portal screens scroll inside their own panes, so check those too, not only the document.
+    const innerOverflow: string[] = [];
+    for (const pane of Array.from(document.querySelectorAll<HTMLElement>("main, #app-main"))) {
+      if (visible(pane) && pane.scrollWidth > pane.clientWidth + 1) innerOverflow.push(`${describe(pane)} by ${pane.scrollWidth - pane.clientWidth}px`);
+    }
+
+    // In dark mode, violet text must use --color-accent-ink; the fill violet is too dim as text.
+    const weakViolet: string[] = [];
+    if (document.documentElement.classList.contains("dark")) {
+      for (const el of Array.from(document.body.querySelectorAll("*"))) {
+        if (!visible(el) || !ownText(el)) continue;
+        if (getComputedStyle(el).color === "rgb(117, 89, 240)") weakViolet.push(describe(el));
+      }
+    }
+
     return {
+      innerOverflow,
+      weakViolet: weakViolet.slice(0, 10),
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       heavy: heavy.slice(0, 10),
       shouting: shouting.slice(0, 10),
@@ -72,6 +91,8 @@ export async function expectCleanScreen(page: Page, opts: { width?: number } = {
   });
 
   expect(report.overflow, "page scrolls sideways").toBeLessThanOrEqual(0);
+  expect(report.innerOverflow, "a scroll pane scrolls sideways").toEqual([]);
+  expect(report.weakViolet, "dim violet text in dark mode").toEqual([]);
   expect(report.heavy, "text heavier than 600").toEqual([]);
   expect(report.shouting, "uppercase tracked labels").toEqual([]);
   expect(report.gradients, "gradient backgrounds").toEqual([]);

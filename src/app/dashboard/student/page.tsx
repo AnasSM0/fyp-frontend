@@ -371,10 +371,10 @@ export default function StudentDashboardPage() {
         />
         {rank?.published ? (
           <MetricCard
-            label={`Rank in ${rank.domain_label}`}
+            label="Leaderboard rank"
             value={`#${rank.domain_rank}`}
             unit={`of ${rank.domain_total}`}
-            detail={`#${rank.global_rank} overall, top ${Math.max(1, Math.round(100 - (rank.percentile ?? 0) + 1))}%`}
+            detail={`In ${rank.domain_label}. #${rank.global_rank} overall, top ${Math.max(1, Math.round(100 - (rank.percentile ?? 0) + 1))}%`}
           />
         ) : (
           <MetricCard label="Leaderboard rank" value="–" detail="Shown once your profile is published" />

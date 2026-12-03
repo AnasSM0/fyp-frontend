@@ -919,7 +919,7 @@ export default function TalentProfileBuilderPage() {
                       {focusItems.map((item) => (
                         <div key={item} className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
                           <div className="flex items-start gap-3">
-                            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
+                            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent-ink)]" />
                             <div>
                               <div className="font-bold text-[var(--color-text-primary)]">{item}</div>
                               <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">
@@ -1184,7 +1184,7 @@ function ResumeUploadScreen({
         </label>
         {state === "loading" && (
           <div className="mt-4 flex items-center gap-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)]">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent)]" />
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent-ink)]" />
             Reading resume and extracting profile...
           </div>
         )}

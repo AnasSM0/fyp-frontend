@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, LucideIcon, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -82,7 +83,8 @@ export function MobileDashboardNav({
       >
         <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden />
       </button>
-      {open && (
+      {/* Portal: the glass header's backdrop-filter makes it the containing block for position: fixed. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-[100] overscroll-contain bg-black/30" onClick={() => setOpen(false)}>
           <div
             ref={panelRef}
@@ -147,7 +149,8 @@ export function MobileDashboardNav({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

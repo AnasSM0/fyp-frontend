@@ -147,7 +147,7 @@ export default function OffersPage() {
                     Confirm interview
                   </button>
                 )}
-                {invite.interview_confirmed_at && <div className="rounded-full bg-emerald-500/10 px-4 py-3 text-[13px] font-medium text-emerald-700 transition-[transform,background-color] active:scale-[0.97]">Interview confirmed</div>}
+                {invite.interview_confirmed_at && <div className="rounded-full bg-emerald-500/10 px-4 py-3 text-[13px] font-medium text-[var(--color-verified)] transition-[transform,background-color] active:scale-[0.97]">Interview confirmed</div>}
                 <Link href={`/dashboard/company/candidate?candidateId=${invite.candidate_id}`} className="inline-flex items-center justify-center rounded-full bg-[var(--color-accent)] px-4 py-3 text-[13px] font-medium text-white transition-[transform,background-color] active:scale-[0.97]">
                   Open candidate
                 </Link>

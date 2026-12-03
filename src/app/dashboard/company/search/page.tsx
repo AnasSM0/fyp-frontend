@@ -156,7 +156,7 @@ export default function TalentSearchPage() {
             <span className="text-[12px] font-bold text-[var(--color-text-muted)]">Saved:</span>
             {savedSearches.map((saved) => (
               <span key={saved.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">
-                <button type="button" onClick={() => void handleSearch(saved.query)} className="hover:text-[var(--color-accent)]">
+                <button type="button" onClick={() => void handleSearch(saved.query)} className="hover:text-[var(--color-accent-ink)]">
                   {saved.name}
                 </button>
                 <button type="button" aria-label={`Delete saved search ${saved.name}`} onClick={() => void handleDeleteSavedSearch(saved.id)}>
@@ -201,7 +201,7 @@ export default function TalentSearchPage() {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {SUGGESTIONS.map((suggestion) => (
-              <button key={suggestion} onClick={() => void handleSearch(suggestion)} className="rounded-full bg-[var(--color-bg-secondary)] px-3 py-2 text-[13px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-[transform,background-color] active:scale-[0.97]">
+              <button key={suggestion} onClick={() => void handleSearch(suggestion)} className="rounded-full bg-[var(--color-bg-secondary)] px-3 py-2 text-[13px] font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent-ink)] transition-[transform,background-color] active:scale-[0.97]">
                 {suggestion}
               </button>
             ))}
@@ -218,7 +218,7 @@ export default function TalentSearchPage() {
               </div>
               <h2 className="mt-1 text-title text-[var(--color-text-primary)]">{responseMeta?.total ?? results.length} verified candidates found</h2>
             </div>
-            <div className="hidden rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[12px] font-bold text-[var(--color-accent)] sm:block">
+            <div className="hidden rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[12px] font-bold text-[var(--color-accent-ink)] sm:block">
               Backend-ranked
             </div>
           </div>

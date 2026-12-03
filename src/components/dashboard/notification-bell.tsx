@@ -102,7 +102,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div id="notification-panel" role="region" aria-label="Notifications" className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
+        <div id="notification-panel" role="region" aria-label="Notifications" className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
           <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3">
             <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">Notifications</span>
             {unread > 0 && (

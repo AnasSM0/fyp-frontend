@@ -55,9 +55,29 @@ Frontend:
 ## 4. Verify after deploy
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/smoke_e2e.py --base-url https://<deployment>/_/backend
-$env:E2E_BASE_URL="https://<deployment>"; $env:E2E_API_URL="https://<deployment>/_/backend"; npx playwright test
+.\.venv\Scripts\python.exe scripts/smoke_e2e.py --base-url https://<deployment>/_/backend --llm-answers
+$env:E2E_BASE_URL="https://<deployment>"; $env:E2E_API_URL="https://<deployment>/_/backend"; $env:E2E_LLM_ANSWERS="1"; npx playwright test
 ```
+
+With live AI, filler answers score about 40 and the publish gate (60) blocks them, so
+both checks need DeepSeek-written answers: `--llm-answers` reads `DEEPSEEK_API_KEY`
+from `backend/.env`; Playwright needs `DEEPSEEK_API_KEY` set in the shell.
+
+Use the production alias, not the per-deployment URL: per-deployment URLs sit behind
+Vercel deployment protection and answer 302.
+
+## 4a. Lessons from the first hosted deploy (3 Dec 2026)
+
+- Vercel installs the backend from `backend/pyproject.toml`, not `requirements.txt`.
+  Keep both lists identical (`tests/test_dependency_manifests.py` enforces it). A
+  missing `pgvector` made every vector insert and search fail.
+- Only `/tmp` is writable. `EMBEDDING_CACHE_DIR=/tmp/fastembed` also redirects the
+  Hugging Face caches, which fastembed's downloader needs.
+- Secrets (`JWT_SECRET_KEY`, `DEEPSEEK_API_KEY`) were added for production only, so
+  preview deployments refuse to start the backend. Add them to preview too if
+  preview backends are needed.
+- Result of the first run: smoke passed (score 80, report in 12.8 s) and Playwright
+  passed 2 of 2. Details are in `docs/fyp/TEST_REPORT.md`.
 
 The smoke script and Playwright create accounts; run them against the release
 branch only with the team's agreement.

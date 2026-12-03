@@ -205,6 +205,15 @@ _LOCAL_MODELS: dict[tuple[str, str], object] = {}
 def _load_local_model(model_name: str, cache_dir: str):
     key = (model_name, cache_dir)
     if key not in _LOCAL_MODELS:
+        if cache_dir:
+            # Serverless file systems are read-only outside /tmp. The Hugging Face
+            # downloader also writes its own cache and logs under $HOME, so point
+            # every cache at the configured (writable) directory before importing.
+            import os
+
+            os.makedirs(cache_dir, exist_ok=True)
+            for variable, sub in (("HF_HOME", "hf"), ("HF_HUB_CACHE", "hf/hub"), ("XDG_CACHE_HOME", "xdg")):
+                os.environ.setdefault(variable, os.path.join(cache_dir, sub))
         from fastembed import TextEmbedding  # imported lazily: heavy, and unused by the stub
 
         _LOCAL_MODELS[key] = TextEmbedding(model_name=model_name, cache_dir=cache_dir or None)

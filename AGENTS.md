@@ -12,7 +12,7 @@ Core product loop:
 4. Candidate publishes the verified profile.
 5. Recruiters discover published candidates through semantic search.
 6. Recruiters save/shortlist candidates and send interview requests.
-7. Candidates accept/decline recruiter requests.
+7. Candidates compare, accept or decline bids (salary, perks, company reputation); recruiters confirm interviews.
 
 The app must feel like a connected reverse-hiring marketplace, not separate demo pages. Prioritize discoverable end-to-end flows and technical credibility over decorative polish.
 
@@ -22,8 +22,10 @@ The app must feel like a connected reverse-hiring marketplace, not separate demo
 - Backend: FastAPI in `/backend`.
 - Database: PostgreSQL with pgvector through Docker Compose.
 - ORM/migrations: SQLAlchemy 2.x and Alembic.
-- AI providers: NVIDIA Nemotron primary, Gemini alternative, Stub final fallback.
-- Vector search: PostgreSQL + pgvector for MVP.
+- AI providers: DeepSeek primary (LangChain for the adaptive interviewer), OpenRouter/Gemini/NVIDIA alternatives, Stub for keyless rehearsal.
+- Embeddings: local BAAI/bge-small-en-v1.5 (384-d) via fastembed; PostgreSQL + pgvector (HNSW) for vector search.
+- Verified Score: 70% AI assessment + 30% GPA - integrity penalty; GPA required (see backend/app/services/scoring_service.py).
+- Docs: README.md, docs/DEPLOYMENT.md, docs/fyp/ (SRS, architecture, traceability, tests, thesis draft).
 
 ## Next.js Rule
 

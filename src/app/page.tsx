@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { 
   Zap, ArrowRight, Play, ShieldCheck, Briefcase, Brain, Check, ClipboardCheck, ArrowUpRight 
 } from "lucide-react";
@@ -9,14 +9,12 @@ import { cn } from "@/lib/utils";
 import { AnimatedScoreRing } from "@/components/ui/animated-score-ring";
 import { cardHover, staggerContainer, staggerItem } from "@/lib/motion";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BrandLogo } from "@/components/brand-logo";
 
 // --- NAVBAR ---
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
     const handleScroll = () => {

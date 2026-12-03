@@ -61,3 +61,20 @@ class RecruiterSearch(Base):
     )
 
     recruiter = relationship("User")
+
+
+class SavedSearch(Base):
+    """A recruiter's saved search criteria; feeds the recommendation feed and
+    new-candidate alerts."""
+
+    __tablename__ = "saved_searches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    recruiter_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    filters_json: Mapped[dict] = mapped_column("filters", JSON, default=dict, nullable=False)
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

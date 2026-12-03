@@ -1,0 +1,1460 @@
+[
+  {
+    "id": "full_stack-http-methods-rest-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "REST", "React", "FastAPI"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "When a React profile form sends updates to a backend endpoint, how do POST, PUT, and PATCH differ in semantics and expected payload?",
+    "expected_concepts": ["HTTP methods", "full replacement vs partial update", "idempotency", "resource creation"],
+    "scoring_rubric": {
+      "excellent": "Clearly distinguishes POST for creating new resources, PUT for full resource replacement with idempotency, and PATCH for partial field updates.",
+      "adequate": "Correctly identifies that POST creates and PUT or PATCH updates, though idempotency or full-versus-partial distinctions are vague.",
+      "poor": "Confuses the update methods or states that POST, PUT, and PATCH behave identically aside from the method name."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["If a user updates only their display name on a large profile record, which method would you choose and why?"]
+  },
+  {
+    "id": "full_stack-cors-same-origin-beginner",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["CORS", "HTTP", "Next.js", "FastAPI"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "Why does a browser block a Next.js page on localhost:3000 from reading responses from an API on localhost:8000 unless CORS headers are configured, and what happens during a preflight request?",
+    "expected_concepts": ["same-origin policy", "Access-Control-Allow-Origin", "OPTIONS preflight", "browser enforcement"],
+    "scoring_rubric": {
+      "excellent": "Explains that the browser enforces the same-origin policy across different ports, requires server CORS headers to permit cross-origin reads, and sends an OPTIONS preflight for non-simple requests.",
+      "adequate": "Identifies CORS headers as a server configuration needed for cross-origin browser requests without fully explaining preflight or origin matching.",
+      "poor": "Claims CORS is a server firewall block or confuses CORS with user authentication."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What extra server header and fetch option are needed when the cross-origin request must carry cookies?"]
+  },
+  {
+    "id": "full_stack-env-vars-exposure-beginner",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "Environment Variables", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "In a Next.js application, why must database connection strings and API secrets never use the NEXT_PUBLIC_ prefix, and how are client-side variables delivered to the browser?",
+    "expected_concepts": ["build-time bundling", "client bundle exposure", "server-only secrets", "environment separation"],
+    "scoring_rubric": {
+      "excellent": "Explains that NEXT_PUBLIC_ variables are inlined into JavaScript bundles sent to every browser, whereas unprefixed secrets stay strictly on the server.",
+      "adequate": "States that NEXT_PUBLIC_ variables are visible to users in the browser, though the build-time inlining mechanism is omitted.",
+      "poor": "Believes environment variables are hidden from browsers or stored securely inside compiled frontend assets."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What should you do immediately if a database password was accidentally committed or bundled with a public prefix?"]
+  },
+  {
+    "id": "full_stack-json-date-serialization-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JSON", "TypeScript", "PostgreSQL", "REST"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "When passing timestamps and optional fields from PostgreSQL through a JSON API into TypeScript UI components, what serialization differences must you handle?",
+    "expected_concepts": ["ISO 8601 strings", "JSON type limits", "timezone awareness", "null vs undefined"],
+    "scoring_rubric": {
+      "excellent": "Explains that JSON converts database timestamps to ISO 8601 strings requiring Date parsing on the client and omits undefined keys while preserving null.",
+      "adequate": "Notes that dates arrive as strings in JSON rather than Date objects, with partial mention of null handling or timezones.",
+      "poor": "Assumes JSON natively preserves JavaScript Date instances or database column types without conversion."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can storing timestamps without timezone information cause subtle bugs for users in different regions?"]
+  },
+  {
+    "id": "full_stack-ssr-vs-csr-nextjs-beginner",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "React", "SSR"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do Server-Side Rendering and Client-Side Rendering differ in Next.js with respect to initial HTML delivery, search engine indexing, and data fetching?",
+    "expected_concepts": ["initial HTML payload", "SEO crawlability", "hydration", "server vs browser fetch"],
+    "scoring_rubric": {
+      "excellent": "Contrasts SSR generating populated HTML on the server before hydration for faster first paint and SEO against CSR sending a minimal shell that fetches data in the browser.",
+      "adequate": "Correctly identifies where rendering happens for SSR and CSR and mentions one impact such as SEO or load speed.",
+      "poor": "Confuses server rendering with static image hosting or claims CSR pages never communicate with a backend."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When would a private user settings dashboard still prefer client-side fetching for certain interactive panels?"]
+  },
+  {
+    "id": "full_stack-http-401-vs-403-mcq-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "REST", "Authentication"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "A signed-in student attempts to open an admin-only moderation endpoint on the backend. Which HTTP status should the server return?",
+    "expected_concepts": ["HTTP 401 vs 403", "authentication vs authorization", "RBAC"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "403 Forbidden, because the user is authenticated but lacks permission for the resource"},
+          {"id": "b", "text": "401 Unauthorized, because any denied access must prompt a fresh login"},
+          {"id": "c", "text": "400 Bad Request, because the client sent an invalid route for its role"},
+          {"id": "d", "text": "409 Conflict, because the student role conflicts with the admin endpoint"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-jwt-httponly-cookie-mcq-beginner",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["JWT", "Cookies", "Web Security", "React"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Why do many full-stack applications store session tokens in HttpOnly cookies rather than browser localStorage?",
+    "expected_concepts": ["XSS mitigation", "HttpOnly flag", "token storage security"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "HttpOnly cookies automatically encrypt the token payload on the client device"},
+          {"id": "b", "text": "HttpOnly cookies cannot be read by JavaScript, reducing token theft via XSS"},
+          {"id": "c", "text": "localStorage is cleared every time a user navigates between React routes"},
+          {"id": "d", "text": "HttpOnly cookies bypass browser same-origin checks for every external domain"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-sql-foreign-key-mcq-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Relational Databases"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "In a full-stack e-commerce database, what does adding a foreign key constraint on orders.user_id referencing users.id guarantee?",
+    "expected_concepts": ["referential integrity", "foreign keys", "relational constraints"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "Every user automatically receives at least one row in the orders table"},
+          {"id": "b", "text": "Queries filtering by orders.user_id always use a hash index automatically"},
+          {"id": "c", "text": "An order cannot reference a nonexistent user, preserving referential integrity"},
+          {"id": "d", "text": "The backend API skips validation because SQL returns JSON errors to React"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-server-validation-mcq-beginner",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "FastAPI", "Validation", "Security"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Even after implementing thorough form validation in React, why must the backend API validate the incoming request body again?",
+    "expected_concepts": ["server-side validation", "untrusted client input", "API security"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "React strips out validation rules during production builds"},
+          {"id": "b", "text": "PostgreSQL cannot store strings unless validated by a backend framework"},
+          {"id": "c", "text": "Browsers only run form validation when JavaScript strict mode is enabled"},
+          {"id": "d", "text": "Clients can bypass the UI and send arbitrary HTTP requests directly to the API"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-contact-form-flow-beginner",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "FastAPI", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Outline the end-to-end flow for a public contact form on a Next.js site that validates user input, stores submissions in PostgreSQL, and prevents basic spam flooding.",
+    "expected_concepts": ["client and server validation", "REST POST endpoint", "database persistence", "rate limiting"],
+    "scoring_rubric": {
+      "excellent": "Covers client form validation, a server POST handler with schema checks, PostgreSQL table storage, clear success/error responses, and basic IP rate limiting or honeypot protection.",
+      "adequate": "Describes the form submitting to an API endpoint and saving to a database, with minimal mention of validation or abuse prevention.",
+      "poor": "Proposes connecting the browser directly to PostgreSQL or omits backend validation and persistence details."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would you display field-specific validation errors returned by the backend back on the React form?"]
+  },
+  {
+    "id": "full_stack-todo-crud-app-beginner",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "REST", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Describe how you would structure a full-stack task tracker supporting creating, toggling completion, editing, and deleting tasks for a signed-in user.",
+    "expected_concepts": ["CRUD endpoints", "user ownership scoping", "React state sync", "relational schema"],
+    "scoring_rubric": {
+      "excellent": "Defines REST endpoints, a tasks table keyed by user_id with ownership checks on every mutation, and synchronized React state updates with error handling.",
+      "adequate": "Lists the main CRUD endpoints and frontend UI actions but misses user ownership checks or error recovery.",
+      "poor": "Stores tasks only in browser memory or exposes endpoints without associating tasks with a user."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens if User A guesses the numeric task ID belonging to User B and sends a DELETE request?"]
+  },
+  {
+    "id": "full_stack-user-registration-flow-beginner",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "FastAPI", "PostgreSQL", "Auth"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Outline an end-to-end user registration flow from the signup form to creating a user account in PostgreSQL and issuing an initial authenticated session.",
+    "expected_concepts": ["password hashing", "unique email constraint", "409 conflict handling", "session issuance"],
+    "scoring_rubric": {
+      "excellent": "Includes form validation, server email normalization, salted password hashing with bcrypt or argon2, unique constraint handling returning 409, and issuing a session cookie or token.",
+      "adequate": "Covers saving the user with a hashed password and returning a token, missing duplicate-email conflict handling or email normalization.",
+      "poor": "Stores plaintext passwords or validates duplicate emails only on the frontend."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How should the UI behave when the backend returns HTTP 409 for an email that already exists?"]
+  },
+  {
+    "id": "full_stack-paginated-product-list-beginner",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "Next.js", "SQL", "REST"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "How would you connect a paginated product catalog UI in React to a backend API and SQL database so users can browse thousands of items smoothly?",
+    "expected_concepts": ["query parameters", "LIMIT and OFFSET", "total count metadata", "URL state sync"],
+    "scoring_rubric": {
+      "excellent": "Passes page and limit query parameters synced with URL search params, applies deterministic ORDER BY with LIMIT/OFFSET in SQL, and returns total count for pagination controls.",
+      "adequate": "Uses page parameters and SQL LIMIT/OFFSET, though omits deterministic sorting or total-page metadata.",
+      "poor": "Fetches all thousands of rows to the browser and slices the array in React."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is an explicit ORDER BY clause mandatory whenever using LIMIT and OFFSET in SQL?"]
+  },
+  {
+    "id": "full_stack-avatar-upload-flow-beginner",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "FastAPI", "Object Storage", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Describe an end-to-end profile avatar upload feature that lets users select an image in React, stores the binary safely, and displays it across the app.",
+    "expected_concepts": ["multipart upload", "file type and size limits", "object storage URL", "database metadata"],
+    "scoring_rubric": {
+      "excellent": "Validates MIME type and file size on both client and server, stores the image in object storage rather than a database BLOB, and saves the resulting asset key or URL on the user record.",
+      "adequate": "Uploads the image via FormData to the backend and saves a path in the database, with limited validation or storage separation.",
+      "poor": "Embeds raw multi-megabyte base64 strings directly inside localStorage or JSON user payloads."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is validating only the filename extension on the client insufficient for uploaded files?"]
+  },
+  {
+    "id": "full_stack-cors-blocked-fetch-beginner",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["React", "FastAPI", "CORS", "HTTP"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "Your FastAPI endpoint returns HTTP 200 when tested with curl, but when your React app on localhost:3000 fetches it, the browser blocks the response with a CORS policy error. How do you diagnose and fix this?",
+    "expected_concepts": ["CORSMiddleware", "allowed origins", "preflight headers", "server vs browser behavior"],
+    "scoring_rubric": {
+      "excellent": "Recognizes curl ignores browser CORS, inspects the browser Network tab for missing Access-Control-Allow-Origin or OPTIONS failure, and configures exact allowed origins on the backend.",
+      "adequate": "Identifies missing backend CORS configuration and adds middleware, though misses inspecting the preflight OPTIONS request or exact origin matching.",
+      "poor": "Tries to fix the server CORS error by changing React CSS or disabling browser security permanently."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why does setting allow_origins to wildcard fail when allow_credentials is enabled?"]
+  },
+  {
+    "id": "full_stack-stale-ui-after-post-beginner",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["React", "REST", "State Management"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A user submits a new comment and the backend returns HTTP 201 and saves the row in PostgreSQL, yet the comment list in React stays unchanged until the user reloads the page. What are the likely causes and fixes?",
+    "expected_concepts": ["client state update", "cache invalidation", "response handling", "re-fetching"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses that local React state or query cache was not updated or invalidated after the POST succeeded, and fixes it by appending the returned record or triggering a refetch.",
+      "adequate": "Suggests re-fetching the list after the POST request completes without checking whether the POST response already contains the new item.",
+      "poor": "Blames PostgreSQL commit speed or recommends forcing window.location.reload after every form action."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What subtle bug happens if you mutate the existing React state array with push instead of creating a new array?"]
+  },
+  {
+    "id": "full_stack-missing-env-undefined-beginner",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Next.js", "Docker", "Environment Variables"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "In production, frontend API requests suddenly go to https://app.example.com/undefined/profile instead of the backend domain, even though local development works. What caused this and how do you resolve it?",
+    "expected_concepts": ["undefined env interpolation", "build-time NEXT_PUBLIC variables", "template literal fallback"],
+    "scoring_rubric": {
+      "excellent": "Identifies that the public base URL environment variable was missing during the production build, causing an undefined template interpolation, and fixes build env injection plus a runtime/startup guard.",
+      "adequate": "Points out a missing production environment variable and recommends setting it in deployment config.",
+      "poor": "Assumes the backend router renamed its endpoints in production."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can you fail a build or startup early when a required frontend configuration variable is missing?"]
+  },
+  {
+    "id": "full_stack-snake-camel-mismatch-beginner",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["FastAPI", "TypeScript", "React", "JSON"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A user profile component renders blank text for the user's name and join date even though the FastAPI endpoint returns HTTP 200 with keys full_name and created_at. How do you diagnose and prevent this mismatch?",
+    "expected_concepts": ["snake_case vs camelCase", "API adapter mapping", "TypeScript runtime mismatch", "Pydantic alias"],
+    "scoring_rubric": {
+      "excellent": "Explains that TypeScript interfaces are erased at runtime while the component reads camelCase fields, and fixes it with a typed response mapper or Pydantic camelCase alias plus runtime validation.",
+      "adequate": "Spotted the snake_case versus camelCase naming mismatch and updates the component property names.",
+      "poor": "Claims TypeScript automatically converts JSON keys between snake_case and camelCase at runtime."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why did TypeScript compilation succeed even though the API returned different property names?"]
+  },
+  {
+    "id": "full_stack-form-reload-querystring-beginner",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["HTML", "React", "Fetch API"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "When a user clicks Sign In on a React login component, the page reloads and puts their email and password into the browser address bar without calling the backend API. What happened and how do you fix it?",
+    "expected_concepts": ["native HTML form submission", "event.preventDefault", "button type", "security leak in URL"],
+    "scoring_rubric": {
+      "excellent": "Identifies default HTML GET form submission triggered without event.preventDefault, fixes the onSubmit handler to prevent default navigation and POST JSON, and notes credential exposure in browser history.",
+      "adequate": "Adds event.preventDefault to the form submit handler so the fetch call runs instead of reloading.",
+      "poor": "Removes the form tag entirely or suggests hiding the URL bar."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why should sensitive inputs like passwords never be transmitted in URL query parameters?"]
+  },
+  {
+    "id": "full_stack-typed-fetch-wrapper-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "Fetch API", "REST"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> that sends a fetch request, throws an Error containing the HTTP status if response.ok is false, and returns the parsed JSON body.",
+    "expected_concepts": ["fetch response.ok check", "TypeScript generics", "async/await error handling", "JSON parsing"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Correctly types the generic Promise<T>, checks response.ok before parsing JSON, safely extracts error text if available, and throws a descriptive Error with status.",
+      "adequate": "Implements fetch with a response.ok check and returns response.json(), though error messages or header defaults are minimal.",
+      "poor": "Fails to check response.ok, misses async/await, or swallows errors without throwing."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How would you extend this helper to handle HTTP 204 No Content responses without throwing a JSON parse error?"]
+  },
+  {
+    "id": "full_stack-fastapi-pydantic-create-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "FastAPI", "Pydantic"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a FastAPI POST handler for /items with a Pydantic request model requiring a non-empty title string and a price float greater than zero, returning HTTP 201 with the validated item data.",
+    "expected_concepts": ["Pydantic Field constraints", "FastAPI POST decorator", "HTTP 201 status", "request validation"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Defines a Pydantic BaseModel with min_length/strip or validator on title and gt=0 on price, and registers @app.post('/items', status_code=201) returning the item.",
+      "adequate": "Creates a FastAPI POST route with a Pydantic model, though misses the positive price or non-empty title validation constraints.",
+      "poor": "Parses raw untyped dictionaries manually without Pydantic or fails to return HTTP 201."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What HTTP status does FastAPI automatically return when a client sends a negative price?"]
+  },
+  {
+    "id": "full_stack-react-controlled-login-beginner",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "Forms"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a React TypeScript component LoginForm accepting an onSubmit callback prop with email and password controlled inputs, displaying an inline error message if either field is empty on submit.",
+    "expected_concepts": ["controlled inputs", "useState", "FormEvent preventDefault", "inline validation"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Implements typed props, controlled email/password state, e.preventDefault(), trimmed emptiness validation with accessible error feedback, and invokes onSubmit when valid.",
+      "adequate": "Builds controlled inputs and calls onSubmit, though lacks trimmed validation or inline error rendering.",
+      "poor": "Uses uncontrolled inputs without reading values or omits submit event handling."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How would you prevent a user from triggering duplicate submissions while the login request is in flight?"]
+  },
+  {
+    "id": "full_stack-client-server-validation-comm-beginner",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["React", "FastAPI", "Security"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A junior teammate says adding Zod validation in React means the backend can skip checking incoming payloads. Explain why both layers are still needed.",
+    "expected_concepts": ["UX vs security boundary", "direct API requests", "defense in depth"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly that frontend validation provides instant user feedback while backend validation is the security and data-integrity boundary because attackers can call the API directly.",
+      "adequate": "States that users can bypass browser checks using tools like curl so the server must check inputs too.",
+      "poor": "Agrees that duplicating validation is unnecessary or fails to distinguish UX convenience from server trust boundaries."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can a TypeScript full-stack team share validation schemas to avoid drift between client and server?"]
+  },
+  {
+    "id": "full_stack-orm-vs-raw-sql-comm-beginner",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["SQLAlchemy", "Prisma", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A teammate wants to decide between using an ORM like SQLAlchemy or Prisma versus writing raw parameterized SQL queries. Explain the tradeoff in plain terms.",
+    "expected_concepts": ["developer velocity", "type safety", "query control", "abstraction overhead"],
+    "scoring_rubric": {
+      "excellent": "Contrasts ORM productivity, migrations, and type safety for standard CRUD against raw SQL's precision and performance transparency for complex analytics or tuning.",
+      "adequate": "Mentions that ORMs are faster to write while raw SQL gives more control over complex queries.",
+      "poor": "Claims ORMs prevent all performance bugs or that raw SQL is inherently unsafe even when parameterized."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why can you still combine an ORM for standard CRUD with raw SQL for one reporting endpoint?"]
+  },
+  {
+    "id": "full_stack-ssr-seo-stakeholder-comm-beginner",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Next.js", "SEO", "SSR"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a non-technical product stakeholder why rendering public marketplace pages on the server rather than purely in the browser improves search engine visibility and perceived speed.",
+    "expected_concepts": ["ready-to-read HTML", "search crawler indexing", "faster first content"],
+    "scoring_rubric": {
+      "excellent": "Uses clear non-technical language to explain that the browser and search engines receive finished page content immediately instead of waiting for blank screens to fetch data.",
+      "adequate": "States that server rendering helps Google index pages better and loads content faster without clear plain-language explanation.",
+      "poor": "Uses dense framework jargon or claims server rendering eliminates the need for a database."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would you explain when client-side loading spinners are still acceptable for private account pages?"]
+  },
+  {
+    "id": "full_stack-monorepo-vs-split-comm-beginner",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Monorepo", "CI/CD", "Next.js", "FastAPI"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain the tradeoff between keeping the frontend and backend in a single repository versus two separate repositories to a fellow graduate developer.",
+    "expected_concepts": ["atomic cross-stack PRs", "shared contracts", "independent deployment", "CI complexity"],
+    "scoring_rubric": {
+      "excellent": "Balances single-repo benefits like atomic full-stack changes and easier local setup against split-repo advantages like independent release cycles and stricter service boundaries.",
+      "adequate": "Notes that one repo makes coordinating API changes easier while separate repos decouple teams.",
+      "poor": "Claims a single repository prevents separate deployments or that separate repositories cannot share API documentation."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens to CI build times in a single repository if workflows do not filter by changed directories?"]
+  },
+  {
+    "id": "full_stack-password-hashing-comm-beginner",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Auth", "Bcrypt", "PostgreSQL", "Security"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder asks why users cannot simply be emailed their forgotten password instead of resetting it. Explain why the app uses one-way password hashing.",
+    "expected_concepts": ["one-way hashing", "breach blast radius", "password reset tokens"],
+    "scoring_rubric": {
+      "excellent": "Clearly explains in business terms that one-way hashing ensures even a leaked database or staff member cannot reveal actual user passwords, so timed reset links are used instead.",
+      "adequate": "States that passwords are hashed so they cannot be reversed and sent by email for security.",
+      "poor": "Confuses encryption with hashing or suggests temporarily storing reversible passwords for convenience."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is email itself also an insecure medium for transmitting plaintext passwords?"]
+  },
+  {
+    "id": "full_stack-jwt-refresh-rotation-intermediate",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["JWT", "Authentication", "Next.js", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How does pairing a short-lived access token with refresh token rotation improve security in a full-stack web app, and what happens if a rotated refresh token is reused?",
+    "expected_concepts": ["short-lived access token", "refresh rotation", "reuse detection", "session revocation"],
+    "scoring_rubric": {
+      "excellent": "Explains limiting exposure windows with short access lifetimes, issuing a new refresh token on each refresh while invalidating the old one, and revoking the token family on reuse detection.",
+      "adequate": "Describes refreshing expired access tokens with a longer-lived refresh token and replacing the refresh token on use.",
+      "poor": "Treats access and refresh tokens as interchangeable or recommends infinitely lived access tokens."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Where should the refresh token be stored in the browser to minimize exposure to injected scripts?"]
+  },
+  {
+    "id": "full_stack-optimistic-ui-rollback-intermediate",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["React", "TanStack Query", "REST"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do optimistic UI updates improve perceived responsiveness when a user toggles a bookmark or like button, and what steps are required to keep client state consistent if the API fails?",
+    "expected_concepts": ["optimistic state snapshot", "in-flight query cancellation", "rollback on error", "server reconciliation"],
+    "scoring_rubric": {
+      "excellent": "Explains snapshotting prior state, updating the UI immediately, cancelling conflicting refetches, rolling back to the snapshot on error with user feedback, and reconciling with server state on settle.",
+      "adequate": "Describes updating UI immediately before the request finishes and reverting if an error comes back.",
+      "poor": "Leaves optimistic changes un-reverted on server errors or fails to notify the user when persistence fails."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is optimistic updating a poor fit for actions like submitting a payment or irreversible deletion?"]
+  },
+  {
+    "id": "full_stack-rsc-vs-client-boundary-intermediate",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "React Server Components", "TypeScript"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "In Next.js App Router, what separates a Server Component from a Client Component regarding bundle size, database access, interactivity, and passing props across the boundary?",
+    "expected_concepts": ["zero client JS for RSC", "direct server data access", "use client boundary", "serializable props"],
+    "scoring_rubric": {
+      "excellent": "Explains that Server Components omit component JS from the client bundle and query backends directly, Client Components enable hooks/events under 'use client', and props crossing the boundary must be JSON-serializable.",
+      "adequate": "Correctly notes hooks require Client Components while data fetching happens in Server Components, omitting serialization constraints.",
+      "poor": "Claims 'use client' prevents server pre-rendering completely or allows passing database clients as props."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can you pass a Server Component inside a Client Component wrapper without turning the Server Component into client JavaScript?"]
+  },
+  {
+    "id": "full_stack-backward-compatible-migrations-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Alembic", "PostgreSQL", "CI/CD", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Why can running a destructive Alembic or SQL migration immediately before deploying updated backend and frontend instances break live traffic, and how do you keep a migration backward-compatible?",
+    "expected_concepts": ["rolling deployment overlap", "nullable additive columns", "expand-and-contract", "schema-app skew"],
+    "scoring_rubric": {
+      "excellent": "Explains that old application instances briefly run against the new schema during rollout, so migrations must first add nullable columns or defaults before removing old columns in a later release.",
+      "adequate": "Notes that dropping or renaming columns breaks running servers and suggests adding new columns first.",
+      "poor": "Recommends always taking the entire application offline or editing production tables manually without migration history."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens in PostgreSQL if you add a NOT NULL column without a default or backfill on a huge active table?"]
+  },
+  {
+    "id": "full_stack-integration-vs-e2e-testing-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Pytest", "Playwright", "PostgreSQL", "Next.js"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Compare API integration tests running against a real test database with Playwright browser end-to-end tests in terms of speed, isolation, and the kinds of bugs each catches.",
+    "expected_concepts": ["test pyramid", "API contract verification", "browser DOM/routing coverage", "execution speed vs flakiness"],
+    "scoring_rubric": {
+      "excellent": "Contrasts fast, deterministic API integration tests catching auth, SQL, and validation bugs against slower E2E browser tests catching wiring, hydration, navigation, and CSS/DOM regressions.",
+      "adequate": "Identifies that API tests are faster while E2E tests verify the full UI flow in a real browser.",
+      "poor": "Claims unit tests with mocked fetch cover everything E2E tests do or recommends writing only browser tests."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Which critical user journeys deserve full Playwright coverage in a student or startup CI pipeline?"]
+  },
+  {
+    "id": "full_stack-csrf-samesite-mcq-intermediate",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Cookies", "CSRF", "Web Security"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "How does setting SameSite=Lax on an authentication cookie help defend against Cross-Site Request Forgery (CSRF) attacks?",
+    "expected_concepts": ["SameSite cookie attribute", "CSRF mitigation", "cross-site POST blocking"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "It blocks all cookies from being sent on any HTTPS request"},
+          {"id": "b", "text": "It prevents browsers from attaching the cookie on cross-site state-changing requests like POST forms"},
+          {"id": "c", "text": "It signs the cookie value with the server's TLS certificate automatically"},
+          {"id": "d", "text": "It restricts JavaScript from reading document.cookie across subdomains"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-tanstack-staletime-mcq-intermediate",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["TanStack Query", "React", "Caching"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "In TanStack Query, what is the difference between staleTime and gcTime (formerly cacheTime) for a fetched API query?",
+    "expected_concepts": ["staleTime freshness", "gcTime garbage collection", "background refetching"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "staleTime controls how long cached data stays fresh without background refetching; gcTime controls how long unused inactive cache data stays in memory"},
+          {"id": "b", "text": "staleTime deletes cached entries from memory immediately; gcTime triggers automatic retries on 500 responses"},
+          {"id": "c", "text": "staleTime only applies to POST mutations; gcTime only applies to Server Components"},
+          {"id": "d", "text": "Both properties set HTTP Cache-Control headers on the FastAPI backend"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-serverless-pg-pooling-mcq-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Serverless", "Next.js", "PgBouncer"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Why can deploying Next.js API handlers in a serverless environment cause 'too many clients' errors in PostgreSQL under moderate traffic?",
+    "expected_concepts": ["connection exhaustion", "serverless concurrency", "connection pooling"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "PostgreSQL limits each table to ten simultaneous SELECT statements"},
+          {"id": "b", "text": "Next.js disables HTTPS keep-alive between the browser and CDN"},
+          {"id": "c", "text": "SQL queries in serverless functions always run inside serializable locks"},
+          {"id": "d", "text": "Each concurrent serverless invocation can open its own database connection without sharing a long-lived pool"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-idempotency-key-mcq-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["REST", "PostgreSQL", "Payments", "React"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "When a user clicks Submit Order twice because of a brief mobile network timeout, how does an Idempotency-Key header prevent duplicate database orders?",
+    "expected_concepts": ["idempotency keys", "safe request retries", "deduplicated writes"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "The browser automatically cancels any POST request with an Idempotency-Key header"},
+          {"id": "b", "text": "PostgreSQL ignores INSERT statements if the timestamp matches within five seconds"},
+          {"id": "c", "text": "The backend stores the key with the first operation result and returns that stored response on retries"},
+          {"id": "d", "text": "The frontend hashes the user password inside the header to verify session age"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-rbac-dashboard-intermediate",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "FastAPI", "PostgreSQL", "RBAC"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Plan an end-to-end Role-Based Access Control setup for a marketplace with candidate and recruiter roles spanning Next.js route guards, FastAPI dependencies, and database queries.",
+    "expected_concepts": ["JWT role claims", "route middleware", "backend RBAC dependencies", "row ownership filtering"],
+    "scoring_rubric": {
+      "excellent": "Separates UI route redirects for UX from authoritative backend FastAPI dependency role checks and query-level ownership scoping, returning 401/403 appropriately.",
+      "adequate": "Includes frontend route hiding and backend role checks, though misses query-level ownership filtering or clear 401 vs 403 handling.",
+      "poor": "Relies solely on hiding React navigation links or trusting a role field passed from client localStorage."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why must the backend still enforce role checks even when Next.js middleware already redirects unauthorized users?"]
+  },
+  {
+    "id": "full_stack-debounced-search-autocomplete-intermediate",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "FastAPI", "PostgreSQL", "Indexing"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "How would you build a responsive search-as-you-type autocomplete feature connecting a React search bar to a FastAPI backend and PostgreSQL table?",
+    "expected_concepts": ["input debouncing", "AbortController cancellation", "trigram or prefix indexing", "minimum query length"],
+    "scoring_rubric": {
+      "excellent": "Combines client debouncing and AbortController request cancellation with minimum character thresholds, parameterized backend search, and PostgreSQL trigram or prefix indexing.",
+      "adequate": "Describes debouncing in React and querying the backend with LIKE/ILIKE, omitting request cancellation or database indexing.",
+      "poor": "Fires an unthrottled API call on every keystroke and scans an unindexed table."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens in PostgreSQL if your query uses a leading wildcard ILIKE '%term%' without a trigram index?"]
+  },
+  {
+    "id": "full_stack-async-job-status-flow-intermediate",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "FastAPI", "Redis", "PostgreSQL"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Outline an end-to-end workflow where a user uploads a large CSV report in React, a background worker processes it asynchronously, and the UI tracks progress until completion.",
+    "expected_concepts": ["HTTP 202 Accepted", "job status table", "worker queue", "polling or SSE updates"],
+    "scoring_rubric": {
+      "excellent": "Returns HTTP 202 with a job ID immediately, enqueues work via Redis/worker while persisting status in PostgreSQL, and updates the UI via bounded polling or SSE with failure states.",
+      "adequate": "Offloads processing to a background task and polls a status endpoint, missing durable state persistence or retry/failure handling.",
+      "poor": "Holds the HTTP POST connection open for minutes until CSV processing finishes."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why should job status live in PostgreSQL or Redis rather than an in-memory Python dictionary inside one API process?"]
+  },
+  {
+    "id": "full_stack-docker-compose-local-stack-intermediate",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Docker Compose", "Next.js", "FastAPI", "PostgreSQL"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Describe a Docker Compose setup for local full-stack development running Next.js, FastAPI, and PostgreSQL with persistent data, health checks, and clean networking.",
+    "expected_concepts": ["service DNS names", "named volumes", "depends_on healthcheck", "browser vs container URLs"],
+    "scoring_rubric": {
+      "excellent": "Defines services on a shared bridge network, persists Postgres via named volumes, waits on pg_isready healthchecks before backend migrations, and distinguishes browser localhost URLs from internal container hostnames.",
+      "adequate": "Includes the three containers with volumes and environment variables, though overlooks healthcheck ordering or browser-vs-container URL differences.",
+      "poor": "Points browser fetch requests to http://backend:8000 or loses database rows on container restart."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why does SSR inside the Next.js container reach http://backend:8000 while browser client fetches cannot?"]
+  },
+  {
+    "id": "full_stack-multistep-wizard-persistence-intermediate",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "Zustand", "FastAPI", "PostgreSQL"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "How would you structure a four-step onboarding wizard so users do not lose entered data on page refresh and partial drafts sync safely with the backend?",
+    "expected_concepts": ["step state persistence", "draft vs published status", "per-step validation", "server sync"],
+    "scoring_rubric": {
+      "excellent": "Combines local draft storage for immediate reload resilience with backend draft persistence, per-step validation, and a final server-validated publish transition.",
+      "adequate": "Saves form fields in localStorage across steps and submits all data at the end, with limited backend draft syncing.",
+      "poor": "Keeps multi-step data only in component state where a refresh wipes user progress."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens if a user starts onboarding on their laptop and resumes later on another browser?"]
+  },
+  {
+    "id": "full_stack-race-condition-search-filter-intermediate",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["React", "Fetch API", "Async"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "When a user types quickly into a React search box, an earlier slow API request for 're' resolves after a faster request for 'react', briefly displaying stale results. How do you fix this race condition?",
+    "expected_concepts": ["AbortController cleanup", "useEffect cancellation", "request ordering", "stale closure guard"],
+    "scoring_rubric": {
+      "excellent": "Uses an AbortController aborted in useEffect cleanup (or a monotonically increasing request ID / TanStack Query key cancellation) so superseded responses are discarded.",
+      "adequate": "Cancels in-flight requests or uses a boolean ignore flag inside useEffect cleanup.",
+      "poor": "Assumes adding a 300ms debounce alone guarantees responses always arrive in request order."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why can debouncing still suffer from out-of-order responses if a user pauses briefly between two searches?"]
+  },
+  {
+    "id": "full_stack-hydration-mismatch-timezone-intermediate",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Next.js", "React", "SSR", "Dates"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A Next.js page throws a React hydration mismatch warning in production because a formatted interview timestamp differs between the server HTML and the user's browser. How do you diagnose and fix it cleanly?",
+    "expected_concepts": ["SSR vs client timezone", "deterministic initial render", "suppressHydrationWarning vs client mount", "explicit timezone formatting"],
+    "scoring_rubric": {
+      "excellent": "Identifies server UTC vs browser local timezone divergence during initial render, and fixes it by formatting with an explicit fixed timezone on both sides or rendering localized time after mount.",
+      "adequate": "Recognizes server and browser timezones differ and moves formatting into a useEffect or client-only wrapper.",
+      "poor": "Disables SSR across the entire application or ignores the hydration error."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When is suppressHydrationWarning acceptable versus fixing the underlying deterministic render?"]
+  },
+  {
+    "id": "full_stack-cookie-omitted-cross-origin-intermediate",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Cookies", "CORS", "Fetch API", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "The login endpoint returns HTTP 200 with a Set-Cookie header, yet subsequent fetch calls from your React frontend omit the cookie and fail with HTTP 401. List the checks needed to pinpoint and fix the issue.",
+    "expected_concepts": ["fetch credentials include", "Access-Control-Allow-Credentials", "SameSite and Secure flags", "origin specificity"],
+    "scoring_rubric": {
+      "excellent": "Checks fetch credentials: 'include', backend Access-Control-Allow-Credentials: true with explicit non-wildcard origin, and SameSite/Secure compatibility over HTTPS or localhost.",
+      "adequate": "Identifies setting credentials: 'include' on fetch and enabling credentials in backend CORS configuration.",
+      "poor": "Moves the secret session token into URL query parameters instead of fixing cookie transport."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why do browsers reject SameSite=None cookies if the Secure attribute is missing on non-localhost HTTP?"]
+  },
+  {
+    "id": "full_stack-n-plus-one-dashboard-slow-intermediate",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["SQLAlchemy", "PostgreSQL", "FastAPI", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Your candidate dashboard endpoint works fast with 5 projects in development, but takes 4 seconds when a test user has 400 projects because SQL logs show 401 separate queries. How do you diagnose and fix this?",
+    "expected_concepts": ["N+1 query problem", "eager loading", "joinedload or selectinload", "SQL query profiling"],
+    "scoring_rubric": {
+      "excellent": "Identifies the N+1 lazy-loading pattern in the ORM loop and resolves it using eager loading (selectinload/joinedload) or a single SQL join/aggregation query.",
+      "adequate": "Recognizes excessive per-row queries and replaces the loop with a batch query or ORM eager load.",
+      "poor": "Adds frontend loading skeletons or increases the HTTP timeout instead of fixing the query count."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When is selectinload preferred over joinedload in SQLAlchemy for one-to-many collections?"]
+  },
+  {
+    "id": "full_stack-flaky-playwright-shared-db-intermediate",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Playwright", "PostgreSQL", "Integration Testing"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Your Playwright test suite passes every spec when run one by one, but fails intermittently in CI when tests run in parallel against the same seeded demo user. How do you eliminate the flakiness?",
+    "expected_concepts": ["test data isolation", "per-worker or per-test fixtures", "shared mutable state", "deterministic cleanup"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses cross-test state contention on the shared user row and isolates tests by creating unique users/tenants per test or scoping workers to separate schemas.",
+      "adequate": "Suggests creating fresh test accounts per test or resetting database state cleanly between specs.",
+      "poor": "Adds arbitrary sleep delays across all tests or disables failing assertions in CI."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is adding fixed sleep(2000) calls an anti-pattern in Playwright tests?"]
+  },
+  {
+    "id": "full_stack-paginated-response-helper-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "API Design"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript generic function buildPaginatedResponse<T>(items: T[], total: number, page: number, pageSize: number) that returns { items, total, page, pageSize, totalPages, hasNext, hasPrev }, safely handling zero totals and invalid page numbers.",
+    "expected_concepts": ["pagination math", "edge case clamping", "TypeScript generics", "boundary checks"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles pageSize <= 0 or negative total safely, computes totalPages with Math.ceil (minimum 0 or 1 consistently), clamps page >= 1, and derives accurate hasNext/hasPrev booleans.",
+      "adequate": "Computes totalPages, hasNext, and hasPrev accurately for normal positive inputs, with minor gaps on zero-item or invalid pageSize edge cases.",
+      "poor": "Produces NaN/Infinity on empty lists or allows negative page values."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["Why should the backend clamp pageSize to a strict maximum even when the frontend requests 10,000 items?"]
+  },
+  {
+    "id": "full_stack-use-debounced-value-hook-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["React", "TypeScript", "Hooks"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a custom React TypeScript hook useDebouncedValue<T>(value: T, delayMs: number): T that updates the returned value only after delayMs milliseconds of inactivity and clears timers properly on unmount or change.",
+    "expected_concepts": ["useState and useEffect", "setTimeout cleanup", "TypeScript generics", "memory leak prevention"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses useState initialized with value, schedules setTimeout inside useEffect depending on [value, delayMs], and returns clearTimeout cleanup.",
+      "adequate": "Implements debounce with setTimeout and useEffect, though omits clearTimeout cleanup or generic typing.",
+      "poor": "Creates timers directly during render without useEffect or fails to update state."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["How would you adapt this if a user clears the search input and wants the empty state to trigger immediately without waiting?"]
+  },
+  {
+    "id": "full_stack-nextjs-zod-route-handler-intermediate",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Next.js", "TypeScript", "Zod"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a Next.js App Router POST route handler using NextResponse and Zod that parses the JSON body, validates an email string and role enum ('candidate' | 'recruiter'), and returns HTTP 400 on malformed JSON or validation errors, or HTTP 200 with the parsed data.",
+    "expected_concepts": ["NextRequest/NextResponse", "Zod safeParse", "malformed JSON catch", "HTTP 400 error shape"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Wraps req.json() in try/catch for invalid JSON, validates with z.object using safeParse, returns NextResponse.json with 400 and error details on failure, and returns 200 on success.",
+      "adequate": "Validates parsed body with Zod and returns 400/200, though forgets try/catch around req.json() for malformed request bodies.",
+      "poor": "Returns 200 on invalid fields or does not await req.json()."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["Why is safeParse often cleaner than parse inside request handlers?"]
+  },
+  {
+    "id": "full_stack-cursor-vs-offset-comm-intermediate",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "REST", "Pagination"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain the tradeoff between offset pagination and cursor-based pagination to a teammate building a live activity feed.",
+    "expected_concepts": ["deep-offset scan cost", "drift on concurrent inserts", "arbitrary page jumping"],
+    "scoring_rubric": {
+      "excellent": "Explains that offset enables direct page jumping and simple SQL but degrades on deep pages and duplicates/skips items when new rows arrive, whereas cursors stay fast and stable without random page jumps.",
+      "adequate": "Notes cursor pagination avoids duplicates when new items are inserted while offset supports jumping to specific page numbers.",
+      "poor": "Claims cursor pagination cannot sort by timestamps or that offset pagination is always faster."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How do you build a composite cursor when multiple feed rows share the exact same created_at timestamp?"]
+  },
+  {
+    "id": "full_stack-websockets-vs-polling-comm-intermediate",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["WebSockets", "SSE", "HTTP Polling", "React"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A product stakeholder wants instant updates when a background AI report finishes. Explain the tradeoff between short polling, Server-Sent Events, and WebSockets.",
+    "expected_concepts": ["bidirectional vs one-way", "connection scaling", "simplicity vs latency"],
+    "scoring_rubric": {
+      "excellent": "Contrasts simple stateless polling (higher request overhead/slight lag), lightweight one-way SSE over HTTP for server pushes, and stateful bidirectional WebSockets with higher proxy and scaling complexity.",
+      "adequate": "Compares polling simplicity against real-time push with SSE or WebSockets and notes WebSockets are overkill for one-way status.",
+      "poor": "Recommends WebSockets for every feature without discussing server statefulness or proxy complexity."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why is SSE often easier than WebSockets behind standard corporate HTTP proxies and serverless gateways?"]
+  },
+  {
+    "id": "full_stack-bff-proxy-tradeoff-comm-intermediate",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Next.js", "FastAPI", "BFF Pattern"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff of routing browser requests through Next.js API routes as a Backend-for-Frontend layer versus calling the FastAPI service directly from React.",
+    "expected_concepts": ["secret/cookie hiding", "payload aggregation", "extra network hop", "deployment coupling"],
+    "scoring_rubric": {
+      "excellent": "Balances BFF advantages like keeping upstream keys/cookies server-side and shaping UI payloads against extra latency hops, streaming complexity, and maintaining two server layers.",
+      "adequate": "Notes a BFF simplifies auth cookies and hides backend URLs at the cost of an extra network hop.",
+      "poor": "Claims a BFF removes the need for authentication on the FastAPI backend."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When streaming AI responses token by token, what pitfall can a BFF proxy introduce if it buffers responses?"]
+  },
+  {
+    "id": "full_stack-e2e-ci-speed-stakeholder-comm-intermediate",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Playwright", "Pytest", "CI/CD"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A non-technical stakeholder asks why developers want fast API checks on every commit instead of running 100 full browser tests before merging any pull request. Explain the tradeoff clearly.",
+    "expected_concepts": ["feedback loop speed", "flakiness cost", "layered test strategy"],
+    "scoring_rubric": {
+      "excellent": "Explains in accessible terms that running hundreds of slow browser tests on every small change bottlenecks releases and causes false alarms, while fast API checks plus targeted smoke tests keep quality and speed high.",
+      "adequate": "Explains browser tests take much longer and flake more than API checks, so only key flows run on every PR.",
+      "poor": "Suggests skipping automated testing completely to ship faster."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can teams still catch visual or multi-page regressions before a production release?"]
+  },
+  {
+    "id": "full_stack-client-cache-freshness-comm-intermediate",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["React", "Caching", "Next.js"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a product stakeholder the tradeoff between caching API responses in the browser for instant back-navigation versus always fetching fresh data from the database.",
+    "expected_concepts": ["perceived performance", "stale data risk", "targeted invalidation"],
+    "scoring_rubric": {
+      "excellent": "Frames the balance between instant navigation with lower server load and the risk of briefly showing outdated numbers, highlighting invalidation after mutations as the middle ground.",
+      "adequate": "Explains caching makes screens feel instant but can show slightly older data until refreshed.",
+      "poor": "Claims caching never causes stale UI issues or that disabling all caching has zero performance cost."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["For which screens in a hiring marketplace is stale cached data unacceptable?"]
+  },
+  {
+    "id": "full_stack-oauth2-pkce-spa-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["OAuth 2.0", "PKCE", "Next.js", "Auth"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "In a modern browser-based single-page app, how does OAuth 2.0 with PKCE protect against authorization-grant interception during token exchange, and why did it replace the implicit flow?",
+    "expected_concepts": ["verifiable challenge/verifier", "no tokens in URL fragment", "public client security", "token exchange"],
+    "scoring_rubric": {
+      "excellent": "Explains that the client hashes a secret verifier into a challenge before redirect so intercepted grants cannot be exchanged at the token endpoint, and avoids exposing access tokens in browser URL fragments.",
+      "adequate": "Describes PKCE verifying the original client with a verifier/challenge pair and replacing implicit flow's URL token exposure.",
+      "poor": "Claims PKCE works by embedding a shared client secret inside browser JavaScript."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is storing a static OAuth client secret inside a public browser bundle ineffective?"]
+  },
+  {
+    "id": "full_stack-nextjs-cache-revalidation-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "Caching", "FastAPI", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "When Next.js caches server-fetched public profiles alongside an external FastAPI and PostgreSQL backend, how do cache tags, revalidateTag, and dynamic opt-outs interact to prevent stale public listings?",
+    "expected_concepts": ["tag-based invalidation", "external mutation webhook", "per-request vs cached data", "multi-layer caching"],
+    "scoring_rubric": {
+      "excellent": "Explains tagging cached fetches by entity ID, triggering revalidateTag/revalidatePath via a secured webhook or Server Action upon backend publish mutations, and opting out of caching for user-specific views.",
+      "adequate": "Mentions revalidateTag or short revalidate intervals to refresh Next.js caches after backend updates.",
+      "poor": "Assumes Next.js automatically invalidates cached external API responses whenever PostgreSQL updates."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What subtle data leak happens if a user-specific authenticated fetch is accidentally cached across requests in Next.js?"]
+  },
+  {
+    "id": "full_stack-stateless-jwt-revocation-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["JWT", "Redis", "Authentication", "FastAPI"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Why can a user who resets their password or clicks Log Out Everywhere still use an unexpired stateless JWT, and what mechanisms enforce immediate revocation without defeating scalability?",
+    "expected_concepts": ["stateless signature validity", "jti blocklist in Redis", "token version counter", "short TTL"],
+    "scoring_rubric": {
+      "excellent": "Explains that valid signatures remain trusted until exp without state, and solves this via short access TTLs combined with a Redis jti revocation list (with TTL matching exp) or a cached user token_version check.",
+      "adequate": "Proposes storing revoked token IDs in Redis or checking a database token version on protected endpoints.",
+      "poor": "Suggests asking the frontend to delete its cookie is enough to invalidate a stolen token."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you keep a Redis JWT blocklist from growing unbounded over months?"]
+  },
+  {
+    "id": "full_stack-transactional-outbox-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Queues", "FastAPI", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "When a backend request must update a PostgreSQL table and enqueue a follow-up job (such as generating search embeddings or sending an invite email), how does the transactional outbox pattern prevent dual-write inconsistency?",
+    "expected_concepts": ["dual-write failure", "atomic DB commit", "outbox relay worker", "at-least-once delivery"],
+    "scoring_rubric": {
+      "excellent": "Explains that separate DB and broker writes can partially fail, whereas writing domain state and an outbox event row in one ACID transaction lets a relay publish reliably with idempotent consumers.",
+      "adequate": "Describes saving the pending event in a database table during the same transaction and having a worker forward it to the queue.",
+      "poor": "Wraps an external HTTP or Redis network call inside the database transaction assuming both roll back together."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must the downstream consumer of an outbox event still be idempotent?"]
+  },
+  {
+    "id": "full_stack-expand-contract-rollout-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "FastAPI", "PostgreSQL", "Zero-Downtime"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "During a zero-downtime deployment where older React bundles stay open in users' tabs while new FastAPI replicas start serving traffic, how do expand-and-contract API and schema changes prevent client breakage?",
+    "expected_concepts": ["additive schema changes", "dual-read/dual-write transition", "client version skew", "deferred cleanup"],
+    "scoring_rubric": {
+      "excellent": "Details expanding by adding new fields/columns while supporting old request/response shapes, backfilling data, deploying new frontends, and contracting old fields only after old clients drain.",
+      "adequate": "Explains keeping both old and new fields temporarily during rollout before removing deprecated fields later.",
+      "poor": "Assumes every user refreshes their browser tab instantaneously when a new server container deploys."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can API response headers or client version checks detect when a browser tab is too old to continue safely?"]
+  },
+  {
+    "id": "full_stack-etag-conditional-get-mcq-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "ETag", "REST", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "How do ETag headers paired with If-Match on PUT or PATCH requests prevent lost updates when two tabs edit the same candidate profile concurrently?",
+    "expected_concepts": ["HTTP ETag", "If-Match precondition", "HTTP 412 Precondition Failed"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "ETag locks the browser tab locally so the second tab cannot type into any input"},
+          {"id": "b", "text": "If-Match merges conflicting JSON fields automatically inside the CDN edge cache"},
+          {"id": "c", "text": "The server compares the client's ETag against the current version and rejects stale writes with HTTP 412"},
+          {"id": "d", "text": "ETag forces PostgreSQL to run every read query inside SERIALIZABLE isolation"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-csp-nonce-xss-mcq-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Next.js", "CSP", "Web Security"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "How does a strict Content-Security-Policy header using a fresh per-request cryptographic nonce mitigate injected script execution in a server-rendered Next.js app?",
+    "expected_concepts": ["CSP nonce", "inline script blocking", "XSS defense in depth"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "Only script tags carrying the matching server-generated nonce for that response are allowed to execute"},
+          {"id": "b", "text": "The nonce encrypts all React props before serialization so XSS payloads turn into binary blobs"},
+          {"id": "c", "text": "The nonce replaces CORS headers and permits cross-origin API calls without preflight"},
+          {"id": "d", "text": "Browsers automatically strip all HTML tags from JSON responses when a nonce header exists"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-optimistic-locking-version-mcq-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQLAlchemy", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "What does an UPDATE statement checking WHERE id = :id AND version = :expected_version while incrementing version + 1 achieve in a web API?",
+    "expected_concepts": ["optimistic concurrency control", "atomic version check", "lost update prevention"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "It holds an exclusive table lock across the user's entire browser editing session"},
+          {"id": "b", "text": "It creates a new historical audit row instead of modifying the existing record"},
+          {"id": "c", "text": "It bypasses PostgreSQL row-level locking during concurrent writes"},
+          {"id": "d", "text": "It detects concurrent modification atomically via zero affected rows so the API can return HTTP 409"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-canary-contract-skew-mcq-advanced",
+    "role": "full_stack",
+    "category": "role_specific",
+    "tech_stack": ["Deployment", "API Versioning", "Next.js", "FastAPI"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "During a canary release routing 10 percent of API traffic to v2 containers, what prevents a user's browser session from breaking when consecutive requests hit different container versions?",
+    "expected_concepts": ["backward-compatible schemas", "versioned endpoints", "canary skew tolerance"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Clearing browser localStorage automatically whenever an API container restarts"},
+          {"id": "b", "text": "Keeping API changes additive and backward-compatible across both canary and baseline versions"},
+          {"id": "c", "text": "Forcing all React clients to disable HTTP caching headers permanently"},
+          {"id": "d", "text": "Running separate unshared PostgreSQL databases for canary and baseline containers"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "full_stack-multi-tenant-isolation-advanced",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["Next.js", "FastAPI", "PostgreSQL", "RLS"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Architect a multi-tenant B2B workspace platform across Next.js subdomain or slug routing, FastAPI authorization middleware, and PostgreSQL so one company can never read or mutate another company's data.",
+    "expected_concepts": ["tenant context resolution", "membership verification", "PostgreSQL Row-Level Security", "defense in depth"],
+    "scoring_rubric": {
+      "excellent": "Derives tenant identity server-side from verified membership rather than client headers alone, enforces tenant scoping in API dependencies, and backs it with PostgreSQL Row-Level Security policies and composite indexes.",
+      "adequate": "Includes tenant_id columns on tables and checks membership in API endpoints, omitting PostgreSQL RLS or server-side session binding.",
+      "poor": "Trusts a tenant_id parameter sent directly from the frontend without verifying user membership."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do connection poolers like PgBouncer affect PostgreSQL session variables used by Row-Level Security?"]
+  },
+  {
+    "id": "full_stack-resilient-checkout-saga-advanced",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "FastAPI", "PostgreSQL", "Webhooks"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Plan an end-to-end ticket checkout flow handling limited seat inventory, idempotent frontend retries, external payment provider webhooks, and recovery when the user closes their browser mid-payment.",
+    "expected_concepts": ["inventory reservation TTL", "idempotency keys", "signed webhook verification", "reconciliation state machine"],
+    "scoring_rubric": {
+      "excellent": "Models explicit order states, atomic stock reservation with expiration, client idempotency keys, signature-verified payment webhooks driving final confirmation, and status polling on return.",
+      "adequate": "Uses reservations and webhooks to confirm orders, with partial coverage of browser disconnect recovery or webhook signature checks.",
+      "poor": "Marks orders paid immediately from a frontend success redirect without verifying server webhooks."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you handle a payment webhook arriving twice or arriving before the frontend redirect completes?"]
+  },
+  {
+    "id": "full_stack-realtime-presence-fanout-advanced",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["WebSockets", "Redis", "FastAPI", "React"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Describe a horizontally scaled real-time notification and interview status service across multiple FastAPI replicas, Redis pub/sub, PostgreSQL persistence, and React clients handling brief disconnects.",
+    "expected_concepts": ["Redis pub/sub cross-replica fanout", "durable PostgreSQL inbox", "exponential backoff reconnect", "sequence catch-up"],
+    "scoring_rubric": {
+      "excellent": "Persists notifications durably in PostgreSQL, fans out live events across stateless FastAPI replicas via Redis pub/sub, and recovers missed messages on reconnect using a last-seen cursor or timestamp.",
+      "adequate": "Connects replicas with Redis pub/sub and handles WebSocket reconnection, though misses durable catch-up for offline intervals.",
+      "poor": "Stores active WebSocket connections only in local process memory behind a load balancer."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What happens to thundering-herd load if 5,000 clients reconnect at the exact same millisecond after a server restart?"]
+  },
+  {
+    "id": "full_stack-ci-preview-environments-advanced",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["GitHub Actions", "Docker", "Next.js", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Outline an automated pull-request preview pipeline that builds a Next.js frontend and FastAPI backend, provisions an isolated seeded PostgreSQL schema or database, runs smoke checks, and cleans up on PR close.",
+    "expected_concepts": ["ephemeral environments", "deterministic migrations and seeds", "dynamic CORS and URL wiring", "teardown triggers"],
+    "scoring_rubric": {
+      "excellent": "Covers PR-triggered container builds, isolated DB/schema provisioning with automated migrations and anonymized seed data, dynamic frontend/CORS URL injection, smoke verification, and PR-close teardown.",
+      "adequate": "Spins up preview containers per PR with migrations and teardown, though misses anonymized seeding or dynamic CORS/URL pairing.",
+      "poor": "Points all pull-request preview deployments at the shared staging database."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must production database dumps never be copied directly into PR preview environments without sanitization?"]
+  },
+  {
+    "id": "full_stack-presigned-multipart-upload-advanced",
+    "role": "full_stack",
+    "category": "system_design",
+    "tech_stack": ["React", "FastAPI", "S3", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "How would you implement reliable 2 GB video uploads from a browser directly to object storage with pause/resume support, backend authorization, and post-upload verification?",
+    "expected_concepts": ["presigned multipart URLs", "direct-to-S3 transfer", "chunk checksum tracking", "completion callback"],
+    "scoring_rubric": {
+      "excellent": "Authorizes upload initiation on the backend, streams chunks directly from browser to S3 via short-lived presigned part URLs with ETags saved for resume, and verifies size/type before finalizing metadata in PostgreSQL.",
+      "adequate": "Uses presigned URLs to bypass backend bandwidth bottlenecks and records completion, with limited detail on multipart resume or verification.",
+      "poor": "Proxies 2 GB file streams through Next.js or FastAPI memory buffers."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you clean up abandoned multipart chunks in object storage when a user closes the tab halfway through?"]
+  },
+  {
+    "id": "full_stack-token-refresh-storm-advanced",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["React", "JWT", "Fetch API", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "When an access token expires while a dashboard mounts six widgets in parallel, each widget gets HTTP 401 and calls the rotating refresh endpoint concurrently. Five refreshes fail with reuse errors and log the user out. How do you fix this?",
+    "expected_concepts": ["single-flight promise lock", "request queueing", "refresh rotation concurrency", "retry once guard"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses concurrent refresh rotation races and implements a shared in-flight refresh promise in the client API layer so all pending 401 requests await one refresh and retry once.",
+      "adequate": "Identifies simultaneous refresh calls colliding and proposes locking or serializing refresh requests in the frontend client.",
+      "poor": "Disables refresh token rotation completely or retries failing requests in an infinite loop."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does a small server-side grace window complement client-side single-flight locking across multiple open browser tabs?"]
+  },
+  {
+    "id": "full_stack-nextjs-stale-chunk-error-advanced",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Next.js", "CDN", "Deployment", "React"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Immediately after deploying a new Next.js build, users with previously open browser tabs click a route link and hit a ChunkLoadError because old hashed JavaScript files were replaced on the server. How do you diagnose and mitigate this?",
+    "expected_concepts": ["asset skew across deploys", "immutable static asset retention", "error boundary recovery", "deployment skew protection"],
+    "scoring_rubric": {
+      "excellent": "Explains build-hash skew when new HTML/manifests replace old chunks before tabs reload, and mitigates by retaining previous static chunks across rolling deploys plus catching chunk errors to trigger a clean reload.",
+      "adequate": "Recognizes old client tabs requesting deleted build chunks and adds an ErrorBoundary prompt/reload.",
+      "poor": "Removes content hashing from JavaScript filenames so browsers cache stale bundles under the same name."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why would disabling content hashes on JS bundles make deployment bugs even worse?"]
+  },
+  {
+    "id": "full_stack-pg-deadlock-profile-publish-advanced",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "FastAPI", "Transactions", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Under concurrent traffic, two API endpoints updating both candidate_profiles and search_documents inside transactions intermittently fail with PostgreSQL deadlock detected errors. How do you isolate and eliminate the deadlock?",
+    "expected_concepts": ["inconsistent lock ordering", "canonical lock sequence", "short transactions", "retry on serialization failure"],
+    "scoring_rubric": {
+      "excellent": "Checks pg_locks/logs to find opposing lock acquisition orders between transactions, enforces a consistent lock ordering across endpoints, keeps transactions short, and adds bounded deadlock retries.",
+      "adequate": "Identifies opposing row lock order across the two endpoints and reorders updates to lock tables consistently.",
+      "poor": "Switches the entire database to autocommit without transactions or silences SQL exceptions."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why should external HTTP calls to an AI embedding service never run inside an open PostgreSQL transaction holding row locks?"]
+  },
+  {
+    "id": "full_stack-sse-listener-memory-leak-advanced",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["Node.js", "SSE", "Memory Leaks", "Observability"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Your streaming notification server's memory climbs steadily throughout the day until OOM restarts occur, and heap snapshots show thousands of retained EventEmitter subscribers and response objects. How do you track down and fix this leak?",
+    "expected_concepts": ["unclosed SSE listeners", "request close cleanup", "heartbeat timeouts", "heap snapshot profiling"],
+    "scoring_rubric": {
+      "excellent": "Confirms zombie SSE connections via heap snapshots and active listener counts, attaches cleanup on request 'close' and error events to unsubscribe listeners, and adds idle/heartbeat timeouts for silent network drops.",
+      "adequate": "Identifies leaked EventEmitter listeners when clients disconnect and removes listeners on connection close.",
+      "poor": "Simply doubles container RAM limits or schedules hourly server restarts without fixing listener cleanup."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why might a browser closing on flaky mobile Wi-Fi never send a clean TCP FIN packet right away?"]
+  },
+  {
+    "id": "full_stack-clock-skew-jwt-nbf-advanced",
+    "role": "full_stack",
+    "category": "debugging",
+    "tech_stack": ["JWT", "Distributed Systems", "Authentication", "FastAPI"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Tokens minted by your auth server are immediately rejected as not-yet-valid by one of three backend API containers in production, while the other two containers accept the exact same token. How do you diagnose and fix this?",
+    "expected_concepts": ["NTP clock skew", "nbf and iat claims", "verification leeway", "container host time sync"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses clock drift between the auth server and the rejecting API host affecting iat/nbf checks, fixes NTP synchronization across nodes, and configures a small clock-skew leeway during JWT verification.",
+      "adequate": "Recognizes clock mismatch across servers on nbf/iat validation and adds JWT verification leeway or syncs server clocks.",
+      "poor": "Removes expiration (exp) checks from all JWTs to stop validation failures."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why should JWT leeway stay small, such as 30 to 60 seconds, rather than hours?"]
+  },
+  {
+    "id": "full_stack-singleflight-refresh-coding-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "Promises", "Auth", "Fetch API"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript function createAuthClient(getToken, setToken, refreshFn) returning request(url, init) that sends the Bearer token, deduplicates concurrent 401-triggered refreshFn calls into one shared promise, retries the failed request once, and clears the shared lock afterward.",
+    "expected_concepts": ["shared in-flight promise", "try/finally lock reset", "single retry guard", "concurrent 401 handling"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Stores a single active refreshPromise reused by concurrent 401s, resets it in finally even on rejection, updates token before retrying once, and propagates failure without infinite loops.",
+      "adequate": "Deduplicates concurrent refreshes using a shared promise and retries once, with minor gaps in error cleanup or retry limit.",
+      "poor": "Triggers separate refreshFn calls per concurrent 401 or loops infinitely when refresh succeeds but API still returns 401."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["What happens if request B started with an old token and gets 401 just milliseconds after request A already finished refreshing?"]
+  },
+  {
+    "id": "full_stack-sliding-window-ratelimit-coding-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "API Security", "Algorithms"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a TypeScript class or function SlidingWindowLimiter(limit, windowMs) with an allow(key, nowMs) method returning { allowed: boolean, remaining: number, retryAfterSeconds: number } that evicts expired timestamps accurately.",
+    "expected_concepts": ["sliding window log", "timestamp pruning", "retry-after calculation", "memory cleanup"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Prunes timestamps older than nowMs - windowMs per key, computes exact remaining quota and ceiling retryAfterSeconds from the oldest active timestamp, and deletes empty keys.",
+      "adequate": "Tracks per-key request timestamps and enforces the limit within windowMs, though misses retryAfterSeconds or stale key cleanup.",
+      "poor": "Uses a static counter that never resets or allows unbounded array growth."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["Why does an in-memory per-process limiter fail when your API scales to four Node or FastAPI containers?"]
+  },
+  {
+    "id": "full_stack-optimistic-reducer-coding-advanced",
+    "role": "full_stack",
+    "category": "technical_fundamentals",
+    "tech_stack": ["TypeScript", "React", "State Management"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a pure TypeScript reducer todoReducer(state, action) supporting OPTIMISTIC_ADD (with tempId and item), COMMIT_ADD (replacing tempId with serverItem), and ROLLBACK_ADD (removing tempId) without corrupting concurrent adds.",
+    "expected_concepts": ["immutable reducer updates", "temporary ID correlation", "concurrent mutation safety"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles all three actions immutably keyed by tempId, preserves ordering and other concurrent items during COMMIT_ADD and ROLLBACK_ADD, and safely ignores unknown tempIds.",
+      "adequate": "Implements the three action types immutably using tempId matching, with minor gaps on missing tempId edge cases.",
+      "poor": "Mutates state arrays in place or removes the wrong item by assuming only the last element can roll back."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["How would you prevent a user from clicking Edit or Delete on an item while it still only has a temporary client ID?"]
+  },
+  {
+    "id": "full_stack-monolith-vs-microservices-comm-advanced",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["System Architecture", "FastAPI", "Next.js", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A teammate proposes splitting a 5-person startup's modular FastAPI and Next.js platform into six separate microservices. Explain the operational and velocity tradeoff.",
+    "expected_concepts": ["distributed systems overhead", "network vs in-process calls", "team size alignment", "modular monolith"],
+    "scoring_rubric": {
+      "excellent": "Contrasts independent scaling and fault isolation against distributed tracing, cross-service transactions, deployment coordination, and latency penalties that slow small teams compared to a modular monolith.",
+      "adequate": "Explains microservices add deployment and networking complexity that usually outweigh benefits for a five-person team.",
+      "poor": "States microservices are always superior for scalability or ignores operational overhead."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Which specific workload, like heavy PDF/video processing or ML inference, still justifies a separate worker process early on?"]
+  },
+  {
+    "id": "full_stack-eventual-consistency-ux-comm-advanced",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["pgvector", "Async Queues", "React"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "After a candidate publishes their profile, semantic search indexes update asynchronously in 2 to 5 seconds. Explain to a non-technical stakeholder why this brief delay exists and how product UX bridges it cleanly.",
+    "expected_concepts": ["eventual consistency", "async indexing durability", "read-your-own-writes UX"],
+    "scoring_rubric": {
+      "excellent": "Explains in clear user terms that background embedding keeps the Publish button fast and reliable, and proposes showing immediate Published confirmation locally while search catches up seconds later.",
+      "adequate": "Explains background indexing prevents slow saves and suggests showing a status indicator until indexed.",
+      "poor": "Claims eventual consistency means data is lost or insists on blocking the user's save button on external AI indexing."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can the candidate's own profile page show the published state immediately even before the search index finishes?"]
+  },
+  {
+    "id": "full_stack-two-phase-migration-comm-advanced",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Alembic", "CI/CD"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A release stakeholder asks why renaming a heavily queried column takes two staged deployments instead of one quick release. Explain the reliability tradeoff clearly.",
+    "expected_concepts": ["zero-downtime rollout", "dual-write bridge", "table lock avoidance"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly that an instant rename breaks active servers and browser sessions mid-deploy, whereas a two-step add-backfill-switch-drop flow avoids user errors and outages.",
+      "adequate": "Notes old servers still query the old column during deployment so both columns must coexist briefly.",
+      "poor": "Says two deployments are only an arbitrary team rule or suggests taking downtime for minor renames."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["When is an API field alias sufficient so the database column does not even need renaming?"]
+  },
+  {
+    "id": "full_stack-edge-vs-origin-db-comm-advanced",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Next.js", "Edge Runtime", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between running Next.js API routes on globally distributed edge runtimes versus a regional Node server co-located beside a single primary PostgreSQL database.",
+    "expected_concepts": ["data gravity", "round-trip database latency", "cold starts vs runtime APIs"],
+    "scoring_rubric": {
+      "excellent": "Explains that globally close edge nodes still pay cross-continent round-trips to a single PostgreSQL region per query, making regional co-location faster for chatty DB routes while edge shines for auth checks or cached reads.",
+      "adequate": "Notes edge routes reduce user-to-compute latency but suffer when making multiple sequential queries to a distant single database.",
+      "poor": "Claims edge runtimes automatically replicate PostgreSQL writes globally with zero latency."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How many sequential SQL round-trips does it take for a 100ms cross-region hop to ruin edge latency?"]
+  },
+  {
+    "id": "full_stack-security-vs-ux-session-comm-advanced",
+    "role": "full_stack",
+    "category": "communication",
+    "tech_stack": ["Authentication", "Compliance", "UX"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "An enterprise stakeholder wants a strict 15-minute inactivity timeout across the entire hiring portal, while recruiters complain about losing draft notes. Explain the tradeoff and recommend a balanced approach.",
+    "expected_concepts": ["risk-proportional security", "step-up authentication", "draft preservation"],
+    "scoring_rubric": {
+      "excellent": "Balances unauthorized-terminal risk against user productivity and unsaved data loss, recommending autosaved drafts plus step-up re-authentication for sensitive exports or offers.",
+      "adequate": "Presents the tension between strict short timeouts and user frustration, suggesting longer sessions or autosaving.",
+      "poor": "Dismisses security compliance concerns entirely or ignores the data-loss impact on users."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does step-up authentication protect high-risk actions without logging users out mid-workflow?"]
+  }
+]

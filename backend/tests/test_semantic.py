@@ -129,7 +129,10 @@ def test_stub_embedding_and_embedding_text(client: TestClient, db_session: Sessi
     _, profile, report = create_searchable_candidate(client, db_session, "semantic-text@example.com")
     text = build_embedding_text(profile, report)
     assert "React" in text
-    assert "Verified score" in text
+    # Numbers and identity are not embedded: scores are ranked separately and
+    # the candidate's name must never reach the vector index.
+    assert "Verified score" not in text
+    assert profile.full_name not in text
     embedding = db_session.scalar(select(CandidateEmbedding).where(CandidateEmbedding.candidate_id == profile.id))
     assert embedding is not None
     assert embedding.embedding_provider == "stub"

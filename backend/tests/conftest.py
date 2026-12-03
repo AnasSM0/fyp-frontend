@@ -3,6 +3,12 @@ import os
 # Local-demo features are off by default; the suite exercises them explicitly.
 os.environ.setdefault("CODE_RUNNER_ENABLED", "true")
 os.environ.setdefault("ENABLE_DEMO_LOGIN", "true")
+# Legacy tests assume a fixed question plan; adaptive follow-ups are tested explicitly.
+os.environ.setdefault("FOLLOW_UP_MODE", "off")
+# Rate limits are tested on their own app instance.
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
+# Legacy selection tests assume the 48 curated questions; the full bank is tested explicitly.
+os.environ.setdefault("QUESTION_BANK_INCLUDE_GENERATED", "false")
 # Never download an embedding model in the default suite.
 os.environ.setdefault("EMBEDDING_PROVIDER", "stub")
 os.environ.setdefault("RAG_EMBEDDING_PROVIDER", "stub")

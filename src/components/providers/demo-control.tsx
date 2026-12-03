@@ -3,7 +3,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useDemoState, DemoPerformance } from "./demo-provider";
-import { Settings, Shield, X, Activity } from "lucide-react";
+import { Shield, X, Activity } from "lucide-react";
 
 export function DemoControl() {
   const { performance, setPerformance, isDemoPanelOpen, setDemoPanelOpen } = useDemoState();

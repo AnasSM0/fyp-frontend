@@ -1,5 +1,6 @@
 "use client";
 
+import { VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -851,6 +852,16 @@ export default function ResultsPage() {
             </div>
           </div>
         </section>
+
+        {backendReport && (
+          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
+            <h2 className="mb-1 text-xl font-bold">Skills verified in this assessment</h2>
+            <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
+              Tagged automatically from your answers. Each tag links to the questions that showed it, and recruiters see the same list.
+            </p>
+            <VerifiedSkillChips skills={backendReport.report_json.verified_skills} />
+          </section>
+        )}
 
         <section className="grid gap-6 lg:grid-cols-3">
           <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-6">

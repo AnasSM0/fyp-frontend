@@ -1,0 +1,1460 @@
+[
+  {
+    "id": "database-primary-vs-foreign-key-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL", "Relational Databases"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What is the difference between a primary key and a foreign key in a relational database, and how do foreign key constraints protect data integrity?",
+    "expected_concepts": ["unique row identification", "non-null constraint", "referential integrity", "parent-child relationship"],
+    "scoring_rubric": {
+      "excellent": "Clearly defines primary keys as unique non-null row identifiers and foreign keys as columns referencing another table's primary or unique key while explaining how referential integrity blocks orphaned records.",
+      "adequate": "Correctly distinguishes primary keys from foreign keys and mentions linking tables together, with minor gaps on nullability or constraint enforcement.",
+      "poor": "Confuses primary and foreign keys or fails to explain how foreign keys enforce valid references across tables."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens when you try to delete a parent row that is still referenced by child rows under RESTRICT versus CASCADE?"]
+  },
+  {
+    "id": "database-where-vs-having-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How do the WHERE and HAVING clauses differ in SQL, and at what stage of query evaluation does each filter rows?",
+    "expected_concepts": ["row-level filtering", "group-level filtering", "aggregate functions", "SQL execution order"],
+    "scoring_rubric": {
+      "excellent": "Accurately states that WHERE filters individual rows before grouping while HAVING filters aggregated groups after GROUP BY and can reference aggregate functions.",
+      "adequate": "Identifies that WHERE is used before grouping and HAVING is used with aggregates, though without clearly explaining evaluation order.",
+      "poor": "Claims WHERE and HAVING are interchangeable or misstates which clause supports aggregate conditions."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why is it usually faster to put a non-aggregate filter in WHERE rather than in HAVING?"]
+  },
+  {
+    "id": "database-inner-vs-left-join-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What is the difference between an INNER JOIN and a LEFT JOIN when combining two tables where some records have no matching partner?",
+    "expected_concepts": ["matching rows", "unmatched left rows", "NULL padding", "join predicates"],
+    "scoring_rubric": {
+      "excellent": "Explains that INNER JOIN returns only rows with matches in both tables while LEFT JOIN preserves all rows from the left table and fills unmatched right columns with NULL.",
+      "adequate": "States that LEFT JOIN keeps unmatched rows from the left table, with slightly vague description of how missing right-side columns appear.",
+      "poor": "Incorrectly describes which table's unmatched rows are kept or confuses LEFT JOIN with FULL OUTER JOIN."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens to a LEFT JOIN if you place a condition on the right table inside the WHERE clause instead of the ON clause?"]
+  },
+  {
+    "id": "database-normal-forms-beginner",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["SQL", "PostgreSQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What do First, Second, and Third Normal Forms require for relational tables, and what update anomalies does normalization prevent?",
+    "expected_concepts": ["atomic values", "partial dependency", "transitive dependency", "insert update delete anomalies"],
+    "scoring_rubric": {
+      "excellent": "Accurately defines atomic attributes in 1NF, removal of partial key dependencies in 2NF, removal of transitive dependencies in 3NF, and explains insert, update, and delete anomalies.",
+      "adequate": "Describes reducing duplicate data across tables and gets most of 1NF through 3NF right, with minor omissions around transitive or partial dependencies.",
+      "poor": "Cannot distinguish the normal forms or confuses normalization with indexing or query caching."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Can you give a concrete example of an update anomaly in an unnormalized orders table?"]
+  },
+  {
+    "id": "database-acid-properties-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Transactions"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What does each letter in ACID represent for relational database transactions, and why is each guarantee important?",
+    "expected_concepts": ["atomicity", "consistency", "isolation", "durability"],
+    "scoring_rubric": {
+      "excellent": "Correctly defines Atomicity as all-or-nothing execution, Consistency as valid constraint transitions, Isolation as concurrent independence, and Durability as persistence after commit.",
+      "adequate": "Names all four ACID terms and gives a mostly accurate high-level summary of each without sharp distinctions between consistency and isolation.",
+      "poor": "Misses multiple ACID terms or confuses durability and atomicity."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["If a server loses power immediately after sending a commit acknowledgment to a client, which ACID property guarantees the data survives?"]
+  },
+  {
+    "id": "database-null-comparison-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "In standard SQL and PostgreSQL, which WHERE condition accurately retrieves all user rows where the phone_number column has no value?",
+    "expected_concepts": ["three-valued logic", "NULL semantics", "IS NULL operator"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "WHERE phone_number IS NULL" },
+          { "id": "b", "text": "WHERE phone_number = NULL" },
+          { "id": "c", "text": "WHERE phone_number == NULL" },
+          { "id": "d", "text": "WHERE phone_number IN (NULL)" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-unique-constraint-index-beginner",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "When you add a UNIQUE constraint to a column in PostgreSQL, what structure does the database engine automatically create behind the scenes to enforce it?",
+    "expected_concepts": ["unique constraint", "B-tree index", "constraint enforcement"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "A materialized view refreshed on every write" },
+          { "id": "b", "text": "A unique B-tree index on the constrained column" },
+          { "id": "c", "text": "A foreign key reference to a catalog table" },
+          { "id": "d", "text": "A separate partitioned shadow table" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-delete-vs-truncate-beginner",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "SQL"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "How does TRUNCATE TABLE differ from DELETE FROM table_name without a WHERE clause in PostgreSQL?",
+    "expected_concepts": ["TRUNCATE", "DELETE", "row triggers", "table storage"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "TRUNCATE cannot be rolled back inside a PostgreSQL transaction, whereas DELETE can" },
+          { "id": "b", "text": "DELETE removes the table schema itself, whereas TRUNCATE only clears rows" },
+          { "id": "c", "text": "TRUNCATE quickly deallocates table data pages without firing row-level DELETE triggers" },
+          { "id": "d", "text": "TRUNCATE respects a WHERE filter, whereas DELETE always removes every row" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-count-star-vs-column-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What is the behavioral difference between COUNT(*) and COUNT(discount_code) in a SQL query over an orders table?",
+    "expected_concepts": ["aggregate functions", "NULL handling", "COUNT semantics"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "COUNT(*) only counts distinct rows, while COUNT(discount_code) counts duplicates" },
+          { "id": "b", "text": "COUNT(*) fails if any column in the table contains NULL values" },
+          { "id": "c", "text": "COUNT(discount_code) returns the sum of unique string lengths in that column" },
+          { "id": "d", "text": "COUNT(*) counts every row in the group, while COUNT(discount_code) skips rows where discount_code is NULL" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-ecommerce-orders-schema-beginner",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a relational database schema for an online store tracking customers, products, orders, and order items. Ensure the schema supports multiple products per order and preserves the unit price paid even if a product's catalog price changes later.",
+    "expected_concepts": ["junction table", "foreign keys", "historical price snapshot", "primary keys"],
+    "scoring_rubric": {
+      "excellent": "Defines normalized customers, products, orders, and order_items tables with proper primary/foreign keys and stores unit_price on order_items to preserve historical pricing.",
+      "adequate": "Includes the four core tables and basic foreign keys, though misses historical price storage or quantity/constraint details.",
+      "poor": "Stores order items as comma-separated lists or omits foreign keys and price snapshots."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would you calculate the total cost of an order reliably, and should you store order_total or compute it from order_items?"]
+  },
+  {
+    "id": "database-library-borrowing-schema-beginner",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a relational schema for a university library that manages book titles, multiple physical copies of each book, library members, and borrowing records with due dates and return timestamps.",
+    "expected_concepts": ["one-to-many modeling", "entity separation", "loan history", "nullable return date"],
+    "scoring_rubric": {
+      "excellent": "Separates books from book_copies and tracks loans against individual copy_id and member_id with checkout, due, and nullable return timestamps.",
+      "adequate": "Models books, members, and loans correctly, though conflates book titles with physical copies or omits return status handling.",
+      "poor": "Stores active borrower directly on the book record, losing loan history and multi-copy support."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How could you enforce at the database level that a single physical copy cannot have two unreturned active loans at the same time?"]
+  },
+  {
+    "id": "database-blog-tags-schema-beginner",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design the tables, keys, and constraints for a blogging platform where authors publish posts and each post can carry multiple reusable tags.",
+    "expected_concepts": ["many-to-many relationship", "composite primary key", "unique tag slug", "foreign keys"],
+    "scoring_rubric": {
+      "excellent": "Creates authors, posts, tags with unique names/slugs, and a post_tags join table using a composite primary key on (post_id, tag_id) with foreign keys.",
+      "adequate": "Includes posts, tags, and a join table, though misses uniqueness on tag names or duplicate-pair prevention on the join table.",
+      "poor": "Stores tags as a delimited string inside posts or uses fixed columns like tag1 and tag2."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Which indexes would you add so querying all published posts for a given tag is fast?"]
+  },
+  {
+    "id": "database-rbac-users-roles-schema-beginner",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a normalized database schema for role-based access control where users can hold multiple roles and each role grants multiple permissions.",
+    "expected_concepts": ["RBAC modeling", "join tables", "composite keys", "uniqueness constraints"],
+    "scoring_rubric": {
+      "excellent": "Models users, roles, permissions, user_roles, and role_permissions with composite keys, unique role/permission identifiers, and clear foreign key constraints.",
+      "adequate": "Defines the five tables and relationships accurately, with minor omissions in uniqueness or cascade behavior.",
+      "poor": "Hardcodes role columns on the users table or fails to model many-to-many links between roles and permissions."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would your schema handle querying all distinct permissions granted to a single user across all their roles?"]
+  },
+  {
+    "id": "database-course-enrollment-schema-beginner",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a relational schema for a university course portal tracking students, instructors, courses, term offerings, and student enrollments with final grades.",
+    "expected_concepts": ["course offerings", "enrollment join table", "composite uniqueness", "check constraints"],
+    "scoring_rubric": {
+      "excellent": "Distinguishes courses from term-specific course_offerings taught by instructors and links students via enrollments with a unique (student_id, offering_id) constraint and grade validation.",
+      "adequate": "Models students, courses, instructors, and enrollments, though merges course catalog info with term schedules.",
+      "poor": "Cannot support the same course being offered across multiple semesters or multiple students enrolling in one course."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How would you prevent a student from enrolling twice in the same course offering while allowing them to retake a course in a later term?"]
+  },
+  {
+    "id": "database-cartesian-product-join-beginner",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A reporting query joining orders (10,000 rows) and order_items (30,000 rows) suddenly returns 300 million rows and times out. How do you diagnose why the row count exploded and fix the query?",
+    "expected_concepts": ["Cartesian product", "missing join predicate", "CROSS JOIN", "explicit JOIN ON syntax"],
+    "scoring_rubric": {
+      "excellent": "Identifies a missing or flawed join condition causing a Cartesian product (10,000 x 30,000) and recommends explicit INNER JOIN ... ON orders.id = order_items.order_id.",
+      "adequate": "Recognizes the query is multiplying rows due to an incorrect join, though gives a vague explanation of how to locate and fix the predicate.",
+      "poor": "Blames missing indexes or hardware limits rather than the missing join condition."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Why does modern SQL prefer explicit JOIN ... ON syntax over comma-separated tables in the FROM clause?"]
+  },
+  {
+    "id": "database-null-not-in-subquery-beginner",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A SQL query using WHERE id NOT IN (SELECT manager_id FROM employees) returns zero rows even though many employees are not managers. Explain why this symptom happens and how to rewrite the query safely.",
+    "expected_concepts": ["three-valued logic", "UNKNOWN result", "NOT EXISTS", "NULL filtering"],
+    "scoring_rubric": {
+      "excellent": "Explains that a single NULL manager_id causes NOT IN to evaluate every comparison as UNKNOWN and therefore return no rows, recommending NOT EXISTS or filtering IS NOT NULL in the subquery.",
+      "adequate": "Identifies that NULL values break NOT IN and suggests filtering NULLs out, without clearly explaining SQL three-valued logic.",
+      "poor": "Cannot explain why NOT IN fails when NULLs are present or suggests changing INNER JOINs unrelated to the subquery."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How does NOT EXISTS behave differently when the subquery returns NULL values?"]
+  },
+  {
+    "id": "database-missing-group-by-column-beginner",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "SQL"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A PostgreSQL query selecting customer_id, customer_name, and SUM(total) grouped only by customer_id fails with a grouping error. Diagnose why PostgreSQL rejects this query and how to resolve it.",
+    "expected_concepts": ["GROUP BY completeness", "functional dependency", "aggregate queries", "SQL strictness"],
+    "scoring_rubric": {
+      "excellent": "Explains that every non-aggregated selected column must appear in GROUP BY or be functionally dependent on a grouped primary key, and fixes it by grouping on both columns or aggregating appropriately.",
+      "adequate": "States that customer_name must be added to the GROUP BY clause to fix the PostgreSQL error, with minimal discussion of functional dependency.",
+      "poor": "Suggests removing SUM(total) or adding customer_name to HAVING instead."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When is grouping solely by a table's primary key valid in PostgreSQL even if other columns from that same table are selected?"]
+  },
+  {
+    "id": "database-foreign-key-delete-failure-beginner",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "SQL"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "An admin endpoint attempting to delete a discontinued product row fails with a foreign key constraint violation because past order_items still reference it. How do you diagnose and resolve this without corrupting historical order records?",
+    "expected_concepts": ["referential integrity", "ON DELETE RESTRICT", "soft delete", "historical audit preservation"],
+    "scoring_rubric": {
+      "excellent": "Explains that the foreign key protects historical order_items from broken references and recommends archiving or soft-deleting the product via an is_active or archived_at flag instead of deleting it.",
+      "adequate": "Identifies the foreign key block and suggests soft deletion or checking references, though considers cascade delete without noting historical data loss.",
+      "poor": "Recommends dropping the foreign key constraint or using ON DELETE CASCADE, which silently erases historical order line items."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["In what situations is ON DELETE CASCADE appropriate versus dangerous?"]
+  },
+  {
+    "id": "database-unindexed-email-lookup-beginner",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A login endpoint filtering the users table by email runs in 2 milliseconds during testing with 100 rows, but takes 1.5 seconds in production with 800,000 rows. What caused this slowdown and how do you verify and fix it?",
+    "expected_concepts": ["sequential scan", "B-tree index", "EXPLAIN", "index lookup"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses a full sequential scan caused by a missing index on email, verifies it using EXPLAIN, and resolves it by adding a unique B-tree index on email.",
+      "adequate": "Identifies a missing index on email and suggests creating one, without mentioning EXPLAIN or sequential scan verification.",
+      "poor": "Attributes the slowdown solely to network latency or suggests adding more RAM without indexing the lookup column."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["What happens to lookup performance if the query filters with leading wildcards like LIKE '%@example.com' even after adding a standard B-tree index?"]
+  },
+  {
+    "id": "database-top-customers-spend-query-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Given tables customers(id, full_name) and orders(id, customer_id, status, total_amount), write a SQL query that returns the top 5 customers by total spending on completed orders, showing customer_id, full_name, order_count, and total_spent.",
+    "expected_concepts": ["INNER JOIN", "WHERE filter", "GROUP BY", "ORDER BY LIMIT"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Writes a clean SQL query joining customers and orders, filtering status = 'completed' in WHERE, aggregating COUNT and SUM grouped by customer id and name, and ordering descending with LIMIT 5.",
+      "adequate": "Produces the right join, aggregation, and limit, with minor issues such as filtering status in HAVING or omitting ties/column aliases.",
+      "poor": "Fails to join properly, forgets GROUP BY, or applies LIMIT before aggregating."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How would you modify this query if you also wanted to include customers who have zero completed orders with a total_spent of 0?"]
+  },
+  {
+    "id": "database-inactive-users-query-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Given tables users(id, email, created_at) and orders(id, user_id, created_at), write a SQL query to find all users who have never placed an order, returning id, email, and created_at ordered oldest first.",
+    "expected_concepts": ["LEFT JOIN anti-join", "IS NULL filter", "NOT EXISTS", "ORDER BY ASC"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses a LEFT JOIN with orders.user_id IS NULL or NOT EXISTS to perform an accurate anti-join and sorts by users.created_at ASC.",
+      "adequate": "Finds users without orders correctly using LEFT JOIN or NOT IN, with minor edge-case oversight such as potential NULL user_id in NOT IN.",
+      "poor": "Uses an INNER JOIN or filters on orders.user_id IS NOT NULL, returning the wrong set of users."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is NOT EXISTS or LEFT JOIN ... IS NULL safer than NOT IN for this query if orders.user_id is ever nullable?"]
+  },
+  {
+    "id": "database-create-products-ddl-beginner",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "DDL"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a PostgreSQL CREATE TABLE statement for a products table with an auto-generated primary key, a non-null unique sku, a name, a non-negative price using an exact decimal type, a stock_qty defaulting to 0, and a created_at timestamp defaulting to current time.",
+    "expected_concepts": ["IDENTITY or SERIAL primary key", "NUMERIC precision", "CHECK constraints", "DEFAULT values"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Defines id with GENERATED ALWAYS AS IDENTITY (or SERIAL), UNIQUE NOT NULL sku, NUMERIC price with CHECK (price >= 0), INTEGER stock_qty DEFAULT 0 NOT NULL with non-negative check, and TIMESTAMPTZ DEFAULT NOW().",
+      "adequate": "Includes valid PostgreSQL column types, primary key, unique constraint, and defaults, though misses a CHECK constraint or uses FLOAT for price.",
+      "poor": "Contains invalid SQL syntax or omits primary key, uniqueness, and non-null/default constraints."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is TIMESTAMPTZ generally preferred over TIMESTAMP without time zone in PostgreSQL?"]
+  },
+  {
+    "id": "database-normalization-tradeoff-beginner",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["SQL", "Relational Databases"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A product stakeholder asks why customer addresses are stored in a separate table instead of directly inside every order row. Explain the tradeoff between normalizing into separate tables and keeping all data in one flat table.",
+    "expected_concepts": ["data duplication", "update consistency", "join cost", "historical snapshot distinction"],
+    "scoring_rubric": {
+      "excellent": "Clearly explains in non-jargon terms how separate tables avoid duplicating and drifting customer data while noting the tradeoff of extra joins and when order shipping snapshots still belong on the order.",
+      "adequate": "Explains that normalization saves storage and keeps updates consistent, though misses the nuance of join cost or shipping address snapshots.",
+      "poor": "Uses dense academic terms without relating to product reliability or claims flat tables are strictly forbidden."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["If a customer changes their home address today, what should happen to an order delivered two years ago?"]
+  },
+  {
+    "id": "database-indexes-slow-writes-beginner",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a junior teammate why adding an index to every column in a large table speeds up some reads while slowing down inserts, updates, and deletes.",
+    "expected_concepts": ["B-tree maintenance", "write amplification", "storage overhead", "selective indexing"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly that every index is a separate sorted structure that must be updated and stored alongside the table on writes, so unused indexes hurt write throughput and disk space.",
+      "adequate": "States that writes must update indexes in addition to the table, though omits storage cost or when updates skip unchanged indexes.",
+      "poor": "Claims indexes only slow down queries or cannot explain why write operations pay an index maintenance cost."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How can you inspect PostgreSQL statistics to spot indexes that are never used by queries?"]
+  },
+  {
+    "id": "database-float-vs-numeric-money-beginner",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "SQL", "Data Types"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why storing currency amounts as floating-point numbers causes financial bugs and why exact NUMERIC or integer minor units should be used instead.",
+    "expected_concepts": ["binary floating-point precision", "rounding drift", "NUMERIC type", "integer cents"],
+    "scoring_rubric": {
+      "excellent": "Explains that binary floating-point types cannot represent base-10 decimals like 0.10 exactly, leading to cumulative rounding errors, whereas NUMERIC or integer cents preserve exact arithmetic.",
+      "adequate": "Notes that floats lose precision on decimals and recommends NUMERIC or integer cents, with a brief explanation of why.",
+      "poor": "Suggests floats are fine if rounded in the UI or confuses NUMERIC with VARCHAR."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["When storing NUMERIC(12, 2) in PostgreSQL, what are the 12 and 2 arguments controlling?"]
+  },
+  {
+    "id": "database-soft-delete-vs-hard-delete-beginner",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A stakeholder asks to permanently erase canceled user bookings from the database. Explain the tradeoff between hard deletion and soft deletion using a deleted_at timestamp.",
+    "expected_concepts": ["auditability", "referential integrity", "query filtering complexity", "privacy compliance"],
+    "scoring_rubric": {
+      "excellent": "Balances audit history, undo safety, and foreign key preservation with soft deletes against the added WHERE filtering complexity, storage retention, and legal privacy deletion requirements.",
+      "adequate": "Describes soft delete as keeping records for recovery/audits while noting queries must filter them out, missing privacy or uniqueness edge cases.",
+      "poor": "Recommends one approach unconditionally without explaining any tradeoffs to the stakeholder."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["How does GDPR right-to-erasure affect a pure soft-delete strategy for personal data?"]
+  },
+  {
+    "id": "database-fk-in-db-vs-app-beginner",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Relational Databases"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate why enforcing foreign key constraints inside the database is safer than relying solely on checks in the application layer.",
+    "expected_concepts": ["race conditions", "multiple writers", "atomic enforcement", "data integrity"],
+    "scoring_rubric": {
+      "excellent": "Explains that concurrent requests, background scripts, or manual migrations can bypass application checks and race between read and write, whereas the database enforces constraints atomically for all writers.",
+      "adequate": "Notes that other services or manual queries might bypass application checks, though overlooks concurrency race conditions.",
+      "poor": "Argues database constraints are only for documentation or assumes application validation is equally safe."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": ["Are there any high-scale situations where teams intentionally omit database-level foreign keys, and what extra checks do they need then?"]
+  },
+  {
+    "id": "database-btree-vs-gin-index-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How does a B-tree index differ from a GIN index in PostgreSQL, and which query patterns does each index type accelerate?",
+    "expected_concepts": ["ordered scalar comparisons", "inverted index", "JSONB and array containment", "full-text search"],
+    "scoring_rubric": {
+      "excellent": "Explains that B-tree stores sorted keys for equality, range, and prefix queries on scalar values, whereas GIN builds an inverted index over composite elements to accelerate JSONB, array containment, and tsvector searches.",
+      "adequate": "Correctly pairs B-tree with standard equality/range queries and GIN with JSONB or text search, with limited detail on how GIN maps elements.",
+      "poor": "Confuses GIN with Hash indexes or claims B-tree natively indexes arbitrary JSONB nested keys without expression indexes."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why do GIN indexes typically have slower write updates than B-tree indexes, and how does PostgreSQL fastupdate help?"]
+  },
+  {
+    "id": "database-composite-index-column-order-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Indexing", "Query Optimization"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Given a composite B-tree index on (tenant_id, status, created_at), how does column ordering affect queries filtering by tenant_id alone, by status alone, or by tenant_id with a created_at range?",
+    "expected_concepts": ["leftmost prefix rule", "equality before range", "index selectivity", "sorted B-tree traversal"],
+    "scoring_rubric": {
+      "excellent": "Explains the leftmost prefix rule: tenant_id alone uses the index well, status alone cannot efficiently use the leading key, and tenant_id equality plus created_at range uses the first column and scans status ranges unless status is also constrained.",
+      "adequate": "Correctly identifies leftmost prefix behavior for tenant_id versus status, with slight gaps on how range predicates stop subsequent index ordering.",
+      "poor": "Assumes a multi-column index speeds up every individual column equally regardless of query predicates."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How should you order columns in a composite index when one column is queried with equality and another with a range condition?"]
+  },
+  {
+    "id": "database-read-committed-vs-repeatable-read-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Transactions", "Concurrency"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do READ COMMITTED and REPEATABLE READ isolation levels behave differently in PostgreSQL when concurrent transactions commit changes while a multi-statement transaction is running?",
+    "expected_concepts": ["statement-level snapshot", "transaction-level snapshot", "non-repeatable reads", "serialization error"],
+    "scoring_rubric": {
+      "excellent": "Explains that READ COMMITTED takes a fresh snapshot per statement (allowing non-repeatable reads), whereas REPEATABLE READ holds a single transaction-start snapshot and throws a serialization error if updating a row modified concurrently.",
+      "adequate": "Distinguishes per-statement versus per-transaction visibility and mentions non-repeatable reads, omitting update conflict errors in REPEATABLE READ.",
+      "poor": "Claims PostgreSQL allows dirty reads in READ COMMITTED or confuses isolation levels with table locks."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["In PostgreSQL, does REPEATABLE READ allow phantom reads, or does its snapshot implementation prevent them?"]
+  },
+  {
+    "id": "database-cte-vs-subquery-vs-materialized-view-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "SQL", "Query Optimization"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do Common Table Expressions (CTEs), inline subqueries, and materialized views differ in PostgreSQL regarding query planning, execution frequency, and data freshness?",
+    "expected_concepts": ["CTE inlining", "MATERIALIZED keyword", "stored snapshot", "REFRESH MATERIALIZED VIEW"],
+    "scoring_rubric": {
+      "excellent": "Explains that CTEs and subqueries execute against live data (with PostgreSQL 12+ inlining non-recursive CTEs unless marked MATERIALIZED), whereas materialized views persist precomputed query results on disk until explicitly refreshed.",
+      "adequate": "Accurately distinguishes live CTE/subquery execution from persisted materialized views, though unaware of CTE inlining behavior.",
+      "poor": "Claims CTEs always cache data across requests or confuses materialized views with regular virtual views."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When might you explicitly specify AS MATERIALIZED on a PostgreSQL CTE?"]
+  },
+  {
+    "id": "database-mvcc-tuple-visibility-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "MVCC", "Internals"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How does PostgreSQL Multi-Version Concurrency Control (MVCC) allow readers and writers to operate concurrently without readers blocking writers?",
+    "expected_concepts": ["row versions (tuples)", "xmin and xmax", "transaction snapshot", "dead tuples"],
+    "scoring_rubric": {
+      "excellent": "Explains that updates create new row versions tagged with transaction IDs (xmin/xmax) so readers inspect consistent snapshots without read locks blocking concurrent writers, leaving old versions for VACUUM.",
+      "adequate": "Describes maintaining multiple row versions for snapshots so reads do not block writes, with limited detail on transaction IDs or cleanup.",
+      "poor": "Claims PostgreSQL overwrites rows in place and uses shared read locks to block all concurrent updates."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens to disk space and scan speed if old row versions created by MVCC updates are never cleaned up?"]
+  },
+  {
+    "id": "database-window-rank-vs-dense-rank-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL", "Window Functions"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "In a sorted SQL window partition where two rows tie for second place, what values do RANK() and DENSE_RANK() assign to the very next distinct value?",
+    "expected_concepts": ["window functions", "RANK", "DENSE_RANK", "tie handling"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "RANK() assigns 4 and DENSE_RANK() assigns 3" },
+          { "id": "b", "text": "RANK() assigns 3 and DENSE_RANK() assigns 4" },
+          { "id": "c", "text": "Both RANK() and DENSE_RANK() assign 3" },
+          { "id": "d", "text": "Both RANK() and DENSE_RANK() assign 4" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-covering-index-include-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Which PostgreSQL index feature lets you attach extra non-key payload columns to a unique index so frequent queries can perform an Index Only Scan without altering uniqueness?",
+    "expected_concepts": ["covering index", "INCLUDE clause", "Index Only Scan"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "The DISTINCT ON modifier on CREATE INDEX" },
+          { "id": "b", "text": "The INCLUDE clause listing non-key columns in the index leaf pages" },
+          { "id": "c", "text": "The CONCURRENTLY keyword on CREATE INDEX" },
+          { "id": "d", "text": "Adding a WHERE clause to create a partial index" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-deadlock-resolution-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Transactions", "Locking"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "What does PostgreSQL do when two concurrent transactions enter a deadlock waiting on each other's row locks?",
+    "expected_concepts": ["deadlock detection", "transaction abort", "rollback"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "Both transactions remain suspended indefinitely until the server restarts" },
+          { "id": "b", "text": "PostgreSQL silently drops the older lock and lets both transactions commit" },
+          { "id": "c", "text": "PostgreSQL detects the cycle after deadlock_timeout and aborts one transaction so the other can proceed" },
+          { "id": "d", "text": "PostgreSQL merges both transactions into a single sequential transaction" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-jsonb-vs-json-intermediate",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "JSONB"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Why is JSONB generally preferred over JSON for storing and querying semi-structured metadata in PostgreSQL?",
+    "expected_concepts": ["JSONB binary storage", "GIN indexing", "query performance"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "JSONB preserves exact whitespace and duplicate keys from the original input" },
+          { "id": "b", "text": "JSON columns cannot exceed 255 characters in PostgreSQL" },
+          { "id": "c", "text": "JSONB automatically enforces foreign keys inside nested arrays" },
+          { "id": "d", "text": "JSONB stores decomposed binary data that avoids reparsing on reads and supports GIN indexing" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-multi-tenant-saas-schema-intermediate",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Multi-Tenancy"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a PostgreSQL schema and indexing plan for a multi-tenant project management platform using shared tables, ensuring strict tenant data isolation and fast queries filtered by organization.",
+    "expected_concepts": ["tenant_id column", "composite primary/foreign keys", "Row-Level Security", "tenant-leading composite indexes"],
+    "scoring_rubric": {
+      "excellent": "Includes tenant_id across tenant-owned tables, composite foreign keys preventing cross-tenant references, tenant-leading composite indexes, and PostgreSQL Row-Level Security policies.",
+      "adequate": "Adds tenant_id columns and composite indexes on key tables, though omits cross-tenant foreign key safety or Row-Level Security.",
+      "poor": "Omits tenant_id on child tables or relies solely on separate unindexed tables without isolation safeguards."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How do composite foreign keys on (tenant_id, project_id) prevent accidental cross-tenant links even before Row-Level Security runs?"]
+  },
+  {
+    "id": "database-audit-log-schema-intermediate",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "JSONB", "Schema Modeling"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an append-only audit log table in PostgreSQL to record who changed sensitive entities, when the change happened, and what fields changed without blocking core application writes.",
+    "expected_concepts": ["append-only table", "actor and entity indexing", "before/after JSONB diff", "retention partitioning"],
+    "scoring_rubric": {
+      "excellent": "Models an immutable audit table with event_id, actor_id, entity_type, entity_id, action, JSONB old/new payloads, created_at, minimal targeted indexes, and time partitioning or archival strategy.",
+      "adequate": "Captures actor, entity, timestamp, and JSONB payload cleanly, though adds excessive indexes or omits immutability/growth handling.",
+      "poor": "Overwrites a single status row per entity or couples heavy audit joins directly into transactional lookup tables."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How would you prevent application roles from running UPDATE or DELETE on the audit log table?"]
+  },
+  {
+    "id": "database-job-queue-skip-locked-intermediate",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Concurrency", "SQL"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a PostgreSQL-backed background job queue table and claiming mechanism that lets multiple worker instances pick up pending jobs concurrently without duplicate execution or heavy lock waits.",
+    "expected_concepts": ["FOR UPDATE SKIP LOCKED", "partial index on pending", "retry attempts and backoff", "visibility timeout"],
+    "scoring_rubric": {
+      "excellent": "Designs a jobs table with status, run_at, attempts, and locked_at, paired with a partial index on runnable jobs and atomic UPDATE ... RETURNING using SELECT FOR UPDATE SKIP LOCKED.",
+      "adequate": "Includes job status, retries, and SKIP LOCKED claiming, though misses partial indexing or handling crashed workers whose locks expire.",
+      "poor": "Uses naive SELECT then separate UPDATE without row locking, allowing multiple workers to claim the same job."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How can your job queue recover if a worker claims a job, crashes mid-execution, and never updates the status?"]
+  },
+  {
+    "id": "database-soft-delete-partial-unique-intermediate",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Indexing", "Schema Modeling"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a user accounts table in PostgreSQL that supports soft deletion while guaranteeing active users have unique case-insensitive emails and allowing a deleted email to be registered again later.",
+    "expected_concepts": ["partial unique index", "expression index on LOWER", "nullable deleted_at", "case-insensitive uniqueness"],
+    "scoring_rubric": {
+      "excellent": "Uses a nullable deleted_at column paired with a partial unique index on LOWER(email) WHERE deleted_at IS NULL, optionally normalizing email storage with CITEXT or check constraints.",
+      "adequate": "Proposes a partial unique index WHERE deleted_at IS NULL, though misses case-insensitive normalization via LOWER or CITEXT.",
+      "poor": "Adds a standard UNIQUE constraint on email, which blocks re-registration after soft delete."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why does a boolean is_deleted column paired with UNIQUE(email, is_deleted) fail when the same email is soft-deleted twice?"]
+  },
+  {
+    "id": "database-hierarchical-comments-schema-intermediate",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "SQL", "Schema Modeling"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a relational schema in PostgreSQL for nested discussion comments supporting arbitrary reply depth and efficient retrieval of an entire discussion thread.",
+    "expected_concepts": ["adjacency list or closure table", "root thread_id", "ltree or materialized path", "recursive CTE"],
+    "scoring_rubric": {
+      "excellent": "Uses self-referencing parent_comment_id plus root post_id/thread_id (or materialized path/ltree) indexed by thread so all thread comments load in one query before building or sorting the tree.",
+      "adequate": "Proposes a self-referencing parent_id with a recursive CTE, though overlooks fetching the whole thread in a single indexed pass.",
+      "poor": "Creates fixed columns like reply_1_id and reply_2_id or requires one database query per nesting level."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["How does storing a root post_id alongside parent_comment_id simplify loading all replies for one article?"]
+  },
+  {
+    "id": "database-explain-seq-scan-intermediate",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "EXPLAIN ANALYZE", "Indexing"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "An endpoint querying recent unpaid invoices by tenant_id and status takes 1.8 seconds, and EXPLAIN ANALYZE shows a Sequential Scan filtering out 99% of rows even though an index on created_at exists. How do you diagnose and resolve this?",
+    "expected_concepts": ["EXPLAIN ANALYZE rows removed by filter", "wrong index key", "composite index", "index selectivity"],
+    "scoring_rubric": {
+      "excellent": "Reads EXPLAIN ANALYZE Buffers/Rows Removed by Filter to see the created_at index does not match tenant_id and status predicates, and creates a composite index on (tenant_id, status, created_at) or a partial index on unpaid rows.",
+      "adequate": "Identifies that the existing index on created_at does not help tenant_id/status filtering and suggests adding a composite index.",
+      "poor": "Blames PostgreSQL for ignoring indexes or suggests forcing sequential scans off globally."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["In EXPLAIN ANALYZE output, why is it important to check both actual time and shared buffers hit/read?"]
+  },
+  {
+    "id": "database-function-on-indexed-column-intermediate",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Indexing", "Query Optimization"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A user search query filtering WHERE LOWER(email) = 'ana@example.com' performs a full table scan despite a standard B-tree index existing on the email column. Explain why the index is bypassed and how to fix it.",
+    "expected_concepts": ["non-sargable predicate", "expression index", "CITEXT", "B-tree key transformation"],
+    "scoring_rubric": {
+      "excellent": "Explains that wrapping email in LOWER() prevents using a plain B-tree index on raw email values, and recommends creating an expression index on LOWER(email) or normalizing emails / using CITEXT.",
+      "adequate": "Identifies that LOWER() stops the index from matching and proposes an expression index or storing lowercase emails.",
+      "poor": "Claims PostgreSQL never indexes text columns or suggests dropping the WHERE filter."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What is another common non-sargable pattern on timestamp columns that prevents index usage?"]
+  },
+  {
+    "id": "database-n-plus-one-orm-queries-intermediate",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["SQL", "PostgreSQL", "ORMs"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A dashboard endpoint listing 200 recent orders takes 3.5 seconds because the API executes one query for the orders and then 200 separate queries to load each order's customer name. How do you confirm and fix this bottleneck?",
+    "expected_concepts": ["N+1 query problem", "JOIN or IN batching", "eager loading", "query logging"],
+    "scoring_rubric": {
+      "excellent": "Identifies the N+1 query pattern via SQL query logging or APM traces and eliminates round trips using an explicit SQL JOIN or batched WHERE id IN (...) / eager loading.",
+      "adequate": "Recognizes the 200 extra queries and suggests joining customers in the initial query or eager loading.",
+      "poor": "Suggests caching individual customer rows without fixing the round-trip query loop or blames PostgreSQL CPU."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["When fetching orders along with a one-to-many list of order items, why might an ORM choose two batched IN queries instead of one large JOIN?"]
+  },
+  {
+    "id": "database-lost-update-inventory-intermediate",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Transactions", "Concurrency"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Two concurrent checkout requests both read stock_qty = 1 for the same item, subtract 1 in the application, and write stock_qty = 0, overselling the last item. Diagnose this concurrency anomaly and fix it in SQL.",
+    "expected_concepts": ["lost update anomaly", "atomic SQL update", "SELECT FOR UPDATE", "CHECK constraint"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses a read-modify-write lost update under READ COMMITTED and fixes it with an atomic conditional update (UPDATE ... SET stock_qty = stock_qty - 1 WHERE id = ... AND stock_qty >= 1) or SELECT FOR UPDATE plus a CHECK (stock_qty >= 0) constraint.",
+      "adequate": "Identifies the race condition between read and write and suggests SELECT FOR UPDATE or an atomic SQL decrement.",
+      "poor": "Assumes wrapping the read-then-write in default READ COMMITTED BEGIN/COMMIT automatically prevents the lost update."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why does an atomic UPDATE with WHERE stock_qty >= 1 scale better under high contention than holding a SELECT FOR UPDATE lock across external API calls?"]
+  },
+  {
+    "id": "database-table-bloat-autovacuum-intermediate",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "VACUUM", "Operations"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A high-churn temporary state table contains only 5,000 live rows, yet occupies 10 GB on disk and takes seconds to scan. Explain what caused this table bloat in PostgreSQL and how to diagnose and remediate it.",
+    "expected_concepts": ["dead tuples", "MVCC bloat", "autovacuum tuning", "VACUUM FULL vs pg_repack"],
+    "scoring_rubric": {
+      "excellent": "Explains that frequent updates/deletes outpaced autovacuum (or a long-running transaction blocked dead-tuple cleanup), checks pg_stat_user_tables dead tuples, tunes autovacuum thresholds, and reclaims space with pg_repack or VACUUM FULL (noting exclusive locks).",
+      "adequate": "Links the bloat to uncollected dead tuples from MVCC and recommends running VACUUM and tuning autovacuum.",
+      "poor": "Assumes deleting rows immediately shrinks files on disk or suggests restarting PostgreSQL to reclaim space."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Why can a single idle transaction left open for hours prevent autovacuum from reclaiming dead tuples on other tables?"]
+  },
+  {
+    "id": "database-running-total-window-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Given payments(id, customer_id, paid_at, amount), write a SQL query using a window function that returns each payment along with that customer's cumulative running total ordered deterministically by paid_at and id.",
+    "expected_concepts": ["SUM OVER", "PARTITION BY", "ORDER BY tiebreaker", "window frame"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Writes SUM(amount) OVER (PARTITION BY customer_id ORDER BY paid_at, id) with deterministic tiebreaking on id so equal timestamps accumulate individually rather than together.",
+      "adequate": "Uses SUM(amount) OVER (PARTITION BY customer_id ORDER BY paid_at) accurately, though omits id as a tiebreaker.",
+      "poor": "Uses GROUP BY instead of a window function or omits PARTITION BY customer_id."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["What happens to the default window frame in PostgreSQL if two payments share the exact same paid_at timestamp and id is omitted from ORDER BY?"]
+  },
+  {
+    "id": "database-atomic-upsert-inventory-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Given warehouse_stock(warehouse_id, product_id, quantity) with a unique constraint on (warehouse_id, product_id), write a PostgreSQL INSERT ... ON CONFLICT statement that adds an incoming delta quantity or inserts a new row, while preventing negative quantities.",
+    "expected_concepts": ["ON CONFLICT DO UPDATE", "EXCLUDED pseudo-row", "composite conflict target", "non-negative guard"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses INSERT INTO warehouse_stock ... ON CONFLICT (warehouse_id, product_id) DO UPDATE SET quantity = warehouse_stock.quantity + EXCLUDED.quantity with a WHERE or CHECK constraint ensuring quantity >= 0.",
+      "adequate": "Writes a valid ON CONFLICT (warehouse_id, product_id) DO UPDATE statement using EXCLUDED, though misses negative-quantity protection.",
+      "poor": "Attempts a separate SELECT followed by INSERT/UPDATE or omits the conflict target columns."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["In PostgreSQL, what does the EXCLUDED table reference represent inside an ON CONFLICT DO UPDATE clause?"]
+  },
+  {
+    "id": "database-deduplicate-latest-event-intermediate",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Given shipment_events(id, shipment_id, status, occurred_at), write a SQL query to return exactly one row per shipment representing its latest event, breaking timestamp ties by the highest id.",
+    "expected_concepts": ["DISTINCT ON", "ROW_NUMBER window function", "deterministic ordering", "CTE filtering"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses PostgreSQL DISTINCT ON (shipment_id) ORDER BY shipment_id, occurred_at DESC, id DESC or ROW_NUMBER() OVER (PARTITION BY shipment_id ORDER BY occurred_at DESC, id DESC) filtered to rn = 1.",
+      "adequate": "Solves latest-per-group correctly using a window function or correlated MAX subquery, though misses deterministic tiebreaking on id.",
+      "poor": "Uses GROUP BY shipment_id with MAX(occurred_at) while selecting ungrouped status columns inaccurately."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": ["Which index on shipment_events would let PostgreSQL answer this query most efficiently?"]
+  },
+  {
+    "id": "database-denormalization-tradeoff-intermediate",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Schema Modeling"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a backend teammate the tradeoff between keeping user display names strictly normalized in one table versus caching a denormalized author_name column on millions of feed post rows.",
+    "expected_concepts": ["read latency vs write fan-out", "stale data synchronization", "storage cost", "measurement before denormalizing"],
+    "scoring_rubric": {
+      "excellent": "Explains that denormalization avoids a join on hot reads at the cost of fanning out updates across millions of rows and risking stale names, recommending profiling joins or caching before denormalizing.",
+      "adequate": "Identifies faster reads versus harder updates as the main tradeoff, with less detail on fan-out or stale consistency.",
+      "poor": "Presents denormalization as strictly better or strictly forbidden without evaluating workload read/write ratios."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["If your team decides to denormalize author_name onto posts, how would you propagate profile renames reliably?"]
+  },
+  {
+    "id": "database-jsonb-vs-columns-intermediate",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "JSONB", "Schema Modeling"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate suggests storing every field of a new subscription entity inside a single JSONB column to avoid future migrations. Explain the tradeoffs in type safety, constraints, querying, and storage.",
+    "expected_concepts": ["schema enforcement", "foreign keys and checks", "statistics and planner estimates", "hybrid relational plus JSONB"],
+    "scoring_rubric": {
+      "excellent": "Explains that JSONB speeds up sparse/variable attributes but forfeits column-level types, NOT NULL/foreign key constraints, and rich planner statistics, advocating core relational columns plus a JSONB column only for genuinely dynamic metadata.",
+      "adequate": "Points out that JSONB loses strict typing and makes queries/constraints harder, though misses query planner statistics or hybrid modeling.",
+      "poor": "Claims JSONB cannot be indexed or insists all data must never use JSONB."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What specific product requirements genuinely justify adding a JSONB extension column alongside relational columns?"]
+  },
+  {
+    "id": "database-offset-vs-keyset-pagination-intermediate",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "SQL", "Pagination"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a frontend teammate why OFFSET pagination slows down on deep pages and causes duplicate or skipped items, and why keyset (cursor) pagination solves both issues.",
+    "expected_concepts": ["OFFSET linear scan", "index seek", "concurrent insert drift", "deterministic tiebreaker cursor"],
+    "scoring_rubric": {
+      "excellent": "Explains that OFFSET N must scan and discard N rows and shifts page boundaries when rows are inserted, whereas keyset pagination seeks directly via an indexed (timestamp, id) cursor without drift.",
+      "adequate": "Correctly notes OFFSET gets slower on high page numbers and cursor pagination uses the last seen item, though misses duplicate/skipped rows under concurrent writes.",
+      "poor": "Claims OFFSET only reads the requested 20 rows or cannot explain why cursor pagination needs a unique tiebreaker."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What UI limitation does keyset pagination introduce compared to numbered page buttons, and how do teams usually handle it?"]
+  },
+  {
+    "id": "database-serializable-latency-stakeholder-intermediate",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Transactions", "Concurrency"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A product stakeholder asks why the engineering team does not set every database transaction to SERIALIZABLE isolation to eliminate all concurrency bugs. Explain the tradeoff in throughput, retries, and user experience.",
+    "expected_concepts": ["serialization failures", "application retry loops", "lock/predicate overhead", "selective isolation"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly that SERIALIZABLE rejects conflicting concurrent transactions with serialization errors requiring automatic client retries, increasing latency and contention when simpler READ COMMITTED or targeted locks suffice.",
+      "adequate": "States that stricter isolation causes more transaction conflicts and retries, reducing throughput under high concurrency.",
+      "poor": "Claims SERIALIZABLE locks the entire database globally or offers no benefits even for financial invariants."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["Which specific workflows in a web application actually justify SERIALIZABLE or explicit locking?"]
+  },
+  {
+    "id": "database-materialized-view-staleness-intermediate",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Reporting", "Query Optimization"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "Explain to a product stakeholder the tradeoff between computing heavy analytics totals live on every dashboard load versus serving them from a materialized view refreshed every 15 minutes.",
+    "expected_concepts": ["query latency", "data freshness", "database CPU load", "CONCURRENTLY refresh"],
+    "scoring_rubric": {
+      "excellent": "Explains that live queries give real-time numbers at high CPU cost that can slow transactional users, whereas a materialized view delivers instant dashboard loads with bounded 15-minute staleness and displays last-updated timestamps.",
+      "adequate": "Clearly contrasts real-time freshness against faster dashboard performance and lower database load.",
+      "poor": "Promises materialized views update instantaneously on every write or ignores freshness expectations."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": ["What happens to concurrent readers during REFRESH MATERIALIZED VIEW if you omit the CONCURRENTLY keyword?"]
+  },
+  {
+    "id": "database-serializable-ssi-postgres-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Transactions", "Internals"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How does PostgreSQL implement SERIALIZABLE isolation using Serializable Snapshot Isolation (SSI), and how does it catch write skew anomalies without blocking concurrent reads?",
+    "expected_concepts": ["SIREAD predicate locks", "rw-antidependency cycles", "write skew detection", "optimistic abort"],
+    "scoring_rubric": {
+      "excellent": "Explains that SSI builds on snapshot isolation by tracking non-blocking SIREAD predicate locks across read ranges and aborting transactions when dangerous rw-antidependency cycles indicate non-serializable schedules like write skew.",
+      "adequate": "Describes write skew and notes PostgreSQL tracks read dependencies and aborts conflicting transactions optimistically rather than blocking reads.",
+      "poor": "Claims PostgreSQL implements SERIALIZABLE by taking full table locks or executing transactions single-threaded."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why must an application always wrap SERIALIZABLE transactions in an idempotent retry loop for SQLSTATE 40001?"]
+  },
+  {
+    "id": "database-wal-and-checkpoints-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "WAL", "Internals"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "What roles do the Write-Ahead Log (WAL) and checkpoints play in PostgreSQL durability, crash recovery, and physical replication?",
+    "expected_concepts": ["sequential WAL flush before data pages", "shared buffers dirty pages", "checkpoint recovery boundary", "streaming replication"],
+    "scoring_rubric": {
+      "excellent": "Explains that changes are flushed sequentially to WAL before modifying heap pages in shared buffers, checkpoints flush dirty pages to establish a bounded crash-recovery replay point, and replicas stream WAL records continuously.",
+      "adequate": "States that WAL logs changes before committing for crash recovery and replication, and checkpoints periodically flush pages to disk.",
+      "poor": "Confuses WAL with application audit logs or claims PostgreSQL writes every full data page synchronously on each commit without buffering."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why do very frequent checkpoints hurt write I/O performance due to full-page writes, while very infrequent checkpoints slow down crash recovery?"]
+  },
+  {
+    "id": "database-join-strategies-planner-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Query Planner", "Query Optimization"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How does the PostgreSQL query planner choose among Nested Loop, Hash Join, and Merge Join when joining two tables?",
+    "expected_concepts": ["row cardinality estimates", "index availability", "work_mem hash table", "pre-sorted inputs"],
+    "scoring_rubric": {
+      "excellent": "Explains Nested Loop excels for small outer sets with indexed inner lookups, Hash Join excels for larger equality joins when the smaller build table fits in work_mem, and Merge Join excels when both inputs are already sorted or exceed hash memory.",
+      "adequate": "Correctly describes how each of the three join strategies operates and when small vs large tables favor Nested Loop or Hash Join.",
+      "poor": "Claims Hash Join works for non-equality range joins or cannot distinguish the three physical join operators."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["What happens to Hash Join performance if the build side turns out much larger than work_mem?"]
+  },
+  {
+    "id": "database-xid-wraparound-freezing-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "VACUUM", "Internals"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Why can 32-bit transaction ID (XID) wraparound occur in PostgreSQL, how does tuple freezing prevent invisible historical data, and what happens if autovacuum falls behind?",
+    "expected_concepts": ["32-bit modular XID space", "tuple freezing", "autovacuum_freeze_max_age", "write shutdown safeguard"],
+    "scoring_rubric": {
+      "excellent": "Explains that PostgreSQL uses 32-bit XIDs compared modulo 2^32 (roughly 2 billion past/future limit), VACUUM freezes old committed tuples so they remain unconditionally visible, and PostgreSQL halts new writes before wraparound corrupts visibility.",
+      "adequate": "Identifies the finite 32-bit transaction ID space, freezing old rows via VACUUM, and emergency write refusal if freeze limits are reached.",
+      "poor": "Claims XID wraparound only affects sequences or is automatically solved by restarting PostgreSQL."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you monitor transaction ID age across databases and tables before hitting emergency wraparound protection?"]
+  },
+  {
+    "id": "database-declarative-partitioning-pruning-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Partitioning", "Query Optimization"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do declarative range partitioning and partition pruning in PostgreSQL improve both query performance and data retention operations on multi-billion-row tables?",
+    "expected_concepts": ["partition pruning", "smaller per-partition B-trees", "DROP or DETACH PARTITION", "partition key constraints"],
+    "scoring_rubric": {
+      "excellent": "Explains that queries filtering on the partition key prune irrelevant child partitions at plan or run time, keeps hot B-tree indexes compact in RAM, and replaces expensive bulk DELETEs/VACUUMs with instant DROP/DETACH PARTITION.",
+      "adequate": "Describes skipping unrelated partitions during queries and dropping old partitions quickly for retention.",
+      "poor": "Claims partitioning speeds up every query even when the partition key is absent from WHERE clauses or allows cross-partition global unique indexes without the partition key."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why does PostgreSQL require any UNIQUE constraint or primary key on a partitioned table to include all partition key columns?"]
+  },
+  {
+    "id": "database-brin-index-use-case-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Indexing"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "When is a PostgreSQL BRIN (Block Range Index) dramatically smaller than a B-tree index while still eliminating most disk blocks during range scans?",
+    "expected_concepts": ["BRIN index", "physical page correlation", "append-only time series"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          { "id": "a", "text": "On huge append-only tables where indexed values correlate strongly with physical block order, such as monotonic timestamps" },
+          { "id": "b", "text": "On small lookup tables with fewer than 1,000 rows that are updated randomly" },
+          { "id": "c", "text": "When enforcing strict uniqueness across random UUID primary keys" },
+          { "id": "d", "text": "When accelerating full-text substring searches on unstructured documents" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-read-replica-lag-consistency-advanced",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Replication", "Distributed Data"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Which consistency anomaly happens when a user edits their profile on a primary PostgreSQL node and immediately reloads the page from an asynchronous read replica that has not replayed the WAL yet?",
+    "expected_concepts": ["replication lag", "read-your-writes consistency", "asynchronous replication"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          { "id": "a", "text": "A two-phase commit deadlock on the primary node" },
+          { "id": "b", "text": "A read-your-own-writes violation caused by replication lag returning stale data" },
+          { "id": "c", "text": "A dirty read exposing uncommitted rollback data" },
+          { "id": "d", "text": "Transaction ID wraparound on the replica" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-2pl-vs-mvcc-advanced",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "MVCC", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "How does Snapshot Isolation avoid read-write lock blocking compared to strict Two-Phase Locking?",
+    "expected_concepts": ["Snapshot Isolation", "Two-Phase Locking", "shared read locks"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          { "id": "a", "text": "Snapshot Isolation disables concurrent transactions completely" },
+          { "id": "b", "text": "Snapshot Isolation forces writers to wait until all active SELECT queries finish" },
+          { "id": "c", "text": "Readers read committed historical row versions valid at their snapshot start instead of acquiring shared locks that block writers" },
+          { "id": "d", "text": "Snapshot Isolation buffers all uncommitted writes on the client until commit" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-pgbouncer-transaction-pooling-advanced",
+    "role": "database",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "PgBouncer", "Connection Pooling"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Which PostgreSQL session feature can break unexpectedly when placing PgBouncer in transaction pooling mode between application servers and the database?",
+    "expected_concepts": ["PgBouncer transaction pooling", "session state", "prepared statements"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          { "id": "a", "text": "Multi-statement BEGIN ... COMMIT transactions" },
+          { "id": "b", "text": "SELECT FOR UPDATE row locks inside a transaction" },
+          { "id": "c", "text": "Primary key uniqueness constraints" },
+          { "id": "d", "text": "Session-level prepared statements, temporary tables, and LISTEN/NOTIFY state across transactions" }
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "database-timeseries-telemetry-partitioning-advanced",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Partitioning", "Indexing"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a PostgreSQL table layout and ingestion strategy for IoT sensor telemetry receiving 50,000 events per second, supporting fast per-device time-range queries and automatic 90-day data expiration.",
+    "expected_concepts": ["daily/weekly range partitions", "BRIN or composite B-tree", "batched COPY inserts", "partition drop retention"],
+    "scoring_rubric": {
+      "excellent": "Uses range partitioning by timestamp (e.g., daily), composite (device_id, recorded_at) or BRIN indexing per active partition, batched writes/COPY, and automated partition drops for 90-day retention.",
+      "adequate": "Proposes time partitioning and device/timestamp indexing with partition drops, though misses batching or index memory sizing.",
+      "poor": "Uses a single unpartitioned table with global indexes and nightly DELETE statements."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does batching inserts into multi-row INSERTs or COPY affect WAL overhead and B-tree page splits at 50,000 events per second?"]
+  },
+  {
+    "id": "database-double-entry-ledger-schema-advanced",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Transactions", "Schema Modeling"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a double-entry financial ledger schema in PostgreSQL that guarantees every transaction balances to zero, prevents concurrent overdrafts, and remains immutable for financial audits.",
+    "expected_concepts": ["journal entries and ledger lines", "debit/credit balance invariant", "ordered account row locking", "immutable reversals"],
+    "scoring_rubric": {
+      "excellent": "Separates accounts, journal_entries, and append-only ledger_lines (signed amounts or debit/credit), enforces balance-zero invariants per transaction, locks accounts in deterministic ID order, and handles corrections via reversing entries.",
+      "adequate": "Models immutable ledger lines and account balance checks, though overlooks deadlock-safe lock ordering or zero-sum verification.",
+      "poor": "Mutates account balances directly with UPDATE without recording immutable ledger entries."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If computing an account's balance by summing millions of ledger lines gets too slow, how can you cache balances safely without losing ledger immutability?"]
+  },
+  {
+    "id": "database-zero-downtime-column-migration-advanced",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Migrations", "Operations"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a zero-downtime migration plan to split a heavily queried full_name column into first_name and last_name on a 100-million-row PostgreSQL table while old and new API deployments overlap.",
+    "expected_concepts": ["expand-and-contract pattern", "nullable new columns", "dual-write or trigger", "batched backfill with NOT VALID constraints"],
+    "scoring_rubric": {
+      "excellent": "Applies expand-and-contract: add nullable columns, deploy dual-writing/trigger sync, backfill in small throttled batches with vacuum pauses, add NOT NULL via NOT VALID + VALIDATE CONSTRAINT, switch reads, and drop old column later.",
+      "adequate": "Adds new columns first, backfills in batches, and swaps reads before dropping full_name, though misses lock-safe constraint validation or overlapping deploy dual-writes.",
+      "poor": "Runs a single UPDATE across 100 million rows or immediately renames/drops the old column."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why should you avoid adding a NOT NULL constraint directly in one step on a 100-million-row table, and how does a NOT VALID CHECK constraint solve that?"]
+  },
+  {
+    "id": "database-hybrid-fulltext-pgvector-advanced",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "pgvector", "Full-Text Search"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a PostgreSQL search schema combining keyword search and semantic vector search over product documents, supporting tenant filtering and efficient approximate nearest-neighbor retrieval.",
+    "expected_concepts": ["tsvector with GIN", "pgvector HNSW index", "Reciprocal Rank Fusion", "filtered vector search selectivity"],
+    "scoring_rubric": {
+      "excellent": "Stores a generated tsvector column with GIN index alongside a vector column with HNSW index, combines ranked hits via Reciprocal Rank Fusion, and addresses selective tenant filtering (iterative scan or partitioning).",
+      "adequate": "Includes both tsvector/GIN and pgvector/HNSW indexes and merges scores, though overlooks how strict WHERE filters impact ANN recall.",
+      "poor": "Runs sequential cosine scans across all rows or treats keyword search with LIKE '%term%'."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why can a restrictive WHERE tenant_id = ... filter cause an HNSW vector index query to return fewer than k results, and how does pgvector iterative scanning or partitioning help?"]
+  },
+  {
+    "id": "database-transactional-outbox-idempotency-advanced",
+    "role": "database",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Transactions", "Distributed Data"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a transactional outbox and consumer idempotency schema in PostgreSQL so database state changes and outbound webhook/broker events stay consistent without distributed two-phase commit.",
+    "expected_concepts": ["atomic outbox insert", "relay polling or logical decoding", "idempotency key unique constraint", "at-least-once delivery"],
+    "scoring_rubric": {
+      "excellent": "Writes domain changes and an outbox row in the same local ACID transaction, relays unpublished rows via SKIP LOCKED or Debezium WAL decoding, and protects consumers using a unique idempotency_key table.",
+      "adequate": "Uses an outbox table in the same transaction plus a relay worker and deduplication key, with minor gaps around concurrency or cleanup.",
+      "poor": "Publishes to the broker inside the transaction before commit or after commit without durable recovery on crash."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How do you keep the outbox and processed_idempotency_keys tables from growing unbounded over months of traffic?"]
+  },
+  {
+    "id": "database-deadlock-lock-ordering-advanced",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Transactions", "Locking"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "During flash sales, two concurrent endpoints updating batches of warehouse rows frequently fail with PostgreSQL deadlock errors when processing overlapping product IDs in different orders. Diagnose the root cause and fix it.",
+    "expected_concepts": ["inconsistent lock acquisition order", "deadlock graph in logs", "canonical ID sorting", "retry handling"],
+    "scoring_rubric": {
+      "excellent": "Explains that transactions lock overlapping rows in opposite order (A then B vs B then A), inspects PostgreSQL deadlock log details, and fixes it by sorting target IDs canonically before acquiring locks plus adding bounded retries.",
+      "adequate": "Identifies opposite lock ordering as the cause and recommends sorting IDs consistently before updating.",
+      "poor": "Suggests raising deadlock_timeout or switching to READ UNCOMMITTED."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If an endpoint locks rows indirectly via foreign keys or multi-row UPDATE, how can PostgreSQL still experience deadlocks?"]
+  },
+  {
+    "id": "database-pool-exhaustion-idle-in-tx-advanced",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Connection Pooling", "Operations"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Application servers begin throwing connection pool timeout errors while PostgreSQL CPU sits at 12%, and pg_stat_activity shows dozens of sessions stuck in idle in transaction. Diagnose this failure and prevent it.",
+    "expected_concepts": ["unclosed transactions", "external HTTP calls inside transactions", "idle_in_transaction_session_timeout", "pool sizing"],
+    "scoring_rubric": {
+      "excellent": "Explains that clients opened transactions and held connections idle (e.g., waiting on slow external APIs or missing rollback/commit on exceptions), checks pg_stat_activity query/xact_start, moves I/O outside transactions, and sets idle_in_transaction_session_timeout.",
+      "adequate": "Recognizes connections are leaked in open transactions and recommends closing transactions properly and setting timeouts.",
+      "poor": "Simply increases max_connections to thousands without resolving leaked transactions or external calls inside transactions."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Besides exhausting connection pools, what secondary harm do long-lived idle-in-transaction sessions cause to VACUUM and table locks?"]
+  },
+  {
+    "id": "database-planner-estimate-skew-advanced",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Query Planner", "Statistics"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "After bulk-loading 5 million rows, a reporting join suddenly switches from a 25 ms Hash Join to a 50-second Nested Loop because EXPLAIN ANALYZE shows estimated rows = 1 while actual rows = 400,000. How do you diagnose and resolve this?",
+    "expected_concepts": ["stale pg_statistic", "ANALYZE", "correlated column statistics", "CREATE STATISTICS"],
+    "scoring_rubric": {
+      "excellent": "Identifies extreme cardinality underestimation from stale statistics after bulk load or correlated multi-column predicates, runs ANALYZE, and uses extended statistics (CREATE STATISTICS) or default_statistics_target tuning if skew persists.",
+      "adequate": "Recognizes stale table statistics misled the planner into picking Nested Loop and recommends running ANALYZE.",
+      "poor": "Suggests disabling Nested Loop joins globally via enable_nestloop = off in production."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["When is running ANALYZE alone insufficient to fix a bad row estimate across two filtered columns like country and city?"]
+  },
+  {
+    "id": "database-lock-queue-alter-table-advanced",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Migrations", "Locking"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Running a metadata-only ALTER TABLE ADD COLUMN on a busy table stalls behind one long-running reporting SELECT, causing all new SELECT and INSERT requests from the API to queue up and cause an outage. Explain why and how to prevent it.",
+    "expected_concepts": ["AccessExclusiveLock", "lock queue blocking", "lock_timeout", "retry loop"],
+    "scoring_rubric": {
+      "excellent": "Explains that ALTER TABLE requests an AccessExclusiveLock blocked by the active SELECT's AccessShareLock, and every subsequent query queues behind the waiting AccessExclusiveLock; prevents outages by setting a short lock_timeout with migration retries.",
+      "adequate": "Identifies that ALTER TABLE takes an exclusive lock that queues incoming queries behind a long read, recommending lock_timeout.",
+      "poor": "Claims metadata-only ALTER TABLE takes no locks in PostgreSQL or blames connection pool size alone."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why is setting statement_timeout alone not as precise as setting lock_timeout for safe schema migrations?"]
+  },
+  {
+    "id": "database-correlated-subquery-regression-advanced",
+    "role": "database",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Query Optimization", "SQL"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A billing query runs fast for small accounts but degrades quadratically for enterprise accounts because EXPLAIN ANALYZE shows a SubPlan re-executing per outer row. How do you diagnose and restructure the query?",
+    "expected_concepts": ["correlated SubPlan", "decorrelation", "hash join or lateral pre-aggregation", "window functions"],
+    "scoring_rubric": {
+      "excellent": "Identifies the un-decorrelated SubPlan executing once per outer row in EXPLAIN ANALYZE and rewrites the query into a grouped CTE/derived table joined once or a window function.",
+      "adequate": "Recognizes the correlated subquery runs repeatedly per row and replaces it with a JOIN or CTE aggregation.",
+      "poor": "Leaves the correlated subquery unchanged and hopes increasing work_mem fixes quadratic execution."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["When can PostgreSQL automatically convert a correlated subquery into a semi-join or hash join, and what constructs prevent decorrelation?"]
+  },
+  {
+    "id": "database-atomic-transfer-plpgsql-advanced",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "PL/pgSQL", "Transactions"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write a PostgreSQL PL/pgSQL function transfer_funds(p_from BIGINT, p_to BIGINT, p_amount NUMERIC) that validates positive amount, locks both account rows in deterministic ID order to avoid deadlocks, prevents overdrafts, and updates both balances.",
+    "expected_concepts": ["deterministic row locking", "FOR UPDATE", "insufficient balance exception", "same-account guard"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Validates p_amount > 0 and p_from <> p_to, locks LEAST(p_from, p_to) before GREATEST(p_from, p_to) with FOR UPDATE, checks missing accounts and sufficient funds, and updates both rows atomically.",
+      "adequate": "Implements balance checks and row updates with FOR UPDATE, though locks p_from then p_to without canonical ordering.",
+      "poor": "Performs updates without locking or allows negative amounts or overdrafts."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["How does PostgreSQL handle exceptions raised inside a PL/pgSQL function when called from an outer transaction?"]
+  },
+  {
+    "id": "database-recursive-cte-org-chart-advanced",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Recursive CTE"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Given employees(id, full_name, manager_id), write a PostgreSQL WITH RECURSIVE query starting from a given root manager ID that returns each subordinate's id, full_name, and depth, while preventing infinite loops if cyclic manager references exist.",
+    "expected_concepts": ["WITH RECURSIVE", "anchor and recursive term", "cycle detection path array or CYCLE clause", "depth tracking"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Writes WITH RECURSIVE with an anchor term, UNION ALL recursive join incrementing depth, and cycle prevention using an integer path array (NOT id = ANY(path)) or PostgreSQL 14+ CYCLE clause.",
+      "adequate": "Implements the recursive hierarchy and depth calculation accurately, though omits cycle detection.",
+      "poor": "Uses UNION without recursion or fails to join the recursive reference properly."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["Why does PostgreSQL's CYCLE clause or path tracking work without changing UNION ALL to UNION?"]
+  },
+  {
+    "id": "database-sessionize-gaps-islands-sql-advanced",
+    "role": "database",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Given click_events(id, user_id, clicked_at), write a SQL query using window functions to assign a sequential session_number per user, starting a new session whenever more than 30 minutes elapse since that user's previous event.",
+    "expected_concepts": ["LAG window function", "session boundary flag", "cumulative SUM OVER", "INTERVAL comparison"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses LAG(clicked_at) OVER (PARTITION BY user_id ORDER BY clicked_at, id) to flag gaps > INTERVAL '30 minutes' (or NULL first row) as 1 else 0, then computes a cumulative SUM() OVER that partition to produce session_number.",
+      "adequate": "Correctly detects 30-minute gaps with LAG and accumulates session IDs, with minor edge issues on the first event or timestamp ties.",
+      "poor": "Attempts self-joins without grouping gaps into contiguous session islands."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": ["How would you extend this query to output each session's start_time, end_time, and event_count?"]
+  },
+  {
+    "id": "database-sharding-vs-scaling-stakeholder-advanced",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Scalability", "Replication"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A stakeholder suggests immediately sharding PostgreSQL across 16 nodes to prepare for future growth. Explain the operational tradeoffs of premature sharding compared to indexing, query tuning, vertical scaling, and read replicas.",
+    "expected_concepts": ["cross-shard joins and transactions", "operational complexity", "vertical and read-replica headroom", "shard key rigidity"],
+    "scoring_rubric": {
+      "excellent": "Explains that sharding breaks cross-shard joins, foreign keys, and simple ACID transactions while adding resharding and routing complexity, advocating query optimization, vertical scaling, partitioning, and read replicas until single-primary write limits are truly reached.",
+      "adequate": "Highlights the complexity of distributed joins and maintenance while suggesting simpler scaling options first.",
+      "poor": "Agrees to shard early without mentioning distributed transaction limits or rejects sharding without explaining why."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["At what concrete bottlenecks does single-primary PostgreSQL genuinely hit a wall where sharding or multi-node distribution becomes necessary?"]
+  },
+  {
+    "id": "database-sync-vs-async-replication-advanced",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Replication", "High Availability"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to an engineering teammate the tradeoff between synchronous and asynchronous PostgreSQL replication regarding commit latency, zero data loss (RPO), and availability during network partitions.",
+    "expected_concepts": ["RPO zero vs lag", "commit RTT latency", "availability impact", "quorum synchronous_commit"],
+    "scoring_rubric": {
+      "excellent": "Contrasts asynchronous replication's low write latency and high availability (at the risk of losing unshipped transactions on primary failure) with synchronous replication's zero-RPO durability at the cost of network round-trip latency and potential write stalls if standbys disconnect.",
+      "adequate": "Accurately states sync prevents data loss at higher write latency while async is faster with potential data loss on crash.",
+      "poor": "Confuses synchronous replication with multi-master active-active writes or omits availability failure modes."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How does configuring two standbys with synchronous_commit = on and quorum (ANY 1) soften the availability downside of synchronous replication?"]
+  },
+  {
+    "id": "database-uuid-vs-bigint-pk-tradeoff-advanced",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Indexing", "Data Types"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the indexing, storage, and B-tree cache locality tradeoffs among random UUIDv4, time-ordered UUIDv7, and sequential BIGINT primary keys in PostgreSQL.",
+    "expected_concepts": ["B-tree random page splits", "buffer cache thrashing", "16-byte vs 8-byte width", "time-ordered UUIDv7 locality"],
+    "scoring_rubric": {
+      "excellent": "Explains that random UUIDv4 keys fragment B-trees, cause frequent page splits, and bloat buffer pool working sets (16 bytes vs 8 bytes for BIGINT), whereas UUIDv7 restores monotonic append locality while keeping globally unique IDs.",
+      "adequate": "Correctly notes BIGINT is smaller and sequential while UUIDv4 hurts B-tree locality, mentioning UUIDv7 as a compromise.",
+      "poor": "Focuses only on string length or claims UUIDv4 and BIGINT have identical B-tree insert performance."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["Why do secondary indexes on a table also grow larger when the primary key is 16-byte UUID instead of 8-byte BIGINT?"]
+  },
+  {
+    "id": "database-replica-lag-read-your-writes-advanced",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Replication", "Consistency"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a product stakeholder why routing all read traffic to PostgreSQL read replicas can cause users to briefly lose sight of items they just created, and propose practical mitigations.",
+    "expected_concepts": ["asynchronous replica lag", "read-your-writes routing", "primary pinning window", "LSN watermark"],
+    "scoring_rubric": {
+      "excellent": "Explains asynchronous replication delay in plain terms and proposes practical fixes such as routing immediate post-write reads to the primary, pinning a user's session briefly after writes, or waiting for the primary's WAL LSN on the replica.",
+      "adequate": "Explains replica lag causes stale reads after writes and suggests reading critical data from the primary.",
+      "poor": "Blames browser caching alone or suggests disabling read replicas completely."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["How can an application check PostgreSQL's current WAL LSN to verify a replica has caught up before serving a read?"]
+  },
+  {
+    "id": "database-concurrent-index-build-tradeoff-advanced",
+    "role": "database",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Indexing", "Operations"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Explain to a teammate the tradeoff between standard CREATE INDEX and CREATE INDEX CONCURRENTLY on a large production PostgreSQL table, including locking, build duration, and failure handling.",
+    "expected_concepts": ["ShareLock blocking writes", "ShareUpdateExclusiveLock", "two table scans", "INVALID index cleanup"],
+    "scoring_rubric": {
+      "excellent": "Explains that standard CREATE INDEX blocks all writes with ShareLock, whereas CONCURRENTLY allows reads and writes at the cost of longer runtime, two table scans, transaction-wrapper restriction, and leaving behind an INVALID index if aborted.",
+      "adequate": "Contrasts blocking writes with non-blocking concurrent builds, noting longer duration and possible failed invalid indexes.",
+      "poor": "Claims CONCURRENTLY cannot fail or assumes standard CREATE INDEX allows concurrent inserts and updates."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": ["If a CREATE INDEX CONCURRENTLY command is interrupted and leaves an INVALID index behind, how does that affect writes and how do you clean it up safely?"]
+  }
+]

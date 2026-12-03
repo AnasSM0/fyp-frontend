@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 IntegrityEventType = Literal[
     "TAB_HIDDEN",
@@ -18,7 +18,13 @@ IntegrityEventType = Literal[
     "EXCESSIVE_MOVEMENT",
     "LONG_INACTIVITY",
     "FAST_RESPONSE_ANOMALY",
+    "PASTE_HEAVY",
+    "CODE_SIMILARITY",
+    "AI_TEXT_PATTERN",
 ]
+
+# Raised only by server-side analysis (app/services/integrity_analysis_service.py).
+SERVER_ONLY_EVENT_TYPES = {"FAST_RESPONSE_ANOMALY", "PASTE_HEAVY", "CODE_SIMILARITY", "AI_TEXT_PATTERN"}
 
 IntegritySeverity = Literal["low", "medium", "high"]
 
@@ -30,6 +36,13 @@ class IntegrityEventCreate(BaseModel):
     details_json: dict = Field(default_factory=dict)
     duration_ms: int = Field(default=0, ge=0, le=24 * 60 * 60 * 1000)
     occurred_at: datetime | None = None
+
+    @field_validator("event_type")
+    @classmethod
+    def client_cannot_send_server_signals(cls, value: str) -> str:
+        if value in SERVER_ONLY_EVENT_TYPES:
+            raise ValueError(f"{value} is raised by server-side analysis only")
+        return value
 
 
 class IntegrityEventBatchCreate(BaseModel):

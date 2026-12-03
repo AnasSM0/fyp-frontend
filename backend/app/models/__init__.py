@@ -6,10 +6,10 @@ from app.models.assessment import (
 )
 from app.models.evaluation import EvaluationReport
 from app.models.integrity import IntegrityEvent
-from app.models.marketplace import ActivityEvent, Invite, SavedCandidate
+from app.models.marketplace import ActivityEvent, CompanyReview, Invite, Notification, SavedCandidate
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.rag import AssessmentRetrieval, RagDocument
-from app.models.semantic import CandidateEmbedding, RecruiterSearch
+from app.models.semantic import CandidateEmbedding, RecruiterSearch, SavedSearch
 from app.models.user import User
 
 __all__ = [
@@ -27,6 +27,9 @@ __all__ = [
     "QuestionBank",
     "RagDocument",
     "RecruiterSearch",
+    "SavedSearch",
+    "Notification",
+    "CompanyReview",
     "SavedCandidate",
     "User",
 ]

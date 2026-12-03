@@ -131,6 +131,8 @@ def sanitized_scoring_rubric(question: AssessmentQuestion) -> dict:
     rubric.pop("execution", None)
     rubric.pop("mcq", None)
     rubric.pop("objective", None)
+    rubric.pop("follow_up_templates", None)
+    rubric.pop("follow_up", None)
     return rubric
 
 

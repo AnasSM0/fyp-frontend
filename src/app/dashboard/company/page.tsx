@@ -8,7 +8,7 @@ import { JourneyChecklist } from "@/components/dashboard/journey-checklist";
 import {
   getRecruiterDashboardSummary,
   recruiterMarketplaceErrorMessage,
-  searchRecruiterCandidates,
+  getRecommendations,
 } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateSearchItem, RecruiterDashboardSummary } from "@/lib/api/types";
 import { CandidateSummaryCard } from "@/components/dashboard/candidate-summary-card";
@@ -18,6 +18,8 @@ export default function CompanyDashboard() {
   const [query, setQuery] = useState("");
   const [summary, setSummary] = useState<RecruiterDashboardSummary | null>(null);
   const [recommended, setRecommended] = useState<RecruiterCandidateSearchItem[]>([]);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [personalized, setPersonalized] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,11 +28,13 @@ export default function CompanyDashboard() {
       try {
         const [summaryResponse, searchResponse] = await Promise.all([
           getRecruiterDashboardSummary(),
-          searchRecruiterCandidates({ q: "AI ML FastAPI RAG", pageSize: 2 }),
+          getRecommendations(4),
         ]);
         if (cancelled) return;
         setSummary(summaryResponse);
-        setRecommended(searchResponse.items);
+        setRecommended(searchResponse.items.map((item) => item.candidate));
+        setReasons(Object.fromEntries(searchResponse.items.map((item) => [item.candidate.candidate_id, item.reason])));
+        setPersonalized(searchResponse.personalized);
       } catch (error) {
         if (!cancelled) setLoadError(recruiterMarketplaceErrorMessage(error));
       }
@@ -114,7 +118,11 @@ export default function CompanyDashboard() {
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-[20px] font-bold text-[var(--color-text-primary)]">Recommended verified talent</h2>
-              <p className="text-[13px] text-[var(--color-text-secondary)]">Loaded from the recruiter candidate search endpoint.</p>
+              <p className="text-[13px] text-[var(--color-text-secondary)]">
+                {personalized
+                  ? "Top matches from your saved searches, hiring preferences and recent searches."
+                  : "Top verified candidates. Save a search or set hiring preferences to personalise this feed."}
+              </p>
             </div>
             <Link href="/dashboard/company/search" className="hidden text-[13px] font-bold text-[var(--color-accent)] hover:underline sm:block">
               Open Discover
@@ -122,7 +130,12 @@ export default function CompanyDashboard() {
           </div>
           <div className="space-y-4">
             {recommended.map((candidate) => (
-              <CandidateSummaryCard key={candidate.candidate_id} candidate={candidate} compact />
+              <div key={candidate.candidate_id}>
+                {reasons[candidate.candidate_id] && (
+                  <div className="mb-1.5 text-[12px] font-bold text-[var(--color-accent)]">{reasons[candidate.candidate_id]}</div>
+                )}
+                <CandidateSummaryCard candidate={candidate} compact />
+              </div>
             ))}
             {!loadError && recommended.length === 0 && (
               <div className="rounded-[16px] border border-dashed border-[var(--color-border)] bg-white p-6 text-[14px] font-semibold text-[var(--color-text-secondary)]">

@@ -64,14 +64,18 @@ class Settings(BaseSettings):
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_model: str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
-    embedding_provider: str = "stub"
+    # local = fastembed BAAI/bge-small-en-v1.5 (384-d BERT encoder, no API key).
+    embedding_provider: str = "local"
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Model download cache; on Vercel point this at /tmp.
+    embedding_cache_dir: str = ""
     enable_live_embedding_calls: bool = False
     gemini_embedding_model: str = "text-embedding-004"
     ai_evaluation_large_payload_warning_chars: int = 20000
     stub_embedding_dimensions: int = 64
     enable_search_text_fallback: bool = True
     rag_dataset_path: str = "backend/data/rag"
-    rag_embedding_provider: str = "stub"
+    rag_embedding_provider: str = "local"
     rag_embedding_model: str = "deterministic-stub"
     enable_rag_embedding_fallback: bool = True
     enable_rag_assessment: bool = False
@@ -84,6 +88,12 @@ class Settings(BaseSettings):
     rag_evaluation_embedding_mode: str = "local"
     rag_rubric_top_k: int = 5
     code_runner_enabled: bool = False
+    # Adaptive interviewer: auto (LangChain+DeepSeek if a key is set, else heuristic) | llm | heuristic | off
+    follow_up_mode: str = "auto"
+    rate_limit_enabled: bool = True
+    # Seed the reviewed-and-generated bank in data/question_bank/*.json as well as the 48 curated questions.
+    question_bank_include_generated: bool = True
+    follow_up_timeout_seconds: float = 8.0
     code_runner_timeout_seconds: int = 3
     code_runner_max_code_chars: int = 12000
     redis_url: str = ""

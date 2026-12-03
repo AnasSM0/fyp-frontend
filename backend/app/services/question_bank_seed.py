@@ -1,6 +1,14 @@
+import json
+import logging
+import re
+from pathlib import Path
+
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models.assessment import QuestionBank
+
+logger = logging.getLogger(__name__)
 
 
 QUESTION_BANK: list[dict] = [
@@ -717,9 +725,99 @@ QUESTION_BANK.extend(
 )
 
 
+GENERATED_BANK_DIR = Path(__file__).resolve().parents[2] / "data" / "question_bank"
+ALLOWED_ROLES = {"frontend", "backend", "full_stack", "ai_ml", "database", "general", "system_design"}
+ALLOWED_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
+ALLOWED_TYPES = {"text", "mcq", "scenario", "system_design", "coding", "communication", "code_reasoning"}
+REQUIRED_KEYS = {
+    "id", "role", "category", "tech_stack", "difficulty", "question_type", "question_text",
+    "expected_concepts", "scoring_rubric", "time_limit_seconds", "follow_up_templates",
+}
+NEAR_DUPLICATE_THRESHOLD = 0.8
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def question_problems(item: dict) -> list[str]:
+    """Schema check for one question record; empty list means valid."""
+    problems = []
+    missing = REQUIRED_KEYS - set(item)
+    if missing:
+        return [f"missing keys {sorted(missing)}"]
+    if item["role"] not in ALLOWED_ROLES:
+        problems.append(f"role {item['role']!r}")
+    if item["difficulty"] not in ALLOWED_DIFFICULTIES:
+        problems.append(f"difficulty {item['difficulty']!r}")
+    if item["question_type"] not in ALLOWED_TYPES:
+        problems.append(f"question_type {item['question_type']!r}")
+    if not isinstance(item["question_text"], str) or len(item["question_text"].strip()) < 20:
+        problems.append("question_text too short")
+    if not isinstance(item["expected_concepts"], list) or not 2 <= len(item["expected_concepts"]) <= 6:
+        problems.append("expected_concepts must have 2-6 items")
+    if not isinstance(item["time_limit_seconds"], int) or not 60 <= item["time_limit_seconds"] <= 1800:
+        problems.append("time_limit_seconds out of range")
+    rubric = item["scoring_rubric"]
+    if not isinstance(rubric, dict):
+        problems.append("scoring_rubric not an object")
+    elif item["question_type"] == "mcq":
+        mcq = rubric.get("mcq") or {}
+        options = mcq.get("options") or []
+        ids = [option.get("id") for option in options if isinstance(option, dict)]
+        if len(options) != 4 or mcq.get("correct_option_id") not in ids or len(set(ids)) != 4:
+            problems.append("mcq needs 4 unique options and a valid correct_option_id")
+    elif not all(rubric.get(level) for level in ("excellent", "adequate", "poor")):
+        problems.append("rubric needs excellent/adequate/poor")
+    return problems
+
+
+def _word_set(text: str) -> set[str]:
+    words = _WORD_RE.findall(text.lower())
+    return {" ".join(words[index : index + 3]) for index in range(max(1, len(words) - 2))}
+
+
+def _similar(left: set[str], right: set[str]) -> float:
+    return len(left & right) / len(left | right) if left and right else 0.0
+
+
+def load_generated_questions(directory: Path = GENERATED_BANK_DIR, existing: list[dict] | None = None) -> list[dict]:
+    """Load data/question_bank/*.json, dropping invalid records and duplicates
+    (same id, same text, or near-duplicate wording of an earlier question)."""
+    accepted: list[dict] = []
+    seen_ids = {item["id"] for item in existing or []}
+    fingerprints = [(item["role"], _word_set(item["question_text"])) for item in existing or []]
+    for path in sorted(directory.glob("*.json")):
+        try:
+            records = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            logger.warning("[QUESTION_BANK_FILE_INVALID] file=%s error=%s", path.name, exc)
+            continue
+        for item in records if isinstance(records, list) else []:
+            problems = question_problems(item) if isinstance(item, dict) else ["not an object"]
+            if problems:
+                logger.warning("[QUESTION_BANK_RECORD_SKIPPED] file=%s id=%s problems=%s", path.name, item.get("id") if isinstance(item, dict) else None, problems)
+                continue
+            if item["id"] in seen_ids:
+                continue
+            words = _word_set(item["question_text"])
+            if any(role == item["role"] and _similar(words, other) >= NEAR_DUPLICATE_THRESHOLD for role, other in fingerprints):
+                continue
+            record = {key: item[key] for key in REQUIRED_KEYS}
+            record["scoring_rubric"] = {**record["scoring_rubric"], "provenance": {"source": f"generated:{path.name}", "reviewed": False}}
+            accepted.append(record)
+            seen_ids.add(item["id"])
+            fingerprints.append((item["role"], words))
+    return accepted
+
+
+def full_question_bank() -> list[dict]:
+    settings = get_settings()
+    if not getattr(settings, "question_bank_include_generated", True):
+        return list(QUESTION_BANK)
+    return list(QUESTION_BANK) + load_generated_questions(existing=QUESTION_BANK)
+
+
 def seed_question_bank(db: Session) -> int:
     count = 0
-    for item in QUESTION_BANK:
+    for item in full_question_bank():
         question = db.get(QuestionBank, item["id"])
         if question is None:
             question = QuestionBank(**item)

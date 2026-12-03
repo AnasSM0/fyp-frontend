@@ -1,0 +1,1598 @@
+[
+  {
+    "id": "backend-http-get-vs-post-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "REST", "FastAPI"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "What distinguishes an HTTP GET request from a POST request regarding safety, request body usage, and browser or proxy caching? Why should a state-changing action like deleting an account never use GET?",
+    "expected_concepts": ["HTTP safety", "request body semantics", "cacheability", "side-effect prevention"],
+    "scoring_rubric": {
+      "excellent": "Explains that GET is safe and cacheable without side effects whereas POST mutates state with a payload body, and warns that prefetchers or shared links could trigger unintended mutations on GET.",
+      "adequate": "Accurately distinguishes read-only GET from state-changing POST and notes caching or URL exposure differences.",
+      "poor": "Claims the only difference between GET and POST is maximum parameter length."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What makes URL query parameters a risky place to pass sensitive values like passwords or tokens?"
+    ]
+  },
+  {
+    "id": "backend-rest-status-401-vs-403-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "REST", "Auth"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "When should an API endpoint return HTTP response status 401 versus 403? Give a concrete request example for each status in a multi-role application.",
+    "expected_concepts": ["401 Unauthorized", "403 Forbidden", "authentication vs authorization", "role permissions"],
+    "scoring_rubric": {
+      "excellent": "Clearly separates missing or invalid identity credentials (401) from authenticated users lacking permission for a target resource (403) with accurate examples for both.",
+      "adequate": "Correctly distinguishes authentication failure (401) from insufficient permissions (403).",
+      "poor": "Uses 401 and 403 interchangeably or assigns 404 to all authentication failures."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "When might an endpoint intentionally return 404 instead of 403 for a private resource?"
+    ]
+  },
+  {
+    "id": "backend-pydantic-request-validation-beginner",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["Python", "FastAPI", "Pydantic"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "How does request schema validation in frameworks like FastAPI with Pydantic or Express with Zod protect your endpoint handlers? What happens automatically when a client sends an unexpected field type or omits a required field?",
+    "expected_concepts": ["schema validation", "type coercion", "422 validation error", "early rejection"],
+    "scoring_rubric": {
+      "excellent": "Explains that declarative schemas parse and validate incoming payloads before handler logic runs, rejecting malformed inputs with structured 400 or 422 errors and guaranteeing typed handler inputs.",
+      "adequate": "Notes that schema validation checks field types and required properties automatically and rejects invalid payloads early.",
+      "poor": "Assumes validation only formats JSON responses or claims client validation makes server schemas optional."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How should you handle extra unexpected fields sent in a JSON request body, such as an admin role flag?"
+    ]
+  },
+  {
+    "id": "backend-password-hashing-vs-encryption-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Security", "Auth", "Python"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "Why must user passwords be stored using a slow salted adaptive hash such as bcrypt or Argon2 rather than reversible encryption or plain SHA-256?",
+    "expected_concepts": ["one-way hashing", "per-user salt", "work factor", "brute-force resistance"],
+    "scoring_rubric": {
+      "excellent": "Explains that hashing is one-way so leaked databases cannot decrypt passwords, per-user salts defeat rainbow tables, and adaptive cost slows GPU brute-forcing far better than fast SHA-256.",
+      "adequate": "Distinguishes irreversible hashing from encryption and mentions salting or slow hash functions.",
+      "poor": "Suggests AES encryption with a shared key or plain unsalted MD5/SHA-256 for passwords."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How do you verify a user's login password if the stored hash cannot be reversed?"
+    ]
+  },
+  {
+    "id": "backend-env-vars-secret-management-beginner",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["Backend", "Configuration", "Security"],
+    "difficulty": "beginner",
+    "question_type": "text",
+    "question_text": "Why should database credentials and API signing keys be loaded from environment variables or a secret manager instead of being committed inside repository config files? Name two risks of checking secrets into version control.",
+    "expected_concepts": ["12-factor config", "secret leakage", "environment parity", "key rotation"],
+    "scoring_rubric": {
+      "excellent": "Identifies permanent git history exposure even after deletion, unauthorized access across forks or logs, and environment-specific credential rotation without rebuilding artifacts.",
+      "adequate": "Explains that secrets in version control leak credentials and separating them via environment variables improves security and portability.",
+      "poor": "Claims deleting a secret in a later commit removes it from repository history."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What should happen at application startup if a mandatory secret environment variable is missing?"
+    ]
+  },
+  {
+    "id": "backend-http-idempotent-methods-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "REST", "APIs"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Which HTTP method is NOT guaranteed to be idempotent by the HTTP specification when an identical request is sent multiple times?",
+    "expected_concepts": ["HTTP idempotency", "PUT vs POST", "safe retries", "REST semantics"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "POST"},
+          {"id": "b", "text": "PUT"},
+          {"id": "c", "text": "DELETE"},
+          {"id": "d", "text": "GET"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-sql-parameterized-queries-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQL", "PostgreSQL", "Security"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "Why do parameterized queries (prepared statements) prevent SQL injection attacks compared to building SQL strings with user input?",
+    "expected_concepts": ["SQL injection", "parameter binding", "query plan separation", "input neutralization"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "They automatically encrypt all table columns before storing them on disk"},
+          {"id": "b", "text": "The database treats bound parameter values strictly as literal data rather than executable SQL syntax"},
+          {"id": "c", "text": "They strip every punctuation character from user strings before saving"},
+          {"id": "d", "text": "They run queries inside a read-only database replica by default"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-fastapi-dependency-injection-beginner",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["FastAPI", "Python", "Testing"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What is a primary benefit of using dependency injection (such as Depends in FastAPI) for providing database sessions and the current authenticated user to route handlers?",
+    "expected_concepts": ["dependency injection", "test overrides", "resource cleanup", "handler decoupling"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "It converts synchronous Python functions into multi-process workers automatically"},
+          {"id": "b", "text": "It eliminates the need for database migrations or connection limits"},
+          {"id": "c", "text": "It centralizes shared setup and cleanup logic and lets tests swap in fake dependencies cleanly"},
+          {"id": "d", "text": "It caches every endpoint response in browser cookies automatically"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-json-content-type-header-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["HTTP", "JSON", "REST"],
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "question_text": "What HTTP response header tells an API client how to interpret the format of a JSON response body, and which status is appropriate when a client sends an unsupported media type?",
+    "expected_concepts": ["Content-Type header", "media types", "415 Unsupported Media Type", "HTTP headers"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "Accept: application/json and status 304"},
+          {"id": "b", "text": "Authorization: Bearer and status 401"},
+          {"id": "c", "text": "Cache-Control: no-store and status 409"},
+          {"id": "d", "text": "Content-Type: application/json and status 415"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-user-signup-login-endpoints-beginner",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "PostgreSQL", "Auth"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design the backend registration and login endpoints for a web application storing users in PostgreSQL. Include request/response contracts, password handling, duplicate email behavior, and token issuance.",
+    "expected_concepts": ["password hashing", "unique email constraint", "409 Conflict", "access token"],
+    "scoring_rubric": {
+      "excellent": "Defines POST /auth/register and /auth/login schemas, hashes passwords with bcrypt/Argon2, handles duplicate emails with 409 and invalid credentials with generic 401, and never returns password hashes.",
+      "adequate": "Covers registration, password hashing, login credential checks, and returning a session or JWT.",
+      "poor": "Stores plaintext passwords or reveals whether an email exists on failed login."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why should login failure return the same generic error whether the email is missing or the password is wrong?"
+    ]
+  },
+  {
+    "id": "backend-rest-crud-notes-api-beginner",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["REST", "FastAPI", "SQLAlchemy"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a RESTful CRUD API for user-owned interview notes where each user can create, list, update, and delete only their own notes. Specify routes, HTTP methods, response statuses, and ownership enforcement.",
+    "expected_concepts": ["REST resource routing", "HTTP status semantics", "ownership scoping", "authorization check"],
+    "scoring_rubric": {
+      "excellent": "Maps GET/POST /notes and GET/PATCH/DELETE /notes/{id} to appropriate 200/201/204/404 statuses and enforces user_id scoping on every query rather than trusting client-supplied owner IDs.",
+      "adequate": "Defines standard CRUD routes with appropriate HTTP verbs and verifies note ownership per request.",
+      "poor": "Allows callers to pass user_id in the body without checking the authenticated identity."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What HTTP status should DELETE return if the note was already deleted or belongs to another user?"
+    ]
+  },
+  {
+    "id": "backend-file-upload-metadata-endpoint-beginner",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["HTTP", "Object Storage", "Security"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a backend resume upload endpoint for job candidates that accepts PDF files up to 5MB and associates them with the candidate profile. Cover file validation, storage location, and metadata persistence.",
+    "expected_concepts": ["MIME and magic-byte validation", "size limit enforcement", "object storage vs DB", "generated safe filename"],
+    "scoring_rubric": {
+      "excellent": "Validates file size and actual file signature beyond extension, avoids storing raw binaries in relational rows or trusting original filenames, stores in object storage with a generated key, and saves metadata in SQL.",
+      "adequate": "Checks file type and size limits, saves the file outside public paths or in object storage, and records the reference in the database.",
+      "poor": "Uses the raw user filename directly on disk enabling path traversal or skips size limits."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why is checking only the filename extension like .pdf insufficient for upload security?"
+    ]
+  },
+  {
+    "id": "backend-health-readiness-endpoint-beginner",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "PostgreSQL", "Operations"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design liveness and readiness health endpoints for an API service that depends on PostgreSQL and Redis. Explain what each endpoint checks, what statuses they return, and how orchestrators use them.",
+    "expected_concepts": ["liveness vs readiness", "dependency ping", "503 Service Unavailable", "lightweight check"],
+    "scoring_rubric": {
+      "excellent": "Separates shallow process liveness (200 OK without external calls) from readiness (fast SELECT 1 and Redis PING returning 503 when dependencies fail) so load balancers stop routing traffic without killing restarting pods.",
+      "adequate": "Defines /health and /ready endpoints that report 200 when healthy and 503 when database connectivity fails.",
+      "poor": "Runs heavy queries on liveness probes causing orchestrators to restart healthy API instances during transient DB blips."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why should a health endpoint avoid exposing internal stack traces or database connection strings in its JSON output?"
+    ]
+  },
+  {
+    "id": "backend-offset-pagination-endpoint-beginner",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["REST", "PostgreSQL", "SQLAlchemy"],
+    "difficulty": "beginner",
+    "question_type": "system_design",
+    "question_text": "Design a paginated GET /jobs listing endpoint supporting page, page_size, and sort order parameters. Include input bounds, deterministic ordering, and the response envelope fields returned to the frontend.",
+    "expected_concepts": ["pagination envelope", "max page_size cap", "deterministic ORDER BY", "total count"],
+    "scoring_rubric": {
+      "excellent": "Caps page_size (e.g., max 100), validates positive page numbers, enforces a deterministic tie-breaker sort like (created_at DESC, id DESC), and returns items alongside total, page, page_size, and has_next.",
+      "adequate": "Defines limit/offset query parameters with a maximum page size and returns items plus pagination metadata.",
+      "poor": "Allows unbounded page_size values or omits a stable ORDER BY clause."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What happens in offset pagination if new jobs are inserted at the top while a user moves from page 1 to page 2?"
+    ]
+  },
+  {
+    "id": "backend-missing-await-coroutine-bug-beginner",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Python", "FastAPI", "Async"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "An async FastAPI route calls an async database helper fetch_user_profile(user_id) without awaiting it, causing serialization to crash with a coroutine object error and leaving the query unexecuted. What happened, and how do you prevent this bug?",
+    "expected_concepts": ["async/await", "unawaited coroutine", "static type checking", "RuntimeWarning"],
+    "scoring_rubric": {
+      "excellent": "Explains that calling an async function returns a coroutine object instead of executing it until awaited, fixes it with await, and notes mypy/pyright or RuntimeWarning catches it.",
+      "adequate": "Identifies the missing await keyword on the async helper call and explains why a coroutine object was returned.",
+      "poor": "Suggests removing async from the FastAPI route while keeping the unawaited async helper."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How does asyncio.gather help when you have two independent async queries in the same handler?"
+    ]
+  },
+  {
+    "id": "backend-422-validation-field-mismatch-beginner",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["FastAPI", "Pydantic", "HTTP"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A frontend POST request to /candidates returns HTTP 422 Unprocessable Entity even though the JSON body looks valid in the browser network tab. How do you inspect the 422 response and pinpoint common causes like missing Content-Type or camelCase vs snake_case mismatch?",
+    "expected_concepts": ["422 validation payload", "camelCase vs snake_case", "Content-Type JSON", "Pydantic aliases"],
+    "scoring_rubric": {
+      "excellent": "Inspects the FastAPI detail loc/msg array to locate the exact failing field, checks Content-Type application/json header, and reconciles snake_case/camelCase naming or type mismatches.",
+      "adequate": "Reads the 422 error detail array and checks field names, types, and request headers.",
+      "poor": "Blames CORS or database constraints without inspecting the validation error body."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How can Pydantic alias configuration accept camelCase JSON while keeping snake_case in Python?"
+    ]
+  },
+  {
+    "id": "backend-cors-blocked-local-frontend-beginner",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["FastAPI", "CORS", "HTTP"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "Requests to your API work cleanly from curl and Postman, yet browser requests from http://localhost:3000 to http://localhost:8000 fail with a CORS error when sending Authorization cookies or headers. Why do curl and browsers behave differently, and how do you configure CORS securely?",
+    "expected_concepts": ["browser same-origin policy", "Access-Control-Allow-Origin", "allow_credentials", "explicit origin list"],
+    "scoring_rubric": {
+      "excellent": "Explains that browsers enforce CORS unlike curl, configures explicit allowed origins (not wildcard * when allow_credentials is true), and permits required methods and headers.",
+      "adequate": "Explains CORS is a browser security check and configures CORSMiddleware with the frontend origin.",
+      "poor": "Suggests setting allow_origins to wildcard * together with allow_credentials=True, which browsers reject."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Why must allowed CORS origins come from environment config rather than allowing arbitrary origins in production?"
+    ]
+  },
+  {
+    "id": "backend-uncommitted-db-session-insert-beginner",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["SQLAlchemy", "PostgreSQL", "Python"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A POST endpoint creates a new assessment row with session.add(obj), returns HTTP 201 with the object fields, yet a subsequent GET request never sees the row in PostgreSQL. What transaction lifecycle issue causes this, and how do you fix the dependency?",
+    "expected_concepts": ["transaction commit", "session flush vs commit", "unit of work", "session rollback"],
+    "scoring_rubric": {
+      "excellent": "Explains that flush or un-committed add stays inside an uncommitted transaction rolled back on session close, and ensures explicit commit on success with rollback on exceptions.",
+      "adequate": "Identifies the missing session.commit() call and ensures exception paths roll back cleanly.",
+      "poor": "Assumes SQLAlchemy auto-commits every insert immediately without a commit."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What is the difference between session.flush() and session.commit()?"
+    ]
+  },
+  {
+    "id": "backend-env-missing-default-crash-beginner",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Python", "Auth", "Configuration"],
+    "difficulty": "beginner",
+    "question_type": "scenario",
+    "question_text": "A developer reads JWT_SECRET = os.getenv('JWT_SECRET', 'dev-secret') in auth configuration and deploys to staging where JWT_SECRET was accidentally omitted, causing the app to boot silently using the fallback secret. Why is this dangerous, and how do you fix configuration loading?",
+    "expected_concepts": ["fail-fast validation", "insecure defaults", "Pydantic Settings", "startup checks"],
+    "scoring_rubric": {
+      "excellent": "Explains that anyone reading the repo can forge valid JWTs with the known fallback secret, and replaces the fallback with a required setting validated at startup so misconfigured deploys fail immediately.",
+      "adequate": "Identifies the forged-token risk of default secrets and removes the fallback in non-local settings.",
+      "poor": "Suggests obfuscating the fallback string in source instead of failing fast when missing."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How do you keep local development convenient without shipping a hardcoded fallback secret to production?"
+    ]
+  },
+  {
+    "id": "backend-paginate-list-slice-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "APIs"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function paginate(items, page, page_size) in Python or TypeScript that validates page >= 1 and 1 <= page_size <= 100 (raising an error otherwise), slices the appropriate subset, and returns an object containing items, total, page, page_size, and total_pages.",
+    "expected_concepts": ["bounds validation", "offset calculation", "ceiling division", "pagination metadata"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Validates bounds cleanly, computes start = (page - 1) * page_size and total_pages = ceil(total / page_size) handling empty lists (0 total_pages or 1 consistently), and returns the exact shape.",
+      "adequate": "Implements correct slicing and total_pages math with basic validation for page and page_size.",
+      "poor": "Uses 0-based page math inconsistently or allows negative slices when page is invalid."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What should your function return if items is empty and the caller requests page 1?"
+    ]
+  },
+  {
+    "id": "backend-bearer-token-header-parser-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "HTTP", "Auth"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function extract_bearer_token(authorization_header) in Python or TypeScript that accepts an optional Authorization header string, validates the Bearer scheme case-insensitively with a single non-empty token, and returns the token string or raises an authentication error.",
+    "expected_concepts": ["HTTP Bearer parsing", "case-insensitive scheme", "whitespace handling", "explicit error"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles None/empty strings, splits safely without crashing on extra spaces, checks the scheme case-insensitively against 'bearer', rejects empty or multi-part tokens, and raises a clear error.",
+      "adequate": "Parses the Bearer prefix and returns the token while rejecting missing or malformed headers.",
+      "poor": "Blindly slices header[7:] without checking the scheme or empty token."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why is checking header.startswith('Bearer ') with string slicing alone fragile?"
+    ]
+  },
+  {
+    "id": "backend-slugify-unique-title-beginner",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Strings"],
+    "difficulty": "beginner",
+    "question_type": "coding",
+    "question_text": "Write a function make_unique_slug(title, existing_slugs) in Python or TypeScript that converts title to a lowercase hyphenated ASCII slug (collapsing repeated non-alphanumeric runs and stripping edge hyphens) and appends -2, -3, etc. if the slug already exists in existing_slugs.",
+    "expected_concepts": ["regex normalization", "collision resolution", "set lookup", "edge-case handling"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Normalizes whitespace and punctuation cleanly with no leading/trailing hyphens, handles empty fallback safely, checks existing_slugs in O(1) via a Set, and increments numeric suffixes cleanly.",
+      "adequate": "Produces a clean lowercase hyphenated slug and appends an incrementing suffix on collisions.",
+      "poor": "Leaves double hyphens or trailing hyphens, or fails when title-2 is also taken."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "In a real database, why do you still need a UNIQUE index on the slug column even after running this helper?"
+    ]
+  },
+  {
+    "id": "backend-hashing-passwords-bcrypt-explain-beginner",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["Security", "Auth", "Backend"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A non-technical founder asks why the support team cannot look up or email a forgotten password to a user and instead must send a time-limited reset link. Explain why irreversible password hashing protects users and the company.",
+    "expected_concepts": ["one-way hashing", "breach containment", "credential stuffing", "reset token flow"],
+    "scoring_rubric": {
+      "excellent": "Explains in plain language that storing scrambled one-way fingerprints means even a database leak or insider cannot read user passwords, preventing reuse across other websites, while reset links verify email ownership safely.",
+      "adequate": "Explains why passwords cannot be read back and how reset links protect user accounts.",
+      "poor": "Uses cryptographic jargon without explaining why readable passwords create business and user liability."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What happens if the reset link itself is intercepted, and how do we limit that risk?"
+    ]
+  },
+  {
+    "id": "backend-401-vs-403-security-explain-beginner",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["REST", "Auth", "Frontend-Backend"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A frontend teammate asks why the backend cannot just return HTTP 400 Bad Request for all authentication and permission errors so they only need one error check. Explain why distinct 401 and 403 responses matter for client UX and troubleshooting.",
+    "expected_concepts": ["401 re-auth flow", "403 permission boundary", "client error handling", "API clarity"],
+    "scoring_rubric": {
+      "excellent": "Explains that 401 tells the frontend to refresh tokens or redirect to login, whereas 403 tells the user they are logged in with the wrong role and retrying login will not help.",
+      "adequate": "Shows how 401 and 403 drive different UI actions and simplify support triage.",
+      "poor": "Says it is just a rule without explaining how the frontend behaves differently for each status."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What UX loop happens if a frontend auto-redirects to login on a 403 error?"
+    ]
+  },
+  {
+    "id": "backend-parameterized-queries-stakeholder-beginner",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["SQL", "Security", "Backend"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A student teammate suggests skipping ORM bindings on a complex search query and interpolating the search string directly into raw SQL with f-strings to save time. Explain the security risk and the safe alternative clearly.",
+    "expected_concepts": ["SQL injection", "parameter binding", "raw SQL safety", "data breach risk"],
+    "scoring_rubric": {
+      "excellent": "Explains clearly how string interpolation lets attackers alter query structure to dump or delete data, and shows that parameterized raw SQL or ORM bind params give full query flexibility safely.",
+      "adequate": "Identifies SQL injection risk and directs the teammate to bound parameters.",
+      "poor": "Claims raw SQL should never be used at all or suggests blacklisting quotes with replace()."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "How do you safely handle dynamic ORDER BY column names where SQL bind parameters cannot substitute identifiers?"
+    ]
+  },
+  {
+    "id": "backend-pagination-required-tradeoff-beginner",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["REST", "PostgreSQL", "Performance"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "A frontend teammate wants the /candidates endpoint to return the full list of all candidates in one call so client-side sorting feels instant. Explain the tradeoff between returning unpaginated lists now versus enforcing pagination early.",
+    "expected_concepts": ["memory pressure", "response latency", "breaking API change", "scalability"],
+    "scoring_rubric": {
+      "excellent": "Acknowledges instant client filtering on tiny datasets, then explains payload bloat, server RAM/DB cost as rows grow, and the pain of breaking the API contract later if pagination is omitted upfront.",
+      "adequate": "Balances small-dataset simplicity against bandwidth, memory growth, and future API contract stability.",
+      "poor": "Refuses without addressing why the teammate wanted all rows or agrees to unbounded responses."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "What compromise page size and server-side filter support keeps the UI snappy without unbounded responses?"
+    ]
+  },
+  {
+    "id": "backend-consistent-error-format-explain-beginner",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["REST", "FastAPI", "APIs"],
+    "difficulty": "beginner",
+    "question_type": "communication",
+    "question_text": "Your team has endpoints returning plain strings, different JSON error keys, and raw framework exceptions. Explain to your teammates why standardizing a single error response envelope improves both frontend reliability and API security.",
+    "expected_concepts": ["predictable error contract", "stack trace hiding", "machine-readable error keys", "frontend resilience"],
+    "scoring_rubric": {
+      "excellent": "Explains that a uniform envelope lets the frontend display user-friendly errors reliably, prevents leaking internal stack traces or SQL details on 500s, and supports correlation IDs for log lookup.",
+      "adequate": "Connects consistent error JSON shapes to simpler frontend handling and safer production error hiding.",
+      "poor": "Recommends returning full Python/Node tracebacks in API responses to help frontend developers."
+    },
+    "time_limit_seconds": 300,
+    "follow_up_templates": [
+      "Which fields belong in a clean, minimal API error response object?"
+    ]
+  },
+  {
+    "id": "backend-jwt-structure-stateless-revocation-intermediate",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["JWT", "Auth", "Redis"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Explain the three Base64URL parts of a signed JWT and what signing guarantees versus does not guarantee. Why is immediate logout or token revocation harder with stateless JWTs, and how do teams solve it?",
+    "expected_concepts": ["header payload signature", "integrity not confidentiality", "short expiry", "token blocklist or refresh rotation"],
+    "scoring_rubric": {
+      "excellent": "Details header, payload, and signature, notes payload is readable unless encrypted, explains why stateless tokens stay valid until expiry, and describes short access TTLs paired with refresh token revocation or a Redis denylist.",
+      "adequate": "Correctly describes JWT structure, readable claims, and at least one revocation strategy such as short expiry plus refresh store.",
+      "poor": "Claims JWT payloads are encrypted by HMAC signing or assumes deleting the cookie invalidates the token everywhere."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What happens if you put mutable permissions in a 24-hour JWT and then demote a user's role?"
+    ]
+  },
+  {
+    "id": "backend-fastapi-async-vs-sync-endpoints-intermediate",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["FastAPI", "Python", "Concurrency"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "In FastAPI, how does an async def route differ from a regular def route in execution model? What happens to server throughput if an async def endpoint calls a synchronous blocking library like requests or time.sleep?",
+    "expected_concepts": ["asyncio event loop", "threadpool execution", "event loop blocking", "async I/O drivers"],
+    "scoring_rubric": {
+      "excellent": "Explains that async def runs directly on the single-threaded event loop (requiring non-blocking awaitables) whereas sync def runs in AnyIO's worker threadpool, so blocking I/O inside async def stalls all concurrent requests.",
+      "adequate": "Distinguishes event-loop execution from threadpool execution and explains why blocking calls stall async endpoints.",
+      "poor": "Claims async def automatically parallelizes CPU-bound work across multiple cores."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How should you handle an unavoidable CPU-heavy operation like PDF generation inside an async API?"
+    ]
+  },
+  {
+    "id": "backend-db-connection-pooling-api-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQLAlchemy", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Why do backend APIs use a database connection pool instead of opening a fresh TCP and TLS connection to PostgreSQL on every HTTP request? Explain what pool_size and max_overflow control and what fails when pool limits are misconfigured.",
+    "expected_concepts": ["connection reuse", "TCP/TLS handshake overhead", "pool exhaustion", "PostgreSQL max_connections"],
+    "scoring_rubric": {
+      "excellent": "Explains avoiding handshake and backend process fork overhead per request, defines persistent pool versus burst overflow limits, and notes how oversized pools across multiple API workers exhaust PostgreSQL max_connections.",
+      "adequate": "Explains connection reuse benefits and risks of either too small a pool (timeouts) or too large a pool (DB overload).",
+      "poor": "Confuses connection pooling with caching SQL query results."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What happens if you run 8 Uvicorn workers each configured with a pool of 20 connections against a PostgreSQL limit of 100?"
+    ]
+  },
+  {
+    "id": "backend-cache-aside-redis-pattern-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Redis", "Caching", "PostgreSQL"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "Describe the cache-aside (lazy loading) pattern using Redis in front of PostgreSQL for read-heavy profile endpoints. How do you handle cache misses, TTL selection, and cache invalidation when a profile is updated?",
+    "expected_concepts": ["cache hit vs miss", "write invalidation", "TTL expiration", "stale data window"],
+    "scoring_rubric": {
+      "excellent": "Walks through read-cache -> miss -> DB fetch -> populate with TTL, invalidates or updates cache after DB commit on writes, and recognizes race windows between concurrent reads and writes.",
+      "adequate": "Correctly outlines cache-aside read/write flow, TTL usage, and deleting cached keys on updates.",
+      "poor": "Writes to Redis before committing to the database or caches indefinitely without invalidation."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why is deleting a cache key on update often safer than overwriting it with the new value?"
+    ]
+  },
+  {
+    "id": "backend-rbac-middleware-authorization-intermediate",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["FastAPI", "Auth", "Security"],
+    "difficulty": "intermediate",
+    "question_type": "text",
+    "question_text": "How do you enforce Role-Based Access Control (RBAC) and resource-level ownership checks cleanly across an API with candidate and recruiter roles? Explain why role checks alone are not enough to stop Insecure Direct Object Reference (IDOR) vulnerabilities.",
+    "expected_concepts": ["RBAC dependencies", "IDOR prevention", "object-level ownership", "defense in depth"],
+    "scoring_rubric": {
+      "excellent": "Combines reusable role guards (e.g., require_role('recruiter')) with per-query tenant/owner filtering so an authenticated candidate cannot read another candidate's private ID.",
+      "adequate": "Separates coarse role validation from per-record ownership verification to prevent IDOR.",
+      "poor": "Assumes checking role == 'candidate' prevents one candidate from accessing another candidate's records."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why are random UUID primary keys helpful for obfuscation yet never a substitute for ownership checks?"
+    ]
+  },
+  {
+    "id": "backend-n-plus-one-orm-queries-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["SQLAlchemy", "PostgreSQL", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "An endpoint loads 50 candidate rows and accesses candidate.skills inside a loop using lazy loading, triggering 51 SQL queries instead of 2. Which ORM strategy resolves this N+1 query problem?",
+    "expected_concepts": ["N+1 queries", "eager loading", "selectinload / joinedload", "ORM performance"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "Wrap the loop in an extra database transaction commit"},
+          {"id": "b", "text": "Use eager loading such as selectinload or joinedload on the relationship"},
+          {"id": "c", "text": "Increase the HTTP request timeout from 5 seconds to 60 seconds"},
+          {"id": "d", "text": "Convert the primary key from UUID to integer"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-jwt-refresh-token-httponly-intermediate",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["JWT", "Security", "HTTP"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "In a modern token-based authentication flow, why are refresh tokens commonly stored in HttpOnly Secure cookies while access tokens remain short-lived?",
+    "expected_concepts": ["refresh token security", "HttpOnly cookies", "short-lived access token", "XSS mitigation"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "HttpOnly cookies can be read directly by browser JavaScript for Authorization headers"},
+          {"id": "b", "text": "Cookies allow tokens to bypass TLS encryption on HTTP connections"},
+          {"id": "c", "text": "HttpOnly prevents client JavaScript from reading the long-lived refresh token via XSS while short access TTLs limit blast radius"},
+          {"id": "d", "text": "Refresh tokens stored in cookies never expire on the server"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-put-vs-patch-semantics-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["REST", "HTTP", "APIs"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "When updating a user profile endpoint, what is the standard REST semantic difference between PUT /profile and PATCH /profile?",
+    "expected_concepts": ["PUT full replacement", "PATCH partial update", "REST semantics", "unset fields"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "PUT creates a new resource while PATCH can only delete fields"},
+          {"id": "b", "text": "PATCH is automatically cached by CDNs whereas PUT is encrypted"},
+          {"id": "c", "text": "PUT requires query parameters while PATCH requires multipart form data"},
+          {"id": "d", "text": "PUT replaces the full resource representation while PATCH applies partial updates to specified fields"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-redis-ttl-eviction-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Redis", "Caching", "Memory"],
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "question_text": "Why is setting a maxmemory policy such as allkeys-lru important when running Redis as a cache alongside primary database storage?",
+    "expected_concepts": ["Redis eviction", "maxmemory policy", "allkeys-lru", "out-of-memory protection"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "It evicts least-recently-used keys when RAM fills up instead of failing new writes with OOM errors"},
+          {"id": "b", "text": "It automatically backs up every Redis key to PostgreSQL tables"},
+          {"id": "c", "text": "It guarantees zero cache misses even after a server restart"},
+          {"id": "d", "text": "It doubles network bandwidth between the API and Redis"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-email-verification-background-queue-intermediate",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "Redis", "Background Workers"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an asynchronous email verification and welcome notification flow triggered when a user registers. Cover HTTP response timing, job queue enqueuing, token storage, and what happens if the email provider is temporarily down.",
+    "expected_concepts": ["async job queue", "signed or hashed verification token", "retry backoff", "fast HTTP response"],
+    "scoring_rubric": {
+      "excellent": "Returns 201 quickly after committing the user and verification token hash, enqueues an email job to a worker queue after commit, and retries transient SMTP/API failures with backoff.",
+      "adequate": "Offloads email sending to a background worker and stores a time-limited verification token.",
+      "poor": "Blocks the registration HTTP request waiting on SMTP or stores raw verification tokens without expiry."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What goes wrong if you enqueue the background job before committing the database transaction?"
+    ]
+  },
+  {
+    "id": "backend-rate-limited-login-endpoint-intermediate",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["Redis", "Security", "HTTP"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design rate limiting for authentication endpoints (/auth/login and /auth/forgot-password) backed by Redis. Specify rate-limit keys, response headers, HTTP 429 behavior, and how to handle shared university or corporate NAT IP addresses.",
+    "expected_concepts": ["IP + account keying", "HTTP 429 Retry-After", "Redis INCR EXPIRE", "credential stuffing defense"],
+    "scoring_rubric": {
+      "excellent": "Tracks limits per normalized email+IP and per IP separately so attackers cannot bypass via rotating IPs or lock out whole campuses via IP-only blocking, returning 429 with Retry-After.",
+      "adequate": "Uses Redis counters with expiry to enforce thresholds and returns HTTP 429 with Retry-After headers.",
+      "poor": "Stores rate-limit counters only in process memory across multiple API workers or blocks entire shared IPs permanently."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why must your API be careful about trusting raw X-Forwarded-For headers for rate-limit IPs?"
+    ]
+  },
+  {
+    "id": "backend-webhook-receiver-signature-verify-intermediate",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["HTTP", "HMAC", "Queues"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design an incoming webhook endpoint for a payment or third-party assessment provider. Describe signature verification, replay attack protection, fast acknowledgment, and processing architecture.",
+    "expected_concepts": ["HMAC raw body verification", "constant-time compare", "timestamp tolerance", "async processing"],
+    "scoring_rubric": {
+      "excellent": "Verifies HMAC signature over raw request bytes using hmac.compare_digest, enforces timestamp window against replays, acknowledges 200/202 quickly, and deduplicates by event ID before async processing.",
+      "adequate": "Validates webhook signature before trusting payload data and queues heavy work asynchronously.",
+      "poor": "Parses and re-serializes JSON before verifying HMAC or processes slow downstream calls inline before responding."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why does verifying the HMAC on re-serialized JSON often fail even for authentic webhooks?"
+    ]
+  },
+  {
+    "id": "backend-cursor-pagination-activity-feed-intermediate",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "REST", "Indexing"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design a keyset (cursor-based) pagination API for an activity feed sorted newest-first where new events arrive continuously. Include the cursor structure, SQL WHERE/ORDER BY strategy, index requirement, and handling items with identical timestamps.",
+    "expected_concepts": ["keyset cursor", "composite tie-breaker", "opaque cursor token", "B-tree composite index"],
+    "scoring_rubric": {
+      "excellent": "Uses an opaque cursor holding (created_at, id), queries (created_at, id) < (cursor_ts, cursor_id) ordered DESC with a matching composite index, and fetches limit + 1 rows to compute has_more.",
+      "adequate": "Replaces OFFSET with a (created_at, id) cursor filter and orders consistently to avoid skipped or duplicate items.",
+      "poor": "Uses only timestamp without a unique tie-breaker ID, dropping items created in the same millisecond."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why does fetching limit + 1 rows avoid needing an expensive COUNT(*) query on every feed scroll?"
+    ]
+  },
+  {
+    "id": "backend-structured-logging-request-id-intermediate",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "Observability", "Logging"],
+    "difficulty": "intermediate",
+    "question_type": "system_design",
+    "question_text": "Design request-scoped structured JSON logging across an API service and its background tasks. Include correlation ID propagation, key log fields, latency measurement, and PII redaction rules.",
+    "expected_concepts": ["correlation request_id", "contextvars propagation", "structured JSON logs", "PII scrubbing"],
+    "scoring_rubric": {
+      "excellent": "Generates or validates X-Request-ID in middleware, stores it in contextvars/AsyncLocalStorage across async calls and queued jobs, logs method/path/status/duration_ms as JSON, and masks tokens and passwords.",
+      "adequate": "Attaches a request ID to structured JSON logs and avoids logging sensitive credentials.",
+      "poor": "Uses unstructured print statements or logs full Authorization headers and request bodies."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What risk arises if you blindly trust an arbitrary-length X-Request-ID header from an external client?"
+    ]
+  },
+  {
+    "id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["SQLAlchemy", "PostgreSQL", "FastAPI"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "A GET /recruiters/matches endpoint took 40ms in local testing with 5 candidates, yet takes 4.8 seconds in staging with 300 candidates. Database CPU is low, but query logs show 901 separate SELECT statements per HTTP request. How do you confirm the root cause and fix it?",
+    "expected_concepts": ["N+1 query pattern", "SQL echo profiling", "selectinload", "query count reduction"],
+    "scoring_rubric": {
+      "excellent": "Identifies lazy-loaded child relationships serialized inside loops (3 queries per candidate = 900 + 1), verifies via SQLAlchemy query counting or profiling, and applies selectinload/joinedload or aggregate subqueries.",
+      "adequate": "Diagnoses an N+1 relationship loading issue and switches to eager loading or batch fetching.",
+      "poor": "Adds Redis caching without fixing the underlying 901-query burst on cache misses."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How can an automated integration test guard against N+1 regressions on this endpoint?"
+    ]
+  },
+  {
+    "id": "backend-blocking-sync-call-event-loop-intermediate",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Python", "FastAPI", "Async"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Whenever one user triggers a report export endpoint that calls a synchronous third-party HTTP SDK taking 8 seconds inside an async def FastAPI handler, even lightweight /health checks time out for every other user. Why does one endpoint stall the whole service, and how do you fix it?",
+    "expected_concepts": ["event loop starvation", "synchronous I/O in async def", "httpx async client", "threadpool offload"],
+    "scoring_rubric": {
+      "excellent": "Explains that synchronous socket waits inside async def block the single asyncio event loop thread for all requests, and fixes it using an async HTTP client, run_in_threadpool, or a background worker.",
+      "adequate": "Identifies event loop blocking by the synchronous SDK and moves the call to an async client or worker thread.",
+      "poor": "Assumes increasing Uvicorn timeout fixes concurrent stalls across other routes."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What happens if you switch the route from async def to plain def without making it async-friendly?"
+    ]
+  },
+  {
+    "id": "backend-stale-redis-cache-after-update-intermediate",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Redis", "FastAPI", "PostgreSQL"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Candidates update their headline and skills via PATCH /candidate/profile, see a 200 success response, yet refreshing their public profile still shows the old headline for up to 10 minutes. Inspecting the service shows a 600-second Redis cache on GET. What is missing, and what subtle transaction ordering bug must you avoid when fixing it?",
+    "expected_concepts": ["cache invalidation", "post-commit deletion", "race condition", "key consistency"],
+    "scoring_rubric": {
+      "excellent": "Notices PATCH forgets to delete the cached key, deletes the Redis key only AFTER PostgreSQL commit succeeds, and notes that deleting before commit risks a concurrent reader repopulating stale data.",
+      "adequate": "Adds cache key deletion in the profile update handler after saving to the database.",
+      "poor": "Suggests setting Redis TTL to 1 second, effectively neutralizing the cache."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What happens if the database commit succeeds but the Redis DEL call fails due to a transient network blip?"
+    ]
+  },
+  {
+    "id": "backend-db-pool-exhaustion-timeout-intermediate",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["SQLAlchemy", "PostgreSQL", "Operations"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "Under moderate load, an API begins throwing QueuePool limit overflow timeout errors even though PostgreSQL has plenty of CPU headroom. Investigation reveals a route checks out a session, calls an external LLM API for 12 seconds, and only then queries the DB. Why did the pool exhaust, and how do you fix it?",
+    "expected_concepts": ["connection hold time", "external I/O outside transaction", "pool exhaustion", "session scope"],
+    "scoring_rubric": {
+      "excellent": "Explains that holding a DB connection open across slow 12-second LLM HTTP calls ties up finite pool slots, and fixes it by running external API calls outside active DB transactions and closing sessions promptly.",
+      "adequate": "Identifies slow external calls holding database connections open and separates DB operations from LLM HTTP requests.",
+      "poor": "Simply increases pool_size to 500 without separating slow network calls from DB transactions."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why can keeping a database transaction open during a 12-second external API call also hurt PostgreSQL vacuuming and row locks?"
+    ]
+  },
+  {
+    "id": "backend-jwt-clock-skew-false-reject-intermediate",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["JWT", "Auth", "Distributed Systems"],
+    "difficulty": "intermediate",
+    "question_type": "scenario",
+    "question_text": "After deploying an auth service and a resource API on separate hosts, roughly 5% of freshly issued JWTs fail verification on the resource API with a Token not yet valid (nbf/iat) error for a few seconds before succeeding. What causes this intermittent rejection, and how do you resolve it?",
+    "expected_concepts": ["clock skew", "NTP synchronization", "JWT leeway", "nbf and iat claims"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses clock drift between the issuer and verifier hosts causing iat/nbf to appear in the future, and fixes it via NTP sync plus a small bounded verification leeway (e.g., 10-30 seconds).",
+      "adequate": "Identifies server clock skew between hosts and adds clock synchronization plus small JWT leeway.",
+      "poor": "Disables expiration and signature verification altogether to stop the errors."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Why should JWT leeway stay bounded to seconds rather than hours?"
+    ]
+  },
+  {
+    "id": "backend-sliding-window-rate-limiter-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Data Structures"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write an in-memory SlidingWindowRateLimiter class or function in Python or TypeScript initialized with max_requests and window_seconds. Implement allow(client_id, now_seconds) returning True if under the limit and False if exceeded, pruning expired timestamps.",
+    "expected_concepts": ["deque or timestamp list", "sliding window pruning", "O(1) amortized eviction", "boundary check"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Uses a deque per client_id, evicts timestamps <= now_seconds - window_seconds from the front, checks len < max_requests before appending now_seconds, and handles empty or stale client cleanup.",
+      "adequate": "Tracks timestamps per client, removes entries outside the window, and enforces max_requests accurately.",
+      "poor": "Appends timestamps even when rejected (extending lockout unfairly) or fails to prune old entries."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "What breaks if you deploy this in-memory limiter behind a load balancer with four API replicas?"
+    ]
+  },
+  {
+    "id": "backend-exponential-backoff-retry-helper-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Resilience"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write an async retry_with_backoff(operation, max_attempts=3, base_delay=0.2) helper in Python or TypeScript that retries only transient errors (via an is_retryable predicate), applies exponential backoff with jitter capped at max_delay, and rethrows the final error if attempts exhaust.",
+    "expected_concepts": ["exponential backoff", "jitter", "retryable vs fatal errors", "max delay cap"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Guards against retrying non-transient 4xx errors via is_retryable, computes bounded exponential delay with random jitter, awaits sleep between retries only, and re-raises the original exception on exhaustion.",
+      "adequate": "Retries failed async calls up to max_attempts with exponentially increasing sleep delays and rethrows on final failure.",
+      "poor": "Retries blindly on all errors (including 400 validation errors) or sleeps after the final failed attempt."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "Why is adding random jitter critical when hundreds of clients retry at the same time?"
+    ]
+  },
+  {
+    "id": "backend-hmac-webhook-verifier-intermediate",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "Security", "HTTP"],
+    "difficulty": "intermediate",
+    "question_type": "coding",
+    "question_text": "Write a function verify_webhook_signature(raw_body, timestamp_header, signature_header, secret, now_ts, tolerance_sec=300) in Python or TypeScript. Reject stale or future timestamps outside tolerance_sec, compute HMAC-SHA256 over timestamp + '.' + raw_body, and compare signatures in constant time.",
+    "expected_concepts": ["HMAC-SHA256", "constant-time compare", "replay window", "raw bytes signing"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Parses timestamp safely, enforces abs(now_ts - ts) <= tolerance_sec, computes hex HMAC-SHA256 over the exact signed payload string/bytes, and uses hmac.compare_digest or crypto.timingSafeEqual.",
+      "adequate": "Checks timestamp tolerance, computes HMAC-SHA256, and uses a constant-time comparison function.",
+      "poor": "Uses standard == string equality vulnerable to timing leaks or skips timestamp freshness checks."
+    },
+    "time_limit_seconds": 720,
+    "follow_up_templates": [
+      "Why should you support verifying against both current and previous secrets during a secret rotation window?"
+    ]
+  },
+  {
+    "id": "backend-jwt-vs-server-sessions-tradeoff-intermediate",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["Auth", "JWT", "Redis"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate insists the team must use stateless JWTs instead of server-side Redis sessions because JWTs are faster and modern. Explain the operational tradeoff between stateless JWTs and stateful server sessions for security revocation, payload size, and scaling.",
+    "expected_concepts": ["revocation control", "session lookup cost", "header bloat", "hybrid access/refresh"],
+    "scoring_rubric": {
+      "excellent": "Weighs zero-lookup verification of stateless JWTs against instant revocation, smaller cookie size, and mutable-role safety of Redis sessions, concluding with practical criteria for choosing either or a hybrid.",
+      "adequate": "Compares lookup overhead of sessions against revocation difficulty and size limits of JWTs fairly.",
+      "poor": "Picks one unconditionally without addressing revocation or horizontal scaling tradeoffs."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "If you add a Redis check on every request to validate a JWT blocklist, how does that affect the stateless argument?"
+    ]
+  },
+  {
+    "id": "backend-background-queue-vs-sync-request-explain-intermediate",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["FastAPI", "Queues", "UX"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A product manager asks why generating an AI technical assessment report returns a pending status and polls for completion instead of waiting inside a single POST request like smaller form saves. Explain the latency, timeout, and reliability tradeoff clearly.",
+    "expected_concepts": ["gateway timeouts", "worker isolation", "retry resilience", "polling or SSE UX"],
+    "scoring_rubric": {
+      "excellent": "Explains HTTP proxy/load-balancer timeouts, worker slot exhaustion during 15-30s LLM calls, and lost work if a browser disconnects, contrasting with reliable queued processing and clear UI progress states.",
+      "adequate": "Explains timeout limits and user drop-off risks of slow synchronous requests versus background processing.",
+      "poor": "Says it is too hard to wait without explaining connection timeouts, server capacity, or failure recovery."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How do you keep the user experience responsive while the background job is running?"
+    ]
+  },
+  {
+    "id": "backend-api-versioning-breaking-change-stakeholder-intermediate",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["REST", "APIs", "Product"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A stakeholder wants to rename several JSON response fields and change a flat string field into a nested object on an existing public API endpoint this sprint. Explain the breaking-change risk and propose a backward-compatible rollout plan.",
+    "expected_concepts": ["backward compatibility", "additive changes", "deprecation window", "API versioning"],
+    "scoring_rubric": {
+      "excellent": "Explains how renaming or re-typing breaks existing mobile and partner clients immediately, and proposes additive fields, a deprecation period with telemetry, or a new /v2 endpoint before removing old fields.",
+      "adequate": "Identifies breaking client impact and suggests additive transitions or versioned routes.",
+      "poor": "Agrees to rename fields in place without migration overlap or coordination."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "Which API changes are safe and non-breaking compared to renaming or removing fields?"
+    ]
+  },
+  {
+    "id": "backend-redis-caching-invalidation-tradeoff-intermediate",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["Redis", "PostgreSQL", "Performance"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate wants to wrap every PostgreSQL query in Redis caching right away to make the MVP feel faster. Explain the tradeoff between premature caching complexity and fixing database indexing and queries first.",
+    "expected_concepts": ["cache invalidation complexity", "stale data bugs", "query indexing first", "operational overhead"],
+    "scoring_rubric": {
+      "excellent": "Points out that caching adds stale-data bugs, dual-store failure modes, and invalidation complexity, recommending measuring slow endpoints and adding proper SQL indexes first before selectively caching hot read-heavy paths.",
+      "adequate": "Balances speed gains against invalidation bugs and recommends profiling SQL queries before adding Redis everywhere.",
+      "poor": "Dismisses caching completely or agrees to cache every table with no invalidation plan."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "What concrete metrics would tell you an endpoint genuinely needs a Redis cache?"
+    ]
+  },
+  {
+    "id": "backend-integration-tests-real-db-explain-intermediate",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["pytest", "PostgreSQL", "Testing"],
+    "difficulty": "intermediate",
+    "question_type": "communication",
+    "question_text": "A teammate writes all backend tests by mocking out SQLAlchemy queries so tests finish in half a second without PostgreSQL running. Explain the tradeoff between mocked unit tests and running API integration tests against a real PostgreSQL instance.",
+    "expected_concepts": ["test fidelity", "SQL dialect differences", "transaction rollback speed", "mock drift"],
+    "scoring_rubric": {
+      "excellent": "Explains that mocked ORM calls miss constraint violations, transaction isolation issues, migrations, and PostgreSQL-specific queries like pgvector, advocating fast unit tests for pure logic plus real-DB integration tests for persistence.",
+      "adequate": "Contrasts fast mocked unit tests with high-confidence real-database integration tests that catch SQL and constraint bugs.",
+      "poor": "Claims SQLite in-memory tests behave identically to PostgreSQL in all cases."
+    },
+    "time_limit_seconds": 420,
+    "follow_up_templates": [
+      "How can per-test database transaction rollbacks keep real PostgreSQL test suites fast?"
+    ]
+  },
+  {
+    "id": "backend-idempotency-keys-post-retries-advanced",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["REST", "PostgreSQL", "Distributed Systems"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "How do Idempotency-Key headers make non-idempotent POST endpoints (such as creating an interview invite or billing charge) safe under client retries and network timeouts? Describe how stored keys, payload hashes, and concurrent in-flight duplicates should be handled.",
+    "expected_concepts": ["Idempotency-Key", "request hash validation", "in-flight conflict locking", "cached response replay"],
+    "scoring_rubric": {
+      "excellent": "Stores key scoped by user plus request payload hash, acquires a lock or unique row before execution to handle concurrent identical retries (409/wait), rejects mismatched bodies with 422/409, and replays the stored response.",
+      "adequate": "Explains storing idempotency keys with response snapshots to replay duplicates safely and checking payload match.",
+      "poor": "Stores the key only in memory or forgets what happens if two identical retries arrive simultaneously."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How long should idempotency records be retained, and should 5xx errors be cached as completed results?"
+    ]
+  },
+  {
+    "id": "backend-optimistic-vs-pessimistic-locking-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "SQLAlchemy", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Compare optimistic locking (using a version column) with pessimistic locking (SELECT ... FOR UPDATE) in PostgreSQL when two concurrent requests try to update the same candidate slot or wallet balance. When does each approach fit best?",
+    "expected_concepts": ["version column CAS", "SELECT FOR UPDATE", "contention profile", "409 Conflict retry"],
+    "scoring_rubric": {
+      "excellent": "Contrasts check-and-set version increments (returning 409/retrying on conflict, suited to low contention or long human edits) with row-level DB locks (holding locks briefly under high contention without starving retries).",
+      "adequate": "Explains both locking mechanisms accurately and pairs optimistic with low contention and pessimistic with high contention.",
+      "poor": "Claims optimistic locking prevents dirty reads without checking rows_affected == 1."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why is SELECT FOR UPDATE unsuitable across two separate HTTP requests such as opening an edit form and saving it ten minutes later?"
+    ]
+  },
+  {
+    "id": "backend-cache-stampede-dogpile-mitigation-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Redis", "Caching", "Performance"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "What is a cache stampede (thundering herd) when a popular hot key expires in Redis under high traffic, and what are three distinct techniques to prevent it from overwhelming PostgreSQL?",
+    "expected_concepts": ["cache stampede", "singleflight mutex lock", "TTL jitter", "probabilistic early refresh"],
+    "scoring_rubric": {
+      "excellent": "Defines simultaneous misses hammering the DB on hot key expiry, and describes per-key mutex/singleflight coalescing, staggered TTL jitter, and background or probabilistic early recomputation (or stale-while-revalidate).",
+      "adequate": "Explains the thundering herd problem on key expiry and names at least two valid mitigations like locking and jitter.",
+      "poor": "Recommends removing TTLs completely or raising PostgreSQL connection limits as the primary fix."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What risk must you guard against if one worker acquires a Redis lock to rebuild the cache and crashes mid-query?"
+    ]
+  },
+  {
+    "id": "backend-ssrf-outbound-fetch-defense-advanced",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["Security", "HTTP", "Networking"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Suppose a backend feature fetches a candidate's GitHub portfolio URL or company webhook URL provided by a user. What is Server-Side Request Forgery (SSRF), and why is checking only that the URL starts with https:// insufficient to block attacks against internal metadata services?",
+    "expected_concepts": ["SSRF", "cloud metadata 169.254.169.254", "DNS resolution validation", "redirect disabling"],
+    "scoring_rubric": {
+      "excellent": "Explains reaching internal IPs or cloud metadata endpoints via attacker URLs, notes DNS rebinding and 302 redirects bypass naive hostname allowlists, and enforces resolved-IP private-range blocking plus disabled or re-validated redirects.",
+      "adequate": "Identifies internal network/metadata exposure via SSRF and recommends IP range checks and redirect controls.",
+      "poor": "Assumes checking hostname != 'localhost' stops SSRF."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How does DNS rebinding defeat a naive validator that resolves the hostname once before calling an HTTP library?"
+    ]
+  },
+  {
+    "id": "backend-transactional-outbox-pattern-advanced",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["PostgreSQL", "Queues", "Distributed Systems"],
+    "difficulty": "advanced",
+    "question_type": "text",
+    "question_text": "Why is writing to PostgreSQL and immediately publishing an event to a message broker inside an API handler vulnerable to dual-write inconsistency? Explain how the transactional outbox pattern guarantees atomic state and event delivery.",
+    "expected_concepts": ["dual-write problem", "outbox table", "ACID transaction", "at-least-once relay"],
+    "scoring_rubric": {
+      "excellent": "Shows how a crash between DB commit and broker publish (or failed commit after publish) leaves state and events out of sync, and uses an outbox table in the same DB transaction plus a relay worker with idempotent consumers.",
+      "adequate": "Explains dual-write failure modes and saving events to a database outbox table inside the same transaction.",
+      "poor": "Assumes wrapping Redis/RabbitMQ publish inside a SQL try/except block makes both atomic."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why do consumers of an outbox relay still need to be idempotent?"
+    ]
+  },
+  {
+    "id": "backend-dlq-poison-pill-queue-advanced",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["Queues", "Workers", "Resilience"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "Why do production worker queues route messages to a Dead-Letter Queue (DLQ) after a bounded number of failed retries?",
+    "expected_concepts": ["dead-letter queue", "poison pill isolation", "retry budget", "manual inspection"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "c",
+        "options": [
+          {"id": "a", "text": "To automatically delete failed jobs without logging so disk usage stays flat"},
+          {"id": "b", "text": "To execute failed jobs with elevated database privileges"},
+          {"id": "c", "text": "To isolate unprocessable poison-pill messages so they stop blocking healthy jobs and can be inspected or replayed later"},
+          {"id": "d", "text": "To convert asynchronous background jobs back into synchronous HTTP responses"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-jwt-alg-none-signature-verify-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["JWT", "Security", "Auth"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "When verifying an incoming JWT on the backend, why must the verifier explicitly pin allowed signing algorithms (such as algorithms=['HS256'] or ['RS256']) rather than trusting the alg header inside the token?",
+    "expected_concepts": ["JWT algorithm confusion", "alg none attack", "key confusion", "explicit algorithm allowlist"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "d",
+        "options": [
+          {"id": "a", "text": "Pinning algorithms compresses the token header to save bandwidth"},
+          {"id": "b", "text": "Tokens without an explicit server algorithm always fail TLS handshakes"},
+          {"id": "c", "text": "Trusting the header prevents expiration timestamps from being checked"},
+          {"id": "d", "text": "Attackers can spoof alg=none or switch RS256 to HS256 signed with the public key to forge arbitrary claims"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-read-replica-replication-lag-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["PostgreSQL", "Scaling", "Backend"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "An API sends all writes to the PostgreSQL primary and routes all GET requests to an asynchronous read replica. What bug appears immediately after a user updates their profile and redirects to view it?",
+    "expected_concepts": ["replication lag", "read-your-writes consistency", "primary routing", "stale reads"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "a",
+        "options": [
+          {"id": "a", "text": "Stale reads due to replication lag, making the user temporarily see their old profile until the replica catches up"},
+          {"id": "b", "text": "The read replica automatically rolls back the primary database write"},
+          {"id": "c", "text": "PostgreSQL rejects all SELECT queries whenever a write occurred within one second"},
+          {"id": "d", "text": "The HTTP redirect drops the user's Authorization header"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-graceful-shutdown-inflight-requests-advanced",
+    "role": "backend",
+    "category": "role_specific",
+    "tech_stack": ["FastAPI", "Operations", "HTTP"],
+    "difficulty": "advanced",
+    "question_type": "mcq",
+    "question_text": "What happens during a rolling deployment if a backend container handles SIGTERM by immediately terminating its process instead of performing graceful shutdown?",
+    "expected_concepts": ["graceful shutdown", "SIGTERM handling", "in-flight request draining", "connection pool cleanup"],
+    "scoring_rubric": {
+      "mcq": {
+        "correct_option_id": "b",
+        "options": [
+          {"id": "a", "text": "The load balancer automatically replays all interrupted POST requests safely"},
+          {"id": "b", "text": "In-flight HTTP requests fail mid-flight with 502/connection resets and open DB connections/jobs abort uncleanly"},
+          {"id": "c", "text": "PostgreSQL locks all tables until the container finishes restarting"},
+          {"id": "d", "text": "Docker waits indefinitely for a SIGKILL without stopping the old container"}
+        ]
+      }
+    },
+    "time_limit_seconds": 120,
+    "follow_up_templates": []
+  },
+  {
+    "id": "backend-multi-step-assessment-submission-api-advanced",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["FastAPI", "PostgreSQL", "Queues"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design the backend workflow for an AI technical assessment where a candidate starts a timed session, submits individual answers, finalizes the attempt, and receives an AI-evaluated report. Address timer enforcement on the server, idempotent submissions, fallback if the primary LLM times out, and report readiness status.",
+    "expected_concepts": ["server-side deadline", "state machine transitions", "provider fallback metadata", "async evaluation job"],
+    "scoring_rubric": {
+      "excellent": "Enforces authoritative server deadlines with grace window, models valid session state transitions (in_progress -> submitted -> evaluated), handles duplicate answer saves idempotently, and queues AI scoring with provider fallback metadata.",
+      "adequate": "Covers session creation, answer persistence, server time checks, and background AI scoring with fallback.",
+      "poor": "Trusts client-submitted elapsed time or leaves completed sessions open to post-submit answer tampering."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How do you prevent a candidate from calling the submit endpoint twice simultaneously to trigger duplicate LLM evaluations?"
+    ]
+  },
+  {
+    "id": "backend-reliable-notification-worker-dlq-advanced",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["Queues", "Redis", "PostgreSQL"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a reliable background worker architecture for sending interview invitation emails and webhooks at scale. Address at-least-once delivery, deduplication so candidates are not emailed twice on worker restarts, bounded retries, and dead-letter recovery.",
+    "expected_concepts": ["at-least-once delivery", "idempotency deduplication", "exponential backoff", "DLQ replay"],
+    "scoring_rubric": {
+      "excellent": "Tracks delivery status and unique idempotency keys in DB before external sends, distinguishes transient vs permanent provider failures, applies bounded retries with jitter, and supports audited DLQ inspection and replay.",
+      "adequate": "Uses persistent job queues, retry backoff, DLQ routing, and delivery tracking to minimize duplicate emails.",
+      "poor": "Assumes queues give exactly-once execution automatically without consumer-side deduplication."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What happens if the worker crashes right after the email provider accepts the message, before the worker marks the job complete?"
+    ]
+  },
+  {
+    "id": "backend-distributed-rate-limiter-redis-advanced",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["Redis", "FastAPI", "Distributed Systems"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a distributed per-tenant API rate limiter shared across multiple FastAPI replicas using Redis. Cover atomicity to prevent race conditions under concurrent bursts, standard rate-limit headers, and fail-open versus fail-closed behavior if Redis becomes unavailable.",
+    "expected_concepts": ["atomic Redis Lua script", "token bucket or sliding window", "X-RateLimit headers", "graceful degradation"],
+    "scoring_rubric": {
+      "excellent": "Uses atomic Redis Lua scripts (or sorted-set/token-bucket transactions) to avoid read-then-write races, emits Retry-After and X-RateLimit headers, and defines explicit fail-open vs fail-closed policy per route criticality.",
+      "adequate": "Implements shared Redis atomic counters across replicas, returns standard rate-limit headers, and considers Redis downtime.",
+      "poor": "Performs non-atomic GET then SET in application logic allowing concurrent bursts to bypass limits."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Which routes should fail closed versus fail open during a Redis outage?"
+    ]
+  },
+  {
+    "id": "backend-oauth2-pkce-refresh-rotation-advanced",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["OAuth2", "JWT", "Security"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design session renewal for a web app using short-lived JWT access tokens and rotating refresh tokens stored hashed in PostgreSQL. Explain refresh token rotation, reuse detection when a stolen refresh token is replayed, and multi-device logout.",
+    "expected_concepts": ["refresh token rotation", "reuse detection", "token family revocation", "hashed token storage"],
+    "scoring_rubric": {
+      "excellent": "Stores SHA-256 hashes of refresh tokens grouped by session/family, issues a new token while invalidating the old one atomically on refresh, and revokes the entire token family immediately if an already-used token is replayed.",
+      "adequate": "Rotates refresh tokens on every refresh call, stores hashed tokens in DB, and revokes sessions on reuse or logout.",
+      "poor": "Stores raw refresh tokens in DB or leaves previous refresh tokens valid until expiry after rotation."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What legitimate frontend race condition can trigger false reuse detection when two browser tabs refresh simultaneously?"
+    ]
+  },
+  {
+    "id": "backend-zero-downtime-schema-api-rollout-advanced",
+    "role": "backend",
+    "category": "system_design",
+    "tech_stack": ["PostgreSQL", "Alembic", "FastAPI"],
+    "difficulty": "advanced",
+    "question_type": "system_design",
+    "question_text": "Design a zero-downtime deployment plan to rename and split a candidate location column into city and country fields across a live PostgreSQL database and rolling API instances. Detail the expand-and-contract migration phases.",
+    "expected_concepts": ["expand and contract", "dual-write phase", "rolling deploy compatibility", "backfill batching"],
+    "scoring_rubric": {
+      "excellent": "Phases rollout across nullable new columns, dual-write + fallback reads in API v1.1, batched backfill, switching reads to new columns, and dropping the legacy column only after all old API instances drain.",
+      "adequate": "Adds new columns first, backfills data, updates API instances, and removes the old column in a later release.",
+      "poor": "Renames the column in a single migration while old API containers are still querying the old name."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why should large table backfills run in bounded batches rather than a single giant UPDATE?"
+    ]
+  },
+  {
+    "id": "backend-duplicate-charge-webhook-retry-advanced",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "Webhooks", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A payment webhook handler checks if event_id exists in processed_events, credits the customer wallet, and then inserts event_id. Under bursty retries, two identical webhooks arrive 10ms apart and credit the customer twice. Explain the race condition and fix it atomically.",
+    "expected_concepts": ["TOCTOU race condition", "unique constraint insert first", "transaction atomicity", "ON CONFLICT DO NOTHING"],
+    "scoring_rubric": {
+      "excellent": "Diagnoses check-then-act (TOCTOU) race under READ COMMITTED, fixes it by inserting into processed_events with a PRIMARY/UNIQUE key (ON CONFLICT DO NOTHING RETURNING) inside the same transaction before crediting.",
+      "adequate": "Identifies the concurrent race between the check and insert and uses a database unique constraint inside one transaction.",
+      "poor": "Suggests adding a 1-second sleep or checking only in an application-level dictionary."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why does checking existence first fail even inside a READ COMMITTED transaction?"
+    ]
+  },
+  {
+    "id": "backend-read-after-write-replica-lag-bug-advanced",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "FastAPI", "Distributed Systems"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "After publishing a verified candidate profile, 10% of users immediately get a 404 or see 'Draft' status on the confirmation redirect, then see 'Published' two seconds later. Logs show writes hit the primary DB while GETs hit a read replica. How do you diagnose and fix read-your-writes consistency without overloading the primary?",
+    "expected_concepts": ["replication lag", "read-your-writes", "pinned primary window", "LSN tracking"],
+    "scoring_rubric": {
+      "excellent": "Attributes the transient 404/Draft view to async replica lag, confirms via replica replay delay metrics, and routes critical post-mutation reads or short user-pinned sessions to the primary (or waits for WAL LSN).",
+      "adequate": "Identifies replica lag and routes immediate post-write reads to the primary database.",
+      "poor": "Suggests adding a fixed time.sleep(3) in the POST handler before returning."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How could a short-lived cookie or Redis flag track which users recently performed a write?"
+    ]
+  },
+  {
+    "id": "backend-cache-stampede-expiry-spike-advanced",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Redis", "PostgreSQL", "Performance"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "Every day at 09:00 UTC, an API suffers a 30-second PostgreSQL CPU spike to 100% and request timeouts, even though total traffic stayed flat. Investigation shows a nightly cron warms 5,000 homepage feed keys in Redis all with an exact 3600-second TTL. Explain why the spike happens and how to fix it.",
+    "expected_concepts": ["synchronized TTL expiry", "cache stampede", "TTL jitter", "singleflight coalescing"],
+    "scoring_rubric": {
+      "excellent": "Explains that identical TTLs cause all 5,000 keys to expire simultaneously at 09:00 triggering concurrent DB rebuilds, and fixes it with randomized TTL jitter, staggered warming, and singleflight request coalescing.",
+      "adequate": "Identifies synchronized TTL expiration causing mass cache misses and adds random TTL jitter.",
+      "poor": "Blames the cron schedule alone without addressing synchronized expiration or concurrent miss rebuilds."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How does background refresh before expiry complement TTL jitter for the hottest keys?"
+    ]
+  },
+  {
+    "id": "backend-deadlock-inconsistent-lock-order-advanced",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["PostgreSQL", "SQLAlchemy", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A batch job and an API endpoint randomly fail in PostgreSQL with 'deadlock detected' when transferring credits between two accounts A and B concurrently. Why do deadlocks happen here, and how do you eliminate them permanently?",
+    "expected_concepts": ["lock acquisition ordering", "canonical ID sort", "PostgreSQL deadlock", "bounded retry"],
+    "scoring_rubric": {
+      "excellent": "Explains circular lock wait when TX1 locks A then B while TX2 locks B then A, and eliminates the cycle by locking rows in deterministic sorted ID order (plus keeping transactions short with deadlock retry as safety net).",
+      "adequate": "Diagnoses opposite lock acquisition order and enforces consistent sorted row locking order.",
+      "poor": "Suggests locking the entire table on every request without considering throughput."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "What happens in SQL if you run two separate UPDATE statements without sorting the target IDs first?"
+    ]
+  },
+  {
+    "id": "backend-memory-leak-unclosed-http-clients-advanced",
+    "role": "backend",
+    "category": "debugging",
+    "tech_stack": ["Python", "FastAPI", "Networking"],
+    "difficulty": "advanced",
+    "question_type": "scenario",
+    "question_text": "A FastAPI service calling NVIDIA and Gemini AI endpoints experiences steadily climbing RSS memory and eventually hits 'Too many open files' errors after 12 hours of traffic. Inspecting the AI service helper shows it instantiates a new httpx.AsyncClient() on every request without a context manager or shared singleton. Explain the resource leak and fix it.",
+    "expected_concepts": ["file descriptor leak", "connection pool reuse", "FastAPI lifespan", "async context manager"],
+    "scoring_rubric": {
+      "excellent": "Explains each unclosed AsyncClient leaks TCP sockets and SSL/connection pool objects until file descriptors exhaust, and fixes it by creating a single shared AsyncClient in FastAPI lifespan closed cleanly on shutdown.",
+      "adequate": "Identifies unclosed HTTP clients leaking sockets and shares a lifecycle-managed client or uses async with.",
+      "poor": "Suggests raising OS ulimit indefinitely without fixing the leaked client instances."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Why is a single app-lifespan AsyncClient usually better than opening and closing a new client inside async with on every request?"
+    ]
+  },
+  {
+    "id": "backend-idempotent-request-middleware-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Concurrency"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write an async execute_idempotent(store, key, payload_hash, handler) helper in Python or TypeScript. If key already completed with the same payload_hash, return the stored result without re-running handler; if payload_hash differs, raise a conflict error; if another call for key is currently in progress, reject or coalesce cleanly and clear in-progress state on failure.",
+    "expected_concepts": ["idempotency store", "payload hash check", "in-flight guard", "failure cleanup"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Handles completed hit, hash mismatch conflict, and concurrent in-flight state cleanly (via status tracking or shared future), guarantees cleanup in try/except/finally so transient handler errors do not leave keys permanently stuck.",
+      "adequate": "Checks stored key and hash, blocks concurrent execution, caches success, and clears lock on failure.",
+      "poor": "Leaves key stuck in 'processing' forever when handler raises an exception or ignores hash mismatches."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "What changes when moving this in-memory store interface to Redis or PostgreSQL across multiple API workers?"
+    ]
+  },
+  {
+    "id": "backend-circuit-breaker-wrapper-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Resilience"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write an async CircuitBreaker class in Python or TypeScript supporting closed, open, and half_open states with failure_threshold and recovery_timeout_seconds. When open, fail fast without invoking the wrapped call until recovery_timeout_seconds elapses, then allow a probe call in half_open to close or re-open the breaker.",
+    "expected_concepts": ["circuit breaker state machine", "fail-fast protection", "half-open probe", "failure threshold reset"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Transitions cleanly between closed, open, and half_open using monotonic clock time, limits half_open probes, resets failure count on success, and trips immediately back to open if the probe fails.",
+      "adequate": "Implements closed/open/half_open transitions with failure threshold and recovery cooldown timing.",
+      "poor": "Continues calling the failing downstream service while open or never resets back to closed after recovery."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "Why should 4xx client validation errors usually NOT count toward tripping a downstream circuit breaker?"
+    ]
+  },
+  {
+    "id": "backend-async-worker-concurrency-pool-advanced",
+    "role": "backend",
+    "category": "technical_fundamentals",
+    "tech_stack": ["Python", "TypeScript", "Async"],
+    "difficulty": "advanced",
+    "question_type": "coding",
+    "question_text": "Write an async run_bounded(items, worker_fn, max_concurrency) utility in Python or TypeScript that processes all items concurrently with at most max_concurrency tasks active simultaneously, preserves result ordering aligned with items, and captures per-item successes or errors without aborting remaining items.",
+    "expected_concepts": ["semaphore concurrency bound", "order preservation", "isolated error capture", "async task orchestration"],
+    "scoring_rubric": {
+      "requires_code": true,
+      "excellent": "Enforces max_concurrency via asyncio.Semaphore or worker pool, preserves exact input order, catches per-item exceptions into structured result entries, and validates max_concurrency >= 1.",
+      "adequate": "Caps simultaneous tasks at max_concurrency, returns results in input order, and isolates item errors.",
+      "poor": "Runs sequentially one-by-one, fires all items unbounded at once, or crashes the whole batch on one item error."
+    },
+    "time_limit_seconds": 900,
+    "follow_up_templates": [
+      "How does asyncio.Semaphore differ from splitting items into fixed batches of size N?"
+    ]
+  },
+  {
+    "id": "backend-eventual-consistency-search-stakeholder-advanced",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["pgvector", "Queues", "Search"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A recruiter stakeholder reports that a candidate who published their profile 10 seconds ago does not appear immediately in semantic vector search, because embedding generation runs asynchronously in a background queue. Explain eventual consistency and the UX tradeoff versus blocking the candidate's publish button.",
+    "expected_concepts": ["eventual consistency", "async embedding latency", "publish availability", "UX status indicator"],
+    "scoring_rubric": {
+      "excellent": "Explains that decoupling slow AI embedding calls keeps publish reliable even if embedding APIs slow down, frames the short indexing delay in plain product terms, and suggests showing 'Indexing for search' status or fast keyword fallback.",
+      "adequate": "Explains why async embedding indexing trades immediate visibility for publish reliability and suggests clear UI feedback.",
+      "poor": "Blames database latency without explaining async indexing or proposes making publish fail whenever embeddings slow down."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How could keyword search cover the 10-second gap before the vector embedding finishes?"
+    ]
+  },
+  {
+    "id": "backend-rate-limiting-false-positives-tradeoff-advanced",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["Redis", "Security", "APIs"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Security asks for strict per-IP rate limiting of 20 requests per minute across the whole platform, while customer support worries campus career fairs where 80 students share one university Wi-Fi IP will get blocked. Explain the tradeoff and propose a nuanced policy to both stakeholders.",
+    "expected_concepts": ["shared NAT false positives", "route-tiered limits", "authenticated user keys", "security vs usability"],
+    "scoring_rubric": {
+      "excellent": "Balances brute-force defense against shared-NAT collateral damage by recommending strict limits on unauthenticated auth/signup routes, higher or user-ID-keyed limits on authenticated APIs, and clear 429 Retry-After responses.",
+      "adequate": "Identifies the shared-IP campus issue and proposes keying authenticated requests by user ID while keeping strict auth limits.",
+      "poor": "Sides completely with removing all rate limits or keeping a single harsh IP cap across every endpoint."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How can you monitor false-positive 429s after rolling out a new rate-limit rule?"
+    ]
+  },
+  {
+    "id": "backend-monolith-vs-early-microservices-explain-advanced",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["FastAPI", "PostgreSQL", "Architecture"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A teammate suggests splitting a 4-person startup's FastAPI backend into six separate microservices (auth, profiles, assessments, search, invites, notifications) before launch. Explain the operational tradeoff and advocate for a modular monolith with clear boundaries instead.",
+    "expected_concepts": ["modular monolith", "distributed complexity", "network latency and transactions", "team size fit"],
+    "scoring_rubric": {
+      "excellent": "Explains distributed overhead (network hops, cross-service transactions, tracing, deployment coordination, schema drift) relative to a small team, while keeping clean internal module boundaries so heavy workers or services can extract later.",
+      "adequate": "Contrasts microservice operational overhead with modular monolith velocity and recommends extracting only proven bottlenecks later.",
+      "poor": "Says microservices are never useful or agrees to split everything upfront without citing team or operational costs."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Which single component in an AI assessment platform is still worth isolating as a separate worker process early on?"
+    ]
+  },
+  {
+    "id": "backend-dlq-alerting-operational-cost-explain-advanced",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["Queues", "Operations", "Reliability"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "Your team added a Dead-Letter Queue (DLQ) for failed AI evaluation jobs, yet nobody monitors it until a candidate complains days later. Explain to engineering leadership why an unmonitored DLQ creates silent data loss risk and what alerting and replay practices are needed.",
+    "expected_concepts": ["silent failures", "DLQ alerting", "idempotent replay runbook", "user status visibility"],
+    "scoring_rubric": {
+      "excellent": "Explains that a DLQ only protects the main queue unless paired with depth alerts, structured error reasons, safe replay tooling, and surfaced 'evaluation delayed/failed' states for users.",
+      "adequate": "Highlights the gap between capturing failed jobs and actually alerting, triaging, and replaying them.",
+      "poor": "Suggests setting infinite retries on the main queue instead of using and monitoring a DLQ."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "Before replaying 50 messages from a DLQ after fixing a bug, what precaution should you take?"
+    ]
+  },
+  {
+    "id": "backend-backward-compatible-migrations-stakeholder-advanced",
+    "role": "backend",
+    "category": "communication",
+    "tech_stack": ["PostgreSQL", "Alembic", "Deployment"],
+    "difficulty": "advanced",
+    "question_type": "communication",
+    "question_text": "A product stakeholder wants a quick database column rename and NOT NULL constraint deployed during midday traffic with zero downtime. Explain why naive destructive migrations lock tables or crash live API pods, and outline the safe multi-step tradeoff.",
+    "expected_concepts": ["ACCESS EXCLUSIVE lock", "rolling deploy skew", "expand-and-contract", "maintenance vs velocity"],
+    "scoring_rubric": {
+      "excellent": "Translates table rewrite locks and running-container schema mismatch into concrete outage risk, and explains why expand-and-contract takes two small deployments to guarantee zero-downtime safety.",
+      "adequate": "Explains why renaming or locking live columns breaks running API instances and proposes phased migrations.",
+      "poor": "Assumes Alembic migrations run instantaneously with no locking or version skew during rolling deploys."
+    },
+    "time_limit_seconds": 600,
+    "follow_up_templates": [
+      "How can PostgreSQL NOT VALID check constraints avoid holding long locks when validating existing rows?"
+    ]
+  }
+]

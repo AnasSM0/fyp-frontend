@@ -1,5 +1,8 @@
 "use client";
 
+import { TranscriptView } from "@/components/dashboard/transcript-view";
+import { getCandidateTranscript } from "@/lib/api/recruiter-marketplace-service";
+import type { CandidateTranscript } from "@/lib/api/types";
 import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -50,6 +53,15 @@ export default function CandidateProfilePage() {
   const [hasInvite, setHasInvite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [transcript, setTranscript] = useState<CandidateTranscript | null>(null);
+  const [transcriptError, setTranscriptError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== "Assessment Evidence" || !candidate || transcript) return;
+    getCandidateTranscript(candidate.candidate_id)
+      .then(setTranscript)
+      .catch((requestError) => setTranscriptError(recruiterMarketplaceErrorMessage(requestError)));
+  }, [activeTab, candidate, transcript]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -129,6 +141,11 @@ export default function CandidateProfilePage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">{candidate.full_name || "Candidate"}</h1>
+                {candidate.identity_hidden && (
+                  <span className="rounded-full border border-[var(--color-border)] px-3 py-1 text-[11px] font-bold text-[var(--color-text-muted)]">
+                    Anonymous: name revealed after you send a bid
+                  </span>
+                )}
                 <MarketplaceStatusBadge status="published" label="Published" />
                 {isSaved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
                 {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}
@@ -202,20 +219,23 @@ export default function CandidateProfilePage() {
 
           {activeTab === "Assessment Evidence" && (
             <Panel title="Assessment Evidence" icon={ShieldCheck}>
-              <div className="space-y-4">
-                {(report?.question_feedback_preview || []).map((item, index) => (
-                  <div key={`${item.question_id ?? index}`} className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                    <div className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Question {index + 1}</div>
-                    <p className="mt-2 text-[14px] leading-6 text-[var(--color-text-primary)]">{String(item.feedback || item.question_text || "Feedback unavailable.")}</p>
-                  </div>
-                ))}
-                {(report?.growth_areas || []).map((item) => (
-                  <div key={item} className="rounded-[12px] border border-[var(--color-border)] bg-white p-4 text-[14px] text-[var(--color-text-secondary)]">Growth area: {item}</div>
-                ))}
-                <div className="pt-2">
-                  <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Integrity review</div>
-                  <IntegrityEvidenceList evidence={report?.integrity_evidence} />
-                </div>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[13px] text-[var(--color-text-secondary)]">
+                  Full interview transcript: every question, follow-up, answer and code, with the AI evaluation.
+                </p>
+                <Link
+                  href={`/dashboard/company/candidate/report?candidateId=${candidate.candidate_id}`}
+                  className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[12px] font-bold text-[var(--color-accent)]"
+                >
+                  One-page technical report
+                </Link>
+              </div>
+              {transcriptError && <p className="text-[13px] text-red-600">{transcriptError}</p>}
+              {!transcript && !transcriptError && <p className="text-[13px] text-[var(--color-text-muted)]">Loading transcript…</p>}
+              {transcript && <TranscriptView transcript={transcript} />}
+              <div className="mt-6">
+                <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Integrity review</div>
+                <IntegrityEvidenceList evidence={report?.integrity_evidence} />
               </div>
             </Panel>
           )}

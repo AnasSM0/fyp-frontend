@@ -7,6 +7,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from app.services.candidate_embedding_service import scrub_candidate_name
+from app.services.notification_service import notify
+from app.services.identity_service import bid_candidate_ids, display_name, display_text, identity_visible
+from app.models.semantic import RecruiterSearch
 from app.services.skill_tags_service import verified_skill_names
 from app.services.candidate_search_service import semantic_percent_by_candidate
 from app.models.assessment import AssessmentSession
@@ -152,8 +156,9 @@ def question_feedback_preview(report: EvaluationReport) -> list[dict]:
 
 
 def profile_search_text(profile: CandidateProfile, report: EvaluationReport) -> str:
+    # An anonymous candidate must not be findable by their real name.
     parts = [
-        profile.full_name,
+        None if getattr(profile, "anonymous_until_bid", False) else profile.full_name,
         profile.target_role,
         profile.university,
         profile.degree,
@@ -166,7 +171,10 @@ def profile_search_text(profile: CandidateProfile, report: EvaluationReport) -> 
         str((report.report_json or {}).get("project_quality", "")),
         str((report.report_json or {}).get("role_fit", "")),
     ]
-    return " ".join(part for part in parts if part)
+    text = " ".join(part for part in parts if part)
+    if getattr(profile, "anonymous_until_bid", False):
+        text = scrub_candidate_name(text, profile.full_name)
+    return text
 
 
 def keyword_score(
@@ -190,6 +198,10 @@ def keyword_score(
         base = min(100, report.verified_score)
         return round(base, 2), list(profile_skills)[:5]
     matched_terms = requested & candidate_terms
+    if not matched_terms:
+        # Nothing the recruiter asked for appears in this profile; the verified
+        # bonus alone must not make it a "match".
+        return 0.0, []
     matched_skills = sorted(skill for skill in profile_skills if skill in matched_terms or any(part in matched_terms for part in tokens(skill)))
     overlap_score = (len(matched_terms) / max(1, len(requested))) * 70
     skill_bonus = min(20, len(matched_skills) * 5)
@@ -233,12 +245,14 @@ def candidate_item(
     match_percent: float,
     matched_skills: list[str],
     semantic_percent: float | None = None,
+    revealed_ids: set[str] | None = None,
 ) -> RecruiterCandidateSearchItem:
     invite = active_invites.get(profile.id)
+    revealed = revealed_ids if revealed_ids is not None else set(active_invites)
     return RecruiterCandidateSearchItem(
         candidate_id=profile.id,
         profile_id=profile.id,
-        full_name=profile.full_name,
+        full_name=display_name(profile, revealed),
         target_role=profile.target_role,
         university=profile.university,
         degree=profile.degree,
@@ -279,12 +293,26 @@ def search_recruiter_candidates(
     skill_list = [skill.strip() for skill in (skills or "").split(",") if skill.strip()]
     shortlisted_ids = recruiter_shortlisted_ids(db, recruiter)
     active_invites = recruiter_active_invites(db, recruiter)
+    revealed_ids = bid_candidate_ids(db, recruiter.id)
 
     # Free-text queries rank by semantic similarity of real embeddings (pgvector);
     # keyword overlap only covers candidates without a comparable vector.
     semantic: dict[str, float] = {}
     if q and q.strip():
-        semantic, _query_embedding = semantic_percent_by_candidate(db, q.strip())
+        semantic, query_embedding = semantic_percent_by_candidate(db, q.strip())
+        if page == 1:
+            db.add(
+                RecruiterSearch(
+                    recruiter_id=recruiter.id,
+                    query=q.strip()[:1000],
+                    filters_json={"skills": skill_list, "min_score": min_score, "role": role, "source": "v1_search"},
+                    result_count=0,
+                    fallback_mode_used=query_embedding.fallback_used,
+                    provider=query_embedding.provider,
+                    model=query_embedding.model,
+                )
+            )
+            db.commit()
 
     rows: list[tuple[CandidateProfile, EvaluationReport, float, list[str], float | None]] = []
     for profile, report in discoverable_profiles_with_reports(db):
@@ -337,6 +365,7 @@ def search_recruiter_candidates(
                 match_percent=score,
                 matched_skills=matched,
                 semantic_percent=semantic_percent,
+                revealed_ids=revealed_ids,
             )
             for profile, report, score, matched, semantic_percent in page_rows
         ],
@@ -356,6 +385,7 @@ def get_discoverable_profile_or_404(db: Session, candidate_id: str) -> tuple[Can
 
 
 def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateProfileResponse:
+    revealed_ids = bid_candidate_ids(db, recruiter.id)
     profile, report = get_discoverable_profile_or_404(db, candidate_id)
     shortlisted = candidate_id in recruiter_shortlisted_ids(db, recruiter)
     active_invite = recruiter_active_invites(db, recruiter).get(candidate_id)
@@ -365,7 +395,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         assessment_session_id=report.session_id,
         overall_score=round(report.verified_score, 2),
         role_fit=role_fit_text(report),
-        summary=report.recruiter_summary,
+        summary=display_text(report.recruiter_summary, profile, revealed_ids),
         strengths=report_strengths(report),
         growth_areas=report_growth_areas(report),
         question_feedback_preview=question_feedback_preview(report),
@@ -375,7 +405,8 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
     return RecruiterCandidateProfileResponse(
         candidate_id=profile.id,
         profile_id=profile.id,
-        full_name=profile.full_name,
+        full_name=display_name(profile, revealed_ids),
+        identity_hidden=not identity_visible(profile, revealed_ids),
         target_role=profile.target_role,
         university=profile.university,
         degree=profile.degree,
@@ -446,7 +477,7 @@ def shortlist_candidate(db: Session, recruiter: User, candidate_id: str) -> Recr
             actor_user_id=recruiter.id,
             event_type="candidate_shortlisted",
             title="Candidate shortlisted",
-            description=f"Shortlisted {profile.full_name or 'candidate'} for review.",
+            description=f"Shortlisted {display_name(profile, bid_candidate_ids(db, recruiter.id)) or 'candidate'} for review.",
             entity_type="candidate",
             entity_id=candidate_id,
             metadata={"candidate_id": candidate_id, "verified_score": report.verified_score},
@@ -512,6 +543,7 @@ def list_shortlisted_candidates(db: Session, recruiter: User) -> RecruiterCandid
                 active_invites=active_invites,
                 match_percent=score,
                 matched_skills=matched,
+                revealed_ids=bid_candidate_ids(db, recruiter.id),
             )
         )
     return RecruiterCandidateSearchResponse(
@@ -542,6 +574,14 @@ def invite_item(db: Session, invite: Invite) -> RecruiterInviteItem:
             university=profile.university,
             verified_score=round(report.verified_score, 2) if report else None,
         ),
+        salary_min=invite.salary_min,
+        salary_max=invite.salary_max,
+        currency=invite.currency,
+        perks=list(invite.perks or []),
+        interview_window=invite.interview_window,
+        response_message=invite.response_message,
+        responded_at=invite.responded_at,
+        interview_confirmed_at=invite.interview_confirmed_at,
     )
 
 
@@ -578,9 +618,13 @@ def create_recruiter_invite(db: Session, recruiter: User, payload: RecruiterInvi
         role_title=role_title,
         normalized_role_title=normalize_role_title(role_title),
         message=message,
-        salary_range=None,
+        salary_range=format_salary(payload.salary_min, payload.salary_max, payload.currency),
+        salary_min=payload.salary_min,
+        salary_max=payload.salary_max,
+        currency=payload.currency.upper() if (payload.salary_min or payload.salary_max) else None,
+        perks=payload.perks,
         opportunity_type=opportunity_type,
-        interview_window=None,
+        interview_window=payload.interview_window,
         note=None,
         status=PENDING,
     )
@@ -592,7 +636,7 @@ def create_recruiter_invite(db: Session, recruiter: User, payload: RecruiterInvi
         actor_user_id=recruiter.id,
         event_type="invite_sent",
         title="Invite sent",
-        description=f"Sent {role_title} request to {profile.full_name or 'candidate'}.",
+        description=f"Sent {role_title} bid to {profile.full_name or 'candidate'}.",
         entity_type="invite",
         entity_id=invite.id,
         metadata={"candidate_id": profile.id, "verified_score": report.verified_score},
@@ -608,34 +652,38 @@ def create_recruiter_invite(db: Session, recruiter: User, payload: RecruiterInvi
         entity_id=invite.id,
         metadata={"candidate_id": profile.id, "recruiter_id": recruiter.id},
     )
+    notify(
+        db,
+        user_id=profile.user_id,
+        type="bid_received",
+        title=f"New interview bid: {role_title}",
+        body=f"{company.company_name if company else 'A company'} sent you a bid"
+        + (f" ({invite.salary_range})" if invite.salary_range else "")
+        + ".",
+        entity_type="invite",
+        entity_id=invite.id,
+        link="/dashboard/student/requests",
+    )
     db.commit()
     db.refresh(invite)
     return invite_item(db, invite)
 
 
+def format_salary(minimum: int | None, maximum: int | None, currency: str | None) -> str | None:
+    if minimum is None and maximum is None:
+        return None
+    code = (currency or "PKR").upper()
+    if minimum is not None and maximum is not None:
+        return f"{code} {minimum:,} - {maximum:,}"
+    return f"{code} {minimum:,}+" if minimum is not None else f"up to {code} {maximum:,}"
+
+
 def candidate_requests(db: Session, candidate_user: User) -> CandidateRequestListResponse:
+    from app.services.bid_service import candidate_request_item
+
     profile = candidate_user.candidate_profile
     if profile is None:
         return CandidateRequestListResponse(items=[])
     rows = db.scalars(select(Invite).where(Invite.candidate_id == profile.id).order_by(desc(Invite.created_at))).all()
-    items = []
-    for invite in rows:
-        company: CompanyProfile | None = invite.company
-        items.append(
-            CandidateRequestItem(
-                id=invite.id,
-                recruiter_id=invite.recruiter_id,
-                company=CandidateRequestCompany(
-                    company_name=company.company_name if company else "Recruiter",
-                    recruiter_name=company.recruiter_name if company else invite.recruiter.email,
-                    industry=company.industry if company else None,
-                ),
-                role_title=invite.role_title,
-                message=invite.message,
-                interview_mode=invite.opportunity_type,
-                status=invite.status,
-                created_at=invite.created_at,
-                updated_at=invite.updated_at,
-            )
-        )
-    return CandidateRequestListResponse(items=items)
+    cache: dict = {}
+    return CandidateRequestListResponse(items=[candidate_request_item(db, invite, cache) for invite in rows])

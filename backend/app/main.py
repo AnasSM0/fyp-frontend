@@ -11,6 +11,9 @@ from app.api.routes import (
     health,
     integrity,
     invites,
+    leaderboard,
+    notifications,
+    recommendations,
     onboarding,
     profiles,
     recruiter_marketplace,
@@ -18,6 +21,7 @@ from app.api.routes import (
     search,
 )
 from app.core.config import get_settings, validate_runtime_settings
+from app.core.rate_limit import RateLimitMiddleware
 
 settings = get_settings()
 validate_runtime_settings(settings)
@@ -28,6 +32,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.add_middleware(RateLimitMiddleware, enabled=settings.rate_limit_enabled)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -52,3 +57,7 @@ app.include_router(invites.router)
 app.include_router(activity.router)
 app.include_router(recruiter_marketplace.recruiter_router)
 app.include_router(recruiter_marketplace.candidate_router)
+app.include_router(leaderboard.recruiter_router)
+app.include_router(leaderboard.candidate_router)
+app.include_router(recommendations.router)
+app.include_router(notifications.router)

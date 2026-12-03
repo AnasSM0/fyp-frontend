@@ -1,252 +1,261 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { 
-  Trophy, Brain, Briefcase, 
-  CheckCircle2, ChevronRight,
-  Medal, Star, Zap, Activity,
-  Code2, Users
-} from "lucide-react";
-import { MeshBackground } from "@/components/ui/mesh-background";
-import { AnimatedCounter, ScoreBar } from "@/components/ui/animated-counter";
-import { staggerContainer, staggerItem, EASE, fadeUp } from "@/lib/motion";
 import Link from "next/link";
-import { useMarketplaceStore } from "@/store/useMarketplaceStore";
+import { useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Bookmark, BookmarkCheck, Crown, Loader2, Medal, ShieldCheck, Trophy, Users } from "lucide-react";
+import { staggerContainer, staggerItem, fadeUp } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import {
+  getLeaderboard,
+  recruiterMarketplaceErrorMessage,
+  removeRecruiterShortlist,
+  shortlistRecruiterCandidate,
+} from "@/lib/api/recruiter-marketplace-service";
+import type { LeaderboardEntry, LeaderboardResponse } from "@/lib/api/types";
 
-// ── MOCK DATA ──────────────────────────────────────────────
-const topCandidates = [
-  {
-    id: "candidate-alex-chen",
-    rank: 1,
-    name: "Marcus Johnson",
-    role: "Lead Fullstack Developer",
-    score: 98,
-    avatar: "M",
-    skills: ["React", "TypeScript", "System Design"],
-    experience: "7 Years • FinTech",
-    aiSummary: "Perfect semantic fit. Marcus possesses advanced architectural patterns in React and has successfully led migrations similar to your current stack requirements.",
-    color: "from-amber-400 to-yellow-600",
-    badge: "Expert Match"
-  },
-  {
-    id: "candidate-priya-sharma",
-    rank: 2,
-    name: "Sarah Chen",
-    role: "Senior Frontend Engineer",
-    score: 94,
-    avatar: "S",
-    skills: ["Vue", "React", "Mentorship"],
-    experience: "5 Years • Startup",
-    aiSummary: "Highly relevant. Sarah recently completed a complex Vue-to-React migration. Exceptional communication scores and strong cultural fit.",
-    color: "from-slate-300 to-slate-500",
-    badge: "Excellent Fit"
-  },
-  {
-    id: "candidate-omar-hassan",
-    rank: 3,
-    name: "Elena Rodriguez",
-    role: "UI/UX Developer",
-    score: 91,
-    avatar: "E",
-    skills: ["React", "Framer Motion", "CSS"],
-    experience: "4 Years • Agency",
-    aiSummary: "Strong technical depth in UI execution. If your role requires heavy animation and pixel-perfect design system implementation, Elena is top-tier.",
-    color: "from-orange-400 to-orange-700",
-    badge: "Excellent Fit"
-  }
+const PAGE_SIZE = 20;
+const DOMAIN_ORDER = ["global", "frontend", "backend", "full_stack", "ai_ml", "database", "general"];
+const PODIUM_STYLE = [
+  "border-amber-400/40 bg-gradient-to-b from-amber-400/15 to-transparent",
+  "border-slate-400/40 bg-gradient-to-b from-slate-400/15 to-transparent",
+  "border-orange-500/40 bg-gradient-to-b from-orange-500/15 to-transparent",
 ];
 
-const extendedCandidates = [
-  { id: "candidate-sophie-laurent", rank: 4, name: "Sophie Laurent", role: "Cloud Infrastructure Engineer", experience: "Kubernetes platform projects", score: 88, skills: ["Go", "Kubernetes"] },
-  { id: "candidate-james-okafor", rank: 5, name: "James Okafor", role: "Full Stack Engineer", experience: "MERN product builds", score: 78, skills: ["React", "Express.js"] }
-];
+function initials(name: string | null) {
+  return (name || "?").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+}
 
-// ── COMPONENTS ─────────────────────────────────────────────
+export default function LeaderboardPage() {
+  const [domain, setDomain] = useState("global");
+  const [page, setPage] = useState(1);
+  const [board, setBoard] = useState<LeaderboardResponse | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-function PodiumCard({ c, isGold = false }: { c: any; isGold?: boolean }) {
-  const { savedCandidateIds, toggleSavedCandidate } = useMarketplaceStore();
-  const saved = savedCandidateIds.includes(c.id);
+  const load = useCallback(async (nextDomain: string, nextPage: number) => {
+    setState("loading");
+    setError(null);
+    try {
+      setBoard(await getLeaderboard(nextDomain, nextPage, PAGE_SIZE));
+      setState("ready");
+    } catch (err) {
+      setError(recruiterMarketplaceErrorMessage(err));
+      setState("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(domain, page);
+  }, [domain, page, load]);
+
+  const toggleShortlist = async (entry: LeaderboardEntry) => {
+    setBusyId(entry.candidate_id);
+    try {
+      if (entry.is_shortlisted) await removeRecruiterShortlist(entry.candidate_id);
+      else await shortlistRecruiterCandidate(entry.candidate_id);
+      setBoard((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) =>
+                item.candidate_id === entry.candidate_id ? { ...item, is_shortlisted: !item.is_shortlisted } : item
+              ),
+            }
+          : current
+      );
+    } catch (err) {
+      setError(recruiterMarketplaceErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const items = board?.items ?? [];
+  const podium = page === 1 ? items.slice(0, 3) : [];
+  const rest = page === 1 ? items.slice(3) : items;
+  const totalPages = board ? Math.max(1, Math.ceil(board.total / PAGE_SIZE)) : 1;
+  const domains = board?.domains ?? { global: "All roles" };
 
   return (
-    <motion.div
-      variants={staggerItem}
-      whileHover={{ y: -8, scale: 1.02 }}
-      className={`relative flex flex-col rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl transition-all hover:border-violet-500/40 ${
-        isGold ? "lg:scale-110 z-10 border-violet-500/30" : ""
-      }`}
-    >
-      {/* Rank Indicator */}
-      <div className={`absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full border text-[10px] font-bold uppercase tracking-widest ${
-        c.rank === 1 ? "bg-amber-500/20 border-amber-500/40 text-amber-300"
-          : c.rank === 2 ? "bg-slate-400/20 border-slate-400/40 text-slate-300"
-          : "bg-orange-500/20 border-orange-500/40 text-orange-300"
-      }`}>
-        Rank {c.rank}
-      </div>
-
-      <div className="flex flex-col items-center text-center mb-8">
-        <div className="relative mb-6">
-          <div className={`h-24 w-24 rounded-full bg-gradient-to-br ${c.color} flex items-center justify-center text-3xl font-bold text-white shadow-2xl`}>
-            {c.avatar}
-          </div>
-          {isGold && (
-            <div className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-violet-600 border-2 border-[#09090e] flex items-center justify-center">
-              <Trophy className="h-4 w-4 text-white" />
-            </div>
-          )}
+    <div className="mx-auto max-w-6xl px-4 py-8 md:px-8">
+      <motion.div initial="hidden" animate="visible" variants={fadeUp} className="mb-8">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-1 text-[12px] font-bold text-[var(--color-accent)]">
+          <Trophy className="h-3.5 w-3.5" /> Verified Talent Rankings
         </div>
-        
-        <h3 className="text-2xl font-bold text-white mb-1">{c.name}</h3>
-        <p className="text-white/40 text-sm font-medium mb-4">{c.role}</p>
-        
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/60">
-          <Briefcase className="h-3 w-3" /> {c.experience}
-        </div>
-      </div>
-
-      <div className="mb-8 p-4 rounded-2xl bg-white/5 border border-white/5">
-        <div className="flex items-center gap-2 mb-2 text-[10px] font-bold text-violet-400 uppercase tracking-widest">
-          <Brain className="h-3 w-3" /> AI Fit Insights
-        </div>
-        <p className="text-xs text-white/50 leading-relaxed italic">
-          "{c.aiSummary}"
+        <h1 className="text-[28px] font-bold text-[var(--color-text-primary)] md:text-[34px]">Leaderboard</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-6 text-[var(--color-text-secondary)]">
+          Published candidates ranked by Verified Score (70% AI assessment, 30% GPA, minus integrity penalty). Ranks update
+          as soon as a candidate retakes the assessment or their score changes.
         </p>
+      </motion.div>
+
+      <div className="mb-8 flex flex-wrap gap-2">
+        {DOMAIN_ORDER.filter((key) => key in domains || key === "global").map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              setDomain(key);
+              setPage(1);
+            }}
+            className={cn(
+              "rounded-full border px-4 py-2 text-[13px] font-bold transition-colors",
+              domain === key
+                ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
+                : "border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            )}
+          >
+            {key === "global" ? "Global" : domains[key] ?? key}
+          </button>
+        ))}
       </div>
 
-      <div className="mt-auto space-y-4">
-        <div className="flex justify-between items-end">
-          <div className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Verified Score</div>
-          <div className="text-2xl font-bold font-mono text-white">
-            <AnimatedCounter value={c.score} />
-            <span className="text-sm text-white/30">%</span>
-          </div>
+      {error && <div className="mb-6 rounded-[12px] border border-red-500/30 bg-red-500/10 p-4 text-[14px] text-red-600">{error}</div>}
+
+      {state === "loading" && (
+        <div className="flex items-center gap-2 text-[14px] text-[var(--color-text-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading rankings…
         </div>
-        <ScoreBar pct={c.score} color={isGold ? "from-violet-500 to-indigo-500" : "from-violet-500/50 to-indigo-500/50"} />
-        
-        <div className="flex gap-2 pt-2">
-          <Link href={`/dashboard/company/candidate?candidateId=${c.id}`} className="flex-1">
-            <button className="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition-colors">
-              VIEW PROFILE
-            </button>
-          </Link>
+      )}
+
+      {state === "ready" && items.length === 0 && (
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-8 text-center text-[14px] text-[var(--color-text-secondary)]">
+          No published candidates in {board?.domain_label ?? "this domain"} yet.
+        </div>
+      )}
+
+      {state === "ready" && podium.length > 0 && (
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="mb-10 grid gap-4 md:grid-cols-3">
+          {podium.map((entry, index) => (
+            <motion.div key={entry.candidate_id} variants={staggerItem} className={cn("rounded-[18px] border p-5", PODIUM_STYLE[index])}>
+              <div className="mb-4 flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[13px] font-bold text-[var(--color-text-secondary)]">
+                  {index === 0 ? <Crown className="h-4 w-4 text-amber-500" /> : <Medal className="h-4 w-4" />} #{entry.rank}
+                </span>
+                <span className="text-[12px] font-semibold text-[var(--color-text-muted)]">{entry.domain_label}</span>
+              </div>
+              <div className="mb-3 flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white">
+                  {initials(entry.full_name)}
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>
+                  <div className="text-[12px] text-[var(--color-text-muted)]">{entry.target_role}</div>
+                </div>
+              </div>
+              <div className="mb-3 text-[32px] font-bold text-[var(--color-text-primary)]">{Math.round(entry.verified_score)}</div>
+              <SkillList skills={entry.top_skills} />
+              <EntryActions entry={entry} busy={busyId === entry.candidate_id} onToggle={toggleShortlist} />
+            </motion.div>
+          ))}
+        </motion.div>
+      )}
+
+      {state === "ready" && rest.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+            <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">{board?.domain_label} rankings</h2>
+            <span className="flex items-center gap-2 text-[12px] font-bold text-[var(--color-text-muted)]">
+              <Users className="h-4 w-4" /> {board?.total} verified candidates
+            </span>
+          </div>
+          <div className="space-y-2">
+            {rest.map((entry) => (
+              <div
+                key={entry.candidate_id}
+                className="flex flex-col gap-3 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 md:flex-row md:items-center md:gap-5"
+              >
+                <div className="w-10 font-mono text-[18px] font-bold text-[var(--color-text-muted)]">#{entry.rank}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>
+                  <div className="text-[12px] text-[var(--color-text-muted)]">
+                    {entry.target_role} · {entry.domain_label}
+                  </div>
+                </div>
+                <SkillList skills={entry.top_skills} />
+                <div className="text-right">
+                  <div className="text-[20px] font-bold text-[var(--color-text-primary)]">{Math.round(entry.verified_score)}</div>
+                  <div className="flex items-center justify-end gap-1 text-[11px] text-[var(--color-text-muted)]">
+                    <ShieldCheck className="h-3 w-3" /> integrity {Math.round(entry.integrity_score)}
+                  </div>
+                </div>
+                <EntryActions entry={entry} busy={busyId === entry.candidate_id} onToggle={toggleShortlist} compact />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {state === "ready" && totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-center gap-3 text-[13px] font-bold">
           <button
-            onClick={() => toggleSavedCandidate(c.id)}
-            className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white transition-colors"
-            aria-label={saved ? "Remove from shortlist" : "Shortlist candidate"}
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((value) => value - 1)}
+            className="rounded-[10px] border border-[var(--color-border)] px-4 py-2 disabled:opacity-40"
           >
-            <Zap className="h-4 w-4" />
+            Previous
+          </button>
+          <span className="text-[var(--color-text-muted)]">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((value) => value + 1)}
+            className="rounded-[10px] border border-[var(--color-border)] px-4 py-2 disabled:opacity-40"
+          >
+            Next
           </button>
         </div>
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
 }
 
-// ── MAIN PAGE ─────────────────────────────────────────────
-
-export default function LeaderboardPage() {
-  const [loadedMore, setLoadedMore] = useState(false);
-
+function SkillList({ skills }: { skills: string[] }) {
+  if (!skills.length) return null;
   return (
-    <div className="relative min-h-screen bg-[#09090e] text-white">
-      <MeshBackground />
+    <div className="mb-3 flex flex-wrap gap-1.5 md:mb-0">
+      {skills.map((skill) => (
+        <span key={skill} className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text-secondary)]">
+          {skill}
+        </span>
+      ))}
+    </div>
+  );
+}
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-24 pb-48">
-        
-        {/* Header */}
-        <motion.div initial="hidden" animate="visible" variants={fadeUp} className="mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-violet-500/20 bg-violet-500/10 text-violet-400 text-xs font-semibold mb-6">
-            <Activity className="h-3.5 w-3.5" /> Live Talent Rankings
-          </div>
-          <h1 className="text-5xl font-bold tracking-tight mb-4">Elite Talent <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-indigo-400">Leaderboard</span></h1>
-          <p className="text-white/40 text-lg max-w-2xl leading-relaxed">
-            Candidates evaluated using semantic vector analysis across technical assessment data, reasoning quality, and communication benchmarks.
-          </p>
-        </motion.div>
-
-        {/* Podium */}
-        <motion.div 
-          variants={staggerContainer} initial="hidden" animate="visible"
-          className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-32 items-end"
-        >
-          {/* Rank 2 */}
-          <PodiumCard c={topCandidates[1]} />
-          
-          {/* Rank 1 */}
-          <PodiumCard c={topCandidates[0]} isGold />
-          
-          {/* Rank 3 */}
-          <PodiumCard c={topCandidates[2]} />
-        </motion.div>
-
-        {/* List View */}
-        <section>
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/5">
-            <h2 className="text-2xl font-bold">Verified Rankings</h2>
-            <div className="flex items-center gap-2 text-xs font-bold text-white/30 uppercase tracking-widest">
-              <Users className="h-4 w-4" /> 47 Candidates Verified
-            </div>
-          </div>
-
-          <motion.div 
-            variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }}
-            className="space-y-3"
-          >
-            {extendedCandidates.map((cand) => (
-              <motion.div 
-                key={cand.id} 
-                variants={staggerItem}
-                whileHover={{ x: 8, backgroundColor: "rgba(255,255,255,0.05)" }}
-                className="group flex flex-col gap-4 rounded-2xl border border-white/5 bg-white/[0.02] p-5 transition-all md:flex-row md:items-center md:gap-6"
-              >
-                <div className="w-8 font-mono text-lg font-bold text-white/20 group-hover:text-violet-400 transition-colors">
-                  {cand.rank}
-                </div>
-                
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-violet-600/50 to-indigo-700/50 flex items-center justify-center font-bold text-white">
-                  {cand.name[0]}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-bold text-white mb-0.5">{cand.name}</h4>
-                  <p className="text-xs text-white/40">{cand.role} • {cand.experience}</p>
-                </div>
-
-                <div className="hidden md:flex gap-2">
-                  {cand.skills.map(s => (
-                    <span key={s} className="px-2 py-1 rounded-lg bg-white/5 border border-white/5 text-[10px] text-white/40">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="text-right min-w-[120px]">
-                  <div className="text-xl font-bold font-mono text-white mb-1">
-                    {cand.score}%
-                  </div>
-                  <ScoreBar pct={cand.score} color="from-violet-500/40 to-indigo-500/40" />
-                </div>
-
-                <Link href={`/dashboard/company/candidate?candidateId=${cand.id}`} className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-white/70 hover:bg-violet-600 hover:text-white">
-                  Open Profile
-                  <ChevronRight className="h-4 w-4" />
-                </Link>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="flex justify-center mt-12">
-            <button
-              onClick={() => setLoadedMore(true)}
-              className="px-8 py-3 rounded-xl border border-white/10 hover:border-violet-500/30 text-white/50 hover:text-white font-bold text-sm transition-all"
-            >
-              {loadedMore ? "All demo talent loaded" : "Load More Talent"}
-            </button>
-          </motion.div>
-        </section>
-
-      </div>
+function EntryActions({
+  entry,
+  busy,
+  onToggle,
+  compact = false,
+}: {
+  entry: LeaderboardEntry;
+  busy: boolean;
+  onToggle: (entry: LeaderboardEntry) => void;
+  compact?: boolean;
+}) {
+  return (
+    <div className={cn("flex gap-2", compact ? "" : "mt-4")}>
+      <Link
+        href={`/dashboard/company/candidate?candidateId=${entry.candidate_id}`}
+        className="flex-1 rounded-[10px] bg-[var(--color-accent)] px-4 py-2 text-center text-[12px] font-bold text-white"
+      >
+        View profile
+      </Link>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onToggle(entry)}
+        aria-label={entry.is_shortlisted ? "Remove from shortlist" : "Shortlist candidate"}
+        className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[var(--color-text-secondary)] disabled:opacity-50"
+      >
+        {entry.is_shortlisted ? <BookmarkCheck className="h-4 w-4 text-[var(--color-accent)]" /> : <Bookmark className="h-4 w-4" />}
+      </button>
     </div>
   );
 }

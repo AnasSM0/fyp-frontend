@@ -2307,6 +2307,12 @@ def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
             report_json = dict(report.report_json or {})
             report_json["embedding_rebuild_warning"] = str(exc)
             report.report_json = report_json
+        try:
+            from app.services.notification_service import alert_recruiters_for_new_candidate
+
+            alert_recruiters_for_new_candidate(db, report.candidate.id, report.candidate.target_role)
+        except Exception as exc:  # alerts must never block publishing
+            logger.warning("[NEW_CANDIDATE_ALERT_FAILED] candidate_id=%s error=%s", report.candidate_id, exc)
     db.commit()
     db.refresh(report)
     return report

@@ -126,3 +126,91 @@ def get_candidate_requests_v1(
     db: Session = Depends(get_db),
 ) -> CandidateRequestListResponse:
     return candidate_requests(db, current_user)
+
+
+# --- bids: respond, withdraw, confirm, review, reputation ---------------------
+
+from app.schemas.marketplace import InviteRespond  # noqa: E402
+from app.schemas.recruiter_marketplace import (  # noqa: E402
+    CandidateRequestItem,
+    CompanyReputation,
+    CompanyReviewCreate,
+    CompanyReviewRead,
+)
+from app.services.bid_service import (  # noqa: E402
+    company_reputation,
+    confirm_interview,
+    respond_to_bid,
+    review_company,
+    withdraw_bid,
+)
+
+
+@candidate_router.post("/requests/{invite_id}/respond", response_model=CandidateRequestItem)
+def post_respond_to_bid(
+    invite_id: str,
+    payload: InviteRespond,
+    current_user: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+) -> CandidateRequestItem:
+    return respond_to_bid(db, current_user, invite_id, payload)
+
+
+@candidate_router.post("/requests/{invite_id}/review", response_model=CompanyReviewRead, status_code=status.HTTP_201_CREATED)
+def post_company_review(
+    invite_id: str,
+    payload: CompanyReviewCreate,
+    current_user: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+) -> CompanyReviewRead:
+    return review_company(db, current_user, invite_id, payload)
+
+
+@recruiter_router.post("/invites/{invite_id}/withdraw", response_model=RecruiterInviteItem)
+def post_withdraw_bid(
+    invite_id: str,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> RecruiterInviteItem:
+    return withdraw_bid(db, current_user, invite_id)
+
+
+@recruiter_router.post("/invites/{invite_id}/confirm-interview", response_model=RecruiterInviteItem)
+def post_confirm_interview(
+    invite_id: str,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> RecruiterInviteItem:
+    return confirm_interview(db, current_user, invite_id)
+
+
+@recruiter_router.get("/reputation", response_model=CompanyReputation)
+def get_own_reputation(
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> CompanyReputation:
+    return company_reputation(db, current_user.id)
+
+
+from app.schemas.transcript import CandidateTranscriptResponse  # noqa: E402
+from app.services.transcript_service import candidate_transcript  # noqa: E402
+
+
+@recruiter_router.get("/candidates/{candidate_id}/transcript", response_model=CandidateTranscriptResponse)
+def get_candidate_transcript(
+    candidate_id: str,
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> CandidateTranscriptResponse:
+    return candidate_transcript(db, current_user, candidate_id)
+
+
+from app.services.recruiter_analytics_service import recruiter_analytics  # noqa: E402
+
+
+@recruiter_router.get("/analytics")
+def get_recruiter_analytics(
+    current_user: User = Depends(require_recruiter),
+    db: Session = Depends(get_db),
+) -> dict:
+    return recruiter_analytics(db, current_user)

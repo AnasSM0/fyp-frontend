@@ -1583,4 +1583,27 @@ def test_sql_recursive_query_on_unanalyzed_tables_is_fast():
     result = run_tests(spec, "sql", query, spec.examples)
     elapsed = time.monotonic() - start
     assert result.status == "passed", result
-    assert elapsed < 2, elapsed
+    assert elapsed < 4, elapsed  # smoke test; test_sql_seeded_tables_are_analyzed is the real check
+
+
+def test_sql_seeded_tables_are_analyzed():
+    # reltuples is -1 on PG14+ for a table that was never analysed, so this fails without the runner's ANALYZE.
+    spec = parse_execution_spec(
+        {
+            "kind": "sql",
+            "languages": ["sql"],
+            "schema_sql": "CREATE TABLE nodes (id int PRIMARY KEY, parent_id int);",
+            "examples": [
+                {
+                    "name": "seeded",
+                    "seed_sql": "INSERT INTO nodes SELECT g, g / 2 FROM generate_series(1, 500) AS g;",
+                    "expected_rows": [[500]],
+                },
+                {"name": "unseeded", "expected_rows": [[0]]},
+            ],
+            "reference": {"sql": "SELECT 500"},
+        }
+    )
+    query = "SELECT reltuples::int FROM pg_class WHERE relname = 'nodes'"
+    result = run_tests(spec, "sql", query, spec.examples[:1])
+    assert result.status == "passed", result

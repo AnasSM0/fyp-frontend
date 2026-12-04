@@ -413,12 +413,15 @@ def test_sql_setup_disables_jit_and_analyzes_after_schema_and_seed():
     script = sql_runner._setup_script(run, spec, tests, tag)
     assert f"ALTER ROLE {run.role} SET jit = off;" in script
     assert script.index("SET jit = off") < script.index(f"\\connect {run.role}\n")
-    # one ANALYZE per database, each after that database's schema/seed, still as the admin
-    assert script.count("ANALYZE;\n") == 2
+    # one fixed-text, user-tables-only ANALYZE per database, each after that database's schema/seed
+    marker = "DO $hirdup_analyze$"
+    assert script.count(marker) == 2
+    assert "ANALYZE;" not in script  # no bare ANALYZE: it would walk every system catalog
+    first = script.index(marker)
+    assert script.index("CREATE TABLE t") < first < script.index(f"CREATE DATABASE {run.databases[1]}")
     seed_at = script.index("INSERT INTO t VALUES (1);")
-    assert script.index("ANALYZE;\n", seed_at) > seed_at
-    first_analyze = script.index("ANALYZE;\n")
-    assert script.index("CREATE TABLE t") < first_analyze < script.index(f"CREATE DATABASE {run.databases[1]}")
+    second = script.index(marker, seed_at)
+    assert script.index("GRANT", seed_at) < second < script.index("\\connect postgres\n", seed_at)
 
 
 @pytest.mark.parametrize(

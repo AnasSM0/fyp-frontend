@@ -308,7 +308,15 @@ def _plan_run(tests: list[dict]) -> _Run:
 # Admin-side, outside any READ ONLY transaction, after schema and seed: freshly seeded tables
 # have no statistics and the planner's default estimates can pick slow plans (and, with JIT,
 # a long compile). Runs in the setup step, under ADMIN_TIMEOUT_S, not the candidate's budget.
-_ANALYZE = "ANALYZE;\n"
+# Fixed text, nothing from the spec or the candidate is interpolated. User tables only: a bare
+# ANALYZE also walks every system catalog (about 70-120 ms per database against about 3 ms).
+_ANALYZE = (
+    "DO $hirdup_analyze$ DECLARE r record; BEGIN "
+    "FOR r IN SELECT schemaname, tablename FROM pg_catalog.pg_tables "
+    "WHERE schemaname NOT IN ('pg_catalog', 'information_schema') LOOP "
+    "EXECUTE format('ANALYZE %I.%I', r.schemaname, r.tablename); "
+    "END LOOP; END $hirdup_analyze$;\n"
+)
 
 
 def _setup_script(run: _Run, spec: ExecutionSpec, tests: list[dict], tag: str) -> str:
@@ -317,8 +325,9 @@ def _setup_script(run: _Run, spec: ExecutionSpec, tests: list[dict], tag: str) -
         f"CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS "
         f"CONNECTION LIMIT 2 PASSWORD '{run.password}';\n",
         f"ALTER ROLE {role} SET statement_timeout = {STATEMENT_TIMEOUT_MS};\n",
-        # JIT compile time counts against the statement timeout and a candidate cannot undo
-        # a role setting made here; these queries are far too small to benefit from it.
+        # JIT compile time counts against the statement timeout and these queries are far too
+        # small to benefit from it. A candidate may SET jit in its own session; that only
+        # risks its own timeout.
         f"ALTER ROLE {role} SET jit = off;\n",
         f"CREATE DATABASE {role} OWNER {role} TEMPLATE template0;\n",
         f"REVOKE ALL ON DATABASE {role} FROM PUBLIC;\n",

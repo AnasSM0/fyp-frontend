@@ -31,9 +31,12 @@ RUNNER_OFFLINE_MESSAGE = "Code runner offline: code is not run on this server."
 TESTS_NOT_RUN_NOTE = "Tests could not be run"
 
 # executor statuses -> what a submit stores. A timeout, or an error after the code
-# ran (runtime_ms > 0), is the code's doing: failed, counting what passed. Busy,
-# offline, and an error before anything ran (runtime_ms == 0: a bad spec, SQL setup
-# failing, a surprise in the runner) are not the candidate's: not run.
+# ran (runtime_ms > 0), is the code's doing: failed, counting what passed. Busy and
+# offline are never the candidate's: not run, whatever their runtime. Docker going
+# away mid-run arrives here as an explicit "offline" (the runner probes the daemon
+# before blaming the code), never as an error. An "error" from before anything ran
+# (runtime_ms == 0: a bad spec, SQL setup failing, a surprise in the runner) is not
+# the candidate's either: not run.
 _NOT_RUN_STATUSES = {"busy", "offline"}
 _STORED_AS_IS = {"passed", "failed", "compile_error"}
 
@@ -190,14 +193,16 @@ def no_code_record(spec: ExecutionSpec, language: str) -> dict[str, Any]:
 
 def full_run_budget_s(language: str) -> float:
     """The longest one run can legitimately take: the queue wait for a slot, the
-    container's own clock (compile + run for Java and C++), the kill grace and the
-    docker exec allowance. A run cut off by this budget is the runner's fault, never
-    the code's: the code's own timeouts end well inside it."""
+    container's own clock (compile + run for Java and C++), the kill grace, the
+    docker exec allowance and the daemon probe that follows a backstop. A run cut off
+    by this budget is the runner's fault, never the code's: the code's own timeouts
+    end well inside it."""
     return (
         docker_runner.ACQUIRE_TIMEOUT_S
         + executor._time_limit(language)
         + docker_runner.KILL_GRACE_S
         + docker_runner.EXEC_OVERHEAD_S
+        + docker_runner.PROBE_TIMEOUT_S
     )
 
 

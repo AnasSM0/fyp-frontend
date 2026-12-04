@@ -606,6 +606,9 @@ def run_sql_tests(spec: ExecutionSpec, query: str, tests: list[dict]) -> RunCode
         try:
             run = _start_run(spec, tests, tag)
         except _SetupFailed as exc:
+            if not docker_runner._daemon_alive():  # Docker stopped: psql's exec said "error during connect"
+                _forget_sandbox()
+                return _not_run("offline", tests, "Code runner offline: Docker is not answering")
             return _not_run("error", tests, f"This question's database could not be set up: {exc}")
         except RunnerOffline as exc:
             return _not_run("offline", tests, f"Code runner offline: {exc}")

@@ -61,6 +61,9 @@ OUTPUT_CAP = 64 * 1024
 KILL_GRACE_S = 1  # after the timeout's TERM, KILL follows this much later
 EXEC_OVERHEAD_S = 5  # docker exec round trip allowance before we kill the container
 START_TIMEOUT_S = 60
+# A run that could have failed on the runner's side (no output and an exit that is not
+# the code's timeout or kill, or the host backstop) asks the daemon if it is still there.
+PROBE_TIMEOUT_S = 5.0
 # Idle containers kept per image: the longest burst of back-to-back runs served with no
 # wait (node serves both JavaScript and TypeScript). An idle one is a sleeping process
 # (about 0.4 MB in its cgroup, plus Docker's few MB per container).
@@ -105,6 +108,9 @@ class ContainerResult:
     stderr: str
     timed_out: bool
     duration_ms: int
+    # The docker CLI itself did not return in time and was killed here (the host
+    # backstop): a stuck daemon, or code holding the exec's stdout open.
+    host_killed: bool = False
 
 
 # ---- helpers ------------------------------------------------------------------
@@ -280,6 +286,17 @@ class _Pool:
                 _remove_async(idle.popleft()[0])
             self._refill_locked(image)
 
+    def flush_all(self) -> None:
+        """Docker is gone: drop every image's idle containers and queued starts, and
+        start nothing. The next run cold-starts (raising ``RunnerOffline`` while
+        Docker is still down) and refills the pool once Docker is back."""
+        with self._cond:
+            self._queued.clear()
+            for idle in self._idle.values():
+                while idle:
+                    _remove_async(idle.popleft()[0])
+            self._cond.notify_all()
+
     def _refill_locked(self, image: str) -> None:
         if self._closing:
             return
@@ -411,12 +428,12 @@ def _exec(container_id: str, files: dict[str, str], command: list[str], timeout_
     writer = threading.Thread(target=_feed, args=(process.stdin, _tar(files)), daemon=True)
     for thread in (*readers, writer):
         thread.start()
-    timed_out = False
+    timed_out = host_killed = False
     try:
         exit_code = process.wait(timeout_s + KILL_GRACE_S + EXEC_OVERHEAD_S)
     except subprocess.TimeoutExpired:
         # Killing the CLI does not stop the process inside; removing the container does.
-        timed_out = True
+        timed_out = host_killed = True
         process.kill()
         exit_code = process.wait()
     for thread in (*readers, writer):
@@ -426,7 +443,7 @@ def _exec(container_id: str, files: dict[str, str], command: list[str], timeout_
     # (otherwise the memory cap killed it).
     if exit_code == 124 or (exit_code == 137 and duration_ms >= timeout_s * 1000):
         timed_out = True
-    return ContainerResult(exit_code, _decode(out), _decode(err), timed_out, duration_ms)
+    return ContainerResult(exit_code, _decode(out), _decode(err), timed_out, duration_ms, host_killed)
 
 
 def run_container(language: Language, files: dict[str, str], command: list[str], *, timeout_s: float) -> ContainerResult:
@@ -445,9 +462,33 @@ def run_container(language: Language, files: dict[str, str], command: list[str],
             # so drop them all and retry once on a fresh one.
             _POOL.flush(image)
             result = _exec_once(image, files, command, timeout_s)
+        if _maybe_runner_fault(result) and not _daemon_alive():
+            # Docker stopped or froze after the pool warmed up: the idle containers are
+            # stale, and the result says nothing about the code.
+            _POOL.flush_all()
+            _forget_status()
+            raise RunnerOffline("Docker is not answering")
         return result
     finally:
         RUN_SEMAPHORE.release()
+
+
+def _maybe_runner_fault(result: ContainerResult) -> bool:
+    """A result the runner, not the code, may have caused. Only a probe decides: the
+    code can write anything to stderr (even "No such container") and can hold the
+    exec's stdout open past the backstop."""
+    if result.host_killed:
+        return True
+    return not result.stdout and result.exit_code not in (0, 124, 137)
+
+
+def _daemon_alive() -> bool:
+    """True when the Docker daemon answers within ``PROBE_TIMEOUT_S``."""
+    try:
+        done = _docker(["version", "--format", "{{.Server.Version}}"], timeout=PROBE_TIMEOUT_S)
+    except RunnerOffline:  # no CLI, or the daemon did not answer in time
+        return False
+    return done.returncode == 0 and bool(done.stdout.strip())
 
 
 def _exec_once(image: str, files: dict[str, str], command: list[str], timeout_s: float) -> ContainerResult:
@@ -484,6 +525,13 @@ def runner_status() -> dict:
         status = _probe_status()
         _status_cache = (time.monotonic(), status)
         return copy.deepcopy(status)
+
+
+def _forget_status() -> None:
+    """Drop the cached status, so the next ``runner_status`` asks Docker again. No lock:
+    a probe in progress holds it for up to 15 s, and that probe sees the same Docker."""
+    global _status_cache
+    _status_cache = None
 
 
 def _probe_status() -> dict:

@@ -8,7 +8,9 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -22,6 +24,11 @@ namespace hirdup {
 
 // A test argument that does not match the declared signature.
 struct BadInput : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+// Thrown by a scripted callback on the calls it is set to fail.
+struct CallbackFailure : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
@@ -39,6 +46,7 @@ public:
     void expect_size(std::size_t count) const;  // the argument list's arity
     std::vector<std::string> keys() const;  // objects
     Value get(const std::string& key) const;  // objects; BadInput when missing
+    long callback_fail_times() const;  // a {"$callback": "fails_then", ...} argument
 
 private:
     const void* node_;
@@ -133,6 +141,41 @@ void encode(Out out, const T& value) {
 
 }  // namespace hirdup
 
-// Defined by the generated adapter: decode ``args`` (the test's argument list),
-// call the candidate's function and encode its return value into ``out``.
+namespace hirdup {
+
+std::string callback_failure_message(long call, long fail_times);
+
+// A {"$callback": "fails_then", "fail_times": N, "returns": X} argument: throws
+// CallbackFailure on its first N calls, then returns X. Copies share one counter.
+template <class T>
+std::function<T()> fails_then(long fail_times, T value) {
+    auto calls = std::make_shared<long>(0);
+    return [calls, fail_times, value]() -> T {
+        long call = ++*calls;
+        if (call <= fail_times) throw CallbackFailure(callback_failure_message(call, fail_times));
+        return value;
+    };
+}
+
+}  // namespace hirdup
+
+// The fake clock for timer questions. Time is virtual: it starts at 0 for each
+// test and moves only through sleep() and the tests' advance steps, which run due
+// timers in order (ties: first set, first run). It is kept in whole microseconds,
+// so sums of delays never drift. (Not `clock`: <ctime> already has ::clock().)
+struct Clock {
+    static double now();  // seconds
+    static void sleep(double seconds);
+    static long set_timeout(std::function<void()> fn, double ms);  // returns an id
+    static void clear_timeout(long id);
+    // harness only
+    static void reset();
+    static void advance(double seconds);
+};
+
+// Defined by the generated adapter (the kind of question it is not for gets stubs):
+// decode ``args`` (the test's or step's argument list), call the candidate's
+// function, constructor or method, and encode its return value into ``out``.
 void hirdup_call(const hirdup::Value& args, hirdup::Out out);
+void hirdup_construct(const hirdup::Value& args);
+void hirdup_invoke(const std::string& method, const hirdup::Value& args, hirdup::Out out);

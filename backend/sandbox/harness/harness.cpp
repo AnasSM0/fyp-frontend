@@ -2,13 +2,18 @@
 // per-run adapter, which is the generated main.cpp: it includes the candidate's
 // solution.cpp and defines hirdup_call().
 //
-// Reads {"function", "signature", "tests": [{"index", "name", "args": [...]}]} from
-// /src/tests.json and writes one line per test to the real stdout:
+// Reads {"kind": "function", "function", "signature", "tests": [{"index", "name",
+// "args": [...]}]} or {"kind": "class", "class_name", "tests": [{"index", "name",
+// "steps": [{"call", "args"} | {"advance": seconds}]}]} from /src/tests.json and
+// writes one line per test to the real stdout:
 //   @@RESULT@@ {"index": ..., "name": ..., "ok": true, "stdout": ..., "value": ...}
 //   @@RESULT@@ {"index": ..., "name": ..., "ok": false, "error": ..., "stdout": ...}
-// "ok" means the call returned; pass or fail is decided on the server. The
-// candidate's fd 1 and 2 point at a capture file for the whole run, so its
-// output is collected per test (truncated) and never mixes with result lines.
+// "ok" means the call returned; pass or fail is decided on the server. A class
+// test's value is a list with one entry per step (null for the constructor and
+// advance steps); when step k throws, the line has "ok": false, "step": k and the
+// k values before it. The candidate's fd 1 and 2 point at a capture file for the
+// whole run, so its output is collected per test (truncated) and never mixes with
+// result lines. Clock restarts at 0 for each test.
 //
 // Built with -DHIRDUP_REPORT_TOOL instead, this file is the hirdup-report tool:
 // `hirdup-report <file>` prints the compiler output in <file> as one
@@ -17,6 +22,7 @@
 #include "hirdup.hpp"
 #include "json.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <csignal>
 #include <cstdio>
@@ -27,6 +33,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <pthread.h>
 #include <sstream>
 #include <sys/resource.h>
@@ -141,6 +148,20 @@ Value Value::get(const std::string& key) const {
     return Value(&*found);
 }
 
+long Value::callback_fail_times() const {
+    const json& v = node(node_);
+    if (!v.is_object() || !v.contains("$callback") || v.at("$callback") != "fails_then" ||
+        !v.contains("fail_times") || !v.contains("returns")) {
+        throw BadInput("expected a {\"$callback\": \"fails_then\", \"fail_times\", \"returns\"} argument, got " + kind(v));
+    }
+    return Value(&v.at("fail_times")).as_long();
+}
+
+std::string callback_failure_message(long call, long fail_times) {
+    return "callback failed on call " + std::to_string(call) + " (it fails its first " +
+           std::to_string(fail_times) + " calls)";
+}
+
 void Out::set_null() { node(node_) = nullptr; }
 void Out::set_bool(bool value) { node(node_) = value; }
 void Out::set_int(long long value) { node(node_) = value; }
@@ -177,6 +198,62 @@ Out Out::field(const std::string& key) {
 }
 
 }  // namespace hirdup
+
+// ---- fake clock ---------------------------------------------------------------------
+
+namespace {
+
+const long long MAX_DELAY_US = 1000000000000000LL;  // about 31 years
+long long g_now_us = 0;
+long g_next_timer = 1;
+std::map<std::pair<long long, long>, std::function<void()>> g_timers;  // (due, id) -> fn
+std::map<long, long long> g_timer_due;  // id -> due, for clear_timeout
+
+long long micros(double amount, double per_unit) {
+    double us = amount * per_unit;
+    if (!(us > 0)) return 0;  // also NaN
+    return us >= static_cast<double>(MAX_DELAY_US) ? MAX_DELAY_US : static_cast<long long>(std::floor(us + 0.5));
+}
+
+}  // namespace
+
+double Clock::now() { return static_cast<double>(g_now_us) / 1e6; }
+
+void Clock::sleep(double seconds) { advance(seconds); }
+
+long Clock::set_timeout(std::function<void()> fn, double ms) {
+    if (!fn) throw std::invalid_argument("set_timeout needs a function");
+    long id = g_next_timer++;
+    long long due = g_now_us + micros(ms, 1e3);
+    g_timers.emplace(std::make_pair(due, id), std::move(fn));
+    g_timer_due[id] = due;
+    return id;
+}
+
+void Clock::clear_timeout(long id) {
+    auto found = g_timer_due.find(id);
+    if (found == g_timer_due.end()) return;
+    g_timers.erase(std::make_pair(found->second, id));
+    g_timer_due.erase(found);
+}
+
+void Clock::reset() {
+    g_timers.clear();
+    g_timer_due.clear();
+    g_now_us = 0;
+    g_next_timer = 1;
+}
+
+void Clock::advance(double seconds) {
+    long long target = g_now_us + micros(seconds, 1e6);
+    while (!g_timers.empty() && g_timers.begin()->first.first <= target) {
+        auto timer = g_timers.extract(g_timers.begin());
+        g_timer_due.erase(timer.key().second);
+        g_now_us = std::max(g_now_us, timer.key().first);
+        timer.mapped()();
+    }
+    g_now_us = std::max(g_now_us, target);
+}
 
 #ifdef HIRDUP_REPORT_TOOL
 
@@ -288,29 +365,39 @@ void emit(const json& payload, const std::string* encoded_value = nullptr) {
     write_all(g_out_fd, RESULT + line + "\n");
 }
 
-void run_one(const json& test) {
-    json payload = {{"index", test.at("index")}, {"name", test.at("name")}, {"ok", false}};
-    g_crash_prefix = RESULT + dump(json{{"index", test.at("index")}, {"name", test.at("name")}, {"ok", false}, {"stdout", ""}});
-    g_crash_prefix = g_crash_prefix.substr(0, g_crash_prefix.size() - 1) + ",\"error\":\"crashed: ";
+// The crash handler's line for the step (or call) that is running.
+void set_crash_prefix(const json& test, const std::string& label) {
+    std::string head = dump(json{{"index", test.at("index")}, {"name", test.at("name")}, {"ok", false}, {"stdout", ""}});
+    head.pop_back();
+    std::string error = dump(json(label + "crashed: "));
+    error.pop_back();  // the closing quote: the signal's description follows
+    g_crash_prefix = RESULT + head + ",\"error\":" + error;
+}
 
-    json value;
-    std::string error;
-    bool ok = false;
+// Runs ``body``; the error message when it throws, else empty.
+template <class Body>
+std::string attempt(Body body) {
     try {
-        hirdup_call(hirdup::Value(&test.at("args")), hirdup::Out(&value));
-        ok = true;
+        body();
+        return "";
     } catch (const hirdup::BadInput& bad) {
-        error = std::string("bad test input: ") + bad.what();
+        return std::string("bad test input: ") + bad.what();
     } catch (const std::exception& thrown) {
-        error = describe_exception(thrown);
+        return describe_exception(thrown);
     } catch (...) {
-        error = "an exception that is not a std::exception was thrown";
+        return "an exception that is not a std::exception was thrown";
     }
+}
+
+void run_call(const json& test, json& payload) {
+    set_crash_prefix(test, "");
+    json value;
+    std::string error = attempt([&] { hirdup_call(hirdup::Value(&test.at("args")), hirdup::Out(&value)); });
     if (getpid() != g_parent_pid) _exit(0);  // a fork of the candidate's: never report twice
     g_crash_prefix.clear();
 
     payload["stdout"] = take_captured();
-    if (!ok) {
+    if (!error.empty()) {
         payload["error"] = error;
         emit(payload);
         return;
@@ -323,6 +410,60 @@ void run_one(const json& test) {
     }
     payload["ok"] = true;
     emit(payload, &encoded);
+}
+
+// Every step in order on one fresh instance; stops at the first step that throws.
+void run_steps(const json& test, json& payload) {
+    const json& steps = test.at("steps");
+    std::string values = "[";
+    std::string error;
+    long failed = -1;
+    for (std::size_t k = 0; k < steps.size(); ++k) {
+        const json& step = steps.at(k);
+        bool advance = step.contains("advance");
+        std::string call = advance ? "" : step.at("call").get<std::string>();
+        std::string label = "step " + std::to_string(k) +
+                            (advance ? " (advance " + dump(step.at("advance")) + " s)" : " (" + call + ")");
+        set_crash_prefix(test, label + " ");
+        json value;
+        std::string problem = attempt([&] {
+            if (advance) Clock::advance(step.at("advance").get<double>());
+            else if (call == "constructor") hirdup_construct(hirdup::Value(&step.at("args")));
+            else hirdup_invoke(call, hirdup::Value(&step.at("args")), hirdup::Out(&value));
+        });
+        if (getpid() != g_parent_pid) _exit(0);
+        std::string piece;
+        if (problem.empty()) {
+            piece = dump(value);
+            if (values.size() + piece.size() + 2 > VALUE_LIMIT) {
+                problem = "the step results are too large (over " + std::to_string(VALUE_LIMIT / 1024) + " KB in all)";
+            }
+        }
+        if (!problem.empty()) {
+            error = label + ": " + problem;
+            failed = static_cast<long>(k);
+            break;
+        }
+        values += (k == 0 ? "" : ",") + piece;
+    }
+    values += "]";
+    g_crash_prefix.clear();
+
+    payload["stdout"] = take_captured();
+    if (failed >= 0) {
+        payload["error"] = error;
+        payload["step"] = failed;
+    } else {
+        payload["ok"] = true;
+    }
+    emit(payload, &values);
+}
+
+void run_one(const json& test) {
+    Clock::reset();
+    json payload = {{"index", test.at("index")}, {"name", test.at("name")}, {"ok", false}};
+    if (test.contains("steps")) run_steps(test, payload);
+    else run_call(test, payload);
 }
 
 void* run_all(void*) {

@@ -50,7 +50,8 @@ def test_parse_accepts_full_type_grammar():
         ],
         "returns": "float",
     }
-    parse_execution_spec({**PAGINATE, "signature": sig})
+    # Test args are checked against the signature, so drop PAGINATE's tests here.
+    parse_execution_spec({**PAGINATE, "signature": sig, "examples": [], "hidden": []})
 
 
 def test_parse_rejects_unknown_language_and_kind():

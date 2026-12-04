@@ -2,19 +2,25 @@
 //
 //     java $HIRDUP_JAVA_FLAGS -cp /opt/hirdup/harness.jar Harness /work/src /work/classes 10 5
 //
-// It compiles the candidate's Solution.java with the server-generated HirdupCall.java
-// in-process (javax.tools, saving a second JVM start) within the compile budget,
-// loads them, and runs every test from tests.json within the run budget. The
-// server's HirdupCall decodes each test's JSON arguments into the declared Java
-// types and calls the candidate's method.
+// It compiles the candidate's Solution.java (a class question: <ClassName>.java) with
+// the server-generated HirdupCall.java in-process (javax.tools, saving a second JVM
+// start) within the compile budget, loads them, and runs every test from tests.json
+// within the run budget. The server's HirdupCall decodes each test's JSON arguments
+// into the declared Java types and calls the candidate's method (a class question:
+// HirdupCall.construct and HirdupCall.invoke on one instance per test).
 //
-// Reads {"function", "signature", "tests": [{"index", "name", "args": [...]}]} from
-// <src>/tests.json and writes one line per test to the real stdout:
+// Reads {"kind": "function", "function", "signature", "tests": [{"index", "name",
+// "args": [...]}]} or {"kind": "class", "class_name", "tests": [{"index", "name",
+// "steps": [{"call", "args"} | {"advance": seconds}]}]} from <src>/tests.json and
+// writes one line per test to the real stdout:
 //   @@RESULT@@ {"index": ..., "name": ..., "ok": true, "stdout": ..., "value": ...}
 //   @@RESULT@@ {"index": ..., "name": ..., "ok": false, "error": ..., "stdout": ...}
 // or, when the code does not compile or load, one @@COMPILE_ERROR@@ {"error": ...}.
-// "ok" means the call returned; pass or fail is decided on the server. System.out
-// and System.err are captured per test (truncated) and never mix with results.
+// "ok" means the call returned; pass or fail is decided on the server. A class
+// test's value is a list with one entry per step (null for the constructor and
+// advance steps); when step k throws, the line has "ok": false, "step": k and the
+// k values before it. System.out and System.err are captured per test (truncated)
+// and never mix with results. Clock (Clock.java) restarts at 0 for each test.
 //
 // Also holds the minimal JSON reader and writer the harness needs.
 
@@ -46,6 +52,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.function.Supplier;
 import javax.tools.JavaCompiler;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
@@ -76,6 +83,16 @@ public final class Harness {
         }
     }
 
+    /** Thrown by a scripted callback on the calls it is set to fail. */
+    public static final class CallbackFailure extends RuntimeException {
+        public CallbackFailure(String message) {
+            super(message);
+        }
+    }
+
+    /** One test's outcome: the encoded value (null when there is none), or an error at a step (-1: no step). */
+    private record Outcome(String value, String error, int step) {}
+
     // ---- entry point ---------------------------------------------------------------
 
     public static void main(String[] argv) throws Exception {
@@ -88,7 +105,9 @@ public final class Harness {
         startWatchdog(compileLimitMs);
         @SuppressWarnings("unchecked")
         Map<String, Object> job = (Map<String, Object>) new Reader(Files.readString(src.resolve("tests.json"))).read();
-        String errors = compile(src, classes);
+        boolean isClass = "class".equals(job.get("kind"));
+        String mainClass = isClass ? String.valueOf(job.get("class_name")) : "Solution";
+        String errors = compile(src, classes, mainClass + ".java");
         if (errors != null) {
             emitLine(COMPILE_ERROR + "{\"error\":" + quote(truncate(errors, COMPILE_ERROR_LIMIT)) + "}");
             halt(0);
@@ -102,10 +121,15 @@ public final class Harness {
         deadline = System.nanoTime() + runLimitMs * 1_000_000L;
         watchdog.interrupt();
         Method call;
+        Method construct;
+        Method invoke;
         try {
             URLClassLoader loader = new URLClassLoader(new URL[] {classes.toUri().toURL()}, Harness.class.getClassLoader());
-            Class.forName("Solution", true, loader); // static initialisers run (and fail) here
-            call = Class.forName("HirdupCall", true, loader).getMethod("call", List.class);
+            Class.forName(mainClass, true, loader); // static initialisers run (and fail) here
+            Class<?> adapter = Class.forName("HirdupCall", true, loader);
+            call = isClass ? null : adapter.getMethod("call", List.class);
+            construct = isClass ? adapter.getMethod("construct", List.class) : null;
+            invoke = isClass ? adapter.getMethod("invoke", String.class, List.class) : null;
         } catch (Throwable error) {
             Throwable cause = error instanceof ExceptionInInitializerError && error.getCause() != null ? error.getCause() : error;
             emitLine(COMPILE_ERROR + "{\"error\":" + quote(cause + " (while loading your code)") + "}");
@@ -116,7 +140,7 @@ public final class Harness {
         @SuppressWarnings("unchecked")
         List<Object> tests = (List<Object>) job.get("tests");
         String firstStdout = CAPTURE.take(); // output from static initialisers
-        Thread runner = new Thread(null, () -> runAll(call, tests, firstStdout), "hirdup-tests", TEST_STACK_BYTES);
+        Thread runner = new Thread(null, () -> runAll(call, construct, invoke, tests, firstStdout), "hirdup-tests", TEST_STACK_BYTES);
         runner.start();
         runner.join();
         halt(0); // leftover candidate threads must not keep the JVM alive
@@ -152,13 +176,13 @@ public final class Harness {
     }
 
     /** Compiler output with the work directory removed, or null when it compiled. */
-    private static String compile(Path src, Path classes) throws IOException {
+    private static String compile(Path src, Path classes, String sourceFile) throws IOException {
         Files.createDirectories(classes);
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
         StringWriter log = new StringWriter();
         try (StandardJavaFileManager files = javac.getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8)) {
             Iterable<? extends JavaFileObject> units = files.getJavaFileObjects(
-                src.resolve("Solution.java").toFile(), src.resolve("HirdupCall.java").toFile());
+                src.resolve(sourceFile).toFile(), src.resolve("HirdupCall.java").toFile());
             List<String> options = List.of(
                 "-d", classes.toString(),
                 "-cp", System.getProperty("java.class.path"),
@@ -173,39 +197,106 @@ public final class Harness {
         return text.isEmpty() ? "compilation failed" : text;
     }
 
-    private static void runAll(Method call, List<Object> tests, String firstStdout) {
+    @SuppressWarnings("unchecked")
+    private static void runAll(Method call, Method construct, Method invoke, List<Object> tests, String firstStdout) {
         String pending = firstStdout;
         for (Object item : tests) {
-            @SuppressWarnings("unchecked")
             Map<String, Object> test = (Map<String, Object>) item;
-            Object value = null;
-            String error = null;
-            try {
-                value = call.invoke(null, test.get("args"));
-            } catch (InvocationTargetException thrown) {
-                Throwable cause = thrown.getCause() == null ? thrown : thrown.getCause();
-                error = cause instanceof BadInput ? "bad test input: " + cause.getMessage() : String.valueOf(cause);
-            } catch (Throwable thrown) {
-                error = String.valueOf(thrown);
-            }
+            Clock.reset();
+            Outcome outcome = construct != null
+                ? runSteps(construct, invoke, (List<Object>) test.get("steps"))
+                : runCall(call, test.get("args"));
             String stdout = pending + CAPTURE.take();
             pending = "";
             StringBuilder line = new StringBuilder(RESULT)
                 .append("{\"index\":").append(test.get("index"))
                 .append(",\"name\":").append(quote(String.valueOf(test.get("name"))))
                 .append(",\"stdout\":").append(quote(stdout));
-            if (error == null) {
-                try {
-                    String encoded = write(value);
-                    line.append(",\"ok\":true,\"value\":").append(encoded);
-                } catch (Throwable unwritable) {
-                    error = unwritable instanceof IllegalArgumentException ? unwritable.getMessage() : String.valueOf(unwritable);
+            if (outcome.error() == null) {
+                line.append(",\"ok\":true,\"value\":").append(outcome.value());
+            } else {
+                line.append(",\"ok\":false,\"error\":").append(quote(outcome.error()));
+                if (outcome.step() >= 0) {
+                    line.append(",\"step\":").append(outcome.step()).append(",\"value\":").append(outcome.value());
                 }
             }
-            if (error != null) {
-                line.append(",\"ok\":false,\"error\":").append(quote(error));
-            }
             emitLine(line.append('}').toString());
+        }
+    }
+
+    private static Outcome runCall(Method call, Object args) {
+        Object value;
+        try {
+            value = call.invoke(null, args);
+        } catch (Throwable thrown) {
+            return new Outcome(null, describeThrown(thrown), -1);
+        }
+        try {
+            return new Outcome(write(value), null, -1);
+        } catch (Throwable unwritable) {
+            return new Outcome(null, describeUnwritable(unwritable), -1);
+        }
+    }
+
+    /** Every step in order on one fresh instance; stops at the first step that throws. */
+    @SuppressWarnings("unchecked")
+    private static Outcome runSteps(Method construct, Method invoke, List<Object> steps) {
+        StringBuilder values = new StringBuilder("[");
+        for (int k = 0; k < steps.size(); k++) {
+            Map<String, Object> step = (Map<String, Object>) steps.get(k);
+            boolean advance = step.containsKey("advance");
+            boolean constructor = !advance && "constructor".equals(step.get("call"));
+            String label = "step " + k + (advance ? " (advance " + step.get("advance") + " s)" : " (" + step.get("call") + ")");
+            Object value = null;
+            String piece;
+            try {
+                if (advance) {
+                    Clock.advance(toDouble(step.get("advance")));
+                } else if (constructor) {
+                    construct.invoke(null, step.get("args"));
+                } else {
+                    value = invoke.invoke(null, step.get("call"), step.get("args"));
+                }
+            } catch (Throwable thrown) {
+                return new Outcome(values + "]", label + ": " + describeThrown(thrown), k);
+            }
+            try {
+                piece = write(value);
+            } catch (Throwable unwritable) {
+                return new Outcome(values + "]", label + ": " + describeUnwritable(unwritable), k);
+            }
+            if (values.length() + piece.length() + 2 > VALUE_LIMIT) {
+                return new Outcome(values + "]", label + ": the step results are too large (over "
+                    + VALUE_LIMIT / 1024 + " KB in all)", k);
+            }
+            values.append(k == 0 ? "" : ",").append(piece);
+        }
+        return new Outcome(values.append(']').toString(), null, -1);
+    }
+
+    private static String describeThrown(Throwable thrown) {
+        Throwable cause = thrown instanceof InvocationTargetException && thrown.getCause() != null ? thrown.getCause() : thrown;
+        return cause instanceof BadInput ? "bad test input: " + cause.getMessage() : safeText(cause);
+    }
+
+    private static String describeUnwritable(Throwable unwritable) {
+        return unwritable instanceof IllegalArgumentException ? safeMessage(unwritable) : safeText(unwritable);
+    }
+
+    // A candidate's exception may override toString or getMessage to throw.
+    private static String safeText(Throwable thrown) {
+        try {
+            return String.valueOf(thrown);
+        } catch (Throwable broken) {
+            return thrown.getClass().getName() + " (its message could not be read)";
+        }
+    }
+
+    private static String safeMessage(Throwable thrown) {
+        try {
+            return thrown.getMessage();
+        } catch (Throwable broken) {
+            return thrown.getClass().getName() + " (its message could not be read)";
         }
     }
 
@@ -311,6 +402,34 @@ public final class Harness {
             throw new BadInput("missing field \"" + name + "\"");
         }
         return object.get(name);
+    }
+
+    // ---- scripted callbacks (called by the generated HirdupCall) ----------------------
+
+    /** The ``returns`` value of a ``{"$callback": "fails_then", ...}`` argument. */
+    public static Object callbackReturns(Object value) {
+        return callbackSpec(value).get("returns");
+    }
+
+    /** A Supplier that throws CallbackFailure on its first ``fail_times`` calls, then returns ``returns``. */
+    public static <T> Supplier<T> failsThen(Object value, T returns) {
+        long failTimes = toLong(callbackSpec(value).get("fail_times"));
+        long[] calls = {0};
+        return () -> {
+            calls[0]++;
+            if (calls[0] <= failTimes) {
+                throw new CallbackFailure("callback failed on call " + calls[0] + " (it fails its first " + failTimes + " calls)");
+            }
+            return returns;
+        };
+    }
+
+    private static Map<String, Object> callbackSpec(Object value) {
+        if (value instanceof Map<?, ?> map && "fails_then".equals(map.get("$callback")) && map.containsKey("fail_times")
+            && map.containsKey("returns")) {
+            return toMap(value);
+        }
+        throw new BadInput("expected a {\"$callback\": \"fails_then\", \"fail_times\", \"returns\"} argument, got " + describe(value));
     }
 
     private static String describe(Object value) {

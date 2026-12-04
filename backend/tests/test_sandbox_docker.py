@@ -660,3 +660,595 @@ def test_java_runs_under_4s_warm():
 
 def test_cpp_runs_under_4s_warm():
     _assert_warm_run_under_4s("cpp", CPP_ADD)
+
+
+# ---- class tests, fake clock, callbacks and checkers (Task 4) ---------------------
+
+LRU_SPEC = parse_execution_spec(
+    {
+        "kind": "class",
+        "class_name": "LRUCache",
+        "methods": {
+            "constructor": {"params": [{"name": "capacity", "type": "int"}]},
+            "get": {"params": [{"name": "key", "type": "int"}], "returns": "int"},
+            "put": {"params": [{"name": "key", "type": "int"}, {"name": "value", "type": "int"}], "returns": "void"},
+        },
+        "languages": ["python", "javascript", "typescript", "java", "cpp"],
+        "examples": [
+            {
+                "name": "evicts least recently used",
+                "steps": [
+                    {"call": "constructor", "args": [2]},
+                    {"call": "put", "args": [1, 1]},
+                    {"call": "put", "args": [2, 2]},
+                    {"call": "get", "args": [1], "expected": 1},
+                    {"call": "put", "args": [3, 3]},
+                    {"call": "get", "args": [2], "expected": -1},
+                    {"call": "put", "args": [4, 4]},
+                    {"call": "get", "args": [1], "expected": -1},
+                    {"call": "get", "args": {"key": 3}, "expected": 3},
+                    {"call": "get", "args": [4], "expected": 4},
+                ],
+            },
+            {
+                "name": "update refreshes",
+                "steps": [
+                    {"call": "constructor", "args": {"capacity": 2}},
+                    {"call": "put", "args": [1, 1]},
+                    {"call": "put", "args": [2, 2]},
+                    {"call": "put", "args": [1, 10]},
+                    {"call": "put", "args": [3, 3]},
+                    {"call": "get", "args": [1], "expected": 10},
+                    {"call": "get", "args": [2], "expected": -1},
+                ],
+            },
+        ],
+        "hidden": [
+            {
+                "name": "fresh instance per test",
+                "steps": [{"call": "constructor", "args": [1]}, {"call": "get", "args": [3], "expected": -1}],
+            }
+        ],
+    }
+)
+LRU_TESTS = LRU_SPEC.examples + LRU_SPEC.hidden
+
+LRU_CODE = {
+    "python": """
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.items = OrderedDict()
+
+    def get(self, key):
+        if key not in self.items:
+            return -1
+        self.items.move_to_end(key)
+        return self.items[key]
+
+    def put(self, key, value):
+        self.items[key] = value
+        self.items.move_to_end(key)
+        if len(self.items) > self.capacity:
+            self.items.popitem(last=False)
+""",
+    "javascript": """
+class LRUCache {
+  constructor(capacity) {
+    this.capacity = capacity;
+    this.items = new Map();
+  }
+  get(key) {
+    if (!this.items.has(key)) return -1;
+    const value = this.items.get(key);
+    this.items.delete(key);
+    this.items.set(key, value);
+    return value;
+  }
+  put(key, value) {
+    this.items.delete(key);
+    this.items.set(key, value);
+    if (this.items.size > this.capacity) this.items.delete(this.items.keys().next().value);
+  }
+}
+""",
+    "typescript": """
+class LRUCache {
+  private items = new Map<number, number>();
+  constructor(private capacity: number) {}
+  get(key: number): number {
+    if (!this.items.has(key)) return -1;
+    const value = this.items.get(key)!;
+    this.items.delete(key);
+    this.items.set(key, value);
+    return value;
+  }
+  put(key: number, value: number): void {
+    this.items.delete(key);
+    this.items.set(key, value);
+    if (this.items.size > this.capacity) this.items.delete(this.items.keys().next().value!);
+  }
+}
+""",
+    "java": """
+import java.util.*;
+
+public class LRUCache {
+    private final Map<Long, Long> items;
+
+    public LRUCache(long capacity) {
+        items = new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, Long> eldest) {
+                return size() > capacity;
+            }
+        };
+    }
+
+    public long get(long key) {
+        return items.getOrDefault(key, -1L);
+    }
+
+    public void put(long key, long value) {
+        items.put(key, value);
+    }
+}
+""",
+    "cpp": """
+#include <bits/stdc++.h>
+using namespace std;
+
+class LRUCache {
+    size_t capacity;
+    list<pair<long, long>> order;
+    unordered_map<long, list<pair<long, long>>::iterator> where;
+public:
+    explicit LRUCache(long capacity) : capacity(capacity) {}
+    long get(long key) {
+        auto it = where.find(key);
+        if (it == where.end()) return -1;
+        order.splice(order.begin(), order, it->second);
+        return it->second->second;
+    }
+    void put(long key, long value) {
+        auto it = where.find(key);
+        if (it != where.end()) order.erase(it->second);
+        order.push_front({key, value});
+        where[key] = order.begin();
+        if (order.size() > capacity) {
+            where.erase(order.back().first);
+            order.pop_back();
+        }
+    }
+};
+""",
+}
+LATENCY_TARGET_S = {"python": 2, "javascript": 2, "typescript": 2, "java": 4, "cpp": 4}
+
+
+@pytest.mark.parametrize("language", list(LRU_CODE))
+def test_lru_cache_class_all_languages(language):
+    result = run_tests(LRU_SPEC, language, LRU_CODE[language], LRU_TESTS)  # also warms caches
+    assert result.status == "passed", result
+    assert result.passed_count == 3
+    docker_runner.warm_pool([language], wait=True)
+    start = time.monotonic()
+    result = run_tests(LRU_SPEC, language, LRU_CODE[language], LRU_TESTS)
+    elapsed = time.monotonic() - start
+    assert result.status == "passed", result
+    assert elapsed < LATENCY_TARGET_S[language], elapsed
+
+
+def test_lru_wrong_answer_names_the_step():
+    no_eviction = LRU_CODE["python"].replace("if len(self.items) > self.capacity:", "if False:")
+    result = run_tests(LRU_SPEC, "python", no_eviction, LRU_TESTS)
+    assert result.status == "failed", result
+    first = result.test_results[0]
+    assert not first.passed
+    assert first.error.startswith("step 5 (get)")
+    assert (first.expected_output, first.actual_output) == ("-1", "2")
+    assert result.test_results[2].passed  # a fresh instance per test
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        ("python", "class LRUCache:\n    def __init__(self, capacity):\n        self.items = {}\n"
+                   "    def put(self, key, value):\n        self.items[key] = value\n"
+                   "    def get(self, key):\n        return self.items[key]\n"),
+        ("java", "import java.util.*;\npublic class LRUCache {\n    Map<Long, Long> items = new HashMap<>();\n"
+                 "    public LRUCache(long capacity) {}\n    public void put(long key, long value) { items.put(key, value); }\n"
+                 "    public long get(long key) { return items.get(key); }\n}\n"),
+        ("cpp", "#include <bits/stdc++.h>\nstruct LRUCache {\n    std::map<long, long> items;\n"
+                "    LRUCache(long) {}\n    void put(long key, long value) { items[key] = value; }\n"
+                "    long get(long key) { return items.at(key); }\n};\n"),
+    ],
+    ids=["python", "java", "cpp"],
+)
+def test_exception_at_a_step_fails_with_the_step_named(language, code):
+    result = run_tests(LRU_SPEC, language, code, LRU_TESTS)
+    assert result.status == "failed", result
+    first = result.test_results[0]
+    assert not first.passed
+    # Steps before the exception were compared: get(1) == 1 passed, so the error is the raise.
+    assert first.error.startswith("step 5 (get)"), first.error
+
+
+def test_class_tests_json_carries_no_expected_values():
+    code = LRU_CODE["python"] + (
+        "\n    def get(self, key):\n"
+        "        return -1 if 'expected' in open('/src/tests.json').read() else (self.items.get(key, -1))\n"
+    )
+    result = run_tests(LRU_SPEC, "python", code, LRU_SPEC.hidden)
+    assert result.status == "passed", result
+
+
+@pytest.mark.parametrize("language", ["python", "javascript", "typescript", "java", "cpp"])
+def test_class_that_is_missing_is_a_compile_error(language):
+    code = {"python": "class Other:\n    pass\n", "javascript": "class Other {}\n", "typescript": "class Other {}\n",
+            "java": "class Other {}\n", "cpp": "struct Other {};\n"}[language]
+    result = run_tests(LRU_SPEC, language, code, LRU_TESTS)
+    assert result.status == "compile_error", result
+
+
+DEBOUNCE_SPEC = parse_execution_spec(
+    {
+        "kind": "class",
+        "class_name": "Debouncer",
+        "methods": {
+            "constructor": {"params": [{"name": "wait_ms", "type": "int"}]},
+            "trigger": {"params": [{"name": "value", "type": "int"}], "returns": "void"},
+            "fired": {"params": [], "returns": "list<int>"},
+            "firedAt": {"params": [], "returns": "list<float>"},
+        },
+        "languages": ["python", "javascript", "typescript", "java", "cpp"],
+        "examples": [
+            {
+                "name": "only the last trigger in a burst fires",
+                "steps": [
+                    {"call": "constructor", "args": [100]},
+                    {"call": "trigger", "args": [1]},
+                    {"advance": 0.05},
+                    {"call": "trigger", "args": [2]},
+                    {"advance": 0.099},
+                    {"call": "fired", "args": [], "expected": []},
+                    {"advance": 0.001},
+                    {"call": "fired", "args": [], "expected": [2]},
+                    {"call": "firedAt", "args": [], "expected": [0.15]},
+                    {"call": "trigger", "args": [3]},
+                    {"call": "trigger", "args": [4]},
+                    {"advance": 1},
+                    {"call": "fired", "args": [], "expected": [2, 4]},
+                    {"call": "firedAt", "args": [], "expected": [0.15, 0.25]},
+                ],
+            },
+            {
+                "name": "clock restarts at zero",
+                "steps": [
+                    {"call": "constructor", "args": [10]},
+                    {"call": "trigger", "args": [7]},
+                    {"advance": 0.5},
+                    {"call": "firedAt", "args": [], "expected": [0.01]},
+                ],
+            },
+        ],
+    }
+)
+
+DEBOUNCE_CODE = {
+    "python": """
+class Debouncer:
+    def __init__(self, wait_ms):
+        self.wait_ms = wait_ms
+        self.timer = None
+        self.log = []
+        self.times = []
+
+    def trigger(self, value):
+        if self.timer is not None:
+            clock.clear_timeout(self.timer)
+        self.timer = clock.set_timeout(lambda: self._fire(value), self.wait_ms)
+
+    def _fire(self, value):
+        self.timer = None
+        self.log.append(value)
+        self.times.append(clock.now())
+
+    def fired(self):
+        return self.log
+
+    def firedAt(self):
+        return self.times
+""",
+    "javascript": """
+class Debouncer {
+  constructor(waitMs) { this.waitMs = waitMs; this.timer = null; this.log = []; this.times = []; }
+  trigger(value) {
+    if (this.timer !== null) clock.clearTimeout(this.timer);
+    this.timer = clock.setTimeout(() => { this.timer = null; this.log.push(value); this.times.push(clock.now()); }, this.waitMs);
+  }
+  fired() { return this.log; }
+  firedAt() { return this.times; }
+}
+""",
+    "typescript": """
+declare const clock: {
+  now(): number;
+  sleep(seconds: number): void;
+  setTimeout(fn: () => void, ms: number): number;
+  clearTimeout(id: number): void;
+};
+
+class Debouncer {
+  private timer: number | null = null;
+  private log: number[] = [];
+  private times: number[] = [];
+  constructor(private waitMs: number) {}
+  trigger(value: number): void {
+    if (this.timer !== null) clock.clearTimeout(this.timer);
+    this.timer = clock.setTimeout(() => {
+      this.timer = null;
+      this.log.push(value);
+      this.times.push(clock.now());
+    }, this.waitMs);
+  }
+  fired(): number[] { return this.log; }
+  firedAt(): number[] { return this.times; }
+}
+""",
+    "java": """
+import java.util.*;
+
+public class Debouncer {
+    private final long waitMs;
+    private long timer = -1;
+    private final List<Long> log = new ArrayList<>();
+    private final List<Double> times = new ArrayList<>();
+
+    public Debouncer(long waitMs) {
+        this.waitMs = waitMs;
+    }
+
+    public void trigger(long value) {
+        if (timer >= 0) {
+            Clock.clearTimeout(timer);
+        }
+        timer = Clock.setTimeout(() -> {
+            timer = -1;
+            log.add(value);
+            times.add(Clock.now());
+        }, waitMs);
+    }
+
+    public List<Long> fired() {
+        return log;
+    }
+
+    public List<Double> firedAt() {
+        return times;
+    }
+}
+""",
+    "cpp": """
+#include <bits/stdc++.h>
+
+class Debouncer {
+    long wait_ms;
+    long timer = -1;
+    std::vector<long> log;
+    std::vector<double> times;
+public:
+    explicit Debouncer(long wait_ms) : wait_ms(wait_ms) {}
+    void trigger(long value) {
+        if (timer >= 0) Clock::clear_timeout(timer);
+        timer = Clock::set_timeout([this, value] {
+            timer = -1;
+            log.push_back(value);
+            times.push_back(Clock::now());
+        }, wait_ms);
+    }
+    std::vector<long> fired() { return log; }
+    std::vector<double> firedAt() { return times; }
+};
+""",
+}
+
+
+@pytest.mark.parametrize("language", list(DEBOUNCE_CODE))
+def test_debounce_with_fake_clock(language):
+    start = time.monotonic()
+    result = run_tests(DEBOUNCE_SPEC, language, DEBOUNCE_CODE[language], DEBOUNCE_SPEC.examples)
+    assert result.status == "passed", result
+    assert time.monotonic() - start < 6  # virtual time: a 1 s advance takes no real time
+
+
+def test_debounce_without_cancel_fails():
+    eager = DEBOUNCE_CODE["python"].replace("clock.clear_timeout(self.timer)", "pass")
+    result = run_tests(DEBOUNCE_SPEC, "python", eager, DEBOUNCE_SPEC.examples)
+    assert result.status == "failed", result
+    assert result.test_results[0].error.startswith("step 5 (fired)")  # 1 fired at 0.1 s
+
+
+RETRY_SPEC = parse_execution_spec(
+    {
+        "kind": "function",
+        "function_name": "retry",
+        "signature": {
+            "params": [
+                {"name": "fn", "type": "callback<int>"},
+                {"name": "attempts", "type": "int"},
+                {"name": "delay_ms", "type": "int"},
+            ],
+            "returns": "object{value:int,at:float}",
+        },
+        "languages": ["python", "javascript", "typescript", "java", "cpp"],
+        "examples": [
+            {"name": "third try", "args": [{"$callback": "fails_then", "fail_times": 2, "returns": 7}, 3, 100],
+             "expected": {"value": 7, "at": 0.3}},
+            {"name": "first try", "args": [{"$callback": "fails_then", "fail_times": 0, "returns": 5}, 1, 100],
+             "expected": {"value": 5, "at": 0}},
+            {"name": "gives up", "args": [{"$callback": "fails_then", "fail_times": 3, "returns": 1}, 3, 10],
+             "raises": True},
+        ],
+    }
+)
+
+RETRY_CODE = {
+    "python": """
+def retry(fn, attempts, delay_ms):
+    for i in range(attempts):
+        try:
+            return {"value": fn(), "at": clock.now()}
+        except Exception:
+            if i + 1 == attempts:
+                raise
+            clock.sleep(delay_ms * 2 ** i / 1000)
+""",
+    "javascript": """
+function retry(fn, attempts, delayMs) {
+  for (let i = 0; ; i++) {
+    try {
+      return { value: fn(), at: clock.now() };
+    } catch (error) {
+      if (i + 1 >= attempts) throw error;
+      clock.sleep((delayMs * 2 ** i) / 1000);
+    }
+  }
+}
+""",
+    "typescript": """
+function retry(fn: () => number, attempts: number, delayMs: number): { value: number; at: number } {
+  for (let i = 0; ; i++) {
+    try {
+      return { value: fn(), at: clock.now() };
+    } catch (error) {
+      if (i + 1 >= attempts) throw error;
+      clock.sleep((delayMs * 2 ** i) / 1000);
+    }
+  }
+}
+""",
+    "java": """
+import java.util.function.Supplier;
+
+class Solution {
+    public Result retry(Supplier<Long> fn, long attempts, long delayMs) {
+        for (long i = 0; ; i++) {
+            try {
+                return new Result(fn.get(), Clock.now());
+            } catch (RuntimeException error) {
+                if (i + 1 >= attempts) {
+                    throw error;
+                }
+                Clock.sleep(delayMs * (1L << i) / 1000.0);
+            }
+        }
+    }
+}
+""",
+    "cpp": """
+#include <bits/stdc++.h>
+
+Result retry(std::function<long()> fn, long attempts, long delay_ms) {
+    for (long i = 0; ; i++) {
+        try {
+            long value = fn();
+            return Result{value, Clock::now()};
+        } catch (const std::exception&) {
+            if (i + 1 >= attempts) throw;
+            Clock::sleep(delay_ms * (1L << i) / 1000.0);
+        }
+    }
+}
+""",
+}
+
+
+@pytest.mark.parametrize("language", list(RETRY_CODE))
+def test_retry_with_callback_fails_then_succeeds(language):
+    result = run_tests(RETRY_SPEC, language, RETRY_CODE[language], RETRY_SPEC.examples)
+    assert result.status == "passed", result
+    assert result.passed_count == 3
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        ("python", "def retry(fn, attempts, delay_ms):\n    return {'value': fn(), 'at': clock.now()}\n"),
+        ("javascript", "function retry(fn, attempts, delayMs) { return { value: fn(), at: clock.now() }; }\n"),
+        ("java", "import java.util.function.Supplier;\nclass Solution {\n"
+                 "    Result retry(Supplier<Long> fn, long attempts, long delayMs) { return new Result(fn.get(), Clock.now()); }\n}\n"),
+        ("cpp", "#include <functional>\nResult retry(std::function<long()> fn, long attempts, long delay_ms) {\n"
+                "    return Result{fn(), Clock::now()};\n}\n"),
+    ],
+    ids=["python", "javascript", "java", "cpp"],
+)
+def test_a_failing_callback_is_recognisable(language, code):
+    result = run_tests(RETRY_SPEC, language, code, RETRY_SPEC.examples)
+    third_try, first_try, gives_up = result.test_results
+    assert not third_try.passed
+    assert "CallbackFailure" in third_try.error, third_try.error
+    assert "call 1" in third_try.error, third_try.error
+    assert first_try.passed and gives_up.passed
+
+
+TWO_SUM_SPEC = parse_execution_spec(
+    {
+        "kind": "function",
+        "function_name": "two_sum",
+        "signature": {
+            "params": [{"name": "nums", "type": "list<int>"}, {"name": "target", "type": "int"}],
+            "returns": "list<int>",
+        },
+        "languages": ["python"],
+        "examples": [
+            {"name": "equal halves", "args": {"nums": [3, 3], "target": 6}, "check": "valid_two_sum"},
+            {"name": "two valid pairs", "args": [[1, 5, 2, 4], 6], "check": "valid_two_sum"},
+        ],
+    }
+)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        # hash map: [earlier, later]
+        "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n"
+        "        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n",
+        # hash map: [later, earlier]
+        "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n"
+        "        if target - x in seen:\n            return [i, seen[target - x]]\n        seen[x] = i\n",
+        # brute force from the end: picks the other valid pair
+        "def two_sum(nums, target):\n    n = len(nums)\n    for i in reversed(range(n)):\n"
+        "        for j in reversed(range(i)):\n            if nums[i] + nums[j] == target:\n                return (j, i)\n",
+    ],
+    ids=["earlier-later", "later-earlier", "other-pair"],
+)
+def test_two_sum_checker_accepts_either_order(code):
+    result = run_tests(TWO_SUM_SPEC, "python", code, TWO_SUM_SPEC.examples)
+    assert result.status == "passed", result
+
+
+def test_two_sum_checker_rejects_a_wrong_pair():
+    result = run_tests(TWO_SUM_SPEC, "python", "def two_sum(nums, target):\n    return [0, 0]\n", TWO_SUM_SPEC.examples)
+    assert result.status == "failed", result
+    assert result.passed_count == 0
+
+
+def test_java_exception_with_a_broken_message_fails_only_its_test():
+    code = (
+        "class Solution {\n"
+        "    static class Bad extends RuntimeException {\n"
+        "        @Override public String toString() { throw new IllegalStateException(); }\n"
+        "    }\n"
+        "    public long add(long a, long b) {\n"
+        "        if (a < 0) throw new Bad();\n"
+        "        return a + b;\n"
+        "    }\n"
+        "}\n"
+    )
+    result = run_tests(COMPILED_SPEC, "java", code, TESTS)
+    assert [t.passed for t in result.test_results] == [True, False], result
+    assert "could not be read" in result.test_results[1].error

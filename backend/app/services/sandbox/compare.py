@@ -88,6 +88,13 @@ CHECKERS: dict[str, Callable[[dict, Any], bool]] = {
     "same_multiset": _same_multiset,
 }
 
+# The named args each checker reads; a spec using a checker must have these params.
+CHECKER_PARAMS: dict[str, frozenset[str]] = {
+    "valid_two_sum": frozenset({"nums", "target"}),
+    "valid_topological_order": frozenset({"edges"}),
+    "same_multiset": frozenset({"items"}),
+}
+
 
 def rows_equal(actual_rows: list, expected_rows: list, *, order_matters: bool) -> bool:
     """SQL result rows; ordered only when ``order_matters``."""

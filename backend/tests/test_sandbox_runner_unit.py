@@ -188,8 +188,9 @@ def test_pool_never_has_more_than_two_starts_in_flight(fake, make_pool):
 def test_pool_gives_every_image_one_container_before_any_gets_a_second(fake, make_pool):
     sizes = {"a": 3, "b": 3, "c": 3}
     pool = make_pool(sizes)
-    for image in sizes:
-        pool.refill(image)
+    with pool._cond:  # all queued before a worker can pick, as warm_pool's refills usually are
+        for image in sizes:
+            pool._refill_locked(image)
     _wait_full(pool, sizes)
     assert set(fake.started[:3]) == {"a", "b", "c"}
 

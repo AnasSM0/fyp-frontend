@@ -1,0 +1,834 @@
+{
+  "kind": "function",
+  "function_name": "pack_context",
+  "signature": {
+    "params": [
+      {
+        "name": "chunks",
+        "type": "list<object{id:string,doc_id:string,text:string,score:float,tokens:int}>"
+      },
+      {
+        "name": "max_tokens",
+        "type": "int"
+      }
+    ],
+    "returns": "list<string>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def pack_context(chunks, max_tokens):\n    # chunks: list of dicts with keys id, doc_id, text, score, tokens.\n    # Return the ids of the chunks taken, in the order they were taken.\n    pass\n",
+    "javascript": "function pack_context(chunks, max_tokens) {\n  // chunks: array of { id, doc_id, text, score, tokens }.\n  // Return the ids of the chunks taken, in the order they were taken.\n}\n",
+    "typescript": "type Chunk = { id: string; doc_id: string; text: string; score: number; tokens: number };\n\nfunction pack_context(chunks: Chunk[], max_tokens: number): string[] {\n  // Return the ids of the chunks taken, in the order they were taken.\n  return [\"placeholder: replace with your answer\"];\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ChunksItem(String id, String doc_id, String text, double score, long tokens)\nclass Solution {\n    public List<String> pack_context(List<ChunksItem> chunks, long maxTokens) {\n        // Return the ids of the chunks taken, in the order they were taken.\n        return List.of(\"placeholder: replace with your answer\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ChunksItem { std::string id; std::string doc_id; std::string text;\n//                             double score; long tokens; };\nstd::vector<std::string> pack_context(std::vector<ChunksItem> chunks, int64_t max_tokens) {\n    // Return the ids of the chunks taken, in the order they were taken.\n    return {\"placeholder: replace with your answer\"};\n}\n"
+  },
+  "examples": [
+    {
+      "name": "packs by score within the budget",
+      "args": [
+        [
+          {
+            "id": "c3",
+            "doc_id": "docC",
+            "text": "text of c3",
+            "score": 0.7,
+            "tokens": 30
+          },
+          {
+            "id": "c1",
+            "doc_id": "docA",
+            "text": "text of c1",
+            "score": 0.9,
+            "tokens": 50
+          },
+          {
+            "id": "c2",
+            "doc_id": "docB",
+            "text": "text of c2",
+            "score": 0.8,
+            "tokens": 40
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "c1",
+        "c2"
+      ]
+    },
+    {
+      "name": "at most two chunks per document",
+      "args": [
+        [
+          {
+            "id": "a1",
+            "doc_id": "docA",
+            "text": "text of a1",
+            "score": 0.9,
+            "tokens": 10
+          },
+          {
+            "id": "a2",
+            "doc_id": "docA",
+            "text": "text of a2",
+            "score": 0.8,
+            "tokens": 10
+          },
+          {
+            "id": "a3",
+            "doc_id": "docA",
+            "text": "text of a3",
+            "score": 0.7,
+            "tokens": 10
+          },
+          {
+            "id": "b1",
+            "doc_id": "docB",
+            "text": "text of b1",
+            "score": 0.6,
+            "tokens": 10
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "a1",
+        "a2",
+        "b1"
+      ]
+    },
+    {
+      "name": "skips a chunk that does not fit and keeps going",
+      "args": [
+        [
+          {
+            "id": "x",
+            "doc_id": "d1",
+            "text": "text of x",
+            "score": 0.9,
+            "tokens": 80
+          },
+          {
+            "id": "y",
+            "doc_id": "d2",
+            "text": "text of y",
+            "score": 0.8,
+            "tokens": 50
+          },
+          {
+            "id": "z",
+            "doc_id": "d3",
+            "text": "text of z",
+            "score": 0.7,
+            "tokens": 20
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "x",
+        "z"
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "no chunks",
+      "args": [
+        [],
+        100
+      ],
+      "expected": []
+    },
+    {
+      "name": "zero budget",
+      "args": [
+        [
+          {
+            "id": "a",
+            "doc_id": "d",
+            "text": "text of a",
+            "score": 0.9,
+            "tokens": 1
+          }
+        ],
+        0
+      ],
+      "expected": []
+    },
+    {
+      "name": "negative budget",
+      "args": [
+        [
+          {
+            "id": "a",
+            "doc_id": "d",
+            "text": "text of a",
+            "score": 0.9,
+            "tokens": 1
+          }
+        ],
+        -5
+      ],
+      "expected": []
+    },
+    {
+      "name": "duplicate id keeps its highest score",
+      "args": [
+        [
+          {
+            "id": "d1",
+            "doc_id": "docA",
+            "text": "text of d1",
+            "score": 0.2,
+            "tokens": 10
+          },
+          {
+            "id": "d2",
+            "doc_id": "docB",
+            "text": "text of d2",
+            "score": 0.5,
+            "tokens": 10
+          },
+          {
+            "id": "d1",
+            "doc_id": "docA",
+            "text": "text of d1",
+            "score": 0.95,
+            "tokens": 10
+          },
+          {
+            "id": "d3",
+            "doc_id": "docC",
+            "text": "text of d3",
+            "score": 0.4,
+            "tokens": 10
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "d1",
+        "d2",
+        "d3"
+      ]
+    },
+    {
+      "name": "equal scores are ordered by id",
+      "args": [
+        [
+          {
+            "id": "b",
+            "doc_id": "d1",
+            "text": "text of b",
+            "score": 0.5,
+            "tokens": 5
+          },
+          {
+            "id": "c10",
+            "doc_id": "d2",
+            "text": "text of c10",
+            "score": 0.5,
+            "tokens": 5
+          },
+          {
+            "id": "a",
+            "doc_id": "d3",
+            "text": "text of a",
+            "score": 0.5,
+            "tokens": 5
+          },
+          {
+            "id": "c9",
+            "doc_id": "d4",
+            "text": "text of c9",
+            "score": 0.5,
+            "tokens": 5
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c10",
+        "c9"
+      ]
+    },
+    {
+      "name": "chunk that exactly fills the remaining budget",
+      "args": [
+        [
+          {
+            "id": "p",
+            "doc_id": "d1",
+            "text": "text of p",
+            "score": 0.9,
+            "tokens": 60
+          },
+          {
+            "id": "q",
+            "doc_id": "d2",
+            "text": "text of q",
+            "score": 0.8,
+            "tokens": 41
+          },
+          {
+            "id": "r",
+            "doc_id": "d3",
+            "text": "text of r",
+            "score": 0.7,
+            "tokens": 40
+          }
+        ],
+        100
+      ],
+      "expected": [
+        "p",
+        "r"
+      ]
+    },
+    {
+      "name": "a skipped chunk does not count toward its document cap",
+      "args": [
+        [
+          {
+            "id": "a1",
+            "doc_id": "docA",
+            "text": "text of a1",
+            "score": 0.9,
+            "tokens": 90
+          },
+          {
+            "id": "a2",
+            "doc_id": "docA",
+            "text": "text of a2",
+            "score": 0.8,
+            "tokens": 10
+          },
+          {
+            "id": "a3",
+            "doc_id": "docA",
+            "text": "text of a3",
+            "score": 0.7,
+            "tokens": 10
+          },
+          {
+            "id": "b1",
+            "doc_id": "docB",
+            "text": "text of b1",
+            "score": 0.1,
+            "tokens": 5
+          }
+        ],
+        50
+      ],
+      "expected": [
+        "a2",
+        "a3",
+        "b1"
+      ]
+    },
+    {
+      "name": "every chunk is larger than the budget",
+      "args": [
+        [
+          {
+            "id": "big1",
+            "doc_id": "d1",
+            "text": "text of big1",
+            "score": 0.9,
+            "tokens": 300
+          },
+          {
+            "id": "big2",
+            "doc_id": "d2",
+            "text": "text of big2",
+            "score": 0.8,
+            "tokens": 200
+          }
+        ],
+        150
+      ],
+      "expected": []
+    },
+    {
+      "name": "63 chunks across 8 documents",
+      "args": [
+        [
+          {
+            "id": "k0",
+            "doc_id": "doc3",
+            "text": "text of k0",
+            "score": 0.37,
+            "tokens": 53
+          },
+          {
+            "id": "k28",
+            "doc_id": "doc3",
+            "text": "text of k28",
+            "score": 0.97,
+            "tokens": 25
+          },
+          {
+            "id": "k59",
+            "doc_id": "doc3",
+            "text": "text of k59",
+            "score": 0.63,
+            "tokens": 15
+          },
+          {
+            "id": "k1",
+            "doc_id": "doc2",
+            "text": "text of k1",
+            "score": 0.19,
+            "tokens": 10
+          },
+          {
+            "id": "k35",
+            "doc_id": "doc1",
+            "text": "text of k35",
+            "score": 0.66,
+            "tokens": 71
+          },
+          {
+            "id": "k4",
+            "doc_id": "doc7",
+            "text": "text of k4",
+            "score": 0.49,
+            "tokens": 54
+          },
+          {
+            "id": "k55",
+            "doc_id": "doc3",
+            "text": "text of k55",
+            "score": 0.5,
+            "tokens": 46
+          },
+          {
+            "id": "k10",
+            "doc_id": "doc6",
+            "text": "text of k10",
+            "score": 0.62,
+            "tokens": 53
+          },
+          {
+            "id": "k11",
+            "doc_id": "doc1",
+            "text": "text of k11",
+            "score": 0.66,
+            "tokens": 48
+          },
+          {
+            "id": "k7",
+            "doc_id": "doc4",
+            "text": "text of k7",
+            "score": 0.52,
+            "tokens": 65
+          },
+          {
+            "id": "k42",
+            "doc_id": "doc7",
+            "text": "text of k42",
+            "score": 0.21,
+            "tokens": 9
+          },
+          {
+            "id": "k34",
+            "doc_id": "doc4",
+            "text": "text of k34",
+            "score": 0.72,
+            "tokens": 9
+          },
+          {
+            "id": "k14",
+            "doc_id": "doc1",
+            "text": "text of k14",
+            "score": 0.54,
+            "tokens": 9
+          },
+          {
+            "id": "k29",
+            "doc_id": "doc4",
+            "text": "text of k29",
+            "score": 0.12,
+            "tokens": 53
+          },
+          {
+            "id": "k26",
+            "doc_id": "doc2",
+            "text": "text of k26",
+            "score": 0.66,
+            "tokens": 19
+          },
+          {
+            "id": "k56",
+            "doc_id": "doc6",
+            "text": "text of k56",
+            "score": 0.74,
+            "tokens": 30
+          },
+          {
+            "id": "k17",
+            "doc_id": "doc4",
+            "text": "text of k17",
+            "score": 0.56,
+            "tokens": 59
+          },
+          {
+            "id": "k45",
+            "doc_id": "doc3",
+            "text": "text of k45",
+            "score": 0.5,
+            "tokens": 65
+          },
+          {
+            "id": "k16",
+            "doc_id": "doc7",
+            "text": "text of k16",
+            "score": 0.73,
+            "tokens": 61
+          },
+          {
+            "id": "k21",
+            "doc_id": "doc4",
+            "text": "text of k21",
+            "score": 0.51,
+            "tokens": 14
+          },
+          {
+            "id": "k9",
+            "doc_id": "doc1",
+            "text": "text of k9",
+            "score": 0.99,
+            "tokens": 13
+          },
+          {
+            "id": "k51",
+            "doc_id": "doc7",
+            "text": "text of k51",
+            "score": 0.11,
+            "tokens": 32
+          },
+          {
+            "id": "k44",
+            "doc_id": "doc7",
+            "text": "text of k44",
+            "score": 0.12,
+            "tokens": 30
+          },
+          {
+            "id": "k3",
+            "doc_id": "doc3",
+            "text": "text of k3",
+            "score": 0.4,
+            "tokens": 8
+          },
+          {
+            "id": "k43",
+            "doc_id": "doc2",
+            "text": "text of k43",
+            "score": 0.18,
+            "tokens": 60
+          },
+          {
+            "id": "k30",
+            "doc_id": "doc5",
+            "text": "text of k30",
+            "score": 0.84,
+            "tokens": 77
+          },
+          {
+            "id": "k36",
+            "doc_id": "doc5",
+            "text": "text of k36",
+            "score": 0.15,
+            "tokens": 69
+          },
+          {
+            "id": "k15",
+            "doc_id": "doc7",
+            "text": "text of k15",
+            "score": 0.7,
+            "tokens": 23
+          },
+          {
+            "id": "k2",
+            "doc_id": "doc1",
+            "text": "text of k2",
+            "score": 0.14,
+            "tokens": 69
+          },
+          {
+            "id": "k38",
+            "doc_id": "doc3",
+            "text": "text of k38",
+            "score": 0.02,
+            "tokens": 22
+          },
+          {
+            "id": "k8",
+            "doc_id": "doc6",
+            "text": "text of k8",
+            "score": 0.73,
+            "tokens": 38
+          },
+          {
+            "id": "k5",
+            "doc_id": "doc7",
+            "text": "text of k5",
+            "score": 0.57,
+            "tokens": 56
+          },
+          {
+            "id": "k32",
+            "doc_id": "doc6",
+            "text": "text of k32",
+            "score": 0.56,
+            "tokens": 57
+          },
+          {
+            "id": "k48",
+            "doc_id": "doc1",
+            "text": "text of k48",
+            "score": 0.72,
+            "tokens": 65
+          },
+          {
+            "id": "k49",
+            "doc_id": "doc6",
+            "text": "text of k49",
+            "score": 0.82,
+            "tokens": 63
+          },
+          {
+            "id": "k27",
+            "doc_id": "doc2",
+            "text": "text of k27",
+            "score": 0.93,
+            "tokens": 8
+          },
+          {
+            "id": "k17",
+            "doc_id": "doc4",
+            "text": "text of k17",
+            "score": 0.98,
+            "tokens": 59
+          },
+          {
+            "id": "k42",
+            "doc_id": "doc7",
+            "text": "text of k42",
+            "score": 0.37,
+            "tokens": 9
+          },
+          {
+            "id": "k58",
+            "doc_id": "doc1",
+            "text": "text of k58",
+            "score": 0.74,
+            "tokens": 56
+          },
+          {
+            "id": "k46",
+            "doc_id": "doc2",
+            "text": "text of k46",
+            "score": 0.38,
+            "tokens": 18
+          },
+          {
+            "id": "k39",
+            "doc_id": "doc5",
+            "text": "text of k39",
+            "score": 0.39,
+            "tokens": 78
+          },
+          {
+            "id": "k25",
+            "doc_id": "doc4",
+            "text": "text of k25",
+            "score": 0.83,
+            "tokens": 58
+          },
+          {
+            "id": "k52",
+            "doc_id": "doc0",
+            "text": "text of k52",
+            "score": 0.71,
+            "tokens": 7
+          },
+          {
+            "id": "k13",
+            "doc_id": "doc3",
+            "text": "text of k13",
+            "score": 0.58,
+            "tokens": 23
+          },
+          {
+            "id": "k57",
+            "doc_id": "doc0",
+            "text": "text of k57",
+            "score": 0.29,
+            "tokens": 42
+          },
+          {
+            "id": "k37",
+            "doc_id": "doc7",
+            "text": "text of k37",
+            "score": 0.71,
+            "tokens": 13
+          },
+          {
+            "id": "k24",
+            "doc_id": "doc0",
+            "text": "text of k24",
+            "score": 0.42,
+            "tokens": 53
+          },
+          {
+            "id": "k23",
+            "doc_id": "doc4",
+            "text": "text of k23",
+            "score": 0.34,
+            "tokens": 39
+          },
+          {
+            "id": "k31",
+            "doc_id": "doc6",
+            "text": "text of k31",
+            "score": 0.91,
+            "tokens": 22
+          },
+          {
+            "id": "k12",
+            "doc_id": "doc3",
+            "text": "text of k12",
+            "score": 0.69,
+            "tokens": 68
+          },
+          {
+            "id": "k6",
+            "doc_id": "doc1",
+            "text": "text of k6",
+            "score": 0.49,
+            "tokens": 7
+          },
+          {
+            "id": "k41",
+            "doc_id": "doc5",
+            "text": "text of k41",
+            "score": 0.96,
+            "tokens": 5
+          },
+          {
+            "id": "k18",
+            "doc_id": "doc2",
+            "text": "text of k18",
+            "score": 0.16,
+            "tokens": 17
+          },
+          {
+            "id": "k50",
+            "doc_id": "doc3",
+            "text": "text of k50",
+            "score": 0.05,
+            "tokens": 11
+          },
+          {
+            "id": "k22",
+            "doc_id": "doc3",
+            "text": "text of k22",
+            "score": 0.34,
+            "tokens": 6
+          },
+          {
+            "id": "k53",
+            "doc_id": "doc5",
+            "text": "text of k53",
+            "score": 0.83,
+            "tokens": 72
+          },
+          {
+            "id": "k40",
+            "doc_id": "doc1",
+            "text": "text of k40",
+            "score": 0.74,
+            "tokens": 49
+          },
+          {
+            "id": "k19",
+            "doc_id": "doc5",
+            "text": "text of k19",
+            "score": 0.7,
+            "tokens": 68
+          },
+          {
+            "id": "k33",
+            "doc_id": "doc6",
+            "text": "text of k33",
+            "score": 0.08,
+            "tokens": 13
+          },
+          {
+            "id": "k20",
+            "doc_id": "doc3",
+            "text": "text of k20",
+            "score": 0.31,
+            "tokens": 50
+          },
+          {
+            "id": "k54",
+            "doc_id": "doc1",
+            "text": "text of k54",
+            "score": 0.98,
+            "tokens": 69
+          },
+          {
+            "id": "k47",
+            "doc_id": "doc7",
+            "text": "text of k47",
+            "score": 0.65,
+            "tokens": 61
+          },
+          {
+            "id": "k3",
+            "doc_id": "doc3",
+            "text": "text of k3",
+            "score": 0.55,
+            "tokens": 8
+          }
+        ],
+        500
+      ],
+      "expected": [
+        "k9",
+        "k17",
+        "k54",
+        "k28",
+        "k41",
+        "k27",
+        "k31",
+        "k30",
+        "k25",
+        "k49",
+        "k16",
+        "k37",
+        "k52",
+        "k26"
+      ]
+    }
+  ],
+  "reference": {
+    "python": "def pack_context(chunks, max_tokens):\n    if max_tokens <= 0:\n        return []\n    best = {}\n    for chunk in chunks:\n        kept = best.get(chunk[\"id\"])\n        if kept is None or chunk[\"score\"] > kept[\"score\"]:\n            best[chunk[\"id\"]] = chunk\n    ordered = sorted(best.values(), key=lambda c: (-c[\"score\"], c[\"id\"]))\n    taken = []\n    per_doc = {}\n    remaining = max_tokens\n    for chunk in ordered:\n        if per_doc.get(chunk[\"doc_id\"], 0) >= 2 or chunk[\"tokens\"] > remaining:\n            continue\n        taken.append(chunk[\"id\"])\n        per_doc[chunk[\"doc_id\"]] = per_doc.get(chunk[\"doc_id\"], 0) + 1\n        remaining -= chunk[\"tokens\"]\n    return taken\n",
+    "javascript": "function pack_context(chunks, max_tokens) {\n  if (max_tokens <= 0) return [];\n  const best = new Map();\n  for (const c of chunks) {\n    const kept = best.get(c.id);\n    if (kept === undefined || c.score > kept.score) best.set(c.id, c);\n  }\n  const ordered = [...best.values()].sort(\n    (a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));\n  const taken = [];\n  const perDoc = new Map();\n  let remaining = max_tokens;\n  for (const c of ordered) {\n    const used = perDoc.get(c.doc_id) ?? 0;\n    if (used >= 2 || c.tokens > remaining) continue;\n    taken.push(c.id);\n    perDoc.set(c.doc_id, used + 1);\n    remaining -= c.tokens;\n  }\n  return taken;\n}\n",
+    "typescript": "type Chunk = { id: string; doc_id: string; text: string; score: number; tokens: number };\n\nfunction pack_context(chunks: Chunk[], max_tokens: number): string[] {\n  if (max_tokens <= 0) return [];\n  const best = new Map<string, Chunk>();\n  for (const c of chunks) {\n    const kept = best.get(c.id);\n    if (kept === undefined || c.score > kept.score) best.set(c.id, c);\n  }\n  const ordered = [...best.values()].sort(\n    (a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));\n  const taken: string[] = [];\n  const perDoc = new Map<string, number>();\n  let remaining = max_tokens;\n  for (const c of ordered) {\n    const used = perDoc.get(c.doc_id) ?? 0;\n    if (used >= 2 || c.tokens > remaining) continue;\n    taken.push(c.id);\n    perDoc.set(c.doc_id, used + 1);\n    remaining -= c.tokens;\n  }\n  return taken;\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<String> pack_context(List<ChunksItem> chunks, long maxTokens) {\n        List<String> taken = new ArrayList<>();\n        if (maxTokens <= 0) {\n            return taken;\n        }\n        Map<String, ChunksItem> best = new HashMap<>();\n        for (ChunksItem c : chunks) {\n            ChunksItem kept = best.get(c.id());\n            if (kept == null || c.score() > kept.score()) {\n                best.put(c.id(), c);\n            }\n        }\n        List<ChunksItem> ordered = new ArrayList<>(best.values());\n        ordered.sort(Comparator.comparingDouble(ChunksItem::score).reversed()\n                .thenComparing(ChunksItem::id));\n        Map<String, Integer> perDoc = new HashMap<>();\n        long remaining = maxTokens;\n        for (ChunksItem c : ordered) {\n            int used = perDoc.getOrDefault(c.doc_id(), 0);\n            if (used >= 2 || c.tokens() > remaining) {\n                continue;\n            }\n            taken.add(c.id());\n            perDoc.put(c.doc_id(), used + 1);\n            remaining -= c.tokens();\n        }\n        return taken;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::vector<std::string> pack_context(std::vector<ChunksItem> chunks, int64_t max_tokens) {\n    std::vector<std::string> taken;\n    if (max_tokens <= 0) return taken;\n    std::map<std::string, ChunksItem> best;\n    for (const ChunksItem& c : chunks) {\n        auto it = best.find(c.id);\n        if (it == best.end()) best.emplace(c.id, c);\n        else if (c.score > it->second.score) it->second = c;\n    }\n    std::vector<ChunksItem> ordered;\n    for (const auto& entry : best) ordered.push_back(entry.second);\n    std::sort(ordered.begin(), ordered.end(), [](const ChunksItem& a, const ChunksItem& b) {\n        if (a.score != b.score) return a.score > b.score;\n        return a.id < b.id;\n    });\n    std::map<std::string, int> per_doc;\n    int64_t remaining = max_tokens;\n    for (const ChunksItem& c : ordered) {\n        if (per_doc[c.doc_id] >= 2 || c.tokens > remaining) continue;\n        taken.push_back(c.id);\n        per_doc[c.doc_id]++;\n        remaining -= c.tokens;\n    }\n    return taken;\n}\n"
+  }
+}

@@ -29,3 +29,46 @@ Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).
 - `general-token-bucket-rate-limiter-advanced`: class+clock; all. Time comes from the fake clock (`clock.now()`, `Clock.now()`, `Clock::now()`), starting at 0. Text pinned: starts full, fractional refill accumulates up to `max_capacity`, a request is granted only if `1 <= tokens <= available`, otherwise false with nothing removed; `tokens` is always passed. Thread safety cannot be observed by single-threaded tests and is judged by the AI part. Rates and advances are binary fractions so float refill is exact in every language.
 
 Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).
+
+## ai_ml
+
+All nine are rewritten from NumPy, async or tuple-returning Python signatures to plain lists of floats, so every one runs in all five languages. The Python image has no NumPy, and the text says so. Defaults such as `k = 60`, `bins = 10`, `eps = 1e-6` and `max_retries = 2` are now required parameters, since the grammar has no defaults. Wherever the result order depends on float values (RRF, top-k, MMR), the generator recomputes each test under several equivalent formulas: `dot/(|a||b|)`, `dot/sqrt(|a|^2 |b|^2)`, normalize-then-dot and `hypot`. For MMR it also mixes the relevance and redundancy formulas and both forms of the objective. A test is rejected unless every variant gives the same order and every near tie (within 1e-9) comes from identical vectors or from values that are exactly 0.0.
+
+- `ai_ml-cosine-similarity-numpy-beginner`: function; all. Inputs are `list<float>`. Lengths are checked first, so a length mismatch raises even when a vector is zero. Zero norm, including two empty lists, returns 0.0.
+- `ai_ml-f1-metrics-from-counts-beginner`: function; all. Returns `object{precision, recall, f1_score}`, which is the `Result` record or struct in Java and C++. A zero denominator gives 0.0, so f1 is 0.0 when p + r = 0. Counts are >= 0.
+- `ai_ml-chunk-text-overlap-beginner`: function; all. The text pins these rules:
+  - Words are split on spaces, tabs and newlines, and chunks are joined by single spaces.
+  - The step is `chunk_size - overlap`.
+  - Chunking stops after the first chunk that contains the last word; the text gives a 7-word example with no redundant tail chunk.
+  - Empty or blank text returns `[]`.
+  - It raises when `chunk_size <= 0`, `overlap < 0` or `overlap >= chunk_size`. Tests never combine invalid arguments with empty text.
+- `ai_ml-reciprocal-rank-fusion-coding-intermediate`: function; all. The rules:
+  - Returns `list<object{doc_id, score}>` (`ResultItem`) instead of tuples.
+  - Ranks are 1-based, and only the first occurrence of an id within a list counts.
+  - Ties go to `doc_id` ascending. Ids are `a-z0-9`, so `localeCompare` agrees with code-point order.
+  - `k` is required.
+  - Tied docs in tests have at most two contributions, so float sums tie bit-for-bit.
+- `ai_ml-top-k-cosine-numpy-coding-intermediate`: function; all. Returns `list<object{row_index, similarity}>` (`ResultItem`). A zero query or zero row gives 0.0. Ties go to the lower `row_index`. `k <= 0` or an empty matrix returns `[]`, and `k > n` returns all rows. The vectorization requirement is dropped; the rubric now accepts a full sort or a size-k heap.
+- `ai_ml-retry-structured-llm-coding-intermediate`: function; all. Rewritten from an async `extract_with_retry(call_llm, prompt, parse_fn, max_retries)` to `extract_with_retry(prompt, responses, max_retries)`.
+  - The LLM is simulated by `responses`: call i returns `responses[i]`.
+  - Every starter provides the parser `parse_score` / `parseScore`. It accepts 1-3 digits, value <= 100, and throws `ValueError` / `Error` / `IllegalArgumentException` / `std::invalid_argument` with a fixed message.
+  - Returns `{value, attempts, prompts}`. The retry prompt is exactly `prompt + "\nPrevious answer was invalid: " + message`, built from the latest error only.
+  - It raises after `max_retries + 1` failed calls. Every exhaustion test has a valid answer later in `responses`, so a loop that retries too often returns instead of raising and fails.
+  - `callback<T>` (`fails_then`) is not used: it cannot vary the error message or observe the prompt.
+- `ai_ml-mmr-rerank-coding-advanced`: function; all. The rules:
+  - Similarity is cosine, 0.0 for zero norm, and the redundancy term is 0 while nothing is selected.
+  - Ties go to the lower index.
+  - `0 < lambda_mult <= 1` is stated, because at 0 "most query-similar first" and the formula disagree.
+  - Returns indices in pick order. `k <= 0` or no docs returns `[]`, and `k > n` returns all.
+- `ai_ml-psi-drift-detector-coding-advanced`: function; all. Quantile edges are pinned to nearest rank: `edge_j = sorted(expected)[floor(j*n/bins)]` in integer arithmetic. Interpolated quantiles differ between languages and can shift an edge by an ulp. The other rules:
+  - A value's bin is the number of edges <= x, so duplicate edges leave empty bins.
+  - Proportions are `max(count/len, eps)` with no renormalising, and PSI uses the natural log.
+  - It raises for an empty sample or `bins < 1`.
+- `ai_ml-token-budget-packer-coding-advanced`: function; all. Input is `list<object{id, doc_id, text, score, tokens}>`, which is `ChunksItem` in Java and C++. The output is `list<string>` of ids rather than chunk objects, so Java and C++ need no record copying. The rules:
+  - Deduplicate first, keeping the highest score. Copies of an id differ only in score, so "dedupe first" and "skip ids already seen" agree.
+  - Candidates are taken by score descending, ties by id ascending.
+  - At most two chunks per `doc_id`, and only chunks actually taken count toward that cap.
+  - A chunk that doesn't fit is skipped, and the scan continues.
+  - `max_tokens <= 0` returns `[]`.
+
+Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).

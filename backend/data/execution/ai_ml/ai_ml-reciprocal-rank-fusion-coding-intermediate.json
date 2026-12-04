@@ -1,0 +1,824 @@
+{
+  "kind": "function",
+  "function_name": "reciprocal_rank_fusion",
+  "signature": {
+    "params": [
+      {
+        "name": "ranked_lists",
+        "type": "list<list<string>>"
+      },
+      {
+        "name": "k",
+        "type": "int"
+      }
+    ],
+    "returns": "list<object{doc_id:string,score:float}>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def reciprocal_rank_fusion(ranked_lists, k):\n    # Return [{\"doc_id\": ..., \"score\": ...}, ...] sorted by score descending,\n    # ties by doc_id ascending.\n    pass\n",
+    "javascript": "function reciprocal_rank_fusion(ranked_lists, k) {\n  // Return [{ doc_id, score }, ...] sorted by score descending,\n  // ties by doc_id ascending.\n}\n",
+    "typescript": "type Fused = { doc_id: string; score: number };\n\nfunction reciprocal_rank_fusion(ranked_lists: string[][], k: number): Fused[] {\n  // Sorted by score descending, ties by doc_id ascending.\n  return [{ doc_id: \"placeholder: replace with your answer\", score: -1 }];\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ResultItem(String doc_id, double score)\nclass Solution {\n    public List<ResultItem> reciprocal_rank_fusion(List<List<String>> rankedLists, long k) {\n        // Sorted by score descending, ties by doc_id ascending.\n        return List.of(new ResultItem(\"placeholder: replace with your answer\", -1));\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ResultItem { std::string doc_id; double score; };\nstd::vector<ResultItem> reciprocal_rank_fusion(std::vector<std::vector<std::string>> ranked_lists,\n                                               int64_t k) {\n    // Sorted by score descending, ties by doc_id ascending.\n    return {ResultItem{\"placeholder: replace with your answer\", -1}};\n}\n"
+  },
+  "examples": [
+    {
+      "name": "two lists fused",
+      "args": [
+        [
+          [
+            "a",
+            "b",
+            "c"
+          ],
+          [
+            "b",
+            "c",
+            "d"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "b",
+          "score": 0.03252247488101533
+        },
+        {
+          "doc_id": "c",
+          "score": 0.03200204813108039
+        },
+        {
+          "doc_id": "a",
+          "score": 0.01639344262295082
+        },
+        {
+          "doc_id": "d",
+          "score": 0.015873015873015872
+        }
+      ]
+    },
+    {
+      "name": "equal scores tie by doc id",
+      "args": [
+        [
+          [
+            "y",
+            "x"
+          ],
+          [
+            "x",
+            "y"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "x",
+          "score": 0.03252247488101533
+        },
+        {
+          "doc_id": "y",
+          "score": 0.03252247488101533
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "empty input",
+      "args": [
+        [],
+        60
+      ],
+      "expected": []
+    },
+    {
+      "name": "only empty lists",
+      "args": [
+        [
+          [],
+          []
+        ],
+        60
+      ],
+      "expected": []
+    },
+    {
+      "name": "single list keeps its order",
+      "args": [
+        [
+          [
+            "q3",
+            "q1",
+            "q2"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "q3",
+          "score": 0.01639344262295082
+        },
+        {
+          "doc_id": "q1",
+          "score": 0.016129032258064516
+        },
+        {
+          "doc_id": "q2",
+          "score": 0.015873015873015872
+        }
+      ]
+    },
+    {
+      "name": "duplicate id in one list counts once",
+      "args": [
+        [
+          [
+            "a",
+            "b",
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "b",
+          "score": 0.03252247488101533
+        },
+        {
+          "doc_id": "a",
+          "score": 0.01639344262295082
+        }
+      ]
+    },
+    {
+      "name": "small k favours top ranks",
+      "args": [
+        [
+          [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          [
+            "d",
+            "c",
+            "b",
+            "a"
+          ],
+          [
+            "d"
+          ]
+        ],
+        1
+      ],
+      "expected": [
+        {
+          "doc_id": "d",
+          "score": 1.2
+        },
+        {
+          "doc_id": "a",
+          "score": 0.7
+        },
+        {
+          "doc_id": "b",
+          "score": 0.5833333333333334
+        },
+        {
+          "doc_id": "c",
+          "score": 0.5833333333333334
+        }
+      ]
+    },
+    {
+      "name": "lists of different lengths",
+      "args": [
+        [
+          [
+            "p1",
+            "p2"
+          ],
+          [],
+          [
+            "p3",
+            "p1",
+            "p4",
+            "p5",
+            "p2"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "p1",
+          "score": 0.03252247488101533
+        },
+        {
+          "doc_id": "p2",
+          "score": 0.0315136476426799
+        },
+        {
+          "doc_id": "p3",
+          "score": 0.01639344262295082
+        },
+        {
+          "doc_id": "p4",
+          "score": 0.015873015873015872
+        },
+        {
+          "doc_id": "p5",
+          "score": 0.015625
+        }
+      ]
+    },
+    {
+      "name": "doc ids compare as plain strings",
+      "args": [
+        [
+          [
+            "doc10",
+            "doc2"
+          ],
+          [
+            "doc2",
+            "doc10"
+          ],
+          [
+            "doc1"
+          ]
+        ],
+        10
+      ],
+      "expected": [
+        {
+          "doc_id": "doc10",
+          "score": 0.17424242424242425
+        },
+        {
+          "doc_id": "doc2",
+          "score": 0.17424242424242425
+        },
+        {
+          "doc_id": "doc1",
+          "score": 0.09090909090909091
+        }
+      ]
+    },
+    {
+      "name": "five lists of forty ids",
+      "args": [
+        [
+          [
+            "doc79",
+            "doc32",
+            "doc45",
+            "doc67",
+            "doc3",
+            "doc59",
+            "doc31",
+            "doc6",
+            "doc20",
+            "doc14",
+            "doc47",
+            "doc60",
+            "doc73",
+            "doc48",
+            "doc13",
+            "doc76",
+            "doc1",
+            "doc46",
+            "doc65",
+            "doc26",
+            "doc17",
+            "doc11",
+            "doc55",
+            "doc49",
+            "doc24",
+            "doc10",
+            "doc66",
+            "doc51",
+            "doc4",
+            "doc8",
+            "doc39",
+            "doc56",
+            "doc28",
+            "doc50",
+            "doc62",
+            "doc0",
+            "doc44",
+            "doc61",
+            "doc42",
+            "doc54"
+          ],
+          [
+            "doc21",
+            "doc37",
+            "doc40",
+            "doc25",
+            "doc69",
+            "doc26",
+            "doc23",
+            "doc76",
+            "doc49",
+            "doc38",
+            "doc2",
+            "doc46",
+            "doc53",
+            "doc79",
+            "doc18",
+            "doc33",
+            "doc8",
+            "doc66",
+            "doc19",
+            "doc52",
+            "doc70",
+            "doc78",
+            "doc0",
+            "doc59",
+            "doc43",
+            "doc45",
+            "doc62",
+            "doc4",
+            "doc61",
+            "doc22",
+            "doc51",
+            "doc30",
+            "doc44",
+            "doc20",
+            "doc11",
+            "doc48",
+            "doc47",
+            "doc54",
+            "doc3",
+            "doc16"
+          ],
+          [
+            "doc2",
+            "doc45",
+            "doc51",
+            "doc79",
+            "doc70",
+            "doc53",
+            "doc46",
+            "doc48",
+            "doc1",
+            "doc57",
+            "doc5",
+            "doc23",
+            "doc25",
+            "doc15",
+            "doc31",
+            "doc59",
+            "doc44",
+            "doc32",
+            "doc22",
+            "doc75",
+            "doc33",
+            "doc16",
+            "doc49",
+            "doc29",
+            "doc6",
+            "doc37",
+            "doc47",
+            "doc60",
+            "doc77",
+            "doc68",
+            "doc18",
+            "doc76",
+            "doc27",
+            "doc69",
+            "doc13",
+            "doc21",
+            "doc62",
+            "doc39",
+            "doc50",
+            "doc9"
+          ],
+          [
+            "doc43",
+            "doc35",
+            "doc69",
+            "doc11",
+            "doc39",
+            "doc40",
+            "doc75",
+            "doc22",
+            "doc10",
+            "doc19",
+            "doc73",
+            "doc61",
+            "doc20",
+            "doc6",
+            "doc71",
+            "doc51",
+            "doc4",
+            "doc15",
+            "doc47",
+            "doc38",
+            "doc72",
+            "doc52",
+            "doc16",
+            "doc29",
+            "doc41",
+            "doc26",
+            "doc9",
+            "doc3",
+            "doc74",
+            "doc2",
+            "doc31",
+            "doc21",
+            "doc13",
+            "doc8",
+            "doc36",
+            "doc46",
+            "doc64",
+            "doc54",
+            "doc66",
+            "doc65"
+          ],
+          [
+            "doc55",
+            "doc47",
+            "doc19",
+            "doc7",
+            "doc53",
+            "doc37",
+            "doc18",
+            "doc58",
+            "doc21",
+            "doc66",
+            "doc72",
+            "doc62",
+            "doc40",
+            "doc61",
+            "doc35",
+            "doc74",
+            "doc60",
+            "doc25",
+            "doc57",
+            "doc9",
+            "doc76",
+            "doc24",
+            "doc52",
+            "doc34",
+            "doc11",
+            "doc67",
+            "doc31",
+            "doc71",
+            "doc79",
+            "doc5",
+            "doc75",
+            "doc17",
+            "doc32",
+            "doc65",
+            "doc78",
+            "doc23",
+            "doc4",
+            "doc22",
+            "doc64",
+            "doc2"
+          ]
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "doc_id": "doc47",
+          "score": 0.06467529837249798
+        },
+        {
+          "doc_id": "doc79",
+          "score": 0.056767911192644106
+        },
+        {
+          "doc_id": "doc21",
+          "score": 0.05217242813019719
+        },
+        {
+          "doc_id": "doc46",
+          "score": 0.052051441510396736
+        },
+        {
+          "doc_id": "doc2",
+          "score": 0.05158906077631545
+        },
+        {
+          "doc_id": "doc51",
+          "score": 0.05138355796250533
+        },
+        {
+          "doc_id": "doc76",
+          "score": 0.05107902131952027
+        },
+        {
+          "doc_id": "doc31",
+          "score": 0.0507419703302359
+        },
+        {
+          "doc_id": "doc11",
+          "score": 0.05011114362304614
+        },
+        {
+          "doc_id": "doc61",
+          "score": 0.048842439091235236
+        },
+        {
+          "doc_id": "doc66",
+          "score": 0.04870149008080043
+        },
+        {
+          "doc_id": "doc22",
+          "score": 0.048679302944806616
+        },
+        {
+          "doc_id": "doc62",
+          "score": 0.04621873590244126
+        },
+        {
+          "doc_id": "doc4",
+          "score": 0.04589588275734459
+        },
+        {
+          "doc_id": "doc40",
+          "score": 0.044723161161517325
+        },
+        {
+          "doc_id": "doc53",
+          "score": 0.04423476067311684
+        },
+        {
+          "doc_id": "doc45",
+          "score": 0.043629955107824574
+        },
+        {
+          "doc_id": "doc37",
+          "score": 0.042908454386323854
+        },
+        {
+          "doc_id": "doc19",
+          "score": 0.042816958006831426
+        },
+        {
+          "doc_id": "doc25",
+          "score": 0.042144142957499124
+        },
+        {
+          "doc_id": "doc69",
+          "score": 0.041895929129971685
+        },
+        {
+          "doc_id": "doc59",
+          "score": 0.04021417179311916
+        },
+        {
+          "doc_id": "doc6",
+          "score": 0.03998410174880763
+        },
+        {
+          "doc_id": "doc32",
+          "score": 0.03970223325062035
+        },
+        {
+          "doc_id": "doc26",
+          "score": 0.039279422128259335
+        },
+        {
+          "doc_id": "doc18",
+          "score": 0.03924771745667268
+        },
+        {
+          "doc_id": "doc23",
+          "score": 0.03923092868988391
+        },
+        {
+          "doc_id": "doc20",
+          "score": 0.038829681632515135
+        },
+        {
+          "doc_id": "doc48",
+          "score": 0.03863606253312136
+        },
+        {
+          "doc_id": "doc49",
+          "score": 0.038445708299034646
+        },
+        {
+          "doc_id": "doc75",
+          "score": 0.03841438412333935
+        },
+        {
+          "doc_id": "doc60",
+          "score": 0.03823953823953824
+        },
+        {
+          "doc_id": "doc3",
+          "score": 0.03684926184926185
+        },
+        {
+          "doc_id": "doc52",
+          "score": 0.03674331472230385
+        },
+        {
+          "doc_id": "doc39",
+          "score": 0.036577708006279436
+        },
+        {
+          "doc_id": "doc8",
+          "score": 0.034736421970464525
+        },
+        {
+          "doc_id": "doc13",
+          "score": 0.034612337294850026
+        },
+        {
+          "doc_id": "doc16",
+          "score": 0.03424331472230385
+        },
+        {
+          "doc_id": "doc44",
+          "score": 0.03404897950957146
+        },
+        {
+          "doc_id": "doc9",
+          "score": 0.03399425287356322
+        },
+        {
+          "doc_id": "doc65",
+          "score": 0.03329652572044169
+        },
+        {
+          "doc_id": "doc54",
+          "score": 0.030408163265306123
+        },
+        {
+          "doc_id": "doc35",
+          "score": 0.029462365591397848
+        },
+        {
+          "doc_id": "doc55",
+          "score": 0.02844163539403516
+        },
+        {
+          "doc_id": "doc43",
+          "score": 0.02815814850530376
+        },
+        {
+          "doc_id": "doc73",
+          "score": 0.027783137179239824
+        },
+        {
+          "doc_id": "doc70",
+          "score": 0.027730294396961064
+        },
+        {
+          "doc_id": "doc1",
+          "score": 0.027479766610201392
+        },
+        {
+          "doc_id": "doc67",
+          "score": 0.027252906976744186
+        },
+        {
+          "doc_id": "doc57",
+          "score": 0.02694394213381555
+        },
+        {
+          "doc_id": "doc38",
+          "score": 0.026785714285714284
+        },
+        {
+          "doc_id": "doc72",
+          "score": 0.0264301860545992
+        },
+        {
+          "doc_id": "doc15",
+          "score": 0.026334026334026334
+        },
+        {
+          "doc_id": "doc10",
+          "score": 0.02612066059993259
+        },
+        {
+          "doc_id": "doc33",
+          "score": 0.025503573749187783
+        },
+        {
+          "doc_id": "doc5",
+          "score": 0.025195618153364633
+        },
+        {
+          "doc_id": "doc71",
+          "score": 0.024696969696969696
+        },
+        {
+          "doc_id": "doc74",
+          "score": 0.02439384979302188
+        },
+        {
+          "doc_id": "doc24",
+          "score": 0.023959827833572454
+        },
+        {
+          "doc_id": "doc29",
+          "score": 0.023809523809523808
+        },
+        {
+          "doc_id": "doc17",
+          "score": 0.023215244229736982
+        },
+        {
+          "doc_id": "doc78",
+          "score": 0.022721437740693195
+        },
+        {
+          "doc_id": "doc0",
+          "score": 0.022464859437751002
+        },
+        {
+          "doc_id": "doc50",
+          "score": 0.020739307973350527
+        },
+        {
+          "doc_id": "doc64",
+          "score": 0.020410288451525566
+        },
+        {
+          "doc_id": "doc7",
+          "score": 0.015625
+        },
+        {
+          "doc_id": "doc58",
+          "score": 0.014705882352941176
+        },
+        {
+          "doc_id": "doc14",
+          "score": 0.014285714285714285
+        },
+        {
+          "doc_id": "doc34",
+          "score": 0.011904761904761904
+        },
+        {
+          "doc_id": "doc41",
+          "score": 0.011764705882352941
+        },
+        {
+          "doc_id": "doc77",
+          "score": 0.011235955056179775
+        },
+        {
+          "doc_id": "doc68",
+          "score": 0.011111111111111112
+        },
+        {
+          "doc_id": "doc30",
+          "score": 0.010869565217391304
+        },
+        {
+          "doc_id": "doc56",
+          "score": 0.010869565217391304
+        },
+        {
+          "doc_id": "doc27",
+          "score": 0.010752688172043012
+        },
+        {
+          "doc_id": "doc28",
+          "score": 0.010752688172043012
+        },
+        {
+          "doc_id": "doc36",
+          "score": 0.010526315789473684
+        },
+        {
+          "doc_id": "doc42",
+          "score": 0.010101010101010102
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "def reciprocal_rank_fusion(ranked_lists, k):\n    scores = {}\n    for ranked in ranked_lists:\n        seen = set()\n        for rank, doc_id in enumerate(ranked, start=1):\n            if doc_id in seen:\n                continue\n            seen.add(doc_id)\n            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)\n    ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0]))\n    return [{\"doc_id\": doc_id, \"score\": score} for doc_id, score in ordered]\n",
+    "javascript": "function reciprocal_rank_fusion(ranked_lists, k) {\n  const scores = new Map();\n  for (const ranked of ranked_lists) {\n    const seen = new Set();\n    ranked.forEach((doc_id, i) => {\n      if (seen.has(doc_id)) return;\n      seen.add(doc_id);\n      scores.set(doc_id, (scores.get(doc_id) ?? 0) + 1 / (k + i + 1));\n    });\n  }\n  return [...scores.entries()]\n    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))\n    .map(([doc_id, score]) => ({ doc_id, score }));\n}\n",
+    "typescript": "type Fused = { doc_id: string; score: number };\n\nfunction reciprocal_rank_fusion(ranked_lists: string[][], k: number): Fused[] {\n  const scores = new Map<string, number>();\n  for (const ranked of ranked_lists) {\n    const seen = new Set<string>();\n    ranked.forEach((doc_id, i) => {\n      if (seen.has(doc_id)) return;\n      seen.add(doc_id);\n      scores.set(doc_id, (scores.get(doc_id) ?? 0) + 1 / (k + i + 1));\n    });\n  }\n  return [...scores.entries()]\n    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))\n    .map(([doc_id, score]) => ({ doc_id, score }));\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<ResultItem> reciprocal_rank_fusion(List<List<String>> rankedLists, long k) {\n        Map<String, Double> scores = new HashMap<>();\n        for (List<String> ranked : rankedLists) {\n            Set<String> seen = new HashSet<>();\n            for (int i = 0; i < ranked.size(); i++) {\n                String docId = ranked.get(i);\n                if (!seen.add(docId)) {\n                    continue;\n                }\n                scores.merge(docId, 1.0 / (k + i + 1), Double::sum);\n            }\n        }\n        List<ResultItem> out = new ArrayList<>();\n        for (Map.Entry<String, Double> e : scores.entrySet()) {\n            out.add(new ResultItem(e.getKey(), e.getValue()));\n        }\n        out.sort((a, b) -> a.score() != b.score() ? Double.compare(b.score(), a.score())\n                                                  : a.doc_id().compareTo(b.doc_id()));\n        return out;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::vector<ResultItem> reciprocal_rank_fusion(std::vector<std::vector<std::string>> ranked_lists,\n                                               int64_t k) {\n    std::map<std::string, double> scores;\n    for (const auto& ranked : ranked_lists) {\n        std::set<std::string> seen;\n        for (std::size_t i = 0; i < ranked.size(); i++) {\n            if (!seen.insert(ranked[i]).second) continue;\n            scores[ranked[i]] += 1.0 / (double) (k + (int64_t) i + 1);\n        }\n    }\n    std::vector<ResultItem> out;\n    for (const auto& [doc_id, score] : scores) out.push_back(ResultItem{doc_id, score});\n    std::sort(out.begin(), out.end(), [](const ResultItem& a, const ResultItem& b) {\n        if (a.score != b.score) return a.score > b.score;\n        return a.doc_id < b.doc_id;\n    });\n    return out;\n}\n"
+  }
+}

@@ -1,0 +1,681 @@
+{
+  "kind": "class",
+  "class_name": "DedupedFetcher",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "ttl_ms",
+          "type": "int"
+        }
+      ]
+    },
+    "request": {
+      "params": [
+        {
+          "name": "url",
+          "type": "string"
+        }
+      ],
+      "returns": "string"
+    },
+    "resolve": {
+      "params": [
+        {
+          "name": "url",
+          "type": "string"
+        },
+        {
+          "name": "ok",
+          "type": "bool"
+        }
+      ],
+      "returns": "int"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "# Provided fake clock: clock.now() is the current time in seconds (a float, starting at 0).\n# It also has clock.set_timeout(fn, ms) and clock.clear_timeout(timer_id).\nclass DedupedFetcher:\n    def __init__(self, ttl_ms):\n        pass\n\n    def request(self, url):\n        # Return \"cache\", \"joined\" or \"fetch\".\n        raise NotImplementedError(\"request\")\n\n    def resolve(self, url, ok):\n        # The in-flight fetch for url finished; return how many requests shared it.\n        raise NotImplementedError(\"resolve\")\n",
+    "javascript": "// Provided fake clock: clock.now() is the current time in seconds (starting at 0).\n// It also has clock.setTimeout(fn, ms) and clock.clearTimeout(id).\nclass DedupedFetcher {\n  constructor(ttl_ms) {\n  }\n\n  request(url) {\n    // Return \"cache\", \"joined\" or \"fetch\".\n    throw new Error(\"not implemented\");\n  }\n\n  resolve(url, ok) {\n    // The in-flight fetch for url finished; return how many requests shared it.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "// Provided fake clock (seconds, starting at 0). It also has setTimeout(fn, ms) and clearTimeout(id).\ndeclare const clock: { now(): number };\n\nclass DedupedFetcher {\n  constructor(ttl_ms: number) {\n  }\n\n  request(url: string): string {\n    // Return \"cache\", \"joined\" or \"fetch\".\n    throw new Error(\"not implemented\");\n  }\n\n  resolve(url: string, ok: boolean): number {\n    // The in-flight fetch for url finished; return how many requests shared it.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided fake clock: Clock.now() is the current time in seconds (a double, starting at 0).\n// It also has Clock.setTimeout(runnable, ms) and Clock.clearTimeout(id).\npublic class DedupedFetcher {\n    public DedupedFetcher(long ttlMs) {\n    }\n\n    public String request(String url) {\n        // Return \"cache\", \"joined\" or \"fetch\".\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public long resolve(String url, boolean ok) {\n        // The in-flight fetch for url finished; return how many requests shared it.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided fake clock: Clock::now() is the current time in seconds (a double, starting at 0).\n// It also has Clock::set_timeout(fn, ms) and Clock::clear_timeout(id).\nclass DedupedFetcher {\npublic:\n    explicit DedupedFetcher(int64_t ttl_ms) {\n    }\n\n    std::string request(std::string url) {\n        // Return \"cache\", \"joined\" or \"fetch\".\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    int64_t resolve(std::string url, bool ok) {\n        // The in-flight fetch for url finished; return how many requests shared it.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "concurrent requests share one fetch",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            true
+          ],
+          "expected": 3
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "cache"
+        }
+      ]
+    },
+    {
+      "name": "a failed fetch is not cached",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/u"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/u",
+            false
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/u"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/u"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/u",
+            true
+          ],
+          "expected": 2
+        },
+        {
+          "call": "request",
+          "args": [
+            "/u"
+          ],
+          "expected": "cache"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "an entry expires at exactly ttl_ms",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            500
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "advance": 0.375
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "cache"
+        },
+        {
+          "advance": 0.125
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        }
+      ]
+    },
+    {
+      "name": "urls are cached separately",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/b"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/b",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/b"
+          ],
+          "expected": "cache"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            true
+          ],
+          "expected": 2
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "cache"
+        }
+      ]
+    },
+    {
+      "name": "urls are compared as exact strings",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a?x=1"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/A"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a?x=1"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "cache"
+        }
+      ]
+    },
+    {
+      "name": "an expired entry refetches and dedupes again",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            250
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/p",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/p",
+            true
+          ],
+          "expected": 2
+        },
+        {
+          "advance": 0.125
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "cache"
+        }
+      ]
+    },
+    {
+      "name": "a failed refetch leaves nothing cached",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            250
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/p",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/p",
+            false
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/p"
+          ],
+          "expected": "fetch"
+        }
+      ]
+    },
+    {
+      "name": "time in flight does not count toward the ttl",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            500
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/s"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "advance": 2
+        },
+        {
+          "call": "request",
+          "args": [
+            "/s"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/s",
+            true
+          ],
+          "expected": 2
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "request",
+          "args": [
+            "/s"
+          ],
+          "expected": "cache"
+        }
+      ]
+    },
+    {
+      "name": "cache hits do not extend freshness",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/c"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/c",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "request",
+          "args": [
+            "/c"
+          ],
+          "expected": "cache"
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "request",
+          "args": [
+            "/c"
+          ],
+          "expected": "cache"
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "request",
+          "args": [
+            "/c"
+          ],
+          "expected": "fetch"
+        }
+      ]
+    },
+    {
+      "name": "every joined caller counts when a fetch fails",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/f"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/f"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/f"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/f"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/f",
+            false
+          ],
+          "expected": 4
+        },
+        {
+          "call": "request",
+          "args": [
+            "/f"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/f",
+            true
+          ],
+          "expected": 1
+        }
+      ]
+    },
+    {
+      "name": "resolving one url leaves the others in flight",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/b"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            false
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/b"
+          ],
+          "expected": "joined"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "fetch"
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/b",
+            true
+          ],
+          "expected": 2
+        },
+        {
+          "call": "resolve",
+          "args": [
+            "/a",
+            true
+          ],
+          "expected": 1
+        },
+        {
+          "call": "request",
+          "args": [
+            "/a"
+          ],
+          "expected": "cache"
+        },
+        {
+          "call": "request",
+          "args": [
+            "/b"
+          ],
+          "expected": "cache"
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class DedupedFetcher:\n    def __init__(self, ttl_ms):\n        self.ttl_ms = ttl_ms\n        self.cached_at = {}   # url -> clock time of the successful response\n        self.in_flight = {}   # url -> number of requests sharing the fetch\n\n    def request(self, url):\n        cached = self.cached_at.get(url)\n        if cached is not None and (clock.now() - cached) * 1000 < self.ttl_ms:\n            return \"cache\"\n        if url in self.in_flight:\n            self.in_flight[url] += 1\n            return \"joined\"\n        self.in_flight[url] = 1\n        return \"fetch\"\n\n    def resolve(self, url, ok):\n        sharers = self.in_flight.pop(url)\n        if ok:\n            self.cached_at[url] = clock.now()\n        else:\n            self.cached_at.pop(url, None)\n        return sharers\n",
+    "javascript": "class DedupedFetcher {\n  constructor(ttl_ms) {\n    this.ttlMs = ttl_ms;\n    this.cachedAt = new Map();\n    this.inFlight = new Map();\n  }\n\n  request(url) {\n    const cached = this.cachedAt.get(url);\n    if (cached !== undefined && (clock.now() - cached) * 1000 < this.ttlMs) return \"cache\";\n    if (this.inFlight.has(url)) {\n      this.inFlight.set(url, this.inFlight.get(url) + 1);\n      return \"joined\";\n    }\n    this.inFlight.set(url, 1);\n    return \"fetch\";\n  }\n\n  resolve(url, ok) {\n    const sharers = this.inFlight.get(url);\n    this.inFlight.delete(url);\n    if (ok) this.cachedAt.set(url, clock.now());\n    else this.cachedAt.delete(url);\n    return sharers;\n  }\n}\n",
+    "typescript": "declare const clock: { now(): number };\n\nclass DedupedFetcher {\n  private cachedAt = new Map<string, number>();\n  private inFlight = new Map<string, number>();\n\n  constructor(private ttl_ms: number) {}\n\n  request(url: string): string {\n    const cached = this.cachedAt.get(url);\n    if (cached !== undefined && (clock.now() - cached) * 1000 < this.ttl_ms) return \"cache\";\n    const sharing = this.inFlight.get(url);\n    if (sharing !== undefined) {\n      this.inFlight.set(url, sharing + 1);\n      return \"joined\";\n    }\n    this.inFlight.set(url, 1);\n    return \"fetch\";\n  }\n\n  resolve(url: string, ok: boolean): number {\n    const sharers = this.inFlight.get(url) ?? 0;\n    this.inFlight.delete(url);\n    if (ok) this.cachedAt.set(url, clock.now());\n    else this.cachedAt.delete(url);\n    return sharers;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class DedupedFetcher {\n    private final long ttlMs;\n    private final Map<String, Double> cachedAt = new HashMap<>();\n    private final Map<String, Long> inFlight = new HashMap<>();\n\n    public DedupedFetcher(long ttlMs) {\n        this.ttlMs = ttlMs;\n    }\n\n    public String request(String url) {\n        Double cached = cachedAt.get(url);\n        if (cached != null && (Clock.now() - cached) * 1000 < ttlMs) {\n            return \"cache\";\n        }\n        if (inFlight.containsKey(url)) {\n            inFlight.put(url, inFlight.get(url) + 1);\n            return \"joined\";\n        }\n        inFlight.put(url, 1L);\n        return \"fetch\";\n    }\n\n    public long resolve(String url, boolean ok) {\n        long sharers = inFlight.remove(url);\n        if (ok) {\n            cachedAt.put(url, Clock.now());\n        } else {\n            cachedAt.remove(url);\n        }\n        return sharers;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass DedupedFetcher {\n    int64_t ttl_ms;\n    std::map<std::string, double> cached_at;\n    std::map<std::string, int64_t> in_flight;\n\npublic:\n    explicit DedupedFetcher(int64_t ttl_ms) : ttl_ms(ttl_ms) {}\n\n    std::string request(std::string url) {\n        auto cached = cached_at.find(url);\n        if (cached != cached_at.end() && (Clock::now() - cached->second) * 1000 < ttl_ms) return \"cache\";\n        auto sharing = in_flight.find(url);\n        if (sharing != in_flight.end()) {\n            sharing->second += 1;\n            return \"joined\";\n        }\n        in_flight[url] = 1;\n        return \"fetch\";\n    }\n\n    int64_t resolve(std::string url, bool ok) {\n        int64_t sharers = in_flight[url];\n        in_flight.erase(url);\n        if (ok) cached_at[url] = Clock::now();\n        else cached_at.erase(url);\n        return sharers;\n    }\n};\n"
+  }
+}

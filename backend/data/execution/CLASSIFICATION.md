@@ -72,3 +72,47 @@ All nine are rewritten from NumPy, async or tuple-returning Python signatures to
   - `max_tokens <= 0` returns `[]`.
 
 Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).
+
+## frontend
+
+React component questions whose skill is JSX, markup or ARIA rendering stay AI-graded. Where a component question has a logic core (filtering, keyboard reducer, focus order, windowing maths, storage state, response handling), the text is rewritten around that core, keeps its id, role and difficulty, and says that the markup is not tested. Starters throw in every function or non-constructor method, so an unchanged starter passes no test. Where time matters, tests use the fake clock: `clock.set_timeout`/`clock.clear_timeout`/`clock.now()` in Python, `clock.setTimeout`/`clock.clearTimeout`/`clock.now()` in JavaScript and TypeScript, `Clock.setTimeout`/`Clock.clearTimeout`/`Clock.now()` in Java, and `Clock::set_timeout`/`Clock::clear_timeout`/`Clock::now()` in C++. The `tech_stack`, expected concepts, rubric and follow-ups of the rewritten questions no longer mention React, TypeScript-only APIs or `AbortSignal`.
+
+- `frontend-debounce-helper-function-beginner`: class+clock; all. The `debounce(fn, delay)` closure becomes a `Debouncer` class, because the harness calls methods, not returned functions:
+  - The constructor takes `delay_ms` (>= 1). `call(value)` is the debounced function, `pending()` reports a scheduled run, and `fired()` returns the values the action ran with.
+  - The text names the set/clear timer calls for each language and forbids real timers.
+  - A run happens exactly `delay_ms` after the latest call, with that call's value. `pending()` is false before any call and after the run.
+- `frontend-accessible-toggle-button-beginner`: AI-graded. The skill is the React markup itself: a native `button`, `aria-pressed` kept in sync, and an `onChange` prop. The only logic is a boolean flip, which is too thin to test.
+- `frontend-filterable-table-component-beginner`: function; all. Rewritten to `filter_users(users, query)`, which returns ids (`list<int>`) so Java and C++ need no record copying. Input users are `UsersItem` in Java and C++. The text pins these rules:
+  - The query is trimmed and lowercased, and matching is by substring of the lowercased name or role. An empty or whitespace-only query matches everyone.
+  - Sorting is by lowercased name in character-code order (not locale collation), with ties by id. Data is ASCII letters, digits and spaces.
+  - The old follow-up about leading and trailing spaces is now answered by the text, so it was replaced.
+- `frontend-use-local-storage-hook-intermediate`: class; all. Rewritten from `useLocalStorage<T>` to `StoredState(storage, available, key, initial_value)` over a fake storage passed in as `map<string,string>`. `available: false` stands for SSR. The methods are `get`, `set`, `remove` and `storage_contents() -> map<string,string>`:
+  - `storage_contents()` returns the whole map rather than one nullable entry. A JavaScript `Map.get` returning `undefined` cannot fail a correct answer, and one call shows that other keys were left alone.
+  - Values are integers stored as decimal text. Every starter provides `parse_stored(text)`, which throws on malformed text: anything but `-?(0|[1-9][0-9]{0,14})`. It throws `ValueError`, `Error`, `IllegalArgumentException` or `std::invalid_argument`, and the C++ version is a hand-written loop rather than `std::regex`.
+  - Malformed test inputs (`{bad`, `1.5`, `12abc`, `null`, the empty string) are rejected by the helper and by natural alternatives (`JSON.parse` plus `Number.isInteger`, `json.loads`, `Long.parseLong`), so a candidate who ignores the helper is not failed.
+  - The constructor reads the key once and never writes. The text says unavailable storage is never touched.
+- `frontend-accessible-tabs-keyboard-component-intermediate`: function; all. Rewritten to the keyboard reducer `next_tab_index(disabled, active_index, key, orientation)` (WAI-ARIA tabs, automatic activation):
+  - Horizontal lists use ArrowLeft and ArrowRight, vertical lists use ArrowUp and ArrowDown, and the other orientation's arrows are ignored.
+  - Navigation wraps and skips disabled tabs. Home and End go to the first and last enabled tab. Any other key leaves the active tab unchanged.
+  - The active tab is always enabled.
+- `frontend-typed-api-fetch-wrapper-intermediate`: function; all. Rewritten from an async generic `fetchJson<T>` to the pure `normalize_response(status, content_type, body) -> {outcome, status, data, message}` (`Result` in Java and C++), with no network, no JSON parsing and no `AbortSignal`:
+  - The media type is the part before `;`, trimmed and lowercased. It is JSON if it equals `application/json` or ends with `+json`.
+  - For 2xx: 204, 205 or an empty body give `empty`; a JSON type gives `ok` with the body unchanged; anything else gives `error` with the message `unexpected content type: <media>`.
+  - Other statuses give `error` with the message `HTTP <status>`, and keep the body only for a JSON type.
+  - The text states the rule order and the exact messages. Tests pad content types with spaces only, never tabs.
+- `frontend-request-dedup-cache-utility-advanced`: class+clock; all. Rewritten from a Promise-based `createDedupedFetcher(ttlMs)` to a `DedupedFetcher(ttl_ms)` whose network is driven by the tests:
+  - `request(url)` returns `cache`, `joined` or `fetch`. `resolve(url, ok)` ends the in-flight fetch and returns how many requests shared it, on failure too.
+  - Only successes are cached, timestamped at resolve time, and an entry expires at exactly `ttl_ms`. Cache hits do not extend it, and URLs are exact strings.
+  - Times and TTLs are binary fractions of a second, so the `now()`-timestamp and `set_timeout`-eviction implementations agree at the exact boundary.
+- `frontend-focus-trap-modal-hook-advanced`: class; all. Rewritten from `useFocusTrap(containerRef, isOpen)` to `FocusTrap(container_id, elements)` with `open(trigger_id)`, `tab()`, `shift_tab()` and `close()`, each returning the focused id. Elements are `{id, tabindex, disabled}` (`ElementsItem` in Java and C++). The text pins these rules:
+  - The browser's tab order: positive tabindex ascending, equal values in DOM order, then tabindex 0 in DOM order. Disabled and negative-tabindex elements are skipped. A hidden test covers equal positive tabindex, since `std::sort` is unstable.
+  - Focus wraps both ways.
+  - With nothing focusable, the container itself takes focus.
+  - `close()` restores the trigger, and reopening starts from the first element again.
+- `frontend-virtual-list-slice-component-advanced`: function; all. Rewritten from the `VirtualList<T>` component to its windowing maths, `visible_range(item_count, item_height, container_height, scroll_top, overscan) -> {start, end, offset_top, total_height}`:
+  - `scroll_top` is clamped to `[0, max(0, total - container)]`.
+  - `first` is `floor(top / h)` and `last` is `ceil((top + container) / h)`, so a row starting exactly at the bottom edge is not visible.
+  - The range is widened by `overscan` and clamped to `[0, item_count]`, and `end` is exclusive.
+  - The text gives the formulas and an exact-boundary example, because libraries disagree there.
+
+Runnable: 8 of 9 (beginner 2, intermediate 3, advanced 3).

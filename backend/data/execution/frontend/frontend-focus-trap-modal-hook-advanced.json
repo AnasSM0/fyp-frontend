@@ -1,0 +1,650 @@
+{
+  "kind": "class",
+  "class_name": "FocusTrap",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "container_id",
+          "type": "string"
+        },
+        {
+          "name": "elements",
+          "type": "list<object{id:string,tabindex:int,disabled:bool}>"
+        }
+      ]
+    },
+    "open": {
+      "params": [
+        {
+          "name": "trigger_id",
+          "type": "string"
+        }
+      ],
+      "returns": "string"
+    },
+    "tab": {
+      "params": [],
+      "returns": "string"
+    },
+    "shift_tab": {
+      "params": [],
+      "returns": "string"
+    },
+    "close": {
+      "params": [],
+      "returns": "string"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class FocusTrap:\n    def __init__(self, container_id, elements):\n        # elements: the container's descendants in DOM order, each\n        # {\"id\": str, \"tabindex\": int, \"disabled\": bool}.\n        pass\n\n    def open(self, trigger_id):\n        # Returns the id that has focus after opening.\n        raise NotImplementedError(\"open\")\n\n    def tab(self):\n        raise NotImplementedError(\"tab\")\n\n    def shift_tab(self):\n        raise NotImplementedError(\"shift_tab\")\n\n    def close(self):\n        # Returns the id that focus is restored to.\n        raise NotImplementedError(\"close\")\n",
+    "javascript": "class FocusTrap {\n  constructor(container_id, elements) {\n    // elements: the container's descendants in DOM order, each { id, tabindex, disabled }.\n  }\n\n  open(trigger_id) {\n    // Returns the id that has focus after opening.\n    throw new Error(\"not implemented\");\n  }\n\n  tab() {\n    throw new Error(\"not implemented\");\n  }\n\n  shift_tab() {\n    throw new Error(\"not implemented\");\n  }\n\n  close() {\n    // Returns the id that focus is restored to.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "type TrapElement = { id: string; tabindex: number; disabled: boolean };\n\nclass FocusTrap {\n  constructor(container_id: string, elements: TrapElement[]) {\n    // elements: the container's descendants in DOM order.\n  }\n\n  open(trigger_id: string): string {\n    // Returns the id that has focus after opening.\n    throw new Error(\"not implemented\");\n  }\n\n  tab(): string {\n    throw new Error(\"not implemented\");\n  }\n\n  shift_tab(): string {\n    throw new Error(\"not implemented\");\n  }\n\n  close(): string {\n    // Returns the id that focus is restored to.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ElementsItem(String id, long tabindex, boolean disabled)\npublic class FocusTrap {\n    // elements: the container's descendants in DOM order.\n    public FocusTrap(String containerId, List<ElementsItem> elements) {\n    }\n\n    public String open(String triggerId) {\n        // Returns the id that has focus after opening.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String tab() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String shift_tab() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String close() {\n        // Returns the id that focus is restored to.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ElementsItem { std::string id; long tabindex; bool disabled; };\nclass FocusTrap {\npublic:\n    // elements: the container's descendants in DOM order.\n    FocusTrap(std::string container_id, std::vector<ElementsItem> elements) {\n    }\n\n    std::string open(std::string trigger_id) {\n        // Returns the id that has focus after opening.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string tab() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string shift_tab() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string close() {\n        // Returns the id that focus is restored to.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "tab cycles forward and wraps; close restores focus",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "dialog",
+            [
+              {
+                "id": "close",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "name",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "email",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "submit",
+                "tabindex": 0,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "open-btn"
+          ],
+          "expected": "close"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "name"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "email"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "submit"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "close"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "open-btn"
+        }
+      ]
+    },
+    {
+      "name": "shift_tab wraps backwards and skips unfocusable elements",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "dialog",
+            [
+              {
+                "id": "a",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": -1,
+                "disabled": false
+              },
+              {
+                "id": "c",
+                "tabindex": 0,
+                "disabled": true
+              },
+              {
+                "id": "d",
+                "tabindex": 0,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "trigger"
+          ],
+          "expected": "a"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "d"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "a"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "d"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "trigger"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "positive tabindex comes first",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "x",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "y",
+                "tabindex": 2,
+                "disabled": false
+              },
+              {
+                "id": "z",
+                "tabindex": 1,
+                "disabled": false
+              },
+              {
+                "id": "w",
+                "tabindex": 0,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "z"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "y"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "x"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "w"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "z"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "w"
+        }
+      ]
+    },
+    {
+      "name": "equal positive tabindex keeps DOM order",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "p",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "q",
+                "tabindex": 3,
+                "disabled": false
+              },
+              {
+                "id": "r",
+                "tabindex": 1,
+                "disabled": false
+              },
+              {
+                "id": "s",
+                "tabindex": 3,
+                "disabled": false
+              },
+              {
+                "id": "u",
+                "tabindex": 1,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "r"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "u"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "q"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "s"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "p"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "r"
+        }
+      ]
+    },
+    {
+      "name": "no focusable element focuses the container",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "modal",
+            [
+              {
+                "id": "a",
+                "tabindex": -1,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": 0,
+                "disabled": true
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "btn"
+          ],
+          "expected": "modal"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "modal"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "modal"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "btn"
+        }
+      ]
+    },
+    {
+      "name": "an empty container focuses itself",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "modal",
+            []
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "x"
+          ],
+          "expected": "modal"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "modal"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "x"
+        }
+      ]
+    },
+    {
+      "name": "a single focusable element keeps focus",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "only",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "off",
+                "tabindex": 0,
+                "disabled": true
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "only"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "only"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "only"
+        }
+      ]
+    },
+    {
+      "name": "reopening uses the new trigger and starts at the first element",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "a",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "c",
+                "tabindex": 0,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "btn-1"
+          ],
+          "expected": "a"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "b"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "btn-1"
+        },
+        {
+          "call": "open",
+          "args": [
+            "btn-2"
+          ],
+          "expected": "a"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "c"
+        },
+        {
+          "call": "close",
+          "args": [],
+          "expected": "btn-2"
+        }
+      ]
+    },
+    {
+      "name": "a disabled element with a positive tabindex is skipped",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "a",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": 1,
+                "disabled": true
+              },
+              {
+                "id": "c",
+                "tabindex": 2,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "c"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "a"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "c"
+        }
+      ]
+    },
+    {
+      "name": "shift_tab from the first goes to the last in tab order",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "a",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "c",
+                "tabindex": 5,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "c"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "b"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "a"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "c"
+        }
+      ]
+    },
+    {
+      "name": "tabindex -1 never receives focus",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "m",
+            [
+              {
+                "id": "a",
+                "tabindex": -1,
+                "disabled": false
+              },
+              {
+                "id": "b",
+                "tabindex": 0,
+                "disabled": false
+              },
+              {
+                "id": "c",
+                "tabindex": -1,
+                "disabled": false
+              },
+              {
+                "id": "d",
+                "tabindex": 0,
+                "disabled": false
+              }
+            ]
+          ]
+        },
+        {
+          "call": "open",
+          "args": [
+            "t"
+          ],
+          "expected": "b"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "d"
+        },
+        {
+          "call": "tab",
+          "args": [],
+          "expected": "b"
+        },
+        {
+          "call": "shift_tab",
+          "args": [],
+          "expected": "d"
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class FocusTrap:\n    def __init__(self, container_id, elements):\n        self.container_id = container_id\n        focusable = [(e[\"tabindex\"], position, e[\"id\"]) for position, e in enumerate(elements)\n                     if not e[\"disabled\"] and e[\"tabindex\"] >= 0]\n        # tabindex > 0 first (ascending, DOM order on ties), then tabindex 0 in DOM order\n        focusable.sort(key=lambda item: (item[0] == 0, item[0], item[1]))\n        self.order = [element_id for _, _, element_id in focusable]\n        self.index = 0\n        self.trigger_id = None\n\n    def _focused(self):\n        return self.order[self.index] if self.order else self.container_id\n\n    def open(self, trigger_id):\n        self.trigger_id = trigger_id\n        self.index = 0\n        return self._focused()\n\n    def tab(self):\n        if self.order:\n            self.index = (self.index + 1) % len(self.order)\n        return self._focused()\n\n    def shift_tab(self):\n        if self.order:\n            self.index = (self.index - 1) % len(self.order)\n        return self._focused()\n\n    def close(self):\n        return self.trigger_id\n",
+    "javascript": "class FocusTrap {\n  constructor(container_id, elements) {\n    this.containerId = container_id;\n    this.order = elements\n      .map((element, position) => ({ ...element, position }))\n      .filter((element) => !element.disabled && element.tabindex >= 0)\n      .sort((a, b) => {\n        const ka = a.tabindex === 0 ? 1 : 0;\n        const kb = b.tabindex === 0 ? 1 : 0;\n        return ka - kb || a.tabindex - b.tabindex || a.position - b.position;\n      })\n      .map((element) => element.id);\n    this.index = 0;\n    this.triggerId = null;\n  }\n\n  focused() {\n    return this.order.length ? this.order[this.index] : this.containerId;\n  }\n\n  open(trigger_id) {\n    this.triggerId = trigger_id;\n    this.index = 0;\n    return this.focused();\n  }\n\n  tab() {\n    if (this.order.length) this.index = (this.index + 1) % this.order.length;\n    return this.focused();\n  }\n\n  shift_tab() {\n    if (this.order.length) this.index = (this.index - 1 + this.order.length) % this.order.length;\n    return this.focused();\n  }\n\n  close() {\n    return this.triggerId;\n  }\n}\n",
+    "typescript": "type TrapElement = { id: string; tabindex: number; disabled: boolean };\n\nclass FocusTrap {\n  private order: string[];\n  private index = 0;\n  private triggerId = \"\";\n\n  constructor(private container_id: string, elements: TrapElement[]) {\n    this.order = elements\n      .map((element, position) => ({ ...element, position }))\n      .filter((element) => !element.disabled && element.tabindex >= 0)\n      .sort((a, b) => {\n        const ka = a.tabindex === 0 ? 1 : 0;\n        const kb = b.tabindex === 0 ? 1 : 0;\n        return ka - kb || a.tabindex - b.tabindex || a.position - b.position;\n      })\n      .map((element) => element.id);\n  }\n\n  private focused(): string {\n    return this.order.length ? this.order[this.index] : this.container_id;\n  }\n\n  open(trigger_id: string): string {\n    this.triggerId = trigger_id;\n    this.index = 0;\n    return this.focused();\n  }\n\n  tab(): string {\n    if (this.order.length) this.index = (this.index + 1) % this.order.length;\n    return this.focused();\n  }\n\n  shift_tab(): string {\n    if (this.order.length) this.index = (this.index - 1 + this.order.length) % this.order.length;\n    return this.focused();\n  }\n\n  close(): string {\n    return this.triggerId;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class FocusTrap {\n    private final String containerId;\n    private final List<String> order = new ArrayList<>();\n    private int index = 0;\n    private String triggerId = \"\";\n\n    public FocusTrap(String containerId, List<ElementsItem> elements) {\n        this.containerId = containerId;\n        List<ElementsItem> focusable = new ArrayList<>();\n        for (ElementsItem element : elements) {\n            if (!element.disabled() && element.tabindex() >= 0) {\n                focusable.add(element);\n            }\n        }\n        // List.sort is stable, so equal tabindex keeps DOM order.\n        focusable.sort(Comparator\n                .comparing((ElementsItem element) -> element.tabindex() == 0)\n                .thenComparingLong(ElementsItem::tabindex));\n        for (ElementsItem element : focusable) {\n            order.add(element.id());\n        }\n    }\n\n    private String focused() {\n        return order.isEmpty() ? containerId : order.get(index);\n    }\n\n    public String open(String triggerId) {\n        this.triggerId = triggerId;\n        index = 0;\n        return focused();\n    }\n\n    public String tab() {\n        if (!order.isEmpty()) {\n            index = (index + 1) % order.size();\n        }\n        return focused();\n    }\n\n    public String shift_tab() {\n        if (!order.isEmpty()) {\n            index = (index - 1 + order.size()) % order.size();\n        }\n        return focused();\n    }\n\n    public String close() {\n        return triggerId;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass FocusTrap {\n    std::string container_id;\n    std::vector<std::string> order;\n    std::size_t index = 0;\n    std::string trigger_id;\n\n    std::string focused() const {\n        return order.empty() ? container_id : order[index];\n    }\n\npublic:\n    FocusTrap(std::string container_id, std::vector<ElementsItem> elements) : container_id(std::move(container_id)) {\n        std::vector<ElementsItem> focusable;\n        for (const ElementsItem& element : elements) {\n            if (!element.disabled && element.tabindex >= 0) focusable.push_back(element);\n        }\n        // stable_sort keeps DOM order for equal tabindex.\n        std::stable_sort(focusable.begin(), focusable.end(), [](const ElementsItem& a, const ElementsItem& b) {\n            bool za = a.tabindex == 0, zb = b.tabindex == 0;\n            if (za != zb) return !za;\n            return a.tabindex < b.tabindex;\n        });\n        for (const ElementsItem& element : focusable) order.push_back(element.id);\n    }\n\n    std::string open(std::string trigger) {\n        trigger_id = trigger;\n        index = 0;\n        return focused();\n    }\n\n    std::string tab() {\n        if (!order.empty()) index = (index + 1) % order.size();\n        return focused();\n    }\n\n    std::string shift_tab() {\n        if (!order.empty()) index = (index + order.size() - 1) % order.size();\n        return focused();\n    }\n\n    std::string close() {\n        return trigger_id;\n    }\n};\n"
+  }
+}

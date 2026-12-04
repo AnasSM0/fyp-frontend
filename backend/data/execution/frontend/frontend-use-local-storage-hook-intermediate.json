@@ -1,0 +1,560 @@
+{
+  "kind": "class",
+  "class_name": "StoredState",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "storage",
+          "type": "map<string,string>"
+        },
+        {
+          "name": "available",
+          "type": "bool"
+        },
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "initial_value",
+          "type": "int"
+        }
+      ]
+    },
+    "get": {
+      "params": [],
+      "returns": "int"
+    },
+    "set": {
+      "params": [
+        {
+          "name": "value",
+          "type": "int"
+        }
+      ],
+      "returns": "void"
+    },
+    "remove": {
+      "params": [],
+      "returns": "void"
+    },
+    "storage_contents": {
+      "params": [],
+      "returns": "map<string,string>"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "import re\n\n\n# Provided: returns the integer stored as text, or raises ValueError if the text is malformed\n# (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\ndef parse_stored(text):\n    if re.fullmatch(r\"-?(0|[1-9][0-9]{0,14})\", text) is None:\n        raise ValueError(\"malformed stored value: \" + repr(text))\n    return int(text)\n\n\nclass StoredState:\n    def __init__(self, storage, available, key, initial_value):\n        # storage: the fake localStorage's starting contents, a dict of str -> str.\n        # available: False when storage cannot be used (server-side rendering).\n        pass\n\n    def get(self):\n        raise NotImplementedError(\"get\")\n\n    def set(self, value):\n        raise NotImplementedError(\"set\")\n\n    def remove(self):\n        raise NotImplementedError(\"remove\")\n\n    def storage_contents(self):\n        # Everything the fake storage holds now, as a dict of str -> str.\n        raise NotImplementedError(\"storage_contents\")\n",
+    "javascript": "// Provided: returns the integer stored as text, or throws an Error if the text is malformed\n// (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nfunction parse_stored(text) {\n  if (!/^-?(0|[1-9][0-9]{0,14})$/.test(text)) {\n    throw new Error(\"malformed stored value: \" + JSON.stringify(text));\n  }\n  return Number(text);\n}\n\nclass StoredState {\n  constructor(storage, available, key, initial_value) {\n    // storage: the fake localStorage's starting contents, an object of string -> string.\n    // available: false when storage cannot be used (server-side rendering).\n  }\n\n  get() {\n    throw new Error(\"not implemented\");\n  }\n\n  set(value) {\n    throw new Error(\"not implemented\");\n  }\n\n  remove() {\n    throw new Error(\"not implemented\");\n  }\n\n  storage_contents() {\n    // Everything the fake storage holds now, as an object (or Map) of string -> string.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "// Provided: returns the integer stored as text, or throws an Error if the text is malformed\n// (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nfunction parse_stored(text: string): number {\n  if (!/^-?(0|[1-9][0-9]{0,14})$/.test(text)) {\n    throw new Error(\"malformed stored value: \" + JSON.stringify(text));\n  }\n  return Number(text);\n}\n\nclass StoredState {\n  constructor(storage: Record<string, string>, available: boolean, key: string, initial_value: number) {\n    // storage: the fake localStorage's starting contents.\n    // available: false when storage cannot be used (server-side rendering).\n  }\n\n  get(): number {\n    throw new Error(\"not implemented\");\n  }\n\n  set(value: number): void {\n    throw new Error(\"not implemented\");\n  }\n\n  remove(): void {\n    throw new Error(\"not implemented\");\n  }\n\n  storage_contents(): Record<string, string> {\n    // Everything the fake storage holds now.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class StoredState {\n    // Provided: returns the integer stored as text, or throws IllegalArgumentException if the text\n    // is malformed (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\n    static long parse_stored(String text) {\n        if (!text.matches(\"-?(0|[1-9][0-9]{0,14})\")) {\n            throw new IllegalArgumentException(\"malformed stored value: \" + text);\n        }\n        return Long.parseLong(text);\n    }\n\n    // storage: the fake localStorage's starting contents.\n    // available: false when storage cannot be used (server-side rendering).\n    public StoredState(Map<String, String> storage, boolean available, String key, long initialValue) {\n    }\n\n    public long get() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public void set(long value) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public void remove() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public Map<String, String> storage_contents() {\n        // Everything the fake storage holds now.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: returns the integer stored as text, or throws std::invalid_argument if the text is\n// malformed (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nint64_t parse_stored(const std::string& text) {\n    std::size_t first = (!text.empty() && text[0] == '-') ? 1 : 0;\n    std::size_t digits = text.size() - first;\n    bool ok = digits >= 1 && digits <= 15 && !(text[first] == '0' && digits > 1);\n    for (std::size_t i = first; ok && i < text.size(); ++i) {\n        ok = text[i] >= '0' && text[i] <= '9';\n    }\n    if (!ok) throw std::invalid_argument(\"malformed stored value: \" + text);\n    return std::stoll(text);\n}\n\nclass StoredState {\npublic:\n    // storage: the fake localStorage's starting contents.\n    // available: false when storage cannot be used (server-side rendering).\n    StoredState(std::map<std::string, std::string> storage, bool available, std::string key, int64_t initial_value) {\n    }\n\n    int64_t get() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    void set(int64_t value) {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    void remove() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::map<std::string, std::string> storage_contents() {\n        // Everything the fake storage holds now.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "reads the stored value and writes updates",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "count": "42",
+              "theme": "dark"
+            },
+            true,
+            "count",
+            0
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 42
+        },
+        {
+          "call": "set",
+          "args": [
+            43
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 43
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "count": "43",
+            "theme": "dark"
+          }
+        }
+      ]
+    },
+    {
+      "name": "malformed text falls back to the initial value",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "count": "{bad"
+            },
+            true,
+            "count",
+            5
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 5
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "count": "{bad"
+          }
+        },
+        {
+          "call": "set",
+          "args": [
+            6
+          ]
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "count": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "unavailable storage keeps state in memory only",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "count": "42"
+            },
+            false,
+            "count",
+            1
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 1
+        },
+        {
+          "call": "set",
+          "args": [
+            9
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 9
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "count": "42"
+          }
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "missing key uses the initial value and does not write it",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "other": "1"
+            },
+            true,
+            "count",
+            7
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 7
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "other": "1"
+          }
+        },
+        {
+          "call": "set",
+          "args": [
+            -3
+          ]
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "other": "1",
+            "count": "-3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove deletes the key and resets the state",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "count": "10",
+              "x": "y"
+            },
+            true,
+            "count",
+            2
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 10
+        },
+        {
+          "call": "remove",
+          "args": []
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 2
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "x": "y"
+          }
+        },
+        {
+          "call": "set",
+          "args": [
+            4
+          ]
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "x": "y",
+            "count": "4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove without storage only resets the state",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "count": "10"
+            },
+            false,
+            "count",
+            3
+          ]
+        },
+        {
+          "call": "set",
+          "args": [
+            8
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 8
+        },
+        {
+          "call": "remove",
+          "args": []
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 3
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "count": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "decimal text is malformed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "n": "1.5"
+            },
+            true,
+            "n",
+            0
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 0
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "n": "1.5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "trailing letters are malformed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "n": "12abc"
+            },
+            true,
+            "n",
+            4
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 4
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "n": "12abc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the text null is malformed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "n": "null"
+            },
+            true,
+            "n",
+            -1
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": -1
+        }
+      ]
+    },
+    {
+      "name": "empty text is malformed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "n": ""
+            },
+            true,
+            "n",
+            9
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 9
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "n": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "zero and negative values round-trip",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "n": "0"
+            },
+            true,
+            "n",
+            5
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 0
+        },
+        {
+          "call": "set",
+          "args": [
+            -12
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": -12
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "n": "-12"
+          }
+        }
+      ]
+    },
+    {
+      "name": "only its own key is written",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {
+              "a": "1",
+              "b": "2"
+            },
+            true,
+            "b",
+            0
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 2
+        },
+        {
+          "call": "set",
+          "args": [
+            5
+          ]
+        },
+        {
+          "call": "set",
+          "args": [
+            6
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 6
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {
+            "a": "1",
+            "b": "6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty unavailable storage stays empty",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            {},
+            false,
+            "k",
+            0
+          ]
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 0
+        },
+        {
+          "call": "set",
+          "args": [
+            1
+          ]
+        },
+        {
+          "call": "remove",
+          "args": []
+        },
+        {
+          "call": "get",
+          "args": [],
+          "expected": 0
+        },
+        {
+          "call": "storage_contents",
+          "args": [],
+          "expected": {}
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "import re\n\n\n# Provided: returns the integer stored as text, or raises ValueError if the text is malformed\n# (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\ndef parse_stored(text):\n    if re.fullmatch(r\"-?(0|[1-9][0-9]{0,14})\", text) is None:\n        raise ValueError(\"malformed stored value: \" + repr(text))\n    return int(text)\n\n\nclass StoredState:\n    def __init__(self, storage, available, key, initial_value):\n        self.storage = dict(storage)\n        self.available = available\n        self.key = key\n        self.initial_value = initial_value\n        self.value = initial_value\n        if available and key in self.storage:\n            try:\n                self.value = parse_stored(self.storage[key])\n            except ValueError:\n                self.value = initial_value\n\n    def get(self):\n        return self.value\n\n    def set(self, value):\n        self.value = value\n        if self.available:\n            self.storage[self.key] = str(value)\n\n    def remove(self):\n        self.value = self.initial_value\n        if self.available:\n            self.storage.pop(self.key, None)\n\n    def storage_contents(self):\n        return dict(self.storage)\n",
+    "javascript": "// Provided: returns the integer stored as text, or throws an Error if the text is malformed\n// (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nfunction parse_stored(text) {\n  if (!/^-?(0|[1-9][0-9]{0,14})$/.test(text)) {\n    throw new Error(\"malformed stored value: \" + JSON.stringify(text));\n  }\n  return Number(text);\n}\n\nclass StoredState {\n  constructor(storage, available, key, initial_value) {\n    this.storage = new Map(Object.entries(storage));\n    this.available = available;\n    this.key = key;\n    this.initialValue = initial_value;\n    this.value = initial_value;\n    if (available && this.storage.has(key)) {\n      try {\n        this.value = parse_stored(this.storage.get(key));\n      } catch {\n        this.value = initial_value;\n      }\n    }\n  }\n\n  get() {\n    return this.value;\n  }\n\n  set(value) {\n    this.value = value;\n    if (this.available) this.storage.set(this.key, String(value));\n  }\n\n  remove() {\n    this.value = this.initialValue;\n    if (this.available) this.storage.delete(this.key);\n  }\n\n  storage_contents() {\n    return Object.fromEntries(this.storage);\n  }\n}\n",
+    "typescript": "// Provided: returns the integer stored as text, or throws an Error if the text is malformed\n// (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nfunction parse_stored(text: string): number {\n  if (!/^-?(0|[1-9][0-9]{0,14})$/.test(text)) {\n    throw new Error(\"malformed stored value: \" + JSON.stringify(text));\n  }\n  return Number(text);\n}\n\nclass StoredState {\n  private storage: Map<string, string>;\n  private value: number;\n\n  constructor(\n    storage: Record<string, string>,\n    private available: boolean,\n    private key: string,\n    private initial_value: number,\n  ) {\n    this.storage = new Map(Object.entries(storage));\n    this.value = initial_value;\n    const raw = this.storage.get(key);\n    if (available && raw !== undefined) {\n      try {\n        this.value = parse_stored(raw);\n      } catch {\n        this.value = initial_value;\n      }\n    }\n  }\n\n  get(): number {\n    return this.value;\n  }\n\n  set(value: number): void {\n    this.value = value;\n    if (this.available) this.storage.set(this.key, String(value));\n  }\n\n  remove(): void {\n    this.value = this.initial_value;\n    if (this.available) this.storage.delete(this.key);\n  }\n\n  storage_contents(): Record<string, string> {\n    return Object.fromEntries(this.storage);\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class StoredState {\n    // Provided: returns the integer stored as text, or throws IllegalArgumentException if the text\n    // is malformed (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\n    static long parse_stored(String text) {\n        if (!text.matches(\"-?(0|[1-9][0-9]{0,14})\")) {\n            throw new IllegalArgumentException(\"malformed stored value: \" + text);\n        }\n        return Long.parseLong(text);\n    }\n\n    private final Map<String, String> storage;\n    private final boolean available;\n    private final String key;\n    private final long initialValue;\n    private long value;\n\n    public StoredState(Map<String, String> storage, boolean available, String key, long initialValue) {\n        this.storage = new HashMap<>(storage);\n        this.available = available;\n        this.key = key;\n        this.initialValue = initialValue;\n        this.value = initialValue;\n        if (available && this.storage.containsKey(key)) {\n            try {\n                this.value = parse_stored(this.storage.get(key));\n            } catch (IllegalArgumentException malformed) {\n                this.value = initialValue;\n            }\n        }\n    }\n\n    public long get() {\n        return value;\n    }\n\n    public void set(long value) {\n        this.value = value;\n        if (available) {\n            storage.put(key, Long.toString(value));\n        }\n    }\n\n    public void remove() {\n        value = initialValue;\n        if (available) {\n            storage.remove(key);\n        }\n    }\n\n    public Map<String, String> storage_contents() {\n        return new HashMap<>(storage);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: returns the integer stored as text, or throws std::invalid_argument if the text is\n// malformed (anything but an optional \"-\" and 1 to 15 digits without a leading zero).\nint64_t parse_stored(const std::string& text) {\n    std::size_t first = (!text.empty() && text[0] == '-') ? 1 : 0;\n    std::size_t digits = text.size() - first;\n    bool ok = digits >= 1 && digits <= 15 && !(text[first] == '0' && digits > 1);\n    for (std::size_t i = first; ok && i < text.size(); ++i) {\n        ok = text[i] >= '0' && text[i] <= '9';\n    }\n    if (!ok) throw std::invalid_argument(\"malformed stored value: \" + text);\n    return std::stoll(text);\n}\n\nclass StoredState {\n    std::map<std::string, std::string> storage;\n    bool available;\n    std::string key;\n    int64_t initial_value;\n    int64_t value;\n\npublic:\n    StoredState(std::map<std::string, std::string> storage, bool available, std::string key, int64_t initial_value)\n        : storage(std::move(storage)), available(available), key(std::move(key)),\n          initial_value(initial_value), value(initial_value) {\n        if (this->available) {\n            auto found = this->storage.find(this->key);\n            if (found != this->storage.end()) {\n                try {\n                    value = parse_stored(found->second);\n                } catch (const std::invalid_argument&) {\n                    value = initial_value;\n                }\n            }\n        }\n    }\n\n    int64_t get() {\n        return value;\n    }\n\n    void set(int64_t next) {\n        value = next;\n        if (available) storage[key] = std::to_string(next);\n    }\n\n    void remove() {\n        value = initial_value;\n        if (available) storage.erase(key);\n    }\n\n    std::map<std::string, std::string> storage_contents() {\n        return storage;\n    }\n};\n"
+  }
+}

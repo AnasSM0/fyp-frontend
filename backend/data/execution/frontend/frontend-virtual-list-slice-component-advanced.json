@@ -1,0 +1,262 @@
+{
+  "kind": "function",
+  "function_name": "visible_range",
+  "signature": {
+    "params": [
+      {
+        "name": "item_count",
+        "type": "int"
+      },
+      {
+        "name": "item_height",
+        "type": "int"
+      },
+      {
+        "name": "container_height",
+        "type": "int"
+      },
+      {
+        "name": "scroll_top",
+        "type": "int"
+      },
+      {
+        "name": "overscan",
+        "type": "int"
+      }
+    ],
+    "returns": "object{start:int,end:int,offset_top:int,total_height:int}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def visible_range(item_count, item_height, container_height, scroll_top, overscan):\n    # Return {\"start\": ..., \"end\": ..., \"offset_top\": ..., \"total_height\": ...} (end is exclusive).\n    raise NotImplementedError(\"visible_range\")\n",
+    "javascript": "function visible_range(item_count, item_height, container_height, scroll_top, overscan) {\n  // Return { start, end, offset_top, total_height } (end is exclusive).\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type VisibleRange = { start: number; end: number; offset_top: number; total_height: number };\n\nfunction visible_range(\n  item_count: number,\n  item_height: number,\n  container_height: number,\n  scroll_top: number,\n  overscan: number,\n): VisibleRange {\n  // end is exclusive.\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(long start, long end, long offset_top, long total_height)\nclass Solution {\n    public Result visible_range(long itemCount, long itemHeight, long containerHeight, long scrollTop, long overscan) {\n        // end is exclusive.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { long start; long end; long offset_top; long total_height; };\nResult visible_range(int64_t item_count, int64_t item_height, int64_t container_height, int64_t scroll_top,\n                     int64_t overscan) {\n    // end is exclusive.\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "top of the list",
+      "args": [
+        1000,
+        40,
+        200,
+        0,
+        2
+      ],
+      "expected": {
+        "start": 0,
+        "end": 7,
+        "offset_top": 0,
+        "total_height": 40000
+      }
+    },
+    {
+      "name": "scrolled part-way into a row",
+      "args": [
+        1000,
+        40,
+        200,
+        130,
+        2
+      ],
+      "expected": {
+        "start": 1,
+        "end": 11,
+        "offset_top": 40,
+        "total_height": 40000
+      }
+    },
+    {
+      "name": "bottom edge on a row boundary",
+      "args": [
+        100,
+        50,
+        300,
+        500,
+        0
+      ],
+      "expected": {
+        "start": 10,
+        "end": 16,
+        "offset_top": 500,
+        "total_height": 5000
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "empty list is all zeros",
+      "args": [
+        0,
+        30,
+        300,
+        120,
+        3
+      ],
+      "expected": {
+        "start": 0,
+        "end": 0,
+        "offset_top": 0,
+        "total_height": 0
+      }
+    },
+    {
+      "name": "negative scroll clamps to zero",
+      "args": [
+        50,
+        20,
+        100,
+        -35,
+        1
+      ],
+      "expected": {
+        "start": 0,
+        "end": 6,
+        "offset_top": 0,
+        "total_height": 1000
+      }
+    },
+    {
+      "name": "scroll past the end clamps to the last page",
+      "args": [
+        50,
+        20,
+        100,
+        5000,
+        1
+      ],
+      "expected": {
+        "start": 44,
+        "end": 50,
+        "offset_top": 880,
+        "total_height": 1000
+      }
+    },
+    {
+      "name": "list shorter than the viewport",
+      "args": [
+        3,
+        40,
+        500,
+        0,
+        2
+      ],
+      "expected": {
+        "start": 0,
+        "end": 3,
+        "offset_top": 0,
+        "total_height": 120
+      }
+    },
+    {
+      "name": "list shorter than the viewport ignores scroll",
+      "args": [
+        3,
+        40,
+        500,
+        60,
+        0
+      ],
+      "expected": {
+        "start": 0,
+        "end": 3,
+        "offset_top": 0,
+        "total_height": 120
+      }
+    },
+    {
+      "name": "overscan larger than the list",
+      "args": [
+        10,
+        25,
+        100,
+        100,
+        50
+      ],
+      "expected": {
+        "start": 0,
+        "end": 10,
+        "offset_top": 0,
+        "total_height": 250
+      }
+    },
+    {
+      "name": "partial rows at the top and bottom",
+      "args": [
+        200,
+        30,
+        100,
+        45,
+        0
+      ],
+      "expected": {
+        "start": 1,
+        "end": 5,
+        "offset_top": 30,
+        "total_height": 6000
+      }
+    },
+    {
+      "name": "exactly the last page",
+      "args": [
+        20,
+        50,
+        200,
+        800,
+        2
+      ],
+      "expected": {
+        "start": 14,
+        "end": 20,
+        "offset_top": 700,
+        "total_height": 1000
+      }
+    },
+    {
+      "name": "scrolled exactly one row",
+      "args": [
+        1000,
+        40,
+        200,
+        40,
+        0
+      ],
+      "expected": {
+        "start": 1,
+        "end": 6,
+        "offset_top": 40,
+        "total_height": 40000
+      }
+    },
+    {
+      "name": "large list",
+      "args": [
+        100000,
+        24,
+        720,
+        1234567,
+        5
+      ],
+      "expected": {
+        "start": 51435,
+        "end": 51476,
+        "offset_top": 1234440,
+        "total_height": 2400000
+      }
+    }
+  ],
+  "reference": {
+    "python": "def visible_range(item_count, item_height, container_height, scroll_top, overscan):\n    total_height = item_count * item_height\n    max_scroll = max(0, total_height - container_height)\n    top = min(max(scroll_top, 0), max_scroll)\n    first = top // item_height\n    last_exclusive = -(-(top + container_height) // item_height)  # ceiling division\n    start = max(0, first - overscan)\n    end = min(item_count, last_exclusive + overscan)\n    return {\"start\": start, \"end\": end, \"offset_top\": start * item_height, \"total_height\": total_height}\n",
+    "javascript": "function visible_range(item_count, item_height, container_height, scroll_top, overscan) {\n  const total_height = item_count * item_height;\n  const maxScroll = Math.max(0, total_height - container_height);\n  const top = Math.min(Math.max(scroll_top, 0), maxScroll);\n  const first = Math.floor(top / item_height);\n  const lastExclusive = Math.ceil((top + container_height) / item_height);\n  const start = Math.max(0, first - overscan);\n  const end = Math.min(item_count, lastExclusive + overscan);\n  return { start, end, offset_top: start * item_height, total_height };\n}\n",
+    "typescript": "type VisibleRange = { start: number; end: number; offset_top: number; total_height: number };\n\nfunction visible_range(\n  item_count: number,\n  item_height: number,\n  container_height: number,\n  scroll_top: number,\n  overscan: number,\n): VisibleRange {\n  const total_height = item_count * item_height;\n  const maxScroll = Math.max(0, total_height - container_height);\n  const top = Math.min(Math.max(scroll_top, 0), maxScroll);\n  const first = Math.floor(top / item_height);\n  const lastExclusive = Math.ceil((top + container_height) / item_height);\n  const start = Math.max(0, first - overscan);\n  const end = Math.min(item_count, lastExclusive + overscan);\n  return { start, end, offset_top: start * item_height, total_height };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result visible_range(long itemCount, long itemHeight, long containerHeight, long scrollTop, long overscan) {\n        long totalHeight = itemCount * itemHeight;\n        long maxScroll = Math.max(0, totalHeight - containerHeight);\n        long top = Math.min(Math.max(scrollTop, 0), maxScroll);\n        long first = top / itemHeight;\n        long lastExclusive = (top + containerHeight + itemHeight - 1) / itemHeight;\n        long start = Math.max(0, first - overscan);\n        long end = Math.min(itemCount, lastExclusive + overscan);\n        return new Result(start, end, start * itemHeight, totalHeight);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult visible_range(int64_t item_count, int64_t item_height, int64_t container_height, int64_t scroll_top,\n                     int64_t overscan) {\n    int64_t total_height = item_count * item_height;\n    int64_t max_scroll = std::max<int64_t>(0, total_height - container_height);\n    int64_t top = std::min(std::max<int64_t>(scroll_top, 0), max_scroll);\n    int64_t first = top / item_height;\n    int64_t last_exclusive = (top + container_height + item_height - 1) / item_height;\n    int64_t start = std::max<int64_t>(0, first - overscan);\n    int64_t end = std::min(item_count, last_exclusive + overscan);\n    return Result{start, end, start * item_height, total_height};\n}\n"
+  }
+}

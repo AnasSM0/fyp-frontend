@@ -1,0 +1,240 @@
+{
+  "kind": "function",
+  "function_name": "next_tab_index",
+  "signature": {
+    "params": [
+      {
+        "name": "disabled",
+        "type": "list<bool>"
+      },
+      {
+        "name": "active_index",
+        "type": "int"
+      },
+      {
+        "name": "key",
+        "type": "string"
+      },
+      {
+        "name": "orientation",
+        "type": "string"
+      }
+    ],
+    "returns": "int"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def next_tab_index(disabled, active_index, key, orientation):\n    # disabled[i] is True when tab i is disabled; active_index is the active (enabled) tab.\n    # key is a KeyboardEvent.key value; orientation is \"horizontal\" or \"vertical\".\n    raise NotImplementedError(\"next_tab_index\")\n",
+    "javascript": "function next_tab_index(disabled, active_index, key, orientation) {\n  // disabled[i] is true when tab i is disabled; active_index is the active (enabled) tab.\n  // key is a KeyboardEvent.key value; orientation is \"horizontal\" or \"vertical\".\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "function next_tab_index(disabled: boolean[], active_index: number, key: string, orientation: string): number {\n  // disabled[i] is true when tab i is disabled; active_index is the active (enabled) tab.\n  // key is a KeyboardEvent.key value; orientation is \"horizontal\" or \"vertical\".\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public long next_tab_index(List<Boolean> disabled, long activeIndex, String key, String orientation) {\n        // disabled.get(i) is true when tab i is disabled; activeIndex is the active (enabled) tab.\n        // key is a KeyboardEvent.key value; orientation is \"horizontal\" or \"vertical\".\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nint64_t next_tab_index(std::vector<bool> disabled, int64_t active_index, std::string key, std::string orientation) {\n    // disabled[i] is true when tab i is disabled; active_index is the active (enabled) tab.\n    // key is a KeyboardEvent.key value; orientation is \"horizontal\" or \"vertical\".\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "ArrowRight moves to the next tab",
+      "args": [
+        [
+          false,
+          false,
+          false,
+          false
+        ],
+        1,
+        "ArrowRight",
+        "horizontal"
+      ],
+      "expected": 2
+    },
+    {
+      "name": "ArrowLeft wraps from the first tab to the last",
+      "args": [
+        [
+          false,
+          false,
+          false,
+          false
+        ],
+        0,
+        "ArrowLeft",
+        "horizontal"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "vertical ArrowDown skips a disabled tab",
+      "args": [
+        [
+          false,
+          true,
+          false,
+          false
+        ],
+        0,
+        "ArrowDown",
+        "vertical"
+      ],
+      "expected": 2
+    }
+  ],
+  "hidden": [
+    {
+      "name": "ArrowRight wraps from the last tab to the first",
+      "args": [
+        [
+          false,
+          false,
+          false
+        ],
+        2,
+        "ArrowRight",
+        "horizontal"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "Home goes to the first enabled tab",
+      "args": [
+        [
+          true,
+          false,
+          false,
+          false
+        ],
+        3,
+        "Home",
+        "horizontal"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "End goes to the last enabled tab",
+      "args": [
+        [
+          false,
+          false,
+          false,
+          true
+        ],
+        0,
+        "End",
+        "horizontal"
+      ],
+      "expected": 2
+    },
+    {
+      "name": "End in a vertical list",
+      "args": [
+        [
+          false,
+          false,
+          true
+        ],
+        0,
+        "End",
+        "vertical"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "vertical lists ignore ArrowRight",
+      "args": [
+        [
+          false,
+          false,
+          false
+        ],
+        0,
+        "ArrowRight",
+        "vertical"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "horizontal lists ignore ArrowDown",
+      "args": [
+        [
+          false,
+          false,
+          false
+        ],
+        1,
+        "ArrowDown",
+        "horizontal"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "other keys change nothing",
+      "args": [
+        [
+          false,
+          false,
+          false
+        ],
+        1,
+        "Enter",
+        "horizontal"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the only enabled tab stays active",
+      "args": [
+        [
+          true,
+          false,
+          true
+        ],
+        1,
+        "ArrowLeft",
+        "horizontal"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "wrapping skips disabled tabs at the edges",
+      "args": [
+        [
+          true,
+          false,
+          false,
+          true
+        ],
+        2,
+        "ArrowRight",
+        "horizontal"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "ArrowUp wraps backwards past a disabled last tab",
+      "args": [
+        [
+          false,
+          false,
+          false,
+          false,
+          true
+        ],
+        0,
+        "ArrowUp",
+        "vertical"
+      ],
+      "expected": 3
+    }
+  ],
+  "reference": {
+    "python": "def next_tab_index(disabled, active_index, key, orientation):\n    count = len(disabled)\n    if orientation == \"vertical\":\n        forward, backward = \"ArrowDown\", \"ArrowUp\"\n    else:\n        forward, backward = \"ArrowRight\", \"ArrowLeft\"\n    if key == \"Home\":\n        return next(i for i in range(count) if not disabled[i])\n    if key == \"End\":\n        return next(i for i in range(count - 1, -1, -1) if not disabled[i])\n    if key not in (forward, backward):\n        return active_index\n    step = 1 if key == forward else -1\n    for offset in range(1, count + 1):\n        index = (active_index + step * offset) % count\n        if not disabled[index]:\n            return index\n    return active_index\n",
+    "javascript": "function next_tab_index(disabled, active_index, key, orientation) {\n  const count = disabled.length;\n  const forward = orientation === \"vertical\" ? \"ArrowDown\" : \"ArrowRight\";\n  const backward = orientation === \"vertical\" ? \"ArrowUp\" : \"ArrowLeft\";\n  if (key === \"Home\") return disabled.findIndex((d) => !d);\n  if (key === \"End\") {\n    for (let i = count - 1; i >= 0; i--) if (!disabled[i]) return i;\n  }\n  if (key !== forward && key !== backward) return active_index;\n  const step = key === forward ? 1 : -1;\n  for (let offset = 1; offset <= count; offset++) {\n    const index = (((active_index + step * offset) % count) + count) % count;\n    if (!disabled[index]) return index;\n  }\n  return active_index;\n}\n",
+    "typescript": "function next_tab_index(disabled: boolean[], active_index: number, key: string, orientation: string): number {\n  const count = disabled.length;\n  const forward = orientation === \"vertical\" ? \"ArrowDown\" : \"ArrowRight\";\n  const backward = orientation === \"vertical\" ? \"ArrowUp\" : \"ArrowLeft\";\n  if (key === \"Home\") return disabled.findIndex((d) => !d);\n  if (key === \"End\") {\n    for (let i = count - 1; i >= 0; i--) if (!disabled[i]) return i;\n  }\n  if (key !== forward && key !== backward) return active_index;\n  const step = key === forward ? 1 : -1;\n  for (let offset = 1; offset <= count; offset++) {\n    const index = (((active_index + step * offset) % count) + count) % count;\n    if (!disabled[index]) return index;\n  }\n  return active_index;\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public long next_tab_index(List<Boolean> disabled, long activeIndex, String key, String orientation) {\n        int count = disabled.size();\n        boolean vertical = orientation.equals(\"vertical\");\n        String forward = vertical ? \"ArrowDown\" : \"ArrowRight\";\n        String backward = vertical ? \"ArrowUp\" : \"ArrowLeft\";\n        if (key.equals(\"Home\")) {\n            for (int i = 0; i < count; i++) {\n                if (!disabled.get(i)) return i;\n            }\n        }\n        if (key.equals(\"End\")) {\n            for (int i = count - 1; i >= 0; i--) {\n                if (!disabled.get(i)) return i;\n            }\n        }\n        if (!key.equals(forward) && !key.equals(backward)) {\n            return activeIndex;\n        }\n        int step = key.equals(forward) ? 1 : -1;\n        for (int offset = 1; offset <= count; offset++) {\n            int index = Math.floorMod((int) activeIndex + step * offset, count);\n            if (!disabled.get(index)) return index;\n        }\n        return activeIndex;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nint64_t next_tab_index(std::vector<bool> disabled, int64_t active_index, std::string key, std::string orientation) {\n    int64_t count = static_cast<int64_t>(disabled.size());\n    bool vertical = orientation == \"vertical\";\n    std::string forward = vertical ? \"ArrowDown\" : \"ArrowRight\";\n    std::string backward = vertical ? \"ArrowUp\" : \"ArrowLeft\";\n    if (key == \"Home\") {\n        for (int64_t i = 0; i < count; ++i) if (!disabled[i]) return i;\n    }\n    if (key == \"End\") {\n        for (int64_t i = count - 1; i >= 0; --i) if (!disabled[i]) return i;\n    }\n    if (key != forward && key != backward) return active_index;\n    int64_t step = key == forward ? 1 : -1;\n    for (int64_t offset = 1; offset <= count; ++offset) {\n        int64_t index = ((active_index + step * offset) % count + count) % count;\n        if (!disabled[index]) return index;\n    }\n    return active_index;\n}\n"
+  }
+}

@@ -192,8 +192,10 @@ test("compile error shows the compiler message", async ({ page, request }) => {
   await editor(page).fill("class Solution {\n  int broken = ;\n}\n");
   await page.getByRole("button", { name: "Run Code" }).click();
   const consolePanel = page.getByRole("log", { name: "Console output" });
-  await expect(consolePanel.getByText(/could not be loaded|compil/i).first()).toBeVisible({ timeout: 90_000 });
-  await expect(consolePanel.getByText(/error/i).first()).toBeVisible();
+  await expect(consolePanel.getByText(/Your code could not be loaded/)).toBeVisible({ timeout: 90_000 });
+  // javac's own diagnostic, not a generic failure line.
+  await expect(consolePanel.getByText(/illegal start of expression/).first()).toBeVisible();
+  await expect(consolePanel.getByText(/^(PASS|FAIL) /)).toHaveCount(0);
 });
 
 test("submit stores hidden summary", async ({ page, request }) => {
@@ -271,6 +273,76 @@ test("runner offline disables run", async ({ page, request }) => {
   await expect(page.getByText("Code runner offline", { exact: true })).toBeVisible();
   // Submit still works: the answer is kept and the tests are retried for the report.
   await expect(page.getByRole("button", { name: "Submit Answer" })).toBeEnabled();
+});
+
+test("offline run disables run until the runner is back", async ({ page, request }) => {
+  // Recheck /health every second instead of every 30 s (test hook; the app default is unchanged).
+  await page.addInitScript(() => {
+    (window as Window & { __hirdupRunnerRecheckMs?: number }).__hirdupRunnerRecheckMs = 1000;
+  });
+  let health = "ready";
+  await page.route("**/health", (route) =>
+    route.fulfill({ json: { status: "ok", database: "ok", code_runner: health } })
+  );
+  const { sessionId, question } = await openRunnableQuestion(page, request);
+  const runButton = page.getByRole("button", { name: "Run Code" });
+  await expect(runButton).toBeEnabled();
+
+  // /health said ready, but the run finds Docker gone (the executor's RunnerOffline).
+  health = "offline";
+  const runCode = `**/assessments/sessions/${sessionId}/questions/${question.id}/run-code`;
+  await page.route(runCode, (route) =>
+    route.fulfill({
+      json: {
+        status: "offline", passed_count: 0, failed_count: 3, total_count: 3, runtime_ms: 0, test_results: [],
+        stdout: "", stderr: "", message: "Code runner offline: docker is not answering",
+      },
+    })
+  );
+  await runButton.click();
+  await expect(runButton).toBeDisabled();
+  await expect(page.getByText("Code runner offline", { exact: true })).toBeVisible();
+  // Rechecks that still say offline keep it off.
+  await page.waitForTimeout(2500);
+  await expect(runButton).toBeDisabled();
+
+  // Docker is back: the next recheck brings Run Code back without a reload, and runs work.
+  health = "ready";
+  await page.unroute(runCode);
+  await expect(runButton).toBeEnabled({ timeout: 10_000 });
+  await expect(page.getByText("Code runner offline", { exact: true })).toHaveCount(0);
+  await runButton.click();
+  await expect(
+    page.getByRole("log", { name: "Console output" }).getByText(/\d+ of \d+ tests passed|All \d+ tests passed/)
+  ).toBeVisible({ timeout: 60_000 });
+});
+
+test("submit waits for a run in flight", async ({ page, request }) => {
+  const { sessionId, question } = await openRunnableQuestion(page, request);
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**/assessments/sessions/${sessionId}/questions/${question.id}/run-code`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Run Code" }).click();
+  await expect(page.getByRole("button", { name: /Running tests/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Submit Answer" })).toBeDisabled();
+  release();
+  await expect(page.getByRole("button", { name: "Submit Answer" })).toBeEnabled({ timeout: 60_000 });
+});
+
+test("empty code is not sent to the runner", async ({ page, request }) => {
+  await openRunnableQuestion(page, request);
+  let runCalls = 0;
+  await page.route("**/run-code", (route) => {
+    runCalls += 1;
+    return route.continue();
+  });
+  await editor(page).fill("   \n");
+  await page.getByRole("button", { name: "Run Code" }).click();
+  await expect(page.getByRole("log", { name: "Console output" }).getByText("Write some code before running it.")).toBeVisible();
+  expect(runCalls).toBe(0);
 });
 
 function escapeRegExp(value: string): string {

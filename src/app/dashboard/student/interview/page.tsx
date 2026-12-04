@@ -173,6 +173,17 @@ const AI_GRADED_NOTE = "Graded by the AI against the rubric";
 const AI_GRADED_FILE = "answer.txt";
 const CODE_RUNNER_OFFLINE = "Code runner offline";
 const EDITOR_INDENT = "  ";
+// The API's limits on code length (RunCodeRequest.code and SubmitAnswerRequest.code_text).
+const RUN_CODE_MAX_CHARS = 12_000;
+const SUBMIT_CODE_MAX_CHARS = 20_000;
+// While the runner is offline, /health is asked again this often until it is back.
+const RUNNER_OFFLINE_RECHECK_MS = 30_000;
+
+/** The offline recheck interval. e2e tests may shorten it via window.__hirdupRunnerRecheckMs. */
+function runnerRecheckMs(): number {
+  const override = (window as Window & { __hirdupRunnerRecheckMs?: unknown }).__hirdupRunnerRecheckMs;
+  return typeof override === "number" && override > 0 ? override : RUNNER_OFFLINE_RECHECK_MS;
+}
 
 function isCodeLanguage(value: unknown): value is CodeLanguage {
   return typeof value === "string" && value in LANGUAGE_LABELS;
@@ -546,7 +557,7 @@ function runResultLines(
   }
 
   lines.push({
-    type: result.status === "passed" ? "success" : result.status === "failed" ? "error" : "error",
+    type: result.status === "passed" ? "success" : "error",
     text: `${result.message}${result.runtime_ms ? ` · ${result.runtime_ms} ms` : ""}`,
   });
 
@@ -572,32 +583,63 @@ function runResultLines(
   return lines;
 }
 
+/** "1, \"a\"" for an args list, the JSON for a keyword-args object. */
+function formatArgs(args: unknown): string {
+  if (Array.isArray(args)) return args.map(formatExampleValue).join(", ");
+  return args === undefined ? "" : formatExampleValue(args);
+}
+
+type ExampleStep = { call?: string; args?: unknown; expected?: unknown; unordered?: boolean; advance?: number };
+
+/** One readable line per class-test step: the call, its arguments and what it returns. */
+function stepLine(step: ExampleStep): string {
+  if (typeof step.advance === "number") return `advance the clock ${step.advance} s`;
+  const call = step.call === "constructor" ? "new" : `.${step.call ?? "?"}`;
+  const result = "expected" in step ? ` → ${formatExampleValue(step.expected)}${step.unordered ? " (any order)" : ""}` : "";
+  return `${call}(${formatArgs(step.args)})${result}`;
+}
+
+function exampleOutcome(example: CodeExample): string | null {
+  if (example.raises === true) return "Expected: raises an error";
+  if (typeof example.check === "string") return `Expected: any correct answer (checked by ${example.check.replaceAll("_", " ")})`;
+  if ("expected" in example) {
+    return `Expected: ${formatExampleValue(example.expected)}${example.unordered ? " (any order)" : ""}`;
+  }
+  return null;
+}
+
 function ExamplesCard({ examples }: { examples: CodeExample[] }) {
   if (examples.length === 0) return null;
+  const exampleText = "whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]";
   return (
     <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] p-3">
       <p className="text-[13px] text-[var(--color-text-secondary)]">Examples (Run Code checks these)</p>
       <ul className="mt-2 space-y-2">
-        {examples.map((example, index) => (
-          <li key={`${example.name ?? index}`} className="rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2">
-            <p className="text-[13px] font-medium text-[var(--color-text-primary)]">{example.name ?? `Example ${index + 1}`}</p>
-            {"args" in example && (
-              <p className="mt-1 whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
-                Input: {formatExampleValue(example.args)}
-              </p>
-            )}
-            {typeof example.seed_sql === "string" && (
-              <pre className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
-                Data: {example.seed_sql}
-              </pre>
-            )}
-            {"expected" in example && (
-              <p className="whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
-                Expected: {formatExampleValue(example.expected)}
-              </p>
-            )}
-          </li>
-        ))}
+        {examples.map((example, index) => {
+          const steps = Array.isArray(example.steps) ? (example.steps as ExampleStep[]) : null;
+          const outcome = steps ? null : exampleOutcome(example);
+          return (
+            <li key={`${example.name ?? index}`} className="rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2">
+              <p className="text-[13px] font-medium text-[var(--color-text-primary)]">{example.name ?? `Example ${index + 1}`}</p>
+              {steps && (
+                <ol className="mt-1 space-y-0.5" aria-label="Steps">
+                  {steps.map((step, stepIndex) => (
+                    <li key={stepIndex} className={exampleText}>
+                      {stepLine(step)}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {!steps && "args" in example && (
+                <p className={`mt-1 ${exampleText}`}>Input: {formatArgs(example.args)}</p>
+              )}
+              {typeof example.seed_sql === "string" && (
+                <pre className={`mt-1 max-h-32 overflow-y-auto ${exampleText}`}>Data: {example.seed_sql}</pre>
+              )}
+              {outcome && <p className={exampleText}>{outcome}</p>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -965,6 +1007,7 @@ export default function AIInterviewPage() {
   const pendingSelection = useRef<[number, number] | null>(null);
   // Escape releases the editor: the next Tab moves focus on instead of indenting.
   const tabReleased = useRef(false);
+  const currentQuestionIdRef = useRef<string | null>(null);
   const [questionStartedAt, setQuestionStartedAt] = useState(() => Date.now());
   const [requestSearch, setRequestSearch] = useState<InterviewSearchState>({
     ready: false,
@@ -1009,6 +1052,10 @@ export default function AIInterviewPage() {
     "Synthesizing final HirdUp score...",
     "Verification complete. Redirecting..."
   ];
+  useEffect(() => {
+    currentQuestionIdRef.current = currentQuestion?.id ?? null;
+  }, [currentQuestion]);
+
   // A new question loads its code: the remembered language's saved draft, else its starter.
   useEffect(() => {
     if (currentQuestion && shouldSubmitCodeText(currentQuestion)) {
@@ -1043,8 +1090,8 @@ export default function AIInterviewPage() {
     editorRef.current.setSelectionRange(selection[0], selection[1]);
   }, [codeText]);
 
-  // Runner state from /health. A slow check is "unknown" (Run Code stays on) and is
-  // retried; "offline" disables Run Code and is re-checked so the button comes back.
+  // Runner state from /health when a runnable question opens. A slow check is
+  // "unknown" (Run Code stays on) and is retried a few times.
   useEffect(() => {
     if (interviewMode !== "backend" || !currentQuestionRunnable) return;
     let cancelled = false;
@@ -1055,8 +1102,7 @@ export default function AIInterviewPage() {
       if (cancelled) return;
       attempts += 1;
       setRunnerStatus((previous) => (status === "unknown" ? previous : status));
-      const delay = status === "offline" ? 30_000 : status === "unknown" && attempts < 4 ? 10_000 : null;
-      if (delay) timer = setTimeout(() => void check(), delay);
+      if (status === "unknown" && attempts < 4) timer = setTimeout(() => void check(), 10_000);
     };
     void check();
     return () => {
@@ -1064,6 +1110,27 @@ export default function AIInterviewPage() {
       if (timer) clearTimeout(timer);
     };
   }, [interviewMode, currentQuestionRunnable]);
+
+  // Offline, whether /health or a run said so: keep asking /health until the runner is
+  // back, however many checks that takes, so Run Code returns without a reload.
+  useEffect(() => {
+    if (interviewMode !== "backend" || !currentQuestionRunnable || runnerStatus !== "offline") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        const status = await getCodeRunnerStatus();
+        if (cancelled) return;
+        if (status === "ready") setRunnerStatus("ready");
+        else schedule();
+      }, runnerRecheckMs());
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [interviewMode, currentQuestionRunnable, runnerStatus]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1167,6 +1234,12 @@ export default function AIInterviewPage() {
       setBackendError("Select an option before submitting this question.");
       return;
     }
+    if (submittedCode.length > SUBMIT_CODE_MAX_CHARS) {
+      setBackendError(
+        `Your code is ${submittedCode.length.toLocaleString()} characters; answers accept up to ${SUBMIT_CODE_MAX_CHARS.toLocaleString()}. Shorten it before submitting.`
+      );
+      return;
+    }
     if (!isCurrentObjective && !submittedText && !submittedCode) {
       setBackendError(
         shouldSendCode
@@ -1264,18 +1337,34 @@ export default function AIInterviewPage() {
 
   const handleRun = () => {
     if (!backendSessionId || !currentQuestion || !activeLanguage || runnerOffline || isRunning) return;
-    setIsRunning(true);
     setConsoleOpen(true);
     setBackendError(null);
-    runAssessmentCode(backendSessionId, currentQuestion.id, {
+    const lengthProblem = !codeText.trim()
+      ? "Write some code before running it."
+      : codeText.length > RUN_CODE_MAX_CHARS
+        ? `Your code is ${codeText.length.toLocaleString()} characters; Run Code accepts up to ${RUN_CODE_MAX_CHARS.toLocaleString()}. Shorten it to run it.`
+        : null;
+    if (lengthProblem) {
+      setRunResult({
+        status: "rejected", passed_count: 0, failed_count: 0, total_count: 0, runtime_ms: 0,
+        test_results: [], stdout: "", stderr: "", message: lengthProblem,
+      });
+      return;
+    }
+    const runQuestionId = currentQuestion.id;
+    setIsRunning(true);
+    runAssessmentCode(backendSessionId, runQuestionId, {
       language: activeLanguage,
       code: codeText,
     })
       .then((result) => {
+        // A run that finishes after the question changed belongs to the old question.
+        if (currentQuestionIdRef.current !== runQuestionId) return;
         setRunResult(result);
         setRunnerStatus(result.status === "offline" ? "offline" : "ready");
       })
       .catch((error) => {
+        if (currentQuestionIdRef.current !== runQuestionId) return;
         const message =
           error instanceof ApiError && error.code === "request_timeout"
             ? "The code runner did not answer in time. Try again in a moment."
@@ -1447,6 +1536,7 @@ export default function AIInterviewPage() {
   const primaryActionDisabled =
     isSubmitting ||
     isAnswerSubmitting ||
+    isRunning ||
     interviewMode === "loading" ||
     interviewMode === "error" ||
     (interviewMode === "backend" && !currentQuestion && !finishAvailable);

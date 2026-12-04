@@ -219,3 +219,50 @@ SQL questions run for real in PostgreSQL 16 (the `hirdup-sql-sandbox` container)
 - `database-atomic-transfer-plpgsql-advanced`: AI-graded. The task defines a PL/pgSQL function that locks rows and updates balances: DDL plus writes, which the READ ONLY runner rejects. Text unchanged.
 
 Runnable: 6 of 9 (beginner 2, intermediate 2, advanced 2).
+
+## hand-written seed questions (`app/services/question_bank_seed.py`)
+
+Ten coding questions are hand-written in the seed module rather than in `data/question_bank/*.json`. The loader requires a spec's folder to be its question's role, so the eight runnable ones have their spec files in their role folders (`frontend/`, `backend/`, `full_stack/`, `ai_ml/` and `database/`), not in a separate `seed/` folder. Their text, expected concepts, rubric, `tech_stack` and follow-ups were rewritten in the seed module where the new text answered the old follow-up or no longer exercised a framework; id, role, category, difficulty and time limit are unchanged. The conventions of the role sections above apply: starters throw in every function and non-constructor method (SQL starters return the sentinel row), JS/TS parameter names are snake_case like the returned fields, nullable values are named as null / None / an empty `Optional` / `std::nullopt`, and the Java and C++ record names are the generated ones and are named in the text.
+
+- `frontend-coding-skill-tags-intermediate`: class; all. The React tag editor becomes a `TagEditor(max_tags)` class with `add(text) -> list<string>`, `remove(tag) -> bool`, `tags()` and `submit()`; the markup is not tested. The text pins these rules:
+  - `add` splits on every comma and trims spaces from each part. Each part gets one status, checked in this order: `empty`, `duplicate` (ignoring case), `full`, `added`.
+  - Tags are stored as typed. `remove` trims and ignores case. A re-added tag goes to the end. `submit()` returns the tags lowercased and does not change the editor.
+- `frontend-coding-dashboard-loader-advanced`: function; all. The typed parallel fetch loader becomes `load_dashboard(responses, timeout_ms) -> {page, loaded, failed, empty, elapsed_ms}` (`ResponsesItem` and `Result` in Java and C++). It has no network and no `Promise.allSettled`, and keeps the skills of parallel loading, partial failure and blocking versus optional data:
+  - A response later than `timeout_ms` fails whatever its status. Arriving exactly at the timeout is in time.
+  - 2xx loads a section. A 404 for `assessment` or `report` loads it as an empty section; any other status fails it.
+  - `page` is `error` when the profile failed, `partial` when another section failed, and `ready` otherwise. Lists use the fixed order profile, assessment, report, invites.
+  - `elapsed_ms` is the largest `min(duration, timeout)`, so a serial sum fails.
+- `backend-coding-profile-validation-intermediate`: function; all. The FastAPI/Pydantic validator becomes `validate_profile_update(role, skills, tech_stack, gpa, availability_status) -> {status, errors, fields}`, all five parameters nullable. The text pins these rules:
+  - Partial update semantics: null means not sent, and an empty list was sent. Sending nothing gives 422 with `body: no fields to update`.
+  - At most one exact error per field, in field order: role 1 to 80 characters after trimming; lists of 1 to 20 items, then no blank item, then no duplicate ignoring case; gpa 0 to 4 inclusive.
+  - `availability_status` is one of HirdUp's own values `open`, `interviewing`, `paused`, compared case-sensitively.
+- `backend-coding-answer-submit-advanced`: AI-graded. The task is service-layer pseudocode whose point is the transaction: saving the answer and advancing the session index atomically, plus the unique constraint and the 409 that stop a racing duplicate. Single-threaded tests cannot observe atomicity or races, and the observable state machine is already runnable in `fullstack-coding-assessment-flow-intermediate`. Text unchanged.
+- `fullstack-coding-assessment-flow-intermediate`: class; all. Becomes `AssessmentFlow(question_ids)`, the server-side session state, with `current()`, `submit(question_id, answer)`, `progress()` (`ProgressResult` in Java and C++) and `answers()`. The text pins these rules:
+  - `submit` checks in this order: `duplicate` (the id was already answered, so the first answer is kept), `complete`, `wrong_question` (ids are case-sensitive, unknown ids included), `empty_answer` (blank after trimming spaces), `accepted`.
+  - A rejected submit changes nothing. Answers are stored exactly as typed.
+  - `current()` is `""` when finished, and `current_index` then equals `total`.
+- `fullstack-coding-report-polling-advanced`: AI-graded. The task is frontend plus backend pseudocode: an idempotent submit, a background report job, a status endpoint, and polling with cleanup and retry. Its skill is the architecture across both tiers. A runnable poller would test only the frontend half and drop the job and idempotency design that the rubric scores. Text unchanged.
+- `aiml-coding-score-normalization-intermediate`: function; all. The Python/pandas task becomes `score_summary(rows, categories) -> {breakdown, overall}` over plain lists. The Java and C++ types are `RowsItem`, `CategoriesItem`, `Result` and `ResultBreakdownItem`, and the text says the Python image has no pandas or NumPy. The text pins these rules:
+  - Each row becomes `score / max_score * 100`. An unanswered (null) score counts as 0, and the result is clamped to 0 to 100.
+  - Rows from unlisted categories are ignored.
+  - The breakdown follows the `categories` order. An empty category has average 0.0 and count 0.
+  - `overall` is the weighted mean over the categories that have rows, and 0.0 when none do.
+  - No rounding: numbers compare within 1e-6. Tests use values whose results do not depend on summation order beyond 1e-12.
+- `aiml-coding-profile-cleaning-advanced`: function; all. Becomes `clean_profiles(profiles, aliases)` over plain lists and a `map<string,string>`. The output field lists are nullable, so the result is `ResultItem` with `Optional<List<String>>` / `std::optional<std::vector<std::string>>` fields. The text pins these rules:
+  - Keep the first profile per id. A null field stays null; an empty list stays empty.
+  - Trim each item and drop blanks. Look up the alias by the lowercased item, otherwise keep the item as typed.
+  - Deduplicate ignoring case, keeping the first spelling.
+  - The text tells JavaScript and TypeScript to use null, not undefined.
+- `database-coding-pending-invites-query-intermediate`: SQL. Runs on HirdUp's own tables, narrowed to the columns used: `company_profiles(id, company_name)` and `invites(id, candidate_id, company_id, role_title, salary_range, status, created_at)`. Ids are integers rather than UUID strings. The candidate comes from a one-row `invite_query(candidate_id)` table, like `chart_root`, so hidden tests can vary it. The text pins these rules:
+  - Only `pending` (lowercase) counts.
+  - `company_id` can be NULL, so a LEFT JOIN is needed and such invites keep a NULL `company_name`. `salary_range` can be NULL.
+  - Output `id, company_name, role_title, salary_range, created_at`, with `created_at` as the stored timestamp.
+  - Rows are sorted by `created_at DESC, id DESC`, and row order is checked.
+  - Known-wrong check: an inner join with no id tie-break fails 4 of 11 tests.
+- `database-coding-leaderboard-query-advanced`: SQL. Runs on HirdUp's `candidate_profiles(id, full_name, target_role, profile_visibility)` and `evaluation_reports(id, candidate_id, verified_score, published, created_at)`, with the role and row limit in a one-row `leaderboard_query(target_role, max_rows)` table. One deviation from the database conventions: `profile_visibility` and `published` are `boolean` columns, as in HirdUp. They are inputs only, and no output column is boolean. The text pins these rules:
+  - Only visible profiles for the exact role (case-sensitive) count.
+  - A candidate's score comes from their latest published report: greatest `created_at`, then highest id. Unpublished reports are ignored even when newer.
+  - Output `candidate_id, full_name, verified_score`, sorted by score DESC then id ASC, at most `max_rows` rows.
+  - Known-wrong check: `MAX(verified_score)` per candidate fails 4 of 12 tests.
+
+Runnable: 8 of 10 (frontend 2, backend 1, full_stack 1, ai_ml 2, database 2). With the bank questions, the runnable totals per role are frontend 10, backend 10, full_stack 10, ai_ml 11, database 8 and general 9.

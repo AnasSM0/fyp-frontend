@@ -1,0 +1,645 @@
+{
+  "kind": "function",
+  "function_name": "score_summary",
+  "signature": {
+    "params": [
+      {
+        "name": "rows",
+        "type": "list<object{category:string,score:float?,max_score:float}>"
+      },
+      {
+        "name": "categories",
+        "type": "list<object{name:string,weight:float}>"
+      }
+    ],
+    "returns": "object{breakdown:list<object{category:string,average:float,count:int}>,overall:float}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def score_summary(rows, categories):\n    # rows: {\"category\", \"score\" (None when unanswered), \"max_score\"}\n    # categories: {\"name\", \"weight\"} in report order\n    # Return {\"breakdown\": [{\"category\", \"average\", \"count\"}, ...], \"overall\": ...}\n    raise NotImplementedError(\"score_summary\")\n",
+    "javascript": "// rows: { category, score (null when unanswered), max_score }\n// categories: { name, weight } in report order\nfunction score_summary(rows, categories) {\n  // Return { breakdown: [{ category, average, count }, ...], overall }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type ScoreRow = { category: string; score: number | null; max_score: number };\ntype Category = { name: string; weight: number };\ntype Summary = { breakdown: { category: string; average: number; count: number }[]; overall: number };\n\nfunction score_summary(rows: ScoreRow[], categories: Category[]): Summary {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record RowsItem(String category, Optional<Double> score, double max_score)\n// Provided: record CategoriesItem(String name, double weight)\n// Provided: record ResultBreakdownItem(String category, double average, long count)\n// Provided: record Result(List<ResultBreakdownItem> breakdown, double overall)\n// An unanswered row has an empty Optional score.\nclass Solution {\n    public Result score_summary(List<RowsItem> rows, List<CategoriesItem> categories) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct RowsItem { std::string category; std::optional<double> score; double max_score; };\n// Provided: struct CategoriesItem { std::string name; double weight; };\n// Provided: struct ResultBreakdownItem { std::string category; double average; long count; };\n// Provided: struct Result { std::vector<ResultBreakdownItem> breakdown; double overall; };\n// An unanswered row has score == std::nullopt.\nResult score_summary(std::vector<RowsItem> rows, std::vector<CategoriesItem> categories) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "two equally weighted categories",
+      "args": [
+        [
+          {
+            "category": "technical",
+            "score": 8.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "technical",
+            "score": 6.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "communication",
+            "score": 3.0,
+            "max_score": 4.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 1.0
+          },
+          {
+            "name": "communication",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 70.0,
+            "count": 2
+          },
+          {
+            "category": "communication",
+            "average": 75.0,
+            "count": 1
+          }
+        ],
+        "overall": 72.5
+      }
+    },
+    {
+      "name": "unanswered counts as zero and empty categories are skipped",
+      "args": [
+        [
+          {
+            "category": "coding",
+            "score": null,
+            "max_score": 10.0
+          },
+          {
+            "category": "coding",
+            "score": 9.0,
+            "max_score": 10.0
+          }
+        ],
+        [
+          {
+            "name": "coding",
+            "weight": 2.0
+          },
+          {
+            "name": "system_design",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "coding",
+            "average": 45.0,
+            "count": 2
+          },
+          {
+            "category": "system_design",
+            "average": 0.0,
+            "count": 0
+          }
+        ],
+        "overall": 45.0
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "weights change the overall score",
+      "args": [
+        [
+          {
+            "category": "technical",
+            "score": 10.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "communication",
+            "score": 5.0,
+            "max_score": 10.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 3.0
+          },
+          {
+            "name": "communication",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 100.0,
+            "count": 1
+          },
+          {
+            "category": "communication",
+            "average": 50.0,
+            "count": 1
+          }
+        ],
+        "overall": 87.5
+      }
+    },
+    {
+      "name": "missing categories renormalise the weights",
+      "args": [
+        [
+          {
+            "category": "debugging",
+            "score": 4.0,
+            "max_score": 5.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 0.5
+          },
+          {
+            "name": "debugging",
+            "weight": 0.25
+          },
+          {
+            "name": "communication",
+            "weight": 0.25
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 0.0,
+            "count": 0
+          },
+          {
+            "category": "debugging",
+            "average": 80.0,
+            "count": 1
+          },
+          {
+            "category": "communication",
+            "average": 0.0,
+            "count": 0
+          }
+        ],
+        "overall": 80.0
+      }
+    },
+    {
+      "name": "no rows at all",
+      "args": [
+        [],
+        [
+          {
+            "name": "technical",
+            "weight": 1.0
+          },
+          {
+            "name": "communication",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 0.0,
+            "count": 0
+          },
+          {
+            "category": "communication",
+            "average": 0.0,
+            "count": 0
+          }
+        ],
+        "overall": 0.0
+      }
+    },
+    {
+      "name": "scores are clamped to 0 and 100",
+      "args": [
+        [
+          {
+            "category": "coding",
+            "score": 12.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "coding",
+            "score": -3.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "coding",
+            "score": 5.0,
+            "max_score": 10.0
+          }
+        ],
+        [
+          {
+            "name": "coding",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "coding",
+            "average": 50.0,
+            "count": 3
+          }
+        ],
+        "overall": 50.0
+      }
+    },
+    {
+      "name": "unknown categories are ignored",
+      "args": [
+        [
+          {
+            "category": "trivia",
+            "score": 10.0,
+            "max_score": 10.0
+          },
+          {
+            "category": "technical",
+            "score": 2.0,
+            "max_score": 8.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 25.0,
+            "count": 1
+          }
+        ],
+        "overall": 25.0
+      }
+    },
+    {
+      "name": "only unknown categories give zero",
+      "args": [
+        [
+          {
+            "category": "trivia",
+            "score": 10.0,
+            "max_score": 10.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 1.0
+          },
+          {
+            "name": "coding",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 0.0,
+            "count": 0
+          },
+          {
+            "category": "coding",
+            "average": 0.0,
+            "count": 0
+          }
+        ],
+        "overall": 0.0
+      }
+    },
+    {
+      "name": "fractional max scores",
+      "args": [
+        [
+          {
+            "category": "technical",
+            "score": 1.5,
+            "max_score": 2.5
+          },
+          {
+            "category": "technical",
+            "score": 2.0,
+            "max_score": 2.5
+          },
+          {
+            "category": "design",
+            "score": 0.75,
+            "max_score": 3.0
+          }
+        ],
+        [
+          {
+            "name": "design",
+            "weight": 1.5
+          },
+          {
+            "name": "technical",
+            "weight": 0.5
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "design",
+            "average": 25.0,
+            "count": 1
+          },
+          {
+            "category": "technical",
+            "average": 70.0,
+            "count": 2
+          }
+        ],
+        "overall": 36.25
+      }
+    },
+    {
+      "name": "all unanswered",
+      "args": [
+        [
+          {
+            "category": "technical",
+            "score": null,
+            "max_score": 10.0
+          },
+          {
+            "category": "communication",
+            "score": null,
+            "max_score": 4.0
+          }
+        ],
+        [
+          {
+            "name": "technical",
+            "weight": 1.0
+          },
+          {
+            "name": "communication",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "technical",
+            "average": 0.0,
+            "count": 1
+          },
+          {
+            "category": "communication",
+            "average": 0.0,
+            "count": 1
+          }
+        ],
+        "overall": 0.0
+      }
+    },
+    {
+      "name": "breakdown follows the categories order",
+      "args": [
+        [
+          {
+            "category": "c",
+            "score": 1.0,
+            "max_score": 1.0
+          },
+          {
+            "category": "a",
+            "score": 0.5,
+            "max_score": 1.0
+          },
+          {
+            "category": "b",
+            "score": 0.25,
+            "max_score": 1.0
+          },
+          {
+            "category": "a",
+            "score": 1.0,
+            "max_score": 1.0
+          }
+        ],
+        [
+          {
+            "name": "b",
+            "weight": 1.0
+          },
+          {
+            "name": "c",
+            "weight": 2.0
+          },
+          {
+            "name": "a",
+            "weight": 1.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "b",
+            "average": 25.0,
+            "count": 1
+          },
+          {
+            "category": "c",
+            "average": 100.0,
+            "count": 1
+          },
+          {
+            "category": "a",
+            "average": 75.0,
+            "count": 2
+          }
+        ],
+        "overall": 75.0
+      }
+    },
+    {
+      "name": "many rows in one category",
+      "args": [
+        [
+          {
+            "category": "coding",
+            "score": 0.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 1.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 2.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 3.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 4.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 5.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 6.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 7.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 8.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 9.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 10.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 11.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 12.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 13.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 14.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 15.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 16.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 17.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 18.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 19.0,
+            "max_score": 20.0
+          },
+          {
+            "category": "coding",
+            "score": 20.0,
+            "max_score": 20.0
+          }
+        ],
+        [
+          {
+            "name": "coding",
+            "weight": 1.0
+          },
+          {
+            "name": "communication",
+            "weight": 4.0
+          }
+        ]
+      ],
+      "expected": {
+        "breakdown": [
+          {
+            "category": "coding",
+            "average": 50.0,
+            "count": 21
+          },
+          {
+            "category": "communication",
+            "average": 0.0,
+            "count": 0
+          }
+        ],
+        "overall": 50.0
+      }
+    }
+  ],
+  "reference": {
+    "python": "def score_summary(rows, categories):\n    normalized = {c[\"name\"]: [] for c in categories}\n    for r in rows:\n        if r[\"category\"] not in normalized:\n            continue\n        score = r[\"score\"] if r[\"score\"] is not None else 0.0\n        normalized[r[\"category\"]].append(min(100.0, max(0.0, score / r[\"max_score\"] * 100)))\n    breakdown = []\n    weighted = total_weight = 0.0\n    for c in categories:\n        values = normalized[c[\"name\"]]\n        average = sum(values) / len(values) if values else 0.0\n        breakdown.append({\"category\": c[\"name\"], \"average\": average, \"count\": len(values)})\n        if values:\n            weighted += average * c[\"weight\"]\n            total_weight += c[\"weight\"]\n    return {\"breakdown\": breakdown, \"overall\": weighted / total_weight if total_weight else 0.0}\n",
+    "javascript": "function score_summary(rows, categories) {\n  const sums = new Map(categories.map((c) => [c.name, { total: 0, count: 0 }]));\n  for (const r of rows) {\n    const bucket = sums.get(r.category);\n    if (!bucket) continue;\n    const pct = ((r.score ?? 0) / r.max_score) * 100;\n    bucket.total += Math.min(100, Math.max(0, pct));\n    bucket.count += 1;\n  }\n  let weighted = 0;\n  let weights = 0;\n  const breakdown = categories.map((c) => {\n    const { total, count } = sums.get(c.name);\n    const average = count ? total / count : 0;\n    if (count) {\n      weighted += average * c.weight;\n      weights += c.weight;\n    }\n    return { category: c.name, average, count };\n  });\n  return { breakdown, overall: weights ? weighted / weights : 0 };\n}\n",
+    "typescript": "type ScoreRow = { category: string; score: number | null; max_score: number };\ntype Category = { name: string; weight: number };\ntype Summary = { breakdown: { category: string; average: number; count: number }[]; overall: number };\n\nfunction score_summary(rows: ScoreRow[], categories: Category[]): Summary {\n  const breakdown: Summary[\"breakdown\"] = [];\n  let weighted = 0;\n  let weights = 0;\n  for (const c of categories) {\n    const values = rows\n      .filter((r) => r.category === c.name)\n      .map((r) => Math.min(100, Math.max(0, ((r.score === null ? 0 : r.score) * 100) / r.max_score)));\n    const average = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;\n    breakdown.push({ category: c.name, average, count: values.length });\n    if (values.length > 0) {\n      weighted += c.weight * average;\n      weights += c.weight;\n    }\n  }\n  return { breakdown, overall: weights > 0 ? weighted / weights : 0 };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result score_summary(List<RowsItem> rows, List<CategoriesItem> categories) {\n        Map<String, double[]> totals = new HashMap<>();\n        for (CategoriesItem c : categories) {\n            totals.put(c.name(), new double[2]);\n        }\n        for (RowsItem r : rows) {\n            double[] t = totals.get(r.category());\n            if (t == null) {\n                continue;\n            }\n            double pct = r.score().orElse(0.0) / r.max_score() * 100;\n            t[0] += Math.min(100.0, Math.max(0.0, pct));\n            t[1] += 1;\n        }\n        List<ResultBreakdownItem> breakdown = new ArrayList<>();\n        double weighted = 0;\n        double weights = 0;\n        for (CategoriesItem c : categories) {\n            double[] t = totals.get(c.name());\n            double average = t[1] > 0 ? t[0] / t[1] : 0.0;\n            breakdown.add(new ResultBreakdownItem(c.name(), average, (long) t[1]));\n            if (t[1] > 0) {\n                weighted += average * c.weight();\n                weights += c.weight();\n            }\n        }\n        return new Result(breakdown, weights > 0 ? weighted / weights : 0.0);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult score_summary(std::vector<RowsItem> rows, std::vector<CategoriesItem> categories) {\n    std::map<std::string, std::pair<double, long>> totals;\n    for (const auto& c : categories) totals[c.name] = {0.0, 0};\n    for (const auto& r : rows) {\n        auto it = totals.find(r.category);\n        if (it == totals.end()) continue;\n        double pct = r.score.value_or(0.0) / r.max_score * 100;\n        it->second.first += std::min(100.0, std::max(0.0, pct));\n        it->second.second += 1;\n    }\n    Result out;\n    double weighted = 0, weights = 0;\n    for (const auto& c : categories) {\n        auto [total, count] = totals[c.name];\n        double average = count > 0 ? total / count : 0.0;\n        out.breakdown.push_back(ResultBreakdownItem{c.name, average, count});\n        if (count > 0) {\n            weighted += average * c.weight;\n            weights += c.weight;\n        }\n    }\n    out.overall = weights > 0 ? weighted / weights : 0.0;\n    return out;\n}\n"
+  }
+}

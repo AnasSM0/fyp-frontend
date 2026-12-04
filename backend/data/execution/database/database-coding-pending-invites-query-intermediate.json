@@ -1,0 +1,295 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE company_profiles (\n  id integer PRIMARY KEY,\n  company_name text NOT NULL\n);\nCREATE TABLE invites (\n  id integer PRIMARY KEY,\n  candidate_id integer NOT NULL,\n  company_id integer REFERENCES company_profiles(id),\n  role_title text NOT NULL,\n  salary_range text,\n  status text NOT NULL,\n  created_at timestamp NOT NULL\n);\nCREATE TABLE invite_query (\n  candidate_id integer NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "pending invites newest first",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 7, 1, 'Frontend Developer', 'PKR 150k-200k', 'pending', TIMESTAMP '2026-05-02 10:00:00'),\n  (2, 7, 2, 'Backend Developer', 'PKR 180k-240k', 'accepted', TIMESTAMP '2026-05-03 09:00:00'),\n  (3, 7, 3, 'Full Stack Developer', 'PKR 200k-260k', 'pending', TIMESTAMP '2026-05-04 15:30:00'),\n  (4, 8, 1, 'Data Engineer', 'PKR 170k-210k', 'pending', TIMESTAMP '2026-05-05 08:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (7);\n",
+      "expected_rows": [
+        [
+          3,
+          "Cloud Nine",
+          "Full Stack Developer",
+          "PKR 200k-260k",
+          "2026-05-04T15:30:00"
+        ],
+        [
+          1,
+          "Acme Labs",
+          "Frontend Developer",
+          "PKR 150k-200k",
+          "2026-05-02T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "invite without a company or salary",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (10, 7, NULL, 'ML Engineer', NULL, 'pending', TIMESTAMP '2026-06-01 12:00:00'),\n  (11, 7, 2, 'QA Engineer', NULL, 'pending', TIMESTAMP '2026-05-30 12:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (7);\n",
+      "expected_rows": [
+        [
+          10,
+          null,
+          "ML Engineer",
+          null,
+          "2026-06-01T12:00:00"
+        ],
+        [
+          11,
+          "Byte Foundry",
+          "QA Engineer",
+          null,
+          "2026-05-30T12:00:00"
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "same created_at sorts by id descending",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (5, 3, 1, 'Role A', '100k', 'pending', TIMESTAMP '2026-05-01 09:00:00'),\n  (9, 3, 2, 'Role B', '110k', 'pending', TIMESTAMP '2026-05-01 09:00:00'),\n  (7, 3, 3, 'Role C', '120k', 'pending', TIMESTAMP '2026-05-01 09:00:00'),\n  (8, 3, 1, 'Role D', '130k', 'pending', TIMESTAMP '2026-05-01 08:59:59');\nINSERT INTO invite_query (candidate_id) VALUES\n  (3);\n",
+      "expected_rows": [
+        [
+          9,
+          "Byte Foundry",
+          "Role B",
+          "110k",
+          "2026-05-01T09:00:00"
+        ],
+        [
+          7,
+          "Cloud Nine",
+          "Role C",
+          "120k",
+          "2026-05-01T09:00:00"
+        ],
+        [
+          5,
+          "Acme Labs",
+          "Role A",
+          "100k",
+          "2026-05-01T09:00:00"
+        ],
+        [
+          8,
+          "Acme Labs",
+          "Role D",
+          "130k",
+          "2026-05-01T08:59:59"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "no pending invites returns no rows",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 4, 1, 'Role A', '100k', 'accepted', TIMESTAMP '2026-05-01 09:00:00'),\n  (2, 4, 2, 'Role B', '100k', 'declined', TIMESTAMP '2026-05-02 09:00:00'),\n  (3, 5, 2, 'Role C', '100k', 'pending', TIMESTAMP '2026-05-03 09:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (4);\n",
+      "expected_rows": [],
+      "order_matters": true
+    },
+    {
+      "name": "other candidates are excluded even when ids overlap",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 2, 1, 'Mine', '90k', 'pending', TIMESTAMP '2026-04-01 10:00:00'),\n  (2, 1, 2, 'Theirs one', '95k', 'pending', TIMESTAMP '2026-04-02 10:00:00'),\n  (3, 3, 2, 'Theirs three', '97k', 'pending', TIMESTAMP '2026-04-03 10:00:00'),\n  (4, 2, 3, 'Mine too', '99k', 'pending', TIMESTAMP '2026-04-04 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (2);\n",
+      "expected_rows": [
+        [
+          4,
+          "Cloud Nine",
+          "Mine too",
+          "99k",
+          "2026-04-04T10:00:00"
+        ],
+        [
+          1,
+          "Acme Labs",
+          "Mine",
+          "90k",
+          "2026-04-01T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "only the pending status counts",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 6, 1, 'Accepted', '1', 'accepted', TIMESTAMP '2026-03-01 10:00:00'),\n  (2, 6, 1, 'Declined', '2', 'declined', TIMESTAMP '2026-03-02 10:00:00'),\n  (3, 6, 2, 'Withdrawn', '3', 'withdrawn', TIMESTAMP '2026-03-03 10:00:00'),\n  (4, 6, 3, 'Pending', '4', 'pending', TIMESTAMP '2026-03-04 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (6);\n",
+      "expected_rows": [
+        [
+          4,
+          "Cloud Nine",
+          "Pending",
+          "4",
+          "2026-03-04T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "two invites from one company are both listed",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (21, 9, 1, 'Frontend Developer', '150k', 'pending', TIMESTAMP '2026-02-01 10:00:00'),\n  (22, 9, 1, 'Frontend Lead', '250k', 'pending', TIMESTAMP '2026-02-03 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (9);\n",
+      "expected_rows": [
+        [
+          22,
+          "Acme Labs",
+          "Frontend Lead",
+          "250k",
+          "2026-02-03T10:00:00"
+        ],
+        [
+          21,
+          "Acme Labs",
+          "Frontend Developer",
+          "150k",
+          "2026-02-01T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "companies without invites do not appear",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine'),\n  (4, 'Delta Soft');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 1, 4, 'Analyst', NULL, 'pending', TIMESTAMP '2026-01-15 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          1,
+          "Delta Soft",
+          "Analyst",
+          null,
+          "2026-01-15T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "candidate with no invites at all",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 1, 1, 'Role', '1', 'pending', TIMESTAMP '2026-01-15 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (99);\n",
+      "expected_rows": [],
+      "order_matters": true
+    },
+    {
+      "name": "time of day decides the order",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 5, 1, 'Morning', '1', 'pending', TIMESTAMP '2026-07-01 08:00:00'),\n  (2, 5, 2, 'Evening', '2', 'pending', TIMESTAMP '2026-07-01 20:00:00'),\n  (3, 5, 3, 'Next day', '3', 'pending', TIMESTAMP '2026-07-02 00:00:01'),\n  (4, 5, NULL, 'Previous day', '4', 'pending', TIMESTAMP '2026-06-30 23:59:59');\nINSERT INTO invite_query (candidate_id) VALUES\n  (5);\n",
+      "expected_rows": [
+        [
+          3,
+          "Cloud Nine",
+          "Next day",
+          "3",
+          "2026-07-02T00:00:01"
+        ],
+        [
+          2,
+          "Byte Foundry",
+          "Evening",
+          "2",
+          "2026-07-01T20:00:00"
+        ],
+        [
+          1,
+          "Acme Labs",
+          "Morning",
+          "1",
+          "2026-07-01T08:00:00"
+        ],
+        [
+          4,
+          null,
+          "Previous day",
+          "4",
+          "2026-06-30T23:59:59"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "many invites keep newest first",
+      "seed_sql": "INSERT INTO company_profiles (id, company_name) VALUES\n  (1, 'Acme Labs'),\n  (2, 'Byte Foundry'),\n  (3, 'Cloud Nine');\nINSERT INTO invites (id, candidate_id, company_id, role_title, salary_range, status, created_at) VALUES\n  (1, 11, 2, 'Role 1', '101k', 'pending', TIMESTAMP '2026-08-08 10:00:00'),\n  (2, 11, 3, 'Role 2', '102k', 'pending', TIMESTAMP '2026-08-15 10:00:00'),\n  (3, 11, 1, 'Role 3', '103k', 'pending', TIMESTAMP '2026-08-22 10:00:00'),\n  (4, 11, 2, 'Role 4', '104k', 'declined', TIMESTAMP '2026-08-01 10:00:00'),\n  (5, 11, 3, 'Role 5', '105k', 'pending', TIMESTAMP '2026-08-08 10:00:00'),\n  (6, 11, 1, 'Role 6', '106k', 'pending', TIMESTAMP '2026-08-15 10:00:00'),\n  (7, 11, 2, 'Role 7', '107k', 'pending', TIMESTAMP '2026-08-22 10:00:00'),\n  (8, 11, 3, 'Role 8', '108k', 'declined', TIMESTAMP '2026-08-01 10:00:00'),\n  (9, 11, 1, 'Role 9', '109k', 'pending', TIMESTAMP '2026-08-08 10:00:00'),\n  (10, 11, 2, 'Role 10', '110k', 'pending', TIMESTAMP '2026-08-15 10:00:00'),\n  (11, 11, 3, 'Role 11', '111k', 'pending', TIMESTAMP '2026-08-22 10:00:00'),\n  (12, 11, 1, 'Role 12', '112k', 'declined', TIMESTAMP '2026-08-01 10:00:00'),\n  (13, 11, 2, 'Role 13', '113k', 'pending', TIMESTAMP '2026-08-08 10:00:00'),\n  (14, 11, 3, 'Role 14', '114k', 'pending', TIMESTAMP '2026-08-15 10:00:00');\nINSERT INTO invite_query (candidate_id) VALUES\n  (11);\n",
+      "expected_rows": [
+        [
+          11,
+          "Cloud Nine",
+          "Role 11",
+          "111k",
+          "2026-08-22T10:00:00"
+        ],
+        [
+          7,
+          "Byte Foundry",
+          "Role 7",
+          "107k",
+          "2026-08-22T10:00:00"
+        ],
+        [
+          3,
+          "Acme Labs",
+          "Role 3",
+          "103k",
+          "2026-08-22T10:00:00"
+        ],
+        [
+          14,
+          "Cloud Nine",
+          "Role 14",
+          "114k",
+          "2026-08-15T10:00:00"
+        ],
+        [
+          10,
+          "Byte Foundry",
+          "Role 10",
+          "110k",
+          "2026-08-15T10:00:00"
+        ],
+        [
+          6,
+          "Acme Labs",
+          "Role 6",
+          "106k",
+          "2026-08-15T10:00:00"
+        ],
+        [
+          2,
+          "Cloud Nine",
+          "Role 2",
+          "102k",
+          "2026-08-15T10:00:00"
+        ],
+        [
+          13,
+          "Byte Foundry",
+          "Role 13",
+          "113k",
+          "2026-08-08T10:00:00"
+        ],
+        [
+          9,
+          "Acme Labs",
+          "Role 9",
+          "109k",
+          "2026-08-08T10:00:00"
+        ],
+        [
+          5,
+          "Cloud Nine",
+          "Role 5",
+          "105k",
+          "2026-08-08T10:00:00"
+        ],
+        [
+          1,
+          "Byte Foundry",
+          "Role 1",
+          "101k",
+          "2026-08-08T10:00:00"
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "reference": {
+    "sql": "SELECT i.id, c.company_name, i.role_title, i.salary_range, i.created_at\nFROM invites i\nJOIN invite_query q ON q.candidate_id = i.candidate_id\nLEFT JOIN company_profiles c ON c.id = i.company_id\nWHERE i.status = 'pending'\nORDER BY i.created_at DESC, i.id DESC\n"
+  }
+}

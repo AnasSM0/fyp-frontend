@@ -1,0 +1,538 @@
+{
+  "kind": "function",
+  "function_name": "clean_profiles",
+  "signature": {
+    "params": [
+      {
+        "name": "profiles",
+        "type": "list<object{id:string,skills:list<string>?,tech_stack:list<string>?}>"
+      },
+      {
+        "name": "aliases",
+        "type": "map<string,string>"
+      }
+    ],
+    "returns": "list<object{id:string,skills:list<string>?,tech_stack:list<string>?}>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def clean_profiles(profiles, aliases):\n    # profiles: {\"id\", \"skills\", \"tech_stack\"}; a list field is None when unknown.\n    # aliases: lowercase name -> canonical name.\n    raise NotImplementedError(\"clean_profiles\")\n",
+    "javascript": "// profiles: { id, skills, tech_stack }; a list field is null when unknown.\n// aliases: plain object, lowercase name -> canonical name.\nfunction clean_profiles(profiles, aliases) {\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type RawProfile = { id: string; skills: string[] | null; tech_stack: string[] | null };\ntype CleanProfile = { id: string; skills: string[] | null; tech_stack: string[] | null };\n\n// aliases: lowercase name -> canonical name.\nfunction clean_profiles(profiles: RawProfile[], aliases: Record<string, string>): CleanProfile[] {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ProfilesItem(String id, Optional<List<String>> skills, Optional<List<String>> tech_stack)\n// Provided: record ResultItem(String id, Optional<List<String>> skills, Optional<List<String>> tech_stack)\n// An unknown list field is an empty Optional.\nclass Solution {\n    public List<ResultItem> clean_profiles(List<ProfilesItem> profiles, Map<String, String> aliases) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ProfilesItem { std::string id; std::optional<std::vector<std::string>> skills;\n//                                 std::optional<std::vector<std::string>> tech_stack; };\n// Provided: struct ResultItem { std::string id; std::optional<std::vector<std::string>> skills;\n//                               std::optional<std::vector<std::string>> tech_stack; };\n// An unknown list field is std::nullopt.\nstd::vector<ResultItem> clean_profiles(std::vector<ProfilesItem> profiles, std::map<std::string, std::string> aliases) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "aliases and duplicates are cleaned",
+      "args": [
+        [
+          {
+            "id": "c1",
+            "skills": [
+              " js",
+              "JavaScript",
+              "reactjs",
+              "React "
+            ],
+            "tech_stack": [
+              "postgres",
+              "Docker"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "c1",
+          "skills": [
+            "JavaScript",
+            "React"
+          ],
+          "tech_stack": [
+            "PostgreSQL",
+            "Docker"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "null stays null and repeated ids are dropped",
+      "args": [
+        [
+          {
+            "id": "c1",
+            "skills": null,
+            "tech_stack": []
+          },
+          {
+            "id": "c2",
+            "skills": [
+              "Go"
+            ],
+            "tech_stack": null
+          },
+          {
+            "id": "c1",
+            "skills": [
+              "Rust"
+            ],
+            "tech_stack": [
+              "Linux"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "c1",
+          "skills": null,
+          "tech_stack": []
+        },
+        {
+          "id": "c2",
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": null
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "blank items are dropped",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "",
+              "  ",
+              "Go"
+            ],
+            "tech_stack": [
+              "   "
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": []
+        }
+      ]
+    },
+    {
+      "name": "first spelling wins without an alias",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "fastapi",
+              "FastAPI",
+              "FASTAPI "
+            ],
+            "tech_stack": [
+              "Redis",
+              "redis"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "fastapi"
+          ],
+          "tech_stack": [
+            "Redis"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alias result dedupes against typed names",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "PostgreSQL",
+              "postgres",
+              "Postgres"
+            ],
+            "tech_stack": [
+              "py",
+              "Python",
+              "python"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "PostgreSQL"
+          ],
+          "tech_stack": [
+            "Python"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alias lookup ignores case",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "JS",
+              "ReactJS",
+              "K8S"
+            ],
+            "tech_stack": [
+              "Py"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "JavaScript",
+            "React",
+            "Kubernetes"
+          ],
+          "tech_stack": [
+            "Python"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "typed name before alias keeps its case",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "kubernetes",
+              "k8s"
+            ],
+            "tech_stack": [
+              "javascript",
+              "js"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "kubernetes"
+          ],
+          "tech_stack": [
+            "javascript"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unknown skills keep their spelling",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "machine learning",
+              "Machine Learning",
+              "NLP"
+            ],
+            "tech_stack": null
+          }
+        ],
+        {}
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "machine learning",
+            "NLP"
+          ],
+          "tech_stack": null
+        }
+      ]
+    },
+    {
+      "name": "later duplicate ids are dropped even with more data",
+      "args": [
+        [
+          {
+            "id": "x",
+            "skills": null,
+            "tech_stack": null
+          },
+          {
+            "id": "y",
+            "skills": [
+              "Go"
+            ],
+            "tech_stack": [
+              "Docker"
+            ]
+          },
+          {
+            "id": "x",
+            "skills": [
+              "Go",
+              "Rust"
+            ],
+            "tech_stack": [
+              "Docker"
+            ]
+          },
+          {
+            "id": "z",
+            "skills": [],
+            "tech_stack": []
+          },
+          {
+            "id": "y",
+            "skills": null,
+            "tech_stack": null
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "x",
+          "skills": null,
+          "tech_stack": null
+        },
+        {
+          "id": "y",
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": [
+            "Docker"
+          ]
+        },
+        {
+          "id": "z",
+          "skills": [],
+          "tech_stack": []
+        }
+      ]
+    },
+    {
+      "name": "no profiles",
+      "args": [
+        [],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "skills and tech stack are cleaned separately",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": [
+              "Docker",
+              "docker"
+            ],
+            "tech_stack": [
+              "Docker",
+              "js"
+            ]
+          },
+          {
+            "id": "b",
+            "skills": [
+              "reactjs"
+            ],
+            "tech_stack": [
+              "reactjs",
+              "React"
+            ]
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Docker"
+          ],
+          "tech_stack": [
+            "Docker",
+            "JavaScript"
+          ]
+        },
+        {
+          "id": "b",
+          "skills": [
+            "React"
+          ],
+          "tech_stack": [
+            "React"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ids compare exactly",
+      "args": [
+        [
+          {
+            "id": "C1",
+            "skills": [
+              "Go"
+            ],
+            "tech_stack": null
+          },
+          {
+            "id": "c1",
+            "skills": [
+              "Rust"
+            ],
+            "tech_stack": null
+          },
+          {
+            "id": "C1 ",
+            "skills": [
+              "Java"
+            ],
+            "tech_stack": null
+          }
+        ],
+        {
+          "js": "JavaScript",
+          "reactjs": "React",
+          "postgres": "PostgreSQL",
+          "k8s": "Kubernetes",
+          "py": "Python"
+        }
+      ],
+      "expected": [
+        {
+          "id": "C1",
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": null
+        },
+        {
+          "id": "c1",
+          "skills": [
+            "Rust"
+          ],
+          "tech_stack": null
+        },
+        {
+          "id": "C1 ",
+          "skills": [
+            "Java"
+          ],
+          "tech_stack": null
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "def _clean(items, aliases):\n    if items is None:\n        return None\n    cleaned, seen = [], set()\n    for raw in items:\n        name = raw.strip(\" \")\n        if not name:\n            continue\n        name = aliases.get(name.lower(), name)\n        if name.lower() not in seen:\n            seen.add(name.lower())\n            cleaned.append(name)\n    return cleaned\n\n\ndef clean_profiles(profiles, aliases):\n    result, seen_ids = [], set()\n    for p in profiles:\n        if p[\"id\"] in seen_ids:\n            continue\n        seen_ids.add(p[\"id\"])\n        result.append({\"id\": p[\"id\"], \"skills\": _clean(p[\"skills\"], aliases),\n                       \"tech_stack\": _clean(p[\"tech_stack\"], aliases)})\n    return result\n",
+    "javascript": "function cleanList(items, aliases) {\n  if (items === null) return null;\n  const seen = new Set();\n  const out = [];\n  for (const raw of items) {\n    let name = raw.trim();\n    if (name === \"\") continue;\n    const key = name.toLowerCase();\n    if (Object.prototype.hasOwnProperty.call(aliases, key)) name = aliases[key];\n    if (seen.has(name.toLowerCase())) continue;\n    seen.add(name.toLowerCase());\n    out.push(name);\n  }\n  return out;\n}\n\nfunction clean_profiles(profiles, aliases) {\n  const ids = new Set();\n  const out = [];\n  for (const p of profiles) {\n    if (ids.has(p.id)) continue;\n    ids.add(p.id);\n    out.push({ id: p.id, skills: cleanList(p.skills, aliases), tech_stack: cleanList(p.tech_stack, aliases) });\n  }\n  return out;\n}\n",
+    "typescript": "type RawProfile = { id: string; skills: string[] | null; tech_stack: string[] | null };\ntype CleanProfile = { id: string; skills: string[] | null; tech_stack: string[] | null };\n\nfunction cleanList(items: string[] | null, aliases: Map<string, string>): string[] | null {\n  if (items === null) return null;\n  const byKey = new Map<string, string>();\n  for (const raw of items) {\n    const typed = raw.trim();\n    if (!typed) continue;\n    const name = aliases.get(typed.toLowerCase()) ?? typed;\n    if (!byKey.has(name.toLowerCase())) byKey.set(name.toLowerCase(), name);\n  }\n  return [...byKey.values()];\n}\n\nfunction clean_profiles(profiles: RawProfile[], aliases: Record<string, string>): CleanProfile[] {\n  const table = new Map(Object.entries(aliases));\n  const seen = new Set<string>();\n  return profiles\n    .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))\n    .map((p) => ({ id: p.id, skills: cleanList(p.skills, table), tech_stack: cleanList(p.tech_stack, table) }));\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    private static Optional<List<String>> clean(Optional<List<String>> items, Map<String, String> aliases) {\n        if (items.isEmpty()) {\n            return Optional.empty();\n        }\n        List<String> out = new ArrayList<>();\n        Set<String> seen = new HashSet<>();\n        for (String raw : items.get()) {\n            String name = raw.strip();\n            if (name.isEmpty()) {\n                continue;\n            }\n            name = aliases.getOrDefault(name.toLowerCase(Locale.ROOT), name);\n            if (seen.add(name.toLowerCase(Locale.ROOT))) {\n                out.add(name);\n            }\n        }\n        return Optional.of(out);\n    }\n\n    public List<ResultItem> clean_profiles(List<ProfilesItem> profiles, Map<String, String> aliases) {\n        List<ResultItem> result = new ArrayList<>();\n        Set<String> ids = new HashSet<>();\n        for (ProfilesItem p : profiles) {\n            if (ids.add(p.id())) {\n                result.add(new ResultItem(p.id(), clean(p.skills(), aliases), clean(p.tech_stack(), aliases)));\n            }\n        }\n        return result;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstatic std::string lower(std::string s) {\n    for (char& c : s) c = (char)std::tolower((unsigned char)c);\n    return s;\n}\n\nstatic std::optional<std::vector<std::string>> clean(const std::optional<std::vector<std::string>>& items,\n                                                     const std::map<std::string, std::string>& aliases) {\n    if (!items) return std::nullopt;\n    std::vector<std::string> out;\n    std::set<std::string> seen;\n    for (const auto& raw : *items) {\n        std::size_t first = raw.find_first_not_of(' ');\n        if (first == std::string::npos) continue;\n        std::string name = raw.substr(first, raw.find_last_not_of(' ') - first + 1);\n        auto alias = aliases.find(lower(name));\n        if (alias != aliases.end()) name = alias->second;\n        if (seen.insert(lower(name)).second) out.push_back(name);\n    }\n    return out;\n}\n\nstd::vector<ResultItem> clean_profiles(std::vector<ProfilesItem> profiles, std::map<std::string, std::string> aliases) {\n    std::vector<ResultItem> result;\n    std::set<std::string> ids;\n    for (const auto& p : profiles) {\n        if (!ids.insert(p.id).second) continue;\n        result.push_back(ResultItem{p.id, clean(p.skills, aliases), clean(p.tech_stack, aliases)});\n    }\n    return result;\n}\n"
+  }
+}

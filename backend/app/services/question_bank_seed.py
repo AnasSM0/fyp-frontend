@@ -546,52 +546,109 @@ QUESTION_BANK.extend(
             "id": "frontend-coding-skill-tags-intermediate",
             "role": "frontend",
             "category": "technical_fundamentals",
-            "tech_stack": ["React", "TypeScript", "Forms"],
+            "tech_stack": ["Forms", "Form State", "Deduplication"],
             "difficulty": "intermediate",
             "question_type": "coding",
-            "question_text": "Implement a React skill tag editor where a candidate can add skills, prevent duplicates, remove tags, and submit the final list.",
-            "expected_concepts": ["controlled input", "array state", "deduplication", "event handling", "validation"],
+            "question_text": (
+                "Write a TagEditor class: the state logic of a skill tag editor where a candidate types skills, "
+                "removes them and submits the list (the input markup is not tested). The constructor takes max_tags "
+                "(at least 1) and the editor starts empty. add(text) splits text on every comma (so \"a,,b\" has an "
+                "empty middle part) and handles each part in order: remove its leading and trailing spaces (spaces "
+                "inside a tag are kept), then its status is \"empty\" if nothing is left, \"duplicate\" if a stored tag "
+                "is equal to it ignoring upper/lower case, \"full\" if max_tags tags are already stored, and otherwise "
+                "\"added\", storing the trimmed part exactly as typed. The checks run in that order, so a duplicate is "
+                "reported as \"duplicate\" even when the editor is full. add returns the list of statuses, one per "
+                "part. remove(tag) removes the stored tag equal to tag (trimmed, ignoring case) and returns true, or "
+                "returns false if there is none. tags() returns the stored tags in the order they were added (a "
+                "removed and re-added tag goes to the end). submit() returns the tags as they will be saved: each "
+                "lowercased, in the same order; it does not change the editor. Tags use ASCII letters, digits, spaces "
+                "and the characters . + #. Example: with max_tags 5, add(\"React, TypeScript\") returns [\"added\", "
+                "\"added\"], add(\"react\") returns [\"duplicate\"], tags() returns [\"React\", \"TypeScript\"] and submit() "
+                "returns [\"react\", \"typescript\"]."
+            ),
+            "expected_concepts": ["comma-separated input parsing", "case-insensitive deduplication", "capacity limits", "list state updates", "clean submission data"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Uses controlled state, normalizes duplicates, handles add/remove, and keeps submission data clean.",
-                "adequate": "Implements basic add/remove behavior.",
-                "poor": "Stores a comma-separated string with no validation.",
+                "excellent": "Splits on commas, trims each part, reports empty, duplicate (ignoring case) and full in the stated order, keeps tags as typed, removes ignoring case, and submits lowercased tags without changing the editor.",
+                "adequate": "Adds and removes tags and blocks exact duplicates, with gaps such as case-sensitive duplicate checks or a missing capacity limit.",
+                "poor": "Stores a raw comma-separated string, allows duplicates, or loses tags on submit.",
             },
             "time_limit_seconds": 900,
-            "follow_up_templates": ["How would you handle keyboard submission and empty input?"],
+            "follow_up_templates": ["How would you let a keyboard-only user add a tag with Enter and remove the last tag with Backspace, and keep that accessible to screen readers?"],
         },
         {
             "id": "frontend-coding-dashboard-loader-advanced",
             "role": "frontend",
             "category": "technical_fundamentals",
-            "tech_stack": ["Next.js", "React", "TypeScript", "APIs"],
+            "tech_stack": ["Parallel Requests", "Error Handling", "Dashboards"],
             "difficulty": "advanced",
             "question_type": "coding",
-            "question_text": "Write a typed frontend data loader that fetches profile, latest assessment, report status, and invites in parallel while preserving partial results on failure.",
-            "expected_concepts": ["Promise.allSettled", "typed responses", "partial failure", "loading state", "error boundaries"],
+            "question_text": (
+                "Write load_dashboard(responses, timeout_ms), the decision logic of a dashboard loader that requests "
+                "the candidate's profile, latest assessment, report status and invites in parallel (no network is "
+                "used and the markup is not tested). All four requests start together at time 0. responses holds "
+                "exactly one {source, status, duration_ms} per source, in any order: source is \"profile\", "
+                "\"assessment\", \"report\" or \"invites\", status is the HTTP status, and duration_ms is when the response "
+                "would arrive. A response with duration_ms greater than timeout_ms timed out and fails whatever its "
+                "status (arriving exactly at timeout_ms is in time). Otherwise a status from 200 to 299 loads the "
+                "section; a 404 for \"assessment\" or \"report\" also loads it, as an empty section (the candidate has "
+                "none yet); any other status fails it, including a 404 for profile or invites. Return {page, loaded, "
+                "failed, empty, elapsed_ms}: loaded lists every loaded source (empty sections included), failed every "
+                "failed source, and empty the sources loaded from a 404, each in the order profile, assessment, "
+                "report, invites. page is \"error\" when profile failed (the page cannot render without it), \"partial\" "
+                "when any other section failed, and \"ready\" otherwise; sections that did load are still listed when "
+                "the page is \"error\" or \"partial\". elapsed_ms is when the last request finished or timed out: the "
+                "largest min(duration_ms, timeout_ms), not the sum. Java receives ResponsesItem records and returns a "
+                "Result record; C++ uses the ResponsesItem and Result structs. Example: with timeout_ms 1000, where "
+                "profile, assessment and report return 200 after 90, 140 and 60 ms and invites returns 500 after 300 "
+                "ms, the result is {page: \"partial\", loaded: [\"profile\", \"assessment\", \"report\"], failed: "
+                "[\"invites\"], empty: [], elapsed_ms: 300}."
+            ),
+            "expected_concepts": ["parallel requests", "partial failure", "timeouts", "blocking versus optional data", "empty states"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Uses typed service calls, parallel loading, partial failure handling, and clear state transitions.",
-                "adequate": "Fetches multiple endpoints with basic error handling.",
-                "poor": "Runs serial fetches and drops all data when one request fails.",
+                "excellent": "Treats the requests as parallel (elapsed is the slowest, capped by the timeout), applies the timeout before the status, treats a 404 assessment or report as an empty section, blocks the page only on a failed profile, and keeps every loaded section in the fixed order.",
+                "adequate": "Separates loaded and failed sections and blocks on the profile, with gaps such as summing durations or treating every 404 as a failure.",
+                "poor": "Runs the requests serially, drops all data when one request fails, or ignores the timeout.",
             },
             "time_limit_seconds": 900,
-            "follow_up_templates": ["Which failures should block the page and which should show partial UI?"],
+            "follow_up_templates": ["In real code, how would you run these four requests in parallel, keep the results that arrived, and cancel the slow ones after the timeout?"],
         },
         {
             "id": "backend-coding-profile-validation-intermediate",
             "role": "backend",
             "category": "technical_fundamentals",
-            "tech_stack": ["FastAPI", "Pydantic", "Python"],
+            "tech_stack": ["Validation", "Partial Updates", "API Design"],
             "difficulty": "intermediate",
             "question_type": "coding",
-            "question_text": "Implement a FastAPI/Pydantic profile update validator that accepts role, skills, tech_stack, GPA, and availability_status, returning clear validation errors.",
-            "expected_concepts": ["Pydantic schema", "field validation", "HTTP 422", "partial update", "type constraints"],
+            "question_text": (
+                "Write validate_profile_update(role, skills, tech_stack, gpa, availability_status), the validation "
+                "core of a PATCH /profiles/candidate/me endpoint: what a FastAPI handler with a Pydantic model checks "
+                "before saving (no web framework is used or tested). It is a partial update: a field that is null "
+                "(None in Python, an empty Optional in Java, std::nullopt in C++) was not sent and stays unchanged, "
+                "while an empty list was sent. If no field was sent, return {status: 422, errors: [\"body: no fields "
+                "to update\"], fields: []}. Otherwise check each sent field, giving at most one error per field. role, "
+                "after removing leading and trailing spaces, must be 1 to 80 characters long, or \"role: must be 1 to "
+                "80 characters\". skills and tech_stack must each have 1 to 20 items, or \"<field>: must have 1 to 20 "
+                "items\"; then no item may be empty after removing leading and trailing spaces, or \"<field>: items "
+                "must not be empty\"; then no two trimmed items may be equal ignoring upper/lower case, or \"<field>: "
+                "duplicate item\" (only the first failing rule is reported, and <field> is skills or tech_stack). gpa "
+                "must be between 0 and 4 inclusive, or \"gpa: must be between 0 and 4\". availability_status must be "
+                "exactly \"open\", \"interviewing\" or \"paused\" (lowercase), or \"availability_status: must be open, "
+                "interviewing or paused\". Errors are listed in the order role, skills, tech_stack, gpa, "
+                "availability_status. If there is any error, return {status: 422, errors, fields: []}; otherwise "
+                "return {status: 200, errors: [], fields: the names of the sent fields in that same order}. Java and "
+                "C++ return the Result record or struct. Example: validate_profile_update(null, null, null, 4.5, "
+                "null) returns {status: 422, errors: [\"gpa: must be between 0 and 4\"], fields: []}, and "
+                "validate_profile_update(null, null, null, null, \"paused\") returns {status: 200, errors: [], fields: "
+                "[\"availability_status\"]}."
+            ),
+            "expected_concepts": ["partial update semantics", "field validation", "HTTP 422", "type constraints", "ordered error reporting"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Defines typed fields, validates ranges/lists/statuses, and produces safe API errors.",
-                "adequate": "Creates a schema with basic required fields.",
-                "poor": "Accepts an untyped dict and trusts client data.",
+                "excellent": "Treats null as not sent and an empty list as sent, rejects an empty update, checks every sent field with one exact error each in the stated order, and returns 200 with the sent fields only when everything is valid.",
+                "adequate": "Validates the ranges, lists and statuses with 422 on errors, with small gaps such as a missed duplicate check or a wrong error order.",
+                "poor": "Treats missing fields as invalid, stops at the first error, or accepts any value the client sends.",
             },
             "time_limit_seconds": 900,
             "follow_up_templates": ["Which validation still belongs in the database layer?"],
@@ -618,16 +675,36 @@ QUESTION_BANK.extend(
             "id": "fullstack-coding-assessment-flow-intermediate",
             "role": "full_stack",
             "category": "technical_fundamentals",
-            "tech_stack": ["React", "FastAPI", "PostgreSQL"],
+            "tech_stack": ["State Machines", "Idempotency", "Session Progress"],
             "difficulty": "intermediate",
             "question_type": "coding",
-            "question_text": "Implement the flow where a candidate starts an assessment, receives the current question, submits an answer, and advances to the next frozen question.",
-            "expected_concepts": ["session id", "current question", "answer API", "progress state", "refresh recovery"],
+            "question_text": (
+                "Write an AssessmentFlow class: the server-side state behind the flow where a candidate starts an "
+                "assessment, gets the current question, submits an answer and moves on to the next question (no web "
+                "framework, database or UI is used or tested). The constructor receives question_ids, the session's "
+                "question ids frozen at start: at least one, all different. Questions are answered strictly in that "
+                "order. current() returns the id of the question to answer now, or \"\" when every question is "
+                "answered; after a page refresh the frontend calls current() and progress() again, so all progress "
+                "lives here. submit(question_id, answer) applies these checks in this order and returns the first "
+                "that matches: \"duplicate\" if question_id was already answered (a retried or double-clicked submit: "
+                "nothing changes and the first answer is kept); \"complete\" if every question is already answered; "
+                "\"wrong_question\" if question_id is not the current question (ids compare exactly and are "
+                "case-sensitive; unknown ids included); \"empty_answer\" if answer is empty or only spaces; otherwise "
+                "\"accepted\": the answer is saved exactly as typed and the next question becomes current. A rejected "
+                "submit changes nothing. progress() returns {answered, total, current_index, is_complete}: the number "
+                "of saved answers, the number of questions, the 0-based index of the current question (equal to total "
+                "when finished) and whether every question is answered. answers() returns the saved answers in "
+                "question order. In Java and C++ progress() returns the ProgressResult record or struct. Example: for "
+                "[\"q1\", \"q2\", \"q3\"], submit(\"q1\", \"first\") returns \"accepted\", submit(\"q1\", \"second\") returns "
+                "\"duplicate\", current() returns \"q2\", answers() returns [\"first\"] and progress() returns {answered: "
+                "1, total: 3, current_index: 1, is_complete: false}."
+            ),
+            "expected_concepts": ["frozen question order", "current question validation", "idempotent retries", "server-side progress", "refresh recovery"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Coordinates frontend state and backend session APIs with refresh-safe progress.",
-                "adequate": "Calls start and submit endpoints in order.",
-                "poor": "Keeps assessment progress only in local state.",
+                "excellent": "Keeps progress on the server, validates the current question, treats a resubmitted answered question as an idempotent duplicate that keeps the first answer, rejects blank and out-of-order answers without changing state, and reports progress and completion exactly.",
+                "adequate": "Accepts answers in order and advances, with gaps such as treating a double submit as an error that changes state or checking in the wrong order.",
+                "poor": "Keeps progress only in client state, allows skipping or re-answering questions, or advances on a rejected submit.",
             },
             "time_limit_seconds": 900,
             "follow_up_templates": ["What should happen if submit succeeds but navigation fails?"],
@@ -654,34 +731,71 @@ QUESTION_BANK.extend(
             "id": "aiml-coding-score-normalization-intermediate",
             "role": "ai_ml",
             "category": "technical_fundamentals",
-            "tech_stack": ["Python", "Pandas", "Evaluation"],
+            "tech_stack": ["Evaluation", "Aggregation", "Weighted Averages"],
             "difficulty": "intermediate",
             "question_type": "coding",
-            "question_text": "Write Python or pandas logic to normalize question-level assessment scores, compute category averages, and produce an overall AI test score.",
-            "expected_concepts": ["groupby", "normalization", "missing values", "weighted average", "clear output shape"],
+            "question_text": (
+                "Write score_summary(rows, categories), the scoring step that turns question-level assessment scores "
+                "into category averages and one overall AI test score. Use plain lists and loops: the Python runner "
+                "has no pandas or NumPy. rows is a list of {category, score, max_score}: score is null (None in "
+                "Python, an empty Optional in Java, std::nullopt in C++) when the question was not answered, and "
+                "max_score is always greater than 0. categories is a list of {name, weight} in report order, with "
+                "distinct names and weights greater than 0. Turn each row into a percentage, score / max_score * 100, "
+                "where an unanswered row counts as a score of 0, then clamp it to the range 0 to 100 (bonus points "
+                "can push a score above max_score and penalties below 0). Rows whose category is not in categories "
+                "are ignored. Return {breakdown, overall}. breakdown has one {category, average, count} per entry of "
+                "categories, in the same order: count is the number of rows in that category and average is the mean "
+                "of their percentages, or 0.0 with count 0 when the category has no rows. overall is the weighted "
+                "mean of the averages of the categories that have rows, using their weights (the weights of empty "
+                "categories are left out, so the rest are renormalised); it is 0.0 when no category has rows. Do not "
+                "round: numbers are compared within 1e-6. In Java and C++ the rows are RowsItem, the categories "
+                "CategoriesItem, and the result is a Result whose breakdown holds ResultBreakdownItem values. "
+                "Example: rows [{technical, 8, 10}, {technical, 6, 10}, {communication, 3, 4}] with categories "
+                "[{technical, 1}, {communication, 1}] give breakdown [{technical, 70.0, 2}, {communication, 75.0, 1}] "
+                "and overall 72.5."
+            ),
+            "expected_concepts": ["normalization", "missing values", "group-wise averages", "weighted average", "clear output shape"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Handles missing categories, computes clear aggregates, and returns a structured result.",
-                "adequate": "Computes averages from score rows.",
-                "poor": "Hardcodes one score without considering categories.",
+                "excellent": "Turns each row into a clamped percentage, counts unanswered rows as 0, averages per category in report order with zero for empty categories, and computes the overall score as a weighted mean over the categories that have rows without dividing by zero.",
+                "adequate": "Computes per-category averages and an overall score, with gaps such as unclamped percentages or empty categories pulling the weighted mean down.",
+                "poor": "Hardcodes one score, crashes on an unanswered row or an empty category, or averages raw scores without normalising them.",
             },
             "time_limit_seconds": 900,
-            "follow_up_templates": ["How would you prevent one missing answer from crashing the calculation?"],
+            "follow_up_templates": ["Should an unanswered question count as 0 or be left out of the average, and how would that choice change a candidate's report?"],
         },
         {
             "id": "aiml-coding-profile-cleaning-advanced",
             "role": "ai_ml",
             "category": "technical_fundamentals",
-            "tech_stack": ["Python", "Pandas", "Data Cleaning"],
+            "tech_stack": ["Data Cleaning", "Normalization", "Deduplication"],
             "difficulty": "advanced",
             "question_type": "coding",
-            "question_text": "Write Python logic to clean extracted resume profiles by normalizing skills, deduplicating tech stack values, and preserving nulls for unknown fields.",
+            "question_text": (
+                "Write clean_profiles(profiles, aliases), the cleaning step for resume profiles extracted by an AI "
+                "parser. Use plain lists, maps and loops: the Python runner has no pandas. profiles is a list of {id, "
+                "skills, tech_stack}: id is a string, and skills and tech_stack are lists of strings, or null (None "
+                "in Python, an empty Optional in Java, std::nullopt in C++) when the parser could not find the field. "
+                "aliases maps lowercase names to canonical names, for example \"js\" to \"JavaScript\". Keep only the "
+                "first profile with each id (ids compare exactly) and keep those profiles in input order. Clean "
+                "skills and tech_stack separately: a null field stays null, because an unknown field must not be "
+                "guessed or turned into an empty list, and an empty list stays an empty list. For a list, take its "
+                "items in order and remove leading and trailing spaces; drop an item that is then empty; if the "
+                "lowercased item is a key of aliases, replace it with the alias value, otherwise keep it as typed; "
+                "then drop it if an item equal to it ignoring upper/lower case is already in the cleaned list, so the "
+                "first spelling wins. Return a list of {id, skills, tech_stack} with the cleaned values; in "
+                "JavaScript and TypeScript an unknown field is null, not undefined. Java and C++ receive ProfilesItem "
+                "values and return ResultItem values, whose list fields are Optional / std::optional. Example: with "
+                "aliases {\"js\": \"JavaScript\", \"reactjs\": \"React\"}, the profile {id: \"c1\", skills: [\" js\", "
+                "\"JavaScript\", \"reactjs\", \"React \"], tech_stack: null} becomes {id: \"c1\", skills: [\"JavaScript\", "
+                "\"React\"], tech_stack: null}."
+            ),
             "expected_concepts": ["normalization", "deduplication", "null preservation", "field mapping", "data quality"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Normalizes and deduplicates without inventing missing fields.",
-                "adequate": "Cleans lists and simple strings.",
-                "poor": "Fills unknown values with guessed data.",
+                "excellent": "Keeps the first profile per id, trims and canonicalises names through the alias map, drops blanks, deduplicates ignoring case while keeping the first spelling, and keeps unknown fields null instead of inventing values.",
+                "adequate": "Trims and deduplicates lists and removes repeated ids, with gaps such as case-sensitive deduplication or turning null into an empty list.",
+                "poor": "Fills unknown values with guessed data, drops whole profiles, or changes names unpredictably.",
             },
             "time_limit_seconds": 900,
             "follow_up_templates": ["Why should missing resume fields stay null?"],
@@ -690,16 +804,31 @@ QUESTION_BANK.extend(
             "id": "database-coding-pending-invites-query-intermediate",
             "role": "database",
             "category": "technical_fundamentals",
-            "tech_stack": ["PostgreSQL", "SQL"],
+            "tech_stack": ["SQL", "PostgreSQL", "Joins", "Filtering"],
             "difficulty": "intermediate",
             "question_type": "coding",
-            "question_text": "Write a SQL query that returns a candidate's pending recruiter invites with company name, role title, salary range, and newest-first ordering.",
-            "expected_concepts": ["JOIN", "WHERE", "ORDER BY", "status filter", "selected columns"],
+            "question_text": (
+                "Write one PostgreSQL SELECT query that lists a candidate's pending recruiter invites for the HirdUp "
+                "invites page. The tables are company_profiles(id integer PRIMARY KEY, company_name text NOT NULL), "
+                "invites(id integer PRIMARY KEY, candidate_id integer NOT NULL, company_id integer REFERENCES "
+                "company_profiles(id), role_title text NOT NULL, salary_range text, status text NOT NULL, created_at "
+                "timestamp NOT NULL) and invite_query(candidate_id integer NOT NULL), which always holds exactly one "
+                "row: the candidate whose invites to list (read it from the table; do not hard-code an id). status is "
+                "always lowercase: 'pending', 'accepted', 'declined' or 'withdrawn', and only 'pending' invites are "
+                "listed. company_id is NULL when the recruiter has no company profile yet; such invites are still "
+                "listed, with a NULL company_name. salary_range can be NULL and is returned as stored. Return the "
+                "columns id, company_name, role_title, salary_range, created_at in that order, where id is the invite "
+                "id and created_at is the stored timestamp (do not format it). Sort newest first: created_at "
+                "descending, then id descending for invites created at the same moment; row order is checked. A "
+                "candidate with no pending invites gets no rows. Only these tables exist, and the query does not need "
+                "now()."
+            ),
+            "expected_concepts": ["LEFT JOIN", "status filter", "candidate filter", "ORDER BY with a tie-break", "selected columns"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Uses correct joins, candidate/status filters, selected columns, and stable ordering.",
-                "adequate": "Returns pending invites with a join.",
-                "poor": "Fetches all invites and filters only in frontend.",
+                "excellent": "Filters by the candidate in invite_query and status = 'pending', LEFT JOINs company_profiles so invites without a company stay, returns the five columns in order, and sorts by created_at DESC with id DESC as the tie-break.",
+                "adequate": "Returns the candidate's pending invites with a join, with a gap such as an inner join that drops invites without a company or a missing tie-break.",
+                "poor": "Fetches all invites and filters only in the frontend, ignores the status or candidate filter, or hard-codes the candidate id.",
             },
             "time_limit_seconds": 900,
             "follow_up_templates": ["Which index would support this query?"],
@@ -708,16 +837,35 @@ QUESTION_BANK.extend(
             "id": "database-coding-leaderboard-query-advanced",
             "role": "database",
             "category": "technical_fundamentals",
-            "tech_stack": ["PostgreSQL", "SQL"],
+            "tech_stack": ["SQL", "PostgreSQL", "Window Functions", "Filtering"],
             "difficulty": "advanced",
             "question_type": "coding",
-            "question_text": "Write a SQL query for a recruiter leaderboard that returns published candidates for a role, sorted by verified_score, excluding hidden profiles.",
-            "expected_concepts": ["JOIN", "published report", "profile visibility", "ORDER BY", "LIMIT"],
+            "question_text": (
+                "Write one PostgreSQL SELECT query for the HirdUp recruiter leaderboard: the best published "
+                "candidates for one role. The tables are candidate_profiles(id integer PRIMARY KEY, full_name text, "
+                "target_role text NOT NULL, profile_visibility boolean NOT NULL), evaluation_reports(id integer "
+                "PRIMARY KEY, candidate_id integer NOT NULL REFERENCES candidate_profiles(id), verified_score "
+                "numeric(5,2) NOT NULL, published boolean NOT NULL, created_at timestamp NOT NULL) and "
+                "leaderboard_query(target_role text NOT NULL, max_rows integer NOT NULL), which always holds exactly "
+                "one row: the role to rank and the most rows to return (at least 1); read both from the table rather "
+                "than hard-coding them. A candidate qualifies when profile_visibility is true (false means the "
+                "profile is hidden from recruiters), target_role equals the query's target_role exactly "
+                "(case-sensitive), and they have at least one published report. Unpublished reports are ignored "
+                "completely. A candidate's score is the verified_score of their latest published report: the greatest "
+                "created_at, and the highest report id among reports created at the same moment (ids are not in time "
+                "order, and the latest report is not always the best one). Return the columns candidate_id, "
+                "full_name, verified_score in that order, one row per qualifying candidate; full_name can be NULL and "
+                "is returned as NULL, and verified_score is the stored value (no rounding or casting needed). Sort by "
+                "verified_score descending, then candidate id ascending; row order is checked. Return at most "
+                "max_rows rows from the top of that order; a role with no qualifying candidate gives no rows. Only "
+                "these tables exist, and the query does not need now()."
+            ),
+            "expected_concepts": ["latest row per group", "published report filter", "profile visibility", "ORDER BY with a tie-break", "LIMIT from a parameter"],
             "scoring_rubric": {
                 "requires_code": True,
-                "excellent": "Filters published/visible candidates and orders by verified score with a sensible limit.",
-                "adequate": "Returns candidates sorted by score.",
-                "poor": "Exposes hidden profiles or ignores publish status.",
+                "excellent": "Picks each candidate's latest published report (created_at, then id), keeps visible profiles for the exact role, orders by verified_score DESC with candidate id as the tie-break, and limits to max_rows from leaderboard_query.",
+                "adequate": "Returns visible published candidates for the role sorted by score, with a gap such as using MAX(verified_score) instead of the latest report or a missing tie-break.",
+                "poor": "Exposes hidden profiles, counts unpublished reports, or ignores the role filter.",
             },
             "time_limit_seconds": 900,
             "follow_up_templates": ["How would you paginate this query safely?"],

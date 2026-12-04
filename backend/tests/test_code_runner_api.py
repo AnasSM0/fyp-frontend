@@ -602,3 +602,29 @@ def test_report_retry_does_not_wait_on_the_runner_inside_a_transaction(
     report = _finish_and_generate(client, user, session)
     assert seen == [False]
     assert report["report_json"]["question_wise_scores"][0]["code_tests"]["status"] == "passed"
+
+
+def test_health_probes_the_runner_before_touching_the_database(client: TestClient, monkeypatch) -> None:
+    """The runner probe can take up to 15 s: no database connection is held meanwhile."""
+    from app.api.routes import health as health_route
+    from app.db.session import get_db
+    from app.main import app
+
+    events: list[str] = []
+
+    class SpySession:
+        def execute(self, *_args, **_kwargs):
+            events.append("db")
+
+    def spy_db():
+        yield SpySession()
+
+    monkeypatch.setattr(health_route, "code_runner_health", lambda: events.append("runner") or "ready")
+    previous = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = spy_db
+    try:
+        body = client.get("/health").json()
+    finally:
+        app.dependency_overrides[get_db] = previous
+    assert body == {"status": "ok", "database": "ok", "code_runner": "ready"}
+    assert events == ["runner", "db"]

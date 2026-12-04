@@ -17,6 +17,7 @@
 #include "hirdup.hpp"
 #include "json.hpp"
 
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -83,8 +84,9 @@ long Value::as_long() const {
     } else if (v.is_number_integer()) {
         return static_cast<long>(v.get<long long>());
     } else if (v.is_number_float()) {
+        // Range first: casting a double outside long's range is undefined behaviour.
         double d = v.get<double>();
-        if (d == static_cast<double>(static_cast<long>(d)) && d >= -9.2e18 && d <= 9.2e18) return static_cast<long>(d);
+        if (d >= -9.2e18 && d <= 9.2e18 && d == std::trunc(d)) return static_cast<long>(d);
     }
     throw BadInput("expected an int, got " + kind(v) + " " + dump(v).substr(0, 40));
 }

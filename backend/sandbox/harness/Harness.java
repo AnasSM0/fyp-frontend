@@ -257,12 +257,14 @@ public final class Harness {
         }
     }
 
-    public static int toInt(Object value) {
-        if (value instanceof Long n && n >= Integer.MIN_VALUE && n <= Integer.MAX_VALUE) {
-            return n.intValue();
+    /** Grammar ``int`` is a 64-bit integer (Java long), as in every other language. */
+    public static long toLong(Object value) {
+        if (value instanceof Long n) {
+            return n;
         }
-        if (value instanceof Double d && d == Math.rint(d) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE) {
-            return d.intValue();
+        // Range first: a double outside long's range would be clamped silently.
+        if (value instanceof Double d && d >= -9.2e18 && d <= 9.2e18 && d == Math.rint(d)) {
+            return d.longValue();
         }
         throw new BadInput("expected an int, got " + describe(value));
     }

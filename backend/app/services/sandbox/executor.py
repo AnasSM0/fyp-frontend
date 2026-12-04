@@ -83,7 +83,13 @@ _CPP_SCRIPT = (
     f"if [ $status -ge 124 ]; then echo 'Compilation stopped: it took longer than {COMPILE_TIMEOUT_S:g} s.' >> /work/compile.txt; fi; "
     "exec /opt/hirdup/hirdup-report /work/compile.txt; "
     "fi; "
-    f"exec timeout -k 1 {RUN_TIMEOUT_S:g} /work/prog /src/tests.json"
+    "started=$(date +%s%N); "
+    f"timeout -k 1 {RUN_TIMEOUT_S:g} /work/prog /src/tests.json; "
+    "status=$?; "
+    # A program that ignores SIGTERM gets timeout's KILL: 137, like the memory cap's
+    # kill. Only the run budget tells them apart; report a timeout as 124.
+    f'if [ $status -eq 137 ] && [ $(( ($(date +%s%N) - started) / 1000000 )) -ge {int(RUN_TIMEOUT_S * 1000)} ]; then exit 124; fi; '
+    "exit $status"
 )
 
 
@@ -95,11 +101,11 @@ def _time_limit(language: Language) -> float:
 # ---- Java and C++ call adapters ----------------------------------------------------
 #
 # Type mapping (the starter code for each language follows it):
-#   int -> int / long          float -> double / double      string -> String / std::string
+#   int -> long / long (int64) float -> double / double      string -> String / std::string
 #   bool -> boolean / bool     list<T> -> List<T> / std::vector<T>
 #   map<string,T> -> Map<String,T> / std::map<std::string,T>
 #   T? -> Optional<T> / std::optional<T>
-#   tree (level-order list with nulls) -> List<Integer> / std::vector<std::optional<long>>
+#   tree (level-order list with nulls) -> List<Long> / std::vector<std::optional<long>>
 #   object{...} -> a record / struct named by its place: the return value's is
 #   ``Result``, a parameter's is its name in PascalCase, a field's object appends
 #   the field name and a list or map element appends ``Item`` (e.g. ``OrderLinesItem``).
@@ -114,6 +120,7 @@ _RESERVED_RECORD_NAMES = frozenset({
     "Iterable", "Iterator", "LinkedHashMap", "LinkedList", "List", "Long", "Map", "Math", "Number",
     "Object", "Objects", "Optional", "Override", "Queue", "Record", "Set", "Solution", "Stack",
     "String", "StringBuilder", "System", "Thread", "TreeMap", "TreeSet", "Vector", "Void",
+    "BUFSIZ", "EOF", "NULL",  # C macros
 })
 _JAVA_RESERVED_FIELDS = frozenset("""
     abstract assert boolean break byte case catch char class const continue default do double else
@@ -131,7 +138,11 @@ _CPP_RESERVED_FIELDS = frozenset("""
     return short signed sizeof static static_assert static_cast struct switch template this
     thread_local throw true try typedef typeid typename union unsigned using virtual void volatile
     wchar_t while xor xor_eq
-""".split())
+    errno EOF NULL stdin stdout stderr assert offsetof setjmp va_arg va_start va_end
+    BUFSIZ FILENAME_MAX RAND_MAX EXIT_SUCCESS EXIT_FAILURE CHAR_BIT SIZE_MAX
+    INT_MIN INT_MAX UINT_MAX LONG_MIN LONG_MAX ULONG_MAX LLONG_MIN LLONG_MAX ULLONG_MAX
+""".split())  # keywords, main (renamed around solution.cpp) and libc macros
+_ASCII_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _SCALARS = ("int", "float", "string", "bool", "tree")
 
 
@@ -173,7 +184,7 @@ class _Types:
             for item in _split_top_level(t[7:-1], ","):
                 field, _, field_type = item.partition(":")
                 field = field.strip()
-                if not re.fullmatch(r"[A-Za-z_]\w*", field) or field in self._reserved_fields:
+                if not _ASCII_IDENTIFIER.fullmatch(field) or field in self._reserved_fields:
                     raise ValueError(f"object field {field!r} cannot be used as a {self._language} name")
                 fields.append((field, self.parse(field_type, name + _pascal(field))))
             self.records.append((name, fields))
@@ -199,12 +210,12 @@ def _signature_types(signature: dict, reserved_fields: frozenset[str], language:
 def _java_type(node: tuple, boxed: bool = False) -> str:
     kind = node[0]
     if kind in ("int", "float", "bool"):
-        primitive, box = {"int": ("int", "Integer"), "float": ("double", "Double"), "bool": ("boolean", "Boolean")}[kind]
+        primitive, box = {"int": ("long", "Long"), "float": ("double", "Double"), "bool": ("boolean", "Boolean")}[kind]
         return box if boxed else primitive
     if kind == "string":
         return "String"
     if kind == "tree":
-        return "List<Integer>"
+        return "List<Long>"
     if kind == "opt":
         return f"Optional<{_java_type(node[1], True)}>"
     if kind == "list":
@@ -258,12 +269,12 @@ class _Decoders:
     def _java(self, node: tuple, fn: str, inner: list[str]) -> str:
         kind, java = node[0], _java_type(node)
         head = f"    private static {java} {fn}(Object v) {{\n"
-        scalar = {"int": "Harness.toInt(v)", "float": "Harness.toDouble(v)", "string": "Harness.toStr(v)", "bool": "Harness.toBool(v)"}
+        scalar = {"int": "Harness.toLong(v)", "float": "Harness.toDouble(v)", "string": "Harness.toStr(v)", "bool": "Harness.toBool(v)"}
         if kind in scalar:
             body = f"        return {scalar[kind]};\n"
         elif kind == "tree":
-            body = ("        List<Integer> out = new ArrayList<>();\n"
-                    "        for (Object e : Harness.toList(v)) out.add(e == null ? null : Harness.toInt(e));\n"
+            body = ("        List<Long> out = new ArrayList<>();\n"
+                    "        for (Object e : Harness.toList(v)) out.add(e == null ? null : Harness.toLong(e));\n"
                     "        return out;\n")
         elif kind == "opt":
             body = f"        return v == null ? Optional.empty() : Optional.of({inner[0]}(v));\n"
@@ -313,8 +324,12 @@ def generate_call_adapter(language: Literal["java", "cpp"], signature: dict, fun
     """Source that decodes a test's JSON arguments into the signature's types and calls
     the candidate's ``function_name``: ``HirdupCall.java`` for Java, ``main.cpp`` for C++.
 
-    Raises ``ValueError`` for a type the language cannot express.
+    Raises ``ValueError`` for a type the language cannot express, and for a function
+    name that is not a plain identifier or is reserved in that language.
     """
+    reserved = {"java": _JAVA_RESERVED_FIELDS, "cpp": _CPP_RESERVED_FIELDS}.get(language, frozenset())
+    if not isinstance(function_name, str) or not _IDENTIFIER.fullmatch(function_name) or function_name in reserved:
+        raise ValueError(f"function name {function_name!r} cannot be called from {language}")
     if language == "java":
         return _java_adapter(signature, function_name)
     if language == "cpp":

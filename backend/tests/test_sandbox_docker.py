@@ -329,11 +329,11 @@ COMPILED_SPEC = parse_execution_spec(
     }
 )
 
-JAVA_ADD = "class Solution {\n    public int add(int a, int b) {\n        return a + b;\n    }\n}\n"
+JAVA_ADD = "class Solution {\n    public long add(long a, long b) {\n        return a + b;\n    }\n}\n"
 CPP_ADD = "long add(long a, long b) {\n    return a + b;\n}\n"
 
 
-def _java(body: str, *, returns: str = "int", params: str = "int a, int b", imports: str = "") -> str:
+def _java(body: str, *, returns: str = "long", params: str = "long a, long b", imports: str = "") -> str:
     """A Java ``Solution`` whose ``add`` method has ``body``."""
     return f"{imports}\nclass Solution {{\n    public {returns} add({params}) {{\n{body}\n    }}\n}}\n"
 
@@ -356,11 +356,23 @@ def test_cpp_add_passes():
     assert [t.name for t in result.test_results] == ["small", "negative"]
 
 
-def test_java_static_method_and_int_overflow_input():
-    code = "public class Solution {\n    public static int add(int a, int b) { return a + b; }\n}\n"
-    tests = TESTS + [{"name": "too big", "args": {"a": 2**40, "b": 1}, "expected": 2**40 + 1}]
-    result = run_tests(COMPILED_SPEC, "java", code, tests)
+def test_java_static_method_passes():
+    code = "public class Solution {\n    public static long add(long a, long b) { return a + b; }\n}\n"
+    result = run_tests(COMPILED_SPEC, "java", code, TESTS)
+    assert result.status == "passed", result
+
+
+@pytest.mark.parametrize("language", ["java", "cpp"])
+def test_int64_arguments_round_trip(language):
+    # Grammar ``int`` is 64-bit in every language: 2**53 + 1 is not even a double.
+    tests = [
+        {"name": "beyond double", "args": {"a": 2**53 + 1, "b": 0}, "expected": 2**53 + 1},
+        {"name": "beyond int32", "args": {"a": 2**40, "b": -(2**62)}, "expected": 2**40 - 2**62},
+        {"name": "not an int", "args": {"a": 1e20, "b": 0}, "expected": 0},
+    ]
+    result = run_tests(COMPILED_SPEC, language, JAVA_ADD if language == "java" else CPP_ADD, tests)
     assert [t.passed for t in result.test_results] == [True, True, False], result
+    assert result.test_results[0].actual_output == str(2**53 + 1)
     assert "bad test input" in result.test_results[2].error
 
 
@@ -382,11 +394,11 @@ def test_java_list_and_map_types():
     code = """import java.util.*;
 
 class Solution {
-    public Map<String, Integer> tally(List<Integer> nums) {
-        Map<String, Integer> counts = new HashMap<>();
-        counts.put("even", 0);
-        counts.put("odd", 0);
-        for (int n : nums) counts.merge(n % 2 == 0 ? "even" : "odd", 1, Integer::sum);
+    public Map<String, Long> tally(List<Long> nums) {
+        Map<String, Long> counts = new HashMap<>();
+        counts.put("even", 0L);
+        counts.put("odd", 0L);
+        for (long n : nums) counts.merge(n % 2 == 0 ? "even" : "odd", 1L, Long::sum);
         return counts;
     }
 }
@@ -445,12 +457,12 @@ def test_java_object_return():
     code = """import java.util.*;
 
 class Solution {
-    Result summarize(List<Integer> nums, Optional<Integer> limit) {
-        List<Integer> items = new ArrayList<>(nums);
+    Result summarize(List<Long> nums, Optional<Long> limit) {
+        List<Long> items = new ArrayList<>(nums);
         Collections.sort(items);
-        if (limit.isPresent() && limit.get() < items.size()) items = items.subList(0, limit.get());
-        int total = 0;
-        for (int n : items) total += n;
+        if (limit.isPresent() && limit.get() < items.size()) items = items.subList(0, (int) (long) limit.get());
+        long total = 0;
+        for (long n : items) total += n;
         return new Result(items, total);
     }
 }
@@ -479,7 +491,7 @@ def test_cpp_compile_error():
     [
         ("java", "class Solution {\n    public int plus(int a, int b) { return a + b; }\n}\n"),
         ("java", "class Solution {\n    static { if (true) throw new RuntimeException(\"boom\"); }\n"
-                 "    public int add(int a, int b) { return a + b; }\n}\n"),
+                 "    public long add(long a, long b) { return a + b; }\n}\n"),
         ("cpp", "long plus(long a, long b) { return a + b; }\n"),
     ],
     ids=["java-missing", "java-load-error", "cpp-missing"],
@@ -525,6 +537,16 @@ def test_cpp_infinite_loop_times_out():
     assert time.monotonic() - start < 12
 
 
+def test_cpp_program_ignoring_sigterm_is_a_timeout_not_memory():
+    # timeout's KILL (exit 137) after the run budget must not read as the memory cap.
+    code = _cpp("    signal(SIGTERM, SIG_IGN);\n    volatile long x = 0;\n    while (true) x++;")
+    start = time.monotonic()
+    result = run_tests(COMPILED_SPEC, "cpp", code, TESTS)
+    assert result.status == "timeout", result
+    assert "memory" not in result.message
+    assert time.monotonic() - start < 12
+
+
 def test_cpp_segfault_is_a_clear_error():
     # ``int* volatile`` keeps -O2 from proving the pointer null (and emitting a trap instead).
     code = _cpp("    if (a < 0) { int* volatile p = nullptr; return *p; }\n    return a + b;")
@@ -547,7 +569,7 @@ def test_cpp_exception_fails_only_that_test():
 @pytest.mark.parametrize(
     "language,code",
     [
-        ("java", _java("        return a < 0 ? deep(a, 0) : a + b;\n    }\n    int deep(int a, int n) {\n        return deep(a, n + 1) + 1;")),
+        ("java", _java("        return a < 0 ? deep(a, 0) : a + b;\n    }\n    long deep(long a, long n) {\n        return deep(a, n + 1) + 1;")),
         ("cpp", "long deep(long n) { volatile char pad[256]; pad[0] = 1; return deep(n + 1) + pad[0]; }\n"
                 "long add(long a, long b) { return a < 0 ? deep(0) : a + b; }\n"),
     ],
@@ -591,7 +613,7 @@ def test_compiled_values_round_trip_exactly():
         }
     )
     tests = [{"name": "precise", "args": {"big": 1, "x": 0.1}, "expected": [9007199254740993, 0.30000000000000004, 0.1]}]
-    java = "import java.util.*;\nclass Solution {\n    List<Object> echo(int big, double x) {\n" \
+    java = "import java.util.*;\nclass Solution {\n    List<Object> echo(long big, double x) {\n" \
            "        return List.of(9007199254740993L, 0.1 + 0.2, x);\n    }\n}\n"
     cpp = "#include <bits/stdc++.h>\nstd::tuple<long, double, double> echo(long big, double x) {\n" \
           "    return {9007199254740993L, 0.1 + 0.2, x};\n}\n"

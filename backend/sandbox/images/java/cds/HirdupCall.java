@@ -2,30 +2,30 @@
 // and calls Solution. Records here are what object{...} types map to.
 import java.util.*;
 
-record Result(List<Integer> items, int total) {}
+record Result(List<Long> items, long total) {}
 
 public final class HirdupCall {
     private HirdupCall() {}
 
     public static Object call(List<Object> args) throws Throwable {
         Harness.arity(args, 3);
-        List<Integer> a0 = d1(args.get(0));
-        Optional<Integer> a1 = d2(args.get(1));
+        List<Long> a0 = d1(args.get(0));
+        Optional<Long> a1 = d2(args.get(1));
         Map<String, String> a2 = d4(args.get(2));
         return new Solution().summarize(a0, a1, a2);
     }
 
-    private static int d0(Object v) {
-        return Harness.toInt(v);
+    private static long d0(Object v) {
+        return Harness.toLong(v);
     }
 
-    private static List<Integer> d1(Object v) {
-        List<Integer> out = new ArrayList<>();
+    private static List<Long> d1(Object v) {
+        List<Long> out = new ArrayList<>();
         for (Object e : Harness.toList(v)) out.add(d0(e));
         return out;
     }
 
-    private static Optional<Integer> d2(Object v) {
+    private static Optional<Long> d2(Object v) {
         return v == null ? Optional.empty() : Optional.of(d0(v));
     }
 

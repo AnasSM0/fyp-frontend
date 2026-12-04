@@ -4,27 +4,27 @@ import java.util.*;
 import java.util.stream.*;
 
 class Solution {
-    public Result summarize(List<Integer> nums, Optional<Integer> limit, Map<String, String> labels) {
-        List<Integer> items = new ArrayList<>(nums);
+    public Result summarize(List<Long> nums, Optional<Long> limit, Map<String, String> labels) {
+        List<Long> items = new ArrayList<>(nums);
         Collections.sort(items);
         if (limit.isPresent() && limit.get() < items.size()) {
-            items = items.subList(0, limit.get());
+            items = items.subList(0, (int) (long) limit.get());
         }
         Map<String, Integer> seen = new HashMap<>();
         for (String key : labels.keySet()) {
             seen.merge(key, 1, Integer::sum);
         }
-        int total = items.stream().mapToInt(Integer::intValue).sum();
+        long total = items.stream().mapToLong(Long::longValue).sum();
         String note = "total=" + total + " labels=" + seen.size();
         System.out.println(note);
-        int[] copy = items.stream().mapToInt(n -> n * 2).toArray();
+        long[] copy = items.stream().mapToLong(n -> n * 2).toArray();
         Arrays.sort(copy);
         StringBuilder text = new StringBuilder();
-        for (int n : copy) {
+        for (long n : copy) {
             text.append(n).append(',');
         }
-        Deque<Integer> stack = new ArrayDeque<>(items);
-        PriorityQueue<Integer> heap = new PriorityQueue<>(Comparator.reverseOrder());
+        Deque<Long> stack = new ArrayDeque<>(items);
+        PriorityQueue<Long> heap = new PriorityQueue<>(Comparator.reverseOrder());
         heap.addAll(stack);
         Set<String> words = new TreeSet<>(Arrays.asList(text.toString().split(",")));
         if (words.isEmpty() && heap.isEmpty()) {

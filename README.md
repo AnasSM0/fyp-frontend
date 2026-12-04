@@ -62,6 +62,16 @@ http://localhost:3000 and the API docs on http://localhost:8000/docs.
 Without a DeepSeek key, start the API with `DEFAULT_AI_PROVIDER=stub ALLOW_STUB_EVALUATION=true AI_REQUIRED_FOR_EVALUATION=false`
 for a clearly labelled keyless rehearsal.
 
+## Code runner (live demo)
+
+Coding questions run against hidden tests in locked Docker containers (Python,
+JavaScript, TypeScript, Java, C++ and SQL). Start Docker Desktop, build the images once
+with `.\.venv\Scripts\python.exe scripts\build_sandbox_images.py` (from `backend`), then
+start the API (for the demo without `--reload`): it warms the container pool and the
+SQL sandbox. `/health` reports
+`"code_runner": "ready"` when Docker answers and every image is built. Start order,
+timings, demo preparation and troubleshooting: `docs/RUNNER.md`.
+
 ## Tests
 
 ```powershell
@@ -82,5 +92,6 @@ npm run test:e2e                                               # Playwright, nee
 ## Security notes
 
 Production (`APP_ENV=production` or Vercel) refuses to start with the default JWT
-secret, demo login or the local code runner enabled. The code runner is an AST
-denylist with a stripped environment, not a sandbox: keep it off on any public host.
+secret or demo login enabled. Candidate code runs only in single-use Docker containers
+with no network, capped memory, CPU and processes, a read-only root and a non-root
+user. Hosts without Docker (Vercel) set `CODE_RUNNER_BACKEND=off`.

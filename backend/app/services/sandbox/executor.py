@@ -27,6 +27,7 @@ them and calls the candidate's code.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any, Literal
@@ -40,6 +41,8 @@ from app.services.sandbox.docker_runner import ContainerResult, RunnerBusy, Runn
 from app.services.sandbox.spec import ExecutionSpec, Language
 
 __all__ = ["container_payload", "generate_call_adapter", "generate_class_adapter", "run_tests"]
+
+logger = logging.getLogger(__name__)
 
 HARNESS_DIR = Path(__file__).resolve().parents[3] / "sandbox" / "harness"
 RUN_TIMEOUT_S = 5.0
@@ -327,7 +330,8 @@ def run_tests(spec: ExecutionSpec, language: Language, code: str, tests: list[di
     if spec.kind == "sql":
         try:
             return sql_runner.run_sql_tests(spec, code, tests)
-        except Exception:  # a surprise is an error result, never a crash
+        except Exception:  # a surprise is an error result, never a crash, but it is logged
+            logger.exception("SQL run failed unexpectedly")
             return _not_run("error", tests, "The query could not be run")
     entry = spec.class_name if spec.kind == "class" else spec.function_name
     if not _IDENTIFIER.fullmatch(entry or ""):

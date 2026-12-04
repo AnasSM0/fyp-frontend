@@ -1427,6 +1427,17 @@ def test_sql_statement_timeout():
     assert result.passed_count == 0
 
 
+def test_sql_test_set_shares_the_5s_run_deadline():
+    # Every test stays under the 3 s statement timeout; together they pass 5 s.
+    tests = [{"name": f"slow_{i}", "expected_rows": [[""]]} for i in range(4)]
+    start = time.monotonic()
+    result = run_tests(SQL_SPEC, "sql", "SELECT pg_sleep(2)::text", tests)
+    elapsed = time.monotonic() - start
+    assert result.status == "timeout", result
+    assert elapsed < 6.5, elapsed
+    assert _run_objects() == []
+
+
 def test_sql_cannot_touch_other_run():
     sql_runner.ensure_sql_sandbox()
     other = sql_runner._create_run(SQL_SPEC, SQL_SPEC.examples, sql_runner._new_tag())

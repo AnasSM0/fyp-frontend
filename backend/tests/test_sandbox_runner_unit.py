@@ -1,4 +1,5 @@
 """docker_runner behaviour that needs no Docker daemon."""
+import logging
 import subprocess
 import sys
 import time
@@ -109,14 +110,31 @@ def test_sql_questions_route_to_the_sql_runner(monkeypatch):
     assert calls == ["SELECT 1"]
 
 
-def test_sql_runner_surprise_is_an_error_result(monkeypatch):
+def test_sql_runner_surprise_is_an_error_result_and_logged(monkeypatch, caplog):
     def boom(spec, query, tests):
         raise RuntimeError("surprise")
 
     monkeypatch.setattr(sql_runner, "run_sql_tests", boom)
-    result = executor.run_tests(SQL_SPEC, "sql", "SELECT 1", SQL_SPEC.examples)
+    with caplog.at_level(logging.ERROR, logger=executor.__name__):
+        result = executor.run_tests(SQL_SPEC, "sql", "SELECT 1", SQL_SPEC.examples)
     assert result.status == "error"
     assert result.total_count == 1
+    records = [r for r in caplog.records if r.name == executor.__name__]
+    assert records and records[0].exc_info and "surprise" in str(records[0].exc_info[1])
+
+
+def test_sql_run_deadline_is_the_code_run_deadline():
+    assert sql_runner.RUN_DEADLINE_S == executor.RUN_TIMEOUT_S
+
+
+def test_sql_each_statement_gets_what_is_left_of_the_run_budget():
+    script = sql_runner._candidate_script(["run_x", "run_x_1"], "SELECT 1", sql_runner._new_tag())
+    # one deadline for the whole set, taken on the server when the script starts
+    assert script.count("AS hirdup_deadline \\gset") == 1
+    budget = "least(3000, :hirdup_deadline - "
+    assert script.count(budget) == 2
+    assert script.index("hirdup_deadline \\gset") < script.index(budget)
+    assert "SET LOCAL statement_timeout" not in script
 
 
 @pytest.mark.parametrize(

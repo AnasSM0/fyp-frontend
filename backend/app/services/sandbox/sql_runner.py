@@ -11,7 +11,8 @@ One long-lived server container, ``hirdup-sql-sandbox`` (image
    installed and the role gets read access. A test with ``seed_sql`` gets its own
    copy of that database with the seed applied, so no seed reaches another test;
 2. as OS user ``nobody`` with the role's password, so never as the superuser,
-   runs each test in a READ ONLY transaction with ``statement_timeout = 3000``.
+   runs each test in a READ ONLY transaction with ``statement_timeout = 3000``,
+   cut to what is left of the 5 s the whole test set gets (``RUN_DEADLINE_S``).
    ``hirdup_runner.run`` opens the query as a cursor, which only accepts exactly
    one row-returning statement, and returns its rows as one line of JSON. A
    statement timeout stops the run;
@@ -48,7 +49,12 @@ logger = logging.getLogger(__name__)
 SQL_CONTAINER = "hirdup-sql-sandbox"
 SOCKET_DIR = "/var/run/postgresql"
 STATEMENT_TIMEOUT_MS = 3000
-RUN_DEADLINE_S = 10.0  # the whole candidate step, every test included
+# The whole candidate step, every test included: executor.RUN_TIMEOUT_S (not
+# imported, since executor imports this module). The server-side budget leaves
+# room for docker exec and connecting, so the server normally cancels the
+# statement (a clean timeout) before the docker exec deadline kills the client.
+RUN_DEADLINE_S = 5.0
+EXEC_ALLOWANCE_MS = 700
 ADMIN_TIMEOUT_S = 30.0
 READY_TIMEOUT_S = 30.0
 MAX_ROWS = 1000
@@ -360,9 +366,19 @@ def _drop_run(run: _Run) -> None:
 
 
 def _candidate_script(databases: list[str], query: str, tag: str) -> str:
-    """One READ ONLY transaction per test; ``databases[0]`` is the connection psql starts with."""
+    """One READ ONLY transaction per test; ``databases[0]`` is the connection psql starts with.
+
+    The run's deadline is taken on the server when the script starts and kept in a
+    psql variable (client-side: the candidate cannot change it). Each statement
+    gets 3 s or what is left of the budget, at least 1 ms (0 would mean no limit).
+    psql does not interpolate variables inside the query's dollar quote.
+    """
     quoted = _quote(query, tag)
-    parts = ["\\set VERBOSITY verbose\n"]
+    budget_ms = int(RUN_DEADLINE_S * 1000) - EXEC_ALLOWANCE_MS
+    parts = [
+        "\\set VERBOSITY verbose\n",
+        f"SELECT (extract(epoch FROM clock_timestamp()) * 1000)::bigint + {budget_ms} AS hirdup_deadline \\gset\n",
+    ]
     current = databases[0]
     for index, database in enumerate(databases):
         if database != current:
@@ -370,7 +386,9 @@ def _candidate_script(databases: list[str], query: str, tag: str) -> str:
             current = database
         parts += [
             "BEGIN READ ONLY;\n",
-            f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS};\n",
+            "SELECT set_config('statement_timeout', greatest(1, "
+            f"least({STATEMENT_TIMEOUT_MS}, :hirdup_deadline - (extract(epoch FROM clock_timestamp()) * 1000)::bigint)"
+            ")::text, true) AS hirdup_timeout \\gset\n",
             f"SELECT '{RESULT_MARK}{index} ' || hirdup_runner.run({quoted});\n",
             "ROLLBACK;\n",
         ]
@@ -488,7 +506,8 @@ def _not_run(status: str, tests: list[dict], message: str) -> RunCodeResponse:
 def _judge_outcome(tests: list[dict], outcome: _Outcome) -> RunCodeResponse:
     results, stray = _parse_output(outcome.stdout, len(tests))
     if outcome.timed_out:
-        missing = f"Timed out: the query ran longer than {STATEMENT_TIMEOUT_MS / 1000:g} s"
+        missing = (f"Timed out: the query ran longer than {STATEMENT_TIMEOUT_MS / 1000:g} s, "
+                   f"or the tests together longer than {RUN_DEADLINE_S:g} s")
     else:
         missing = f"No result: the run stopped early ({_first_error(outcome.stderr)})"
     judged = [_judge(test, results.get(index), missing) for index, test in enumerate(tests)]

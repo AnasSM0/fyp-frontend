@@ -28,7 +28,8 @@ def signup(client: TestClient, email: str, role: str) -> dict:
 def test_health(client: TestClient) -> None:
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok"}
+    # The default suite runs with CODE_RUNNER_BACKEND=off (tests/conftest.py).
+    assert response.json() == {"status": "ok", "database": "ok", "code_runner": "offline"}
 
 
 def test_database_url_normalization_preserves_neon_ssl_params() -> None:

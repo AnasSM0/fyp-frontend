@@ -1,14 +1,16 @@
+"""The assessment API's view of the code runner (``app.services.sandbox``).
+
+A question is runnable when ``scoring_rubric["execution"]`` parses as an execution
+spec; anything else (no config, the old subprocess-runner format) is graded by the
+AI. Hidden tests, reference solutions and the SQL schema never leave this module in
+anything bound for a browser: the public payload comes from ``spec.public_view``,
+Run Code only ever runs the spec's examples, and a submit stores only counts and
+per-test pass/fail (``hidden_tests_record``).
+"""
 from __future__ import annotations
 
-import ast
-import json
-import os
-import subprocess
-import sys
-import tempfile
-import textwrap
-import time
-from pathlib import Path
+import logging
+import threading
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -16,113 +18,66 @@ from fastapi import HTTPException, status
 from app.core.config import get_settings
 from app.models.assessment import AssessmentQuestion
 from app.schemas.assessment import CodeTestResult, RunCodeResponse
+from app.services.sandbox import docker_runner, executor, sql_runner
+from app.services.sandbox.spec import ExecutionSpec, SpecError, parse_execution_spec, public_view
+
+logger = logging.getLogger(__name__)
+
+# A submit waits at most this long for its hidden tests (queue wait included);
+# past it the tests count as not run and the report retries them.
+SUBMIT_BUDGET_S = 15.0
+AI_GRADED_REASON = "Graded by the AI against the rubric"
+RUNNER_OFFLINE_MESSAGE = "Code runner offline: code is not run on this server."
+TESTS_NOT_RUN_NOTE = "Tests could not be run"
+
+# executor statuses -> what a submit stores. A timeout or a crash is the code's
+# doing (failed, counting what passed); busy and offline are the runner's (not run).
+_NOT_RUN_STATUSES = {"busy", "offline"}
+_STORED_AS_IS = {"passed", "failed", "compile_error"}
 
 
-DANGEROUS_IMPORTS = {
-    "os",
-    "sys",
-    "subprocess",
-    "socket",
-    "ssl",
-    "pathlib",
-    "shutil",
-    "glob",
-    "tempfile",
-    "io",
-    "multiprocessing",
-    "threading",
-    "_thread",
-    "concurrent",
-    "asyncio",
-    "signal",
-    "resource",
-    "ctypes",
-    "cffi",
-    "gc",
-    "inspect",
-    "importlib",
-    "imp",
-    "runpy",
-    "zipimport",
-    "pkgutil",
-    "builtins",
-    "__builtin__",
-    "code",
-    "codeop",
-    "pickle",
-    "marshal",
-    "shelve",
-    "dbm",
-    "sqlite3",
-    "platform",
-    "pty",
-    "posix",
-    "nt",
-    "fcntl",
-    "mmap",
-    "requests",
-    "urllib",
-    "http",
-    "ftplib",
-    "smtplib",
-    "telnetlib",
-    "webbrowser",
-}
-
-DANGEROUS_CALLS = {
-    "open",
-    "eval",
-    "exec",
-    "compile",
-    "__import__",
-    "input",
-    "globals",
-    "locals",
-    "vars",
-    "getattr",
-    "setattr",
-    "delattr",
-    "breakpoint",
-    "help",
-    "memoryview",
-}
-
-DANGEROUS_NAMES = {
-    "__builtins__",
-    "__import__",
-    "__loader__",
-    "__spec__",
-}
-
-# Dunder attributes candidates legitimately need. Every other dunder attribute
-# (__class__, __subclasses__, __globals__, __dict__, ...) is an escape route.
-ALLOWED_DUNDER_ATTRIBUTES = {"__init__", "__name__"}
-
-# Only these variables reach the child process. The API process holds API keys,
-# the database URL and the JWT secret, so the environment is never inherited.
-SAFE_ENV_KEYS = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "LANG", "LC_ALL")
+# ---- specs and the public payload ------------------------------------------------------
 
 
-def _child_environment() -> dict[str, str]:
-    env = {key: os.environ[key] for key in SAFE_ENV_KEYS if key in os.environ}
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"
-    return env
-
-
-def execution_config(question: AssessmentQuestion) -> dict[str, Any]:
-    config = (question.scoring_rubric or {}).get("execution")
-    return config if isinstance(config, dict) else {}
+def execution_spec(question: AssessmentQuestion) -> ExecutionSpec | None:
+    """The question's execution spec, or None when it is graded by the AI."""
+    rubric = question.scoring_rubric or {}
+    config = rubric.get("execution") if isinstance(rubric, dict) else None
+    if not isinstance(config, dict) or "kind" not in config:
+        return None
+    try:
+        return parse_execution_spec(config)
+    except SpecError as exc:
+        logger.warning("question %s has an unusable execution spec: %s", getattr(question, "id", None), exc)
+        return None
 
 
 def public_execution_metadata(question: AssessmentQuestion) -> dict[str, Any]:
-    config = execution_config(question)
+    spec = execution_spec(question)
+    if spec is None:
+        return {
+            "execution_supported": False,
+            "execution_reason": AI_GRADED_REASON,
+            "execution_kind": None,
+            "languages": [],
+            "starter_by_language": {},
+            "examples": [],
+            "language": None,
+            "function_name": None,
+            "starter_code": None,
+        }
+    view = public_view(spec)
+    first = view["languages"][0]
     return {
-        "execution_supported": bool(config.get("execution_supported")),
-        "execution_reason": config.get("execution_reason"),
-        "language": config.get("language") if config.get("execution_supported") else None,
-        "function_name": config.get("function_name") if config.get("execution_supported") else None,
-        "starter_code": config.get("starter_code") if config.get("execution_supported") else None,
+        "execution_supported": True,
+        "execution_reason": None,
+        "execution_kind": view["kind"],
+        "languages": view["languages"],
+        "starter_by_language": view["starter_by_language"],
+        "examples": view["examples"],
+        "language": first,
+        "function_name": view["function_name"],
+        "starter_code": view["starter_by_language"].get(first),
     }
 
 
@@ -136,237 +91,153 @@ def sanitized_scoring_rubric(question: AssessmentQuestion) -> dict:
     return rubric
 
 
-def _reject_dangerous_code(code: str) -> str | None:
+# ---- runner status -----------------------------------------------------------------------
+
+
+def runner_enabled() -> bool:
+    return get_settings().code_runner_backend == "docker"
+
+
+def code_runner_health() -> str:
+    """``"ready"`` when the Docker backend is on, Docker answers and every image is built."""
+    if not runner_enabled():
+        return "offline"
     try:
-        tree = ast.parse(code)
-    except SyntaxError:
-        return None
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                root = alias.name.split(".", 1)[0]
-                if root in DANGEROUS_IMPORTS:
-                    return f"Import '{root}' is not allowed in the assessment runner."
-        if isinstance(node, ast.ImportFrom):
-            root = (node.module or "").split(".", 1)[0]
-            if root in DANGEROUS_IMPORTS:
-                return f"Import '{root}' is not allowed in the assessment runner."
-        if isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and node.func.id in DANGEROUS_CALLS:
-                return f"Call '{node.func.id}' is not allowed in the assessment runner."
-            if isinstance(node.func, ast.Attribute) and node.func.attr in DANGEROUS_CALLS:
-                return f"Call '{node.func.attr}' is not allowed in the assessment runner."
-        if isinstance(node, ast.Name) and (node.id in DANGEROUS_NAMES or node.id in DANGEROUS_CALLS):
-            return f"Name '{node.id}' is not allowed in the assessment runner."
-        if (
-            isinstance(node, ast.Attribute)
-            and node.attr.startswith("__")
-            and node.attr not in ALLOWED_DUNDER_ATTRIBUTES
-        ):
-            return f"Attribute '{node.attr}' is not allowed in the assessment runner."
-    return None
+        runner = docker_runner.runner_status()
+    except Exception:  # a probe that blows up means offline, never a failed health check
+        logger.exception("code runner status check failed")
+        return "offline"
+    return "ready" if runner.get("status") == "ready" and not runner.get("missing_images") else "offline"
 
 
-def _runner_source(function_name: str) -> str:
-    return textwrap.dedent(
-        f"""
-        import importlib.util
-        import json
-        import sys
-        import traceback
-
-        spec = importlib.util.spec_from_file_location("candidate_code", "candidate_code.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-
-        with open("tests.json", "r", encoding="utf-8") as handle:
-            tests = json.load(handle)
-
-        fn = getattr(module, {function_name!r}, None)
-        results = []
-        if not callable(fn):
-            print(json.dumps({{
-                "runner_error": "Function {function_name} was not found or is not callable.",
-                "results": []
-            }}))
-            sys.exit(0)
-
-        for index, test in enumerate(tests):
-            name = test.get("name") or f"Test Case {{index + 1}}"
-            args = test.get("args", [])
-            expected = test.get("expected")
-            try:
-                actual = fn(*args)
-                passed = actual == expected
-                results.append({{
-                    "name": name,
-                    "passed": passed,
-                    "expected_output": json.dumps(expected, sort_keys=True),
-                    "actual_output": json.dumps(actual, sort_keys=True),
-                    "error": None,
-                }})
-            except Exception:
-                results.append({{
-                    "name": name,
-                    "passed": False,
-                    "expected_output": json.dumps(expected, sort_keys=True),
-                    "actual_output": None,
-                    "error": traceback.format_exc(limit=3),
-                }})
-
-        print(json.dumps({{"results": results}}))
-        """
-    )
-
-
-def run_python_code_for_question(question: AssessmentQuestion, code: str) -> RunCodeResponse:
-    settings = get_settings()
-    if not settings.code_runner_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Code runner is disabled",
-        )
-    if len(code) > settings.code_runner_max_code_chars:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Code exceeds {settings.code_runner_max_code_chars} characters",
-        )
-
-    config = execution_config(question)
-    if not config.get("execution_supported"):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=config.get("execution_reason") or "This question is evaluated by rubric, not executable tests.",
-        )
-    if config.get("language") != "python":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Only Python execution is supported for this MVP runner",
-        )
-
-    test_cases = config.get("test_cases")
-    if not isinstance(test_cases, list) or not test_cases:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="No executable test cases are configured for this question",
-        )
-
-    rejection = _reject_dangerous_code(code)
-    if rejection:
-        return RunCodeResponse(
-            status="rejected",
-            passed_count=0,
-            failed_count=len(test_cases),
-            total_count=len(test_cases),
-            runtime_ms=0,
-            test_results=[],
-            stdout="",
-            stderr=rejection,
-            message=rejection,
-        )
-
-    function_name = str(config.get("function_name") or "solve")
-    start = time.perf_counter()
-
-    # Local runner for demos only: an AST denylist plus a stripped environment is
-    # not a sandbox. It is disabled unless CODE_RUNNER_ENABLED=true. Before any
-    # public hosting, replace it with an isolated judge (container, Judge0, Piston).
-    with tempfile.TemporaryDirectory(prefix="xlr8_code_") as tmp:
-        workdir = Path(tmp)
-        (workdir / "candidate_code.py").write_text(code, encoding="utf-8")
-        (workdir / "tests.json").write_text(json.dumps(test_cases), encoding="utf-8")
-        (workdir / "runner.py").write_text(_runner_source(function_name), encoding="utf-8")
-
-        try:
-            completed = subprocess.run(
-                [sys.executable, "-I", "runner.py"],
-                cwd=workdir,
-                env=_child_environment(),
-                text=True,
-                capture_output=True,
-                timeout=settings.code_runner_timeout_seconds,
-                check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            runtime_ms = int((time.perf_counter() - start) * 1000)
-            return RunCodeResponse(
-                status="timeout",
-                passed_count=0,
-                failed_count=len(test_cases),
-                total_count=len(test_cases),
-                runtime_ms=runtime_ms,
-                test_results=[],
-                stdout=(exc.stdout or "")[:4000],
-                stderr=(exc.stderr or "")[:4000],
-                message=f"Code timed out after {settings.code_runner_timeout_seconds} seconds",
-            )
-
-    runtime_ms = int((time.perf_counter() - start) * 1000)
-    stdout = (completed.stdout or "")[:8000]
-    stderr = (completed.stderr or "")[:8000]
-    if completed.returncode != 0:
-        return RunCodeResponse(
-            status="error",
-            passed_count=0,
-            failed_count=len(test_cases),
-            total_count=len(test_cases),
-            runtime_ms=runtime_ms,
-            test_results=[],
-            stdout=stdout,
-            stderr=stderr,
-            message="Code failed before tests could complete",
-        )
-
-    try:
-        payload = json.loads(stdout.strip().splitlines()[-1])
-    except (IndexError, json.JSONDecodeError):
-        return RunCodeResponse(
-            status="error",
-            passed_count=0,
-            failed_count=len(test_cases),
-            total_count=len(test_cases),
-            runtime_ms=runtime_ms,
-            test_results=[],
-            stdout=stdout,
-            stderr=stderr,
-            message="Runner returned malformed output",
-        )
-
-    if payload.get("runner_error"):
-        return RunCodeResponse(
-            status="error",
-            passed_count=0,
-            failed_count=len(test_cases),
-            total_count=len(test_cases),
-            runtime_ms=runtime_ms,
-            test_results=[],
-            stdout=stdout,
-            stderr=str(payload["runner_error"]),
-            message=str(payload["runner_error"]),
-        )
-
-    results = [
-        CodeTestResult(
-            name=str(item.get("name") or f"Test Case {index + 1}"),
-            passed=bool(item.get("passed")),
-            expected_output=item.get("expected_output"),
-            actual_output=item.get("actual_output"),
-            error=item.get("error"),
-        )
-        for index, item in enumerate(payload.get("results") or [])
-    ]
-    passed_count = sum(1 for item in results if item.passed)
-    failed_count = max(0, len(test_cases) - passed_count)
-    run_status = "passed" if passed_count == len(test_cases) else "failed"
+def _offline_response(tests: list[dict]) -> RunCodeResponse:
     return RunCodeResponse(
-        status=run_status,
-        passed_count=passed_count,
-        failed_count=failed_count,
-        total_count=len(test_cases),
-        runtime_ms=runtime_ms,
-        test_results=results,
-        stdout=stdout,
-        stderr=stderr,
-        message=f"{passed_count}/{len(test_cases)} tests passed",
+        status="offline", passed_count=0, failed_count=len(tests), total_count=len(tests), runtime_ms=0,
+        test_results=[CodeTestResult(name=str(t.get("name", "")), passed=False, error=RUNNER_OFFLINE_MESSAGE) for t in tests],
+        stdout="", stderr="", message=RUNNER_OFFLINE_MESSAGE,
     )
+
+
+# ---- Run Code ------------------------------------------------------------------------------
+
+
+def runnable_spec(question: AssessmentQuestion) -> ExecutionSpec:
+    spec = execution_spec(question)
+    if spec is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This question is graded by the AI against the rubric, not by running tests.",
+        )
+    return spec
+
+
+def resolve_language(spec: ExecutionSpec, language: str | None) -> str:
+    """``language``, or the question's first language; 422 if the question does not offer it."""
+    chosen = language or spec.languages[0]
+    if chosen not in spec.languages:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"{chosen} is not offered for this question (offered: {', '.join(spec.languages)})",
+        )
+    return chosen
+
+
+def run_examples(spec: ExecutionSpec, language: str, code: str) -> RunCodeResponse:
+    """Run ``code`` against the spec's visible examples, never its hidden tests."""
+    if not runner_enabled():
+        return _offline_response(spec.examples)
+    return executor.run_tests(spec, language, code, spec.examples)
+
+
+# ---- Submit --------------------------------------------------------------------------------
+
+
+def hidden_tests_record(response: RunCodeResponse | None, language: str, *, total: int) -> dict[str, Any]:
+    """What a submit stores in ``answer_metadata["hidden_tests"]``: counts and per-test
+    pass/fail by index only. Never names, values, errors or output (they can carry
+    hidden inputs), so the record is safe to return to the candidate."""
+    if response is None or response.status in _NOT_RUN_STATUSES:
+        return {"status": "not_run", "passed": 0, "total": total, "language": language, "runtime_ms": 0, "tests": []}
+    stored = response.status if response.status in _STORED_AS_IS else "failed"
+    results = list(response.test_results)[:total]
+    passed_flags = [bool(result.passed) for result in results] + [False] * (total - len(results))
+    if stored == "compile_error":
+        passed_flags = [False] * total
+    passed = sum(passed_flags)
+    if stored == "passed" and passed != total:
+        stored = "failed"
+    return {
+        "status": stored,
+        "passed": passed,
+        "total": total,
+        "language": language,
+        "runtime_ms": int(response.runtime_ms or 0),
+        "tests": [{"index": index, "passed": flag} for index, flag in enumerate(passed_flags)],
+    }
+
+
+def no_code_record(spec: ExecutionSpec, language: str) -> dict[str, Any]:
+    """No code submitted: every test fails, nothing is run."""
+    total = len(spec.examples) + len(spec.hidden)
+    return {
+        "status": "failed", "passed": 0, "total": total, "language": language, "runtime_ms": 0,
+        "tests": [{"index": index, "passed": False} for index in range(total)],
+    }
+
+
+def run_hidden_tests(spec: ExecutionSpec, language: str, code: str) -> dict[str, Any]:
+    """Run ``code`` against the examples and hidden tests within ``SUBMIT_BUDGET_S``.
+
+    The run happens on a daemon thread: past the budget the caller gets a
+    ``not_run`` record at once and the run finishes (and frees its slot) on its own.
+    """
+    tests = [*spec.examples, *spec.hidden]
+    if not runner_enabled():
+        return hidden_tests_record(None, language, total=len(tests))
+    outcome: dict[str, RunCodeResponse] = {}
+
+    def work() -> None:
+        try:
+            outcome["response"] = executor.run_tests(spec, language, code, tests)
+        except Exception:  # the executor should never raise; a surprise is "not run", logged
+            logger.exception("hidden test run failed unexpectedly")
+
+    thread = threading.Thread(target=work, name="hirdup-hidden-tests", daemon=True)
+    thread.start()
+    thread.join(SUBMIT_BUDGET_S)
+    if thread.is_alive():
+        logger.warning("hidden tests did not finish within %ss; stored as not run", SUBMIT_BUDGET_S)
+        return hidden_tests_record(None, language, total=len(tests))
+    return hidden_tests_record(outcome.get("response"), language, total=len(tests))
+
+
+# ---- startup -------------------------------------------------------------------------------
+
+
+def warm_up_code_runner() -> None:
+    """Start the SQL sandbox (if its image is built), drop runs a killed process left
+    behind, and start idle containers for every built language. Logs failures, never raises."""
+    try:
+        languages = list(docker_runner.runner_status().get("languages") or [])
+    except Exception:
+        logger.exception("code runner warm-up: status check failed")
+        return
+    if "sql" in languages:
+        try:
+            sql_runner.ensure_sql_sandbox()
+            sql_runner.sweep_orphan_runs()
+        except Exception as exc:
+            logger.warning("code runner warm-up: SQL sandbox not ready: %s", exc)
+    try:
+        docker_runner.warm_pool(languages)
+    except Exception:
+        logger.exception("code runner warm-up: could not warm the pool")
+
+
+def start_code_runner_warm_up() -> threading.Thread | None:
+    """Warm up on a background thread so a slow or stopped Docker never delays startup."""
+    if not runner_enabled():
+        return None
+    thread = threading.Thread(target=warm_up_code_runner, name="hirdup-runner-warm-up", daemon=True)
+    thread.start()
+    return thread

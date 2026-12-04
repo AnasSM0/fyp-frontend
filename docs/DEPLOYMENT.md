@@ -27,7 +27,7 @@ Backend (production):
 | `DATABASE_URL` | Neon connection string, `sslmode=require` |
 | `JWT_SECRET_KEY` | 48+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `ENABLE_DEMO_LOGIN` | `false` |
-| `CODE_RUNNER_ENABLED` | `false` (not a sandbox; production refuses to start with it on) |
+| `CODE_RUNNER_BACKEND` | `off` on Vercel (no Docker there: Run Code shows the runner offline and coding answers are scored by the AI only). `docker` only where Docker and the sandbox images run, with one uvicorn worker |
 | `DEFAULT_AI_PROVIDER` | `deepseek` |
 | `DEEPSEEK_API_KEY` | the team's key |
 | `ALLOW_STUB_EVALUATION` | `false` |

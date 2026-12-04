@@ -11,6 +11,7 @@ from app.schemas.evaluation import (
     AIProjectQualityEvaluation,
     AIRubricContext,
 )
+from app.services.code_execution_service import sanitized_scoring_rubric
 from app.services.ai_provider import (
     ProviderOutputError,
     ProviderState,
@@ -166,7 +167,7 @@ Skills: {profile.skills}
 Tech stack: {profile.tech_stack}
 Question: {question.question_text}
 Expected concepts: {question.expected_concepts}
-Rubric: {question.scoring_rubric}
+Rubric: {sanitized_scoring_rubric(question)}
 Retrieved rubric context: {rubric_guidance}
 Answer: {answer.answer_text}
 Code: {answer.code_text}

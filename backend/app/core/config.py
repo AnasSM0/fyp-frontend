@@ -1,6 +1,6 @@
 import os
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +17,8 @@ def normalize_sqlalchemy_database_url(database_url: str) -> str:
 
 
 DEFAULT_JWT_SECRET = "change-this-local-demo-secret"
+# The old subprocess runner is gone: only the isolated Docker runner (or none) can run code.
+CODE_RUNNER_BACKENDS = ("docker", "off")
 
 
 class Settings(BaseSettings):
@@ -87,15 +89,15 @@ class Settings(BaseSettings):
     enable_rag_evaluation_fallback: bool = True
     rag_evaluation_embedding_mode: str = "local"
     rag_rubric_top_k: int = 5
-    code_runner_enabled: bool = False
+    # docker: candidate code runs in locked, single-use containers (app/services/sandbox).
+    # off: Run Code reports the runner offline and submitted code is scored by the AI only.
+    code_runner_backend: Literal["docker", "off"] = "docker"
     # Adaptive interviewer: auto (LangChain+DeepSeek if a key is set, else heuristic) | llm | heuristic | off
     follow_up_mode: str = "auto"
     rate_limit_enabled: bool = True
     # Seed the reviewed-and-generated bank in data/question_bank/*.json as well as the 48 curated questions.
     question_bank_include_generated: bool = True
     follow_up_timeout_seconds: float = 8.0
-    code_runner_timeout_seconds: int = 3
-    code_runner_max_code_chars: int = 12000
     redis_url: str = ""
     redis_enabled: bool = False
     redis_report_lock_ttl_seconds: int = 300
@@ -134,8 +136,8 @@ def validate_runtime_settings(settings: Settings) -> None:
         problems.append("JWT_SECRET_KEY must be set to a unique value of at least 32 characters")
     if settings.enable_demo_login:
         problems.append("ENABLE_DEMO_LOGIN must be false")
-    if settings.code_runner_enabled:
-        problems.append("CODE_RUNNER_ENABLED must be false until an isolated sandbox is used")
+    if settings.code_runner_backend not in CODE_RUNNER_BACKENDS:
+        problems.append(f"CODE_RUNNER_BACKEND must be one of {', '.join(CODE_RUNNER_BACKENDS)}")
     if problems:
         raise RuntimeError("Unsafe production settings: " + "; ".join(problems))
 

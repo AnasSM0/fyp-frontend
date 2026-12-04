@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import secrets
 import subprocess
 import threading
@@ -572,3 +573,53 @@ def _start_run(spec: ExecutionSpec, tests: list[dict], tag: str) -> _Run:
     except _SandboxGone:  # the server went away under us: start a fresh one, once
         ensure_sql_sandbox()
         return _create_run(spec, tests, tag)
+
+
+# ---- startup sweep ---------------------------------------------------------------------
+
+_LIST_RUNS_SQL = (
+    "SELECT 'd ' || datname FROM pg_catalog.pg_database WHERE datname LIKE 'run\\_%'\n"
+    "UNION ALL SELECT 'r ' || rolname FROM pg_catalog.pg_roles WHERE rolname LIKE 'run\\_%';\n"
+)
+_RUN_DATABASE = re.compile(r"run_[0-9a-f]{32}(_[0-9]+)?")
+_RUN_ROLE = re.compile(r"run_[0-9a-f]{32}")
+
+
+def sweep_orphan_runs() -> int:
+    """Drop ``run_*`` databases and roles left behind by a process that was killed mid-run.
+
+    Holds both run slots while it works, so no run of this process is in progress;
+    other processes are not considered (the API runs one worker: see
+    ``docker_runner.RUN_SEMAPHORE``). Returns how many objects it dropped; 0 when the
+    slots stayed busy. Raises ``RunnerOffline`` when the server cannot be reached.
+    """
+    held = 0
+    try:
+        for _ in range(2):
+            if not docker_runner.RUN_SEMAPHORE.acquire(timeout=docker_runner.ACQUIRE_TIMEOUT_S):
+                logger.warning("skipped the SQL orphan sweep: the runner stayed busy")
+                return 0
+            held += 1
+        listing = _admin_psql(_LIST_RUNS_SQL)
+        if listing.returncode != 0:
+            raise RunnerOffline(f"could not list SQL runs: {_first_error(listing.stderr.decode('utf-8', 'replace'))}")
+        databases: list[str] = []
+        roles: list[str] = []
+        for line in listing.stdout.decode("utf-8", "replace").splitlines():
+            kind, _, name = line.strip().partition(" ")
+            if kind == "d" and _RUN_DATABASE.fullmatch(name):
+                databases.append(name)
+            elif kind == "r" and _RUN_ROLE.fullmatch(name):
+                roles.append(name)
+        if not databases and not roles:
+            return 0
+        script = "".join(f"DROP DATABASE IF EXISTS {name} WITH (FORCE);\n" for name in databases)
+        script += "".join(f"DROP ROLE IF EXISTS {name};\n" for name in roles)
+        done = _admin_psql(script, stop_on_error=False)
+        if done.returncode != 0 or b"ERROR" in done.stderr:
+            logger.warning("SQL orphan sweep incomplete: %s", done.stderr.decode("utf-8", "replace")[:500])
+        logger.info("SQL orphan sweep dropped %s databases and %s roles", len(databases), len(roles))
+        return len(databases) + len(roles)
+    finally:
+        for _ in range(held):
+            docker_runner.RUN_SEMAPHORE.release()

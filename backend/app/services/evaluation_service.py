@@ -33,6 +33,7 @@ from app.schemas.evaluation import (
     EvaluationReportDetail,
 )
 from app.services.assessment_service import session_for_user
+from app.services.code_execution_service import TESTS_NOT_RUN_NOTE, execution_spec, run_hidden_tests
 from app.services.ai_provider import (
     FallbackAIProvider,
     ProviderOutputError,
@@ -641,6 +642,52 @@ def session_question_answers(session: AssessmentSession) -> list:
     ]
 
 
+def retry_unrun_hidden_tests(answers) -> None:
+    """Run once more the hidden tests a submit could not run (runner offline, busy or
+    over budget). Still not run: the question is scored by the AI only and the
+    report says so (``code_tests_for``)."""
+    for answer in answers:
+        if getattr(answer, "id", None) is None:  # a skipped question has no stored answer
+            continue
+        metadata = answer.answer_metadata or {}
+        record = metadata.get("hidden_tests")
+        if not isinstance(record, dict) or record.get("status") != "not_run":
+            continue
+        spec = execution_spec(answer.assessment_question)
+        language = record.get("language")
+        code = (answer.code_text or "").strip()
+        if spec is None or language not in spec.languages or not code:
+            continue
+        retried = run_hidden_tests(spec, language, code)
+        logger.info(
+            "[REPORT_HIDDEN_TESTS_RETRY] answer_id=%s language=%s status=%s passed=%s total=%s",
+            answer.id,
+            language,
+            retried["status"],
+            retried["passed"],
+            retried["total"],
+        )
+        answer.answer_metadata = {**metadata, "hidden_tests": retried}
+
+
+def code_tests_for(answer) -> dict | None:
+    """A runnable coding answer's hidden-test summary for the report: counts only."""
+    record = (getattr(answer, "answer_metadata", None) or {}).get("hidden_tests")
+    if not isinstance(record, dict):
+        return None
+    not_run = record.get("status") == "not_run"
+    summary = {
+        "status": record.get("status"),
+        "passed": record.get("passed"),
+        "total": record.get("total"),
+        "language": record.get("language"),
+        "ai_only": not_run,
+    }
+    if not_run:
+        summary["note"] = TESTS_NOT_RUN_NOTE
+    return summary
+
+
 def frozen_session_questions(session: AssessmentSession) -> list:
     return sorted(session.questions, key=lambda item: item.order_index)
 
@@ -786,6 +833,7 @@ def question_wise_scores(
             "improvement_advice": evaluation.short_feedback,
             "evaluation": evaluation.model_dump(),
             "objective_result": objective_result_for(answer),
+            "code_tests": code_tests_for(answer),
             "missing_concepts": answer.ai_evaluation.get("missing_concepts", evaluation.missing_concepts),
             "evidence_found": answer.ai_evaluation.get("evidence_found", []),
             "generic_answer_flags": answer.ai_evaluation.get("generic_answer_flags", []),
@@ -1902,6 +1950,7 @@ def _generate_evaluation_report_unlocked(
     provider: FallbackAIProvider | None = None,
     provider_name: str | None = None,
 ) -> EvaluationReport:
+    retry_unrun_hidden_tests(session_question_answers(session))
     if settings.batch_evaluation_enabled:
         return generate_batched_evaluation_report(
             db,

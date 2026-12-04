@@ -47,7 +47,14 @@ from app.schemas.assessment import (
     SubmitAnswerResponse,
 )
 from app.schemas.rag import RagRetrievalResult, RagScoreBreakdown
-from app.services.code_execution_service import public_execution_metadata, sanitized_scoring_rubric
+from app.services.code_execution_service import (
+    execution_spec,
+    no_code_record,
+    public_execution_metadata,
+    resolve_language,
+    run_hidden_tests,
+    sanitized_scoring_rubric,
+)
 from app.services.rag_retrieval_service import retrieve_for_assessment
 
 logger = logging.getLogger(__name__)
@@ -1408,15 +1415,35 @@ def maybe_insert_follow_up(
         return None
 
 
-def record_server_run_result(db: Session, session: AssessmentSession, question_id: str, code: str, result) -> None:
-    """Keep the server's own test-run result so reports never rely on a
-    client-reported run summary (proposal: code verified for logic)."""
+MAX_RUNS_KEPT_PER_QUESTION = 10
+
+
+def _code_sha256(code: str | None) -> str:
     import hashlib
 
+    return hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest()
+
+
+def record_server_run_result(
+    db: Session, session: AssessmentSession, question_id: str, language: str, code: str, result
+) -> None:
+    """Keep the server's own example-run result so reports never rely on a
+    client-reported run summary (proposal: code verified for logic).
+
+    Runs are keyed by (question, language, code SHA-256); the latest
+    ``MAX_RUNS_KEPT_PER_QUESTION`` per question are kept. Run Code only runs the
+    public examples, so nothing here is hidden."""
     metadata = dict(session.session_plan_metadata or {})
     runs = dict(metadata.get("server_run_results") or {})
-    runs[question_id] = {
+    by_code = runs.get(question_id)
+    # A run stored before runs were keyed by language is a flat record: start over.
+    by_code = dict(by_code) if isinstance(by_code, dict) and "status" not in by_code else {}
+    code_sha256 = _code_sha256(code)
+    key = f"{language}:{code_sha256}"
+    by_code.pop(key, None)
+    by_code[key] = {
         "status": result.status,
+        "language": language,
         "passed_count": result.passed_count,
         "failed_count": result.failed_count,
         "total_count": result.total_count,
@@ -1424,8 +1451,11 @@ def record_server_run_result(db: Session, session: AssessmentSession, question_i
         "test_results": [
             {"name": item.name, "passed": item.passed} for item in (result.test_results or [])
         ],
-        "code_sha256": hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest(),
+        "code_sha256": code_sha256,
     }
+    while len(by_code) > MAX_RUNS_KEPT_PER_QUESTION:
+        by_code.pop(next(iter(by_code)))
+    runs[question_id] = by_code
     metadata["server_run_results"] = runs
     session.session_plan_metadata = metadata
     db.commit()
@@ -1500,15 +1530,19 @@ def submit_answer(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Submit answer_text, code_text, or both",
         )
+    spec = execution_spec(question)
+    language = resolve_language(spec, payload.language) if spec is not None else None
     answer_metadata = dict(payload.metadata or {})
     # Only a run the server executed counts as verified; a client-supplied
-    # summary is discarded, and a run of different code than submitted is ignored.
+    # summary is discarded, and a run of different code or language is ignored.
+    # Hidden-test results are only ever written by the server, below.
     answer_metadata.pop("latest_run_result", None)
-    server_run = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
-    if server_run and code_text:
-        import hashlib
-
-        if server_run.get("code_sha256") == hashlib.sha256(code_text.encode("utf-8")).hexdigest():
+    answer_metadata.pop("run_result_source", None)
+    answer_metadata.pop("hidden_tests", None)
+    server_runs = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
+    if isinstance(server_runs, dict) and code_text and language:
+        server_run = server_runs.get(f"{language}:{_code_sha256(code_text)}")
+        if isinstance(server_run, dict):
             answer_metadata["latest_run_result"] = server_run
             answer_metadata["run_result_source"] = "server"
     if selected_option_id:
@@ -1538,6 +1572,25 @@ def submit_answer(
     save_started_at = time.perf_counter()
     db.commit()
     save_ms = round((time.perf_counter() - save_started_at) * 1000)
+
+    if spec is not None:
+        # After the commit, so no transaction stays open while the runner works and
+        # the answer is kept whatever happens. Runner offline, busy or over budget:
+        # "not_run", retried when the report is generated.
+        tests_started_at = time.perf_counter()
+        hidden_tests = run_hidden_tests(spec, language, code_text) if code_text else no_code_record(spec, language)
+        answer.answer_metadata = {**answer_metadata, "hidden_tests": hidden_tests}
+        db.commit()
+        logger.info(
+            "[ASSESSMENT_HIDDEN_TESTS] session_id=%s question_id=%s language=%s status=%s passed=%s total=%s ms=%s",
+            session.id,
+            question.id,
+            language,
+            hidden_tests["status"],
+            hidden_tests["passed"],
+            hidden_tests["total"],
+            round((time.perf_counter() - tests_started_at) * 1000),
+        )
     db.refresh(session)
     db.refresh(answer)
 

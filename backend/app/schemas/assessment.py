@@ -2,6 +2,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# Language ids for code questions (the sandbox's languages; sql only for SQL questions).
+CODE_LANGUAGE_PATTERN = r"^(python|javascript|typescript|java|cpp|sql)$"
+
 AssessmentStatus = Literal[
     "created",
     "in_progress",
@@ -35,6 +38,8 @@ class SubmitAnswerRequest(BaseModel):
     answer_text: str | None = Field(default=None, max_length=12000)
     code_text: str | None = Field(default=None, max_length=20000)
     selected_option_id: str | None = Field(default=None, max_length=80)
+    # The language of code_text on a runnable coding question; defaults to the question's first.
+    language: str | None = Field(default=None, pattern=CODE_LANGUAGE_PATTERN)
     duration_seconds: int = Field(ge=0, le=7200)
     metadata: dict = Field(default_factory=dict)
 
@@ -73,6 +78,13 @@ class AssessmentQuestionRead(BaseModel):
     scoring_rubric: dict
     execution_supported: bool = False
     execution_reason: str | None = None
+    # Runnable coding questions only (execution_kind None: graded by the AI).
+    # Never hidden tests or reference solutions: see code_execution_service.
+    execution_kind: str | None = None
+    languages: list[str] = Field(default_factory=list)
+    starter_by_language: dict[str, str] = Field(default_factory=dict)
+    examples: list[dict] = Field(default_factory=list)
+    # Compatibility: the first language and its starter code.
     language: str | None = None
     function_name: str | None = None
     starter_code: str | None = None
@@ -161,7 +173,7 @@ class QuestionBankSummary(BaseModel):
 
 
 class RunCodeRequest(BaseModel):
-    language: str = Field(default="python", pattern=r"^python$")
+    language: str = Field(default="python", pattern=CODE_LANGUAGE_PATTERN)
     code: str = Field(min_length=1, max_length=12000)
 
 

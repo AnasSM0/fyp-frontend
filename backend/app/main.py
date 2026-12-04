@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,11 +24,21 @@ from app.api.routes import (
 )
 from app.core.config import get_settings, validate_runtime_settings
 from app.core.rate_limit import RateLimitMiddleware
+from app.services.code_execution_service import start_code_runner_warm_up
 
 settings = get_settings()
 validate_runtime_settings(settings)
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Background thread: a stopped or slow Docker never delays or fails startup.
+    start_code_runner_warm_up()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="HirdUp Backend",
     description="Phase 1 FastAPI foundation for the HirdUp AI reverse hiring marketplace.",
     version="0.1.0",

@@ -60,6 +60,7 @@ POOL_SIZE = 2
 IDLE_LIFETIME_S = 1800  # an idle container's sleep; it removes itself after this
 IDLE_MAX_AGE_S = IDLE_LIFETIME_S - 300  # never hand out one that is about to expire
 
+# Per process: the API must run as one uvicorn worker (no --workers > 1), or the limit and the startup SQL sweep break.
 RUN_SEMAPHORE = threading.BoundedSemaphore(2)
 ACQUIRE_TIMEOUT_S = 20.0
 STATUS_TTL_S = 30.0

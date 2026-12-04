@@ -667,12 +667,17 @@ def retry_unrun_hidden_tests(db: Session, answers) -> None:
             continue
         metadata = dict(answer.answer_metadata or {})
         record = metadata.get("hidden_tests")
-        if not isinstance(record, dict) or record.get("status") != "not_run":
+        if isinstance(record, dict) and record.get("status") != "not_run":
             continue
         spec = execution_spec(answer.assessment_question)
-        language = record.get("language")
         code = (answer.code_text or "").strip()
-        if spec is None or language not in spec.languages or not code:
+        if spec is None or not code:
+            continue
+        # No record at all: the process died before the submit stored one (answers
+        # stored today get a "not_run" record with the answer). Without a record the
+        # language is known only when the question offers one; never guess it.
+        language = record.get("language") if isinstance(record, dict) else _only_language(spec)
+        if language not in spec.languages:
             continue
         jobs.append((answer, answer.id, metadata, spec, language, code))
     if not jobs:
@@ -695,11 +700,20 @@ def retry_unrun_hidden_tests(db: Session, answers) -> None:
     db.commit()
 
 
+def _only_language(spec) -> str | None:
+    return spec.languages[0] if len(spec.languages) == 1 else None
+
+
 def code_tests_for(answer) -> dict | None:
-    """A runnable coding answer's hidden-test summary for the report: counts only."""
+    """A runnable coding answer's hidden-test summary for the report: counts only. Code
+    with no record at all (its run never finished and could not be retried) shows as
+    not run."""
     record = (getattr(answer, "answer_metadata", None) or {}).get("hidden_tests")
     if not isinstance(record, dict):
-        return None
+        spec = execution_spec(answer.assessment_question) if getattr(answer, "assessment_question", None) else None
+        if spec is None or not (getattr(answer, "code_text", None) or "").strip():
+            return None
+        record = {"status": "not_run", "passed": 0, "total": len(spec.examples) + len(spec.hidden), "language": None}
     not_run = record.get("status") == "not_run"
     summary = {
         "status": record.get("status"),

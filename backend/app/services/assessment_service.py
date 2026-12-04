@@ -49,6 +49,7 @@ from app.schemas.assessment import (
 from app.schemas.rag import RagRetrievalResult, RagScoreBreakdown
 from app.services.code_execution_service import (
     execution_spec,
+    hidden_tests_record,
     no_code_record,
     public_execution_metadata,
     resolve_language,
@@ -1663,6 +1664,12 @@ def submit_answer(
             "selected_option_text": result["selected_option_text"],
         }
         ai_evaluation["objective_result"] = result
+    if spec is not None and code_text:
+        # Committed with the answer: if the process dies before the run below finishes,
+        # the report-time retry still finds a "not_run" record and its language.
+        answer_metadata["hidden_tests"] = hidden_tests_record(
+            None, language, total=len(spec.examples) + len(spec.hidden)
+        )
 
     answer = AssessmentAnswer(
         session_id=session.id,

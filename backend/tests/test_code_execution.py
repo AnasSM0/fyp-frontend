@@ -192,10 +192,13 @@ class FakeExecutor:
     (default: all); every field of the response echoes the tests it was given, so a
     leak of hidden-test data shows up in whatever carries it. Records each call."""
 
-    def __init__(self, status: str = "passed", *, passing: int | None = None, delay_s: float = 0.0) -> None:
+    def __init__(
+        self, status: str = "passed", *, passing: int | None = None, delay_s: float = 0.0, runtime_ms: int = 42
+    ) -> None:
         self.status = status
         self.passing = passing
         self.delay_s = delay_s
+        self.runtime_ms = runtime_ms
         self.calls: list[dict] = []
 
     def __call__(self, spec, language, code, tests):
@@ -221,7 +224,7 @@ class FakeExecutor:
             passed_count=passing,
             failed_count=len(tests) - passing,
             total_count=len(tests),
-            runtime_ms=42,
+            runtime_ms=self.runtime_ms,
             test_results=results,
             stdout=f"stdout {echo}",
             stderr=f"stderr {echo}",
@@ -317,19 +320,22 @@ ALL_TESTS = SPEC.examples + SPEC.hidden
 
 
 @pytest.mark.parametrize(
-    ("status", "passing", "stored", "passed"),
+    ("status", "passing", "runtime_ms", "stored", "passed"),
     [
-        ("passed", None, "passed", 4),
-        ("failed", 3, "failed", 3),
-        ("timeout", 1, "failed", 1),
-        ("error", 0, "failed", 0),
-        ("compile_error", None, "compile_error", 0),
-        ("busy", None, "not_run", 0),
-        ("offline", None, "not_run", 0),
+        ("passed", None, 42, "passed", 4),
+        ("failed", 3, 42, "failed", 3),
+        ("timeout", 1, 5000, "failed", 1),
+        # the code ran and crashed (or its output was unreadable): the code's fault
+        ("error", 0, 42, "failed", 0),
+        # nothing ran (bad spec, SQL setup failed, surprise in the runner): never the candidate's fault
+        ("error", 0, 0, "not_run", 0),
+        ("compile_error", None, 900, "compile_error", 0),
+        ("busy", None, 0, "not_run", 0),
+        ("offline", None, 0, "not_run", 0),
     ],
 )
-def test_hidden_tests_record_maps_statuses(status, passing, stored, passed) -> None:
-    response = FakeExecutor(status, passing=passing)(SPEC, "python", "code", ALL_TESTS)
+def test_hidden_tests_record_maps_statuses(status, passing, runtime_ms, stored, passed) -> None:
+    response = FakeExecutor(status, passing=passing, runtime_ms=runtime_ms)(SPEC, "python", "code", ALL_TESTS)
     record = hidden_tests_record(response, "python", total=len(ALL_TESTS))
     assert record["status"] == stored
     assert record["passed"] == passed
@@ -520,3 +526,9 @@ def test_submit_does_not_wait_on_the_runner_inside_a_transaction(client: TestCli
     user, session, question = candidate_with_session(client, db_session, "runner-tx@example.com")
     assert submit(client, user, session, question, TWO_SUM_CODE).status_code == 200
     assert seen == [False]
+
+
+def test_runner_side_error_before_any_run_is_not_run(docker_backend) -> None:
+    """The real executor reports a question/runner fault as error with runtime 0
+    (here: a language the spec lacks); that must never cost the candidate their tests."""
+    assert run_hidden_tests(SPEC, "sql", "SELECT 1")["status"] == "not_run"

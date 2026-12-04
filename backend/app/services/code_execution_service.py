@@ -30,8 +30,10 @@ AI_GRADED_REASON = "Graded by the AI against the rubric"
 RUNNER_OFFLINE_MESSAGE = "Code runner offline: code is not run on this server."
 TESTS_NOT_RUN_NOTE = "Tests could not be run"
 
-# executor statuses -> what a submit stores. A timeout or a crash is the code's
-# doing (failed, counting what passed); busy and offline are the runner's (not run).
+# executor statuses -> what a submit stores. A timeout, or an error after the code
+# ran (runtime_ms > 0), is the code's doing: failed, counting what passed. Busy,
+# offline, and an error before anything ran (runtime_ms == 0: a bad spec, SQL setup
+# failing, a surprise in the runner) are not the candidate's: not run.
 _NOT_RUN_STATUSES = {"busy", "offline"}
 _STORED_AS_IS = {"passed", "failed", "compile_error"}
 
@@ -156,7 +158,8 @@ def hidden_tests_record(response: RunCodeResponse | None, language: str, *, tota
     """What a submit stores in ``answer_metadata["hidden_tests"]``: counts and per-test
     pass/fail by index only. Never names, values, errors or output (they can carry
     hidden inputs), so the record is safe to return to the candidate."""
-    if response is None or response.status in _NOT_RUN_STATUSES:
+    nothing_ran = response is not None and response.status == "error" and not response.runtime_ms
+    if response is None or response.status in _NOT_RUN_STATUSES or nothing_ran:
         return {"status": "not_run", "passed": 0, "total": total, "language": language, "runtime_ms": 0, "tests": []}
     stored = response.status if response.status in _STORED_AS_IS else "failed"
     results = list(response.test_results)[:total]

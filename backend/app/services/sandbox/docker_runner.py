@@ -4,12 +4,17 @@ Every container gets the global lock-down flags (no network, 256 MB, one CPU,
 64 pids, read-only root, /work tmpfs, uid 1000, no capabilities) and runs exactly
 one job before it is removed.
 
-Starting a container takes several seconds on Docker Desktop, so a small pool
-keeps up to ``POOL_SIZE`` idle containers per image already started
-(``sleep``-ing, also removed when that sleep ends). A run takes one, streams its
+Docker Desktop handles container starts and removals roughly one at a time, about
+1.5-3 s each (a start overlapping a removal takes 7 s or more), while a run's exec
+takes well under a second. So a pool keeps ``POOL_SIZES[image]`` idle containers
+per image already started (``sleep``-ing, also removed when that sleep ends), sized
+to absorb a burst of back-to-back runs. Two worker threads refill it, emptiest
+image first, so the daemon never gets a flood of starts; idle containers near the
+end of their sleep are replaced in the background. A run takes one, streams its
 files in as a tar over ``docker exec -i`` into ``/work/src`` (``/src`` in the
-images links there), runs the command under ``timeout`` and hands the container
-to a background ``docker rm -f``. No host paths are mounted.
+images links there), runs the command under ``timeout`` and queues the container
+for removal: one thread removes queued containers in batches (``docker rm -f a b
+...``), which costs the daemon less than one removal each. No host paths are mounted.
 """
 from __future__ import annotations
 
@@ -56,9 +61,22 @@ OUTPUT_CAP = 64 * 1024
 KILL_GRACE_S = 1  # after the timeout's TERM, KILL follows this much later
 EXEC_OVERHEAD_S = 5  # docker exec round trip allowance before we kill the container
 START_TIMEOUT_S = 60
-POOL_SIZE = 2
+# Idle containers kept per image: the longest burst of back-to-back runs served with no
+# wait (node serves both JavaScript and TypeScript). An idle one is a sleeping process
+# (about 0.4 MB in its cgroup, plus Docker's few MB per container).
+POOL_SIZES: dict[str, int] = {
+    IMAGES["javascript"]: 6,
+    IMAGES["python"]: 4,
+    IMAGES["java"]: 4,
+    IMAGES["cpp"]: 3,
+}
+POOL_SIZE = 2  # any other image
+START_WORKERS = 2  # container starts in flight at once (a run's own cold start aside)
 IDLE_LIFETIME_S = 1800  # an idle container's sleep; it removes itself after this
 IDLE_MAX_AGE_S = IDLE_LIFETIME_S - 300  # never hand out one that is about to expire
+RECYCLE_AGE_S = IDLE_MAX_AGE_S - 300  # replace idle ones this old while nothing else is starting
+RECYCLE_CHECK_S = 30.0
+REMOVE_BATCH = 16
 
 # Per process: the API must run as one uvicorn worker (no --workers > 1), or the limit and the startup SQL sweep break.
 RUN_SEMAPHORE = threading.BoundedSemaphore(2)
@@ -141,34 +159,50 @@ def _decode(parts: list[bytes]) -> str:
 
 # ---- removal --------------------------------------------------------------------
 
-_removals: set[threading.Thread] = set()
-_removals_lock = threading.Lock()
+_removal_queue: list[str] = []
+_removing = 0  # containers in the batch being removed now
+_remover: threading.Thread | None = None
+_removals_cond = threading.Condition()
 
 
 def _remove_async(container_id: str) -> None:
-    def remove() -> None:
-        try:
-            _docker(["rm", "-f", container_id], timeout=60)
-        except RunnerOffline:
-            pass  # the idle sleep ends and --rm removes it anyway
-        finally:
-            with _removals_lock:
-                _removals.discard(threading.current_thread())
+    """Queue ``container_id`` for ``docker rm -f``; one thread removes the queue in batches."""
+    global _remover
+    with _removals_cond:
+        _removal_queue.append(container_id)
+        if _remover is None or not _remover.is_alive():
+            _remover = threading.Thread(target=_remove_queued, name="hirdup-runner-rm", daemon=True)
+            _remover.start()
+        _removals_cond.notify_all()
 
-    thread = threading.Thread(target=remove, name="hirdup-runner-rm", daemon=True)
-    with _removals_lock:
-        _removals.add(thread)
-    thread.start()
+
+def _remove_queued() -> None:
+    global _removing
+    while True:
+        with _removals_cond:
+            while not _removal_queue:
+                _removals_cond.wait()
+            batch = _removal_queue[:REMOVE_BATCH]
+            del _removal_queue[:REMOVE_BATCH]
+            _removing = len(batch)
+        try:
+            _docker(["rm", "-f", *batch], timeout=60)
+        except Exception:
+            pass  # Docker is gone: each idle sleep ends and --rm removes the container anyway
+        finally:
+            with _removals_cond:
+                _removing = 0
+                _removals_cond.notify_all()
 
 
 def _wait_for_removals(timeout: float) -> None:
     deadline = time.monotonic() + timeout
-    while True:
-        with _removals_lock:
-            pending = list(_removals)
-        if not pending or time.monotonic() >= deadline:
-            return
-        pending[0].join(max(0.0, deadline - time.monotonic()))
+    with _removals_cond:
+        while _removal_queue or _removing:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            _removals_cond.wait(remaining)
 
 
 # ---- warm pool ------------------------------------------------------------------
@@ -191,16 +225,29 @@ def _start_container(image: str) -> str:
 
 
 class _Pool:
-    def __init__(self, size: int) -> None:
-        self.size = size
+    """Idle started containers per image, refilled by ``workers`` threads.
+
+    ``_queued`` counts starts waiting for a worker, ``_starting`` starts in flight on
+    a worker; both count as "coming" when working out how many more to start.
+    """
+
+    def __init__(self, sizes: dict[str, int] | None = None, default: int = POOL_SIZE, workers: int = START_WORKERS) -> None:
+        self.sizes = dict(POOL_SIZES if sizes is None else sizes)
+        self.default = default
+        self.workers = workers
         self._idle: dict[str, deque[tuple[str, float]]] = {}
+        self._queued: dict[str, int] = {}
         self._starting: dict[str, int] = {}
-        self._starters: set[threading.Thread] = set()
+        self._threads: list[threading.Thread] = []
         self._closing = False
         self._cond = threading.Condition()
 
+    def size(self, image: str) -> int:
+        return self.sizes.get(image, self.default)
+
     def take(self, image: str) -> str:
-        """An idle started container for ``image``, starting one now if none is coming."""
+        """An idle started container for ``image``; waits for one already starting,
+        otherwise starts one here (raising ``RunnerOffline`` if that fails)."""
         with self._cond:
             while True:
                 idle = self._idle.setdefault(image, deque())
@@ -210,9 +257,12 @@ class _Pool:
                         self._refill_locked(image)
                         return container_id
                     _remove_async(container_id)
-                if not self._starting.get(image):
-                    break
-                self._cond.wait(START_TIMEOUT_S)
+                if self._starting.get(image):
+                    self._cond.wait(START_TIMEOUT_S)
+                    continue
+                if self._queued.get(image):
+                    self._queued[image] -= 1  # its turn would come anyway: start it here, now
+                break
         container_id = _start_container(image)  # cold start; raises RunnerOffline
         self.refill(image)
         return container_id
@@ -224,33 +274,65 @@ class _Pool:
     def _refill_locked(self, image: str) -> None:
         if self._closing:
             return
-        missing = self.size - len(self._idle.setdefault(image, deque())) - self._starting.get(image, 0)
-        for _ in range(max(0, missing)):
-            self._starting[image] = self._starting.get(image, 0) + 1
-            thread = threading.Thread(target=self._start_one, args=(image,), name="hirdup-runner-start", daemon=True)
-            self._starters.add(thread)
+        idle = len(self._idle.setdefault(image, deque()))
+        missing = self.size(image) - idle - self._queued.get(image, 0) - self._starting.get(image, 0)
+        if missing <= 0:
+            return
+        self._queued[image] = self._queued.get(image, 0) + missing
+        self._threads = [thread for thread in self._threads if thread.is_alive()]
+        while len(self._threads) < self.workers:
+            thread = threading.Thread(target=self._work, name="hirdup-runner-start", daemon=True)
+            self._threads.append(thread)
             thread.start()
+        self._cond.notify_all()
 
-    def _start_one(self, image: str) -> None:
-        try:
-            container_id = _start_container(image)
-        except RunnerOffline:
-            container_id = None
-        with self._cond:
-            self._starting[image] -= 1
-            self._starters.discard(threading.current_thread())
-            if container_id and self._closing:
-                _remove_async(container_id)
-            elif container_id:
-                self._idle.setdefault(image, deque()).append((container_id, time.monotonic()))
-            self._cond.notify_all()
+    def _next_locked(self) -> str | None:
+        """The queued image with the fewest containers idle or starting (ties: first queued)."""
+        queued = [image for image, count in self._queued.items() if count > 0]
+        if not queued:
+            return None
+        return min(queued, key=lambda image: len(self._idle.get(image, ())) + self._starting.get(image, 0))
+
+    def _recycle_locked(self) -> bool:
+        """While nothing is starting, replace the oldest idle container past ``RECYCLE_AGE_S``,
+        so a run after a long pause does not find every container expired at once."""
+        if self._closing or any(self._queued.values()) or any(self._starting.values()):
+            return False
+        now = time.monotonic()
+        aged = [(idle[0][1], image) for image, idle in self._idle.items() if idle and now - idle[0][1] >= RECYCLE_AGE_S]
+        if not aged:
+            return False
+        image = min(aged)[1]
+        _remove_async(self._idle[image].popleft()[0])
+        self._refill_locked(image)
+        return True
+
+    def _work(self) -> None:
+        while True:
+            with self._cond:
+                while (image := self._next_locked()) is None:
+                    if not self._recycle_locked():
+                        self._cond.wait(RECYCLE_CHECK_S)
+                self._queued[image] -= 1
+                self._starting[image] = self._starting.get(image, 0) + 1
+            try:
+                container_id = _start_container(image)
+            except Exception:  # RunnerOffline, or a surprise: the next take starts (and reports) its own
+                container_id = None
+            with self._cond:
+                self._starting[image] -= 1
+                if container_id and self._closing:
+                    _remove_async(container_id)
+                elif container_id:
+                    self._idle.setdefault(image, deque()).append((container_id, time.monotonic()))
+                self._cond.notify_all()
 
     def wait_ready(self, image: str, timeout: float) -> bool:
         deadline = time.monotonic() + timeout
         with self._cond:
             while not self._idle.get(image):
                 remaining = deadline - time.monotonic()
-                if remaining <= 0 or not self._starting.get(image):
+                if remaining <= 0 or not (self._queued.get(image) or self._starting.get(image)):
                     return False
                 self._cond.wait(remaining)
             return True
@@ -259,10 +341,12 @@ class _Pool:
         deadline = time.monotonic() + timeout
         with self._cond:
             self._closing = True
-            starters = list(self._starters)
-        for thread in starters:
-            thread.join(max(0.0, deadline - time.monotonic()))
-        with self._cond:
+            self._queued.clear()
+            while any(self._starting.values()):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self._cond.wait(remaining)
             for idle in self._idle.values():
                 while idle:
                     _remove_async(idle.popleft()[0])
@@ -270,7 +354,7 @@ class _Pool:
         _wait_for_removals(max(0.0, deadline - time.monotonic()))
 
 
-_POOL = _Pool(POOL_SIZE)
+_POOL = _Pool()
 
 
 def warm_pool(languages: list[str] | None = None, *, wait: bool = False, timeout: float = 90.0) -> None:

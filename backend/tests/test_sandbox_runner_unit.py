@@ -2,6 +2,7 @@
 import logging
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -65,6 +66,235 @@ def test_warm_pool_skips_sql(monkeypatch):
     monkeypatch.setattr(docker_runner._POOL, "refill", refilled.append)
     docker_runner.warm_pool()
     assert refilled == [docker_runner.IMAGES["python"]]
+
+
+# ---- warm pool and removal queue (fake docker) ------------------------------------------
+
+
+class FakeDocker:
+    """Stands in for ``docker run -d`` and ``docker rm -f``: records start order, the
+    most starts in flight at once and removal batches. While ``gate`` is clear, starts
+    of the images in ``gated`` hang; while ``rm_gate`` is clear, removals hang."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.started: list[str] = []
+        self.in_flight = 0
+        self.max_in_flight = 0
+        self.removed: list[list[str]] = []
+        self.gate = threading.Event()
+        self.gate.set()
+        self.gated: set[str] = set()
+        self.rm_gate = threading.Event()
+        self.rm_gate.set()
+        self.rm_entered = threading.Event()
+        self._next = 0
+
+    def start(self, image: str) -> str:
+        with self.lock:
+            self.started.append(image)
+            self.in_flight += 1
+            self.max_in_flight = max(self.max_in_flight, self.in_flight)
+            self._next += 1
+            container_id = f"{image}-{self._next}"
+        if image in self.gated:
+            self.gate.wait(10)
+        time.sleep(0.02)
+        with self.lock:
+            self.in_flight -= 1
+        return container_id
+
+    def docker(self, args, *, timeout):
+        assert args[:2] == ["rm", "-f"], args
+        self.rm_entered.set()
+        self.rm_gate.wait(10)
+        with self.lock:
+            self.removed.append(list(args[2:]))
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    def all_removed(self) -> list[str]:
+        return [cid for batch in self.removed for cid in batch]
+
+    def wait_started(self, count: int = 1) -> None:
+        deadline = time.monotonic() + 5
+        while len(self.started) < count and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert len(self.started) >= count
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    fake = FakeDocker()
+    monkeypatch.setattr(docker_runner, "_start_container", fake.start)
+    monkeypatch.setattr(docker_runner, "_docker", fake.docker)
+    yield fake
+    fake.gate.set()
+    fake.rm_gate.set()
+    docker_runner._wait_for_removals(5)
+
+
+@pytest.fixture
+def make_pool(fake):
+    pools = []
+
+    def make(sizes, *, default=1, workers=2):
+        pool = docker_runner._Pool(sizes, default=default, workers=workers)
+        pools.append(pool)
+        return pool
+
+    yield make
+    fake.gate.set()
+    for pool in pools:  # nothing left queued or idle, so the test pool's workers stay asleep
+        pool.shutdown(5)
+
+
+def _wait_full(pool, sizes, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with pool._cond:
+            if all(len(pool._idle.get(image, ())) >= size for image, size in sizes.items()):
+                return
+        time.sleep(0.01)
+    raise AssertionError(f"pool did not fill: {pool._idle}")
+
+
+def test_pool_honours_per_image_sizes(fake, make_pool):
+    pool = make_pool({"a": 3}, default=1)
+    pool.refill("a")
+    pool.refill("z")
+    _wait_full(pool, {"a": 3, "z": 1})
+    time.sleep(0.1)
+    assert sorted(fake.started) == ["a", "a", "a", "z"]
+
+
+def test_default_pool_sizes_cover_the_back_to_back_bursts():
+    sizes = docker_runner.POOL_SIZES
+    assert sizes[docker_runner.IMAGES["javascript"]] == sizes[docker_runner.IMAGES["typescript"]] >= 6
+    assert sizes[docker_runner.IMAGES["python"]] >= 4
+    assert sizes[docker_runner.IMAGES["java"]] >= 4
+    assert docker_runner.SQL_IMAGE not in sizes
+
+
+def test_pool_never_has_more_than_two_starts_in_flight(fake, make_pool):
+    sizes = {"a": 4, "b": 4, "c": 4}
+    pool = make_pool(sizes)
+    for image in sizes:
+        pool.refill(image)
+    _wait_full(pool, sizes)
+    assert len(fake.started) == 12
+    assert fake.max_in_flight == 2
+
+
+def test_pool_gives_every_image_one_container_before_any_gets_a_second(fake, make_pool):
+    sizes = {"a": 3, "b": 3, "c": 3}
+    pool = make_pool(sizes)
+    for image in sizes:
+        pool.refill(image)
+    _wait_full(pool, sizes)
+    assert set(fake.started[:3]) == {"a", "b", "c"}
+
+
+def test_take_hands_out_an_idle_container_while_refills_are_stuck(fake, make_pool):
+    pool = make_pool({"a": 2})
+    pool.refill("a")
+    _wait_full(pool, {"a": 2})
+    fake.gated.add("a")
+    fake.gate.clear()  # refills now hang
+    start = time.monotonic()
+    first, second = pool.take("a"), pool.take("a")
+    assert time.monotonic() - start < 0.5
+    assert first != second
+
+
+def test_drained_image_is_refilled_before_a_fuller_one(fake, make_pool):
+    pool = make_pool({"a": 2, "b": 4}, workers=1)
+    with pool._cond:
+        pool._idle["a"] = docker_runner.deque([("a-x", time.monotonic()), ("a-y", time.monotonic())])
+    fake.gated.add("b")
+    fake.gate.clear()
+    pool.refill("b")  # b's first start hangs on the only worker; three more of b queue behind it
+    fake.wait_started(1)
+    pool.take("a")
+    pool.take("a")  # a is now empty: its refills go ahead of b's backlog
+    fake.gated.clear()
+    fake.gate.set()
+    _wait_full(pool, {"a": 2, "b": 4})
+    assert fake.started[:2] == ["b", "a"]
+
+
+def test_take_starts_a_queued_container_itself_when_the_workers_are_busy(fake, make_pool):
+    pool = make_pool({"a": 2, "b": 2}, workers=1)
+    fake.gated.add("b")
+    fake.gate.clear()
+    pool.refill("b")
+    fake.wait_started(1)
+    pool.refill("a")  # queued behind the stuck worker
+    start = time.monotonic()
+    container_id = pool.take("a")
+    assert time.monotonic() - start < 1
+    assert container_id.startswith("a-")
+    with pool._cond:
+        assert pool._queued["a"] == 2  # the slot it took was queued again
+
+
+def test_wait_ready_waits_for_a_queued_start(fake, make_pool):
+    pool = make_pool({"a": 1, "b": 1}, workers=1)
+    fake.gated.add("b")
+    fake.gate.clear()
+    pool.refill("b")
+    fake.wait_started(1)
+    pool.refill("a")  # only queued: no start for a is in flight yet
+    threading.Timer(0.2, fake.gate.set).start()
+    assert pool.wait_ready("a", 5) is True
+
+
+def test_removals_are_batched(fake):
+    fake.rm_gate.clear()
+    docker_runner._remove_async("c1")
+    assert fake.rm_entered.wait(5)
+    for container_id in ("c2", "c3", "c4"):
+        docker_runner._remove_async(container_id)
+    fake.rm_gate.set()
+    docker_runner._wait_for_removals(5)
+    assert fake.removed == [["c1"], ["c2", "c3", "c4"]]
+
+
+def test_shutdown_removes_every_idle_container_and_the_pool_refills_after(fake, make_pool):
+    sizes = {"a": 2, "b": 3}
+    pool = make_pool(sizes)
+    for image in sizes:
+        pool.refill(image)
+    _wait_full(pool, sizes)
+    with pool._cond:
+        idle = {cid for queue in pool._idle.values() for cid, _ in queue}
+    pool.shutdown(5)
+    assert idle <= set(fake.all_removed())
+    assert not docker_runner._removal_queue and not docker_runner._removing
+    assert not any(pool._idle.values()) and not any(pool._queued.values())
+    pool.refill("a")
+    _wait_full(pool, {"a": 2})
+
+
+def test_idle_container_near_expiry_is_replaced_in_the_background(fake, make_pool):
+    pool = make_pool({"a": 2})
+    pool.refill("a")
+    _wait_full(pool, {"a": 2})
+    with pool._cond:
+        old_id, _ = pool._idle["a"][0]
+        pool._idle["a"][0] = (old_id, time.monotonic() - docker_runner.RECYCLE_AGE_S - 1)
+        pool._cond.notify_all()
+    deadline = time.monotonic() + 5
+    ids = [old_id]
+    while time.monotonic() < deadline:
+        with pool._cond:
+            ids = [cid for cid, _ in pool._idle["a"]]
+        if old_id not in ids and len(ids) == 2:
+            break
+        time.sleep(0.01)
+    docker_runner._wait_for_removals(5)
+    assert old_id in fake.all_removed()
+    assert old_id not in ids and len(ids) == 2
+    assert len(fake.started) == 3
 
 
 def test_runner_status_reports_the_sql_image(monkeypatch):

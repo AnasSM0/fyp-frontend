@@ -1,0 +1,3636 @@
+{
+  "kind": "class",
+  "class_name": "Trie",
+  "methods": {
+    "insert": {
+      "params": [
+        {
+          "name": "word",
+          "type": "string"
+        }
+      ],
+      "returns": "void"
+    },
+    "search": {
+      "params": [
+        {
+          "name": "word",
+          "type": "string"
+        }
+      ],
+      "returns": "bool"
+    },
+    "starts_with": {
+      "params": [
+        {
+          "name": "prefix",
+          "type": "string"
+        }
+      ],
+      "returns": "bool"
+    },
+    "remove": {
+      "params": [
+        {
+          "name": "word",
+          "type": "string"
+        }
+      ],
+      "returns": "bool"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class Trie:\n    def __init__(self):\n        pass\n\n    def insert(self, word):\n        raise NotImplementedError(\"insert\")\n\n    def search(self, word):\n        # True if word itself is stored.\n        raise NotImplementedError(\"search\")\n\n    def starts_with(self, prefix):\n        # True if some stored word starts with prefix (prefix is never empty).\n        raise NotImplementedError(\"starts_with\")\n\n    def remove(self, word):\n        # Remove word and prune nodes no other word needs; True if word was stored.\n        raise NotImplementedError(\"remove\")\n",
+    "javascript": "class Trie {\n  constructor() {\n  }\n\n  insert(word) {\n    throw new Error(\"not implemented\");\n  }\n\n  search(word) {\n    // True if word itself is stored.\n    throw new Error(\"not implemented\");\n  }\n\n  starts_with(prefix) {\n    // True if some stored word starts with prefix (prefix is never empty).\n    throw new Error(\"not implemented\");\n  }\n\n  remove(word) {\n    // Remove word and prune nodes no other word needs; true if word was stored.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "class Trie {\n  constructor() {\n  }\n\n  insert(word: string): void {\n    throw new Error(\"not implemented\");\n  }\n\n  search(word: string): boolean {\n    // True if word itself is stored.\n    throw new Error(\"not implemented\");\n  }\n\n  starts_with(prefix: string): boolean {\n    // True if some stored word starts with prefix (prefix is never empty).\n    throw new Error(\"not implemented\");\n  }\n\n  remove(word: string): boolean {\n    // Remove word and prune nodes no other word needs; true if word was stored.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class Trie {\n    public Trie() {\n    }\n\n    public void insert(String word) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public boolean search(String word) {\n        // True if word itself is stored.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public boolean starts_with(String prefix) {\n        // True if some stored word starts with prefix (prefix is never empty).\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public boolean remove(String word) {\n        // Remove word and prune nodes no other word needs; true if word was stored.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass Trie {\npublic:\n    Trie() {\n    }\n\n    void insert(std::string word) {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    bool search(std::string word) {\n        // True if word itself is stored.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    bool starts_with(std::string prefix) {\n        // True if some stored word starts with prefix (prefix is never empty).\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    bool remove(std::string word) {\n        // Remove word and prune nodes no other word needs; true if word was stored.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "insert search and prefix",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "apple"
+          ]
+        },
+        {
+          "call": "search",
+          "args": [
+            "apple"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "app"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "app"
+          ],
+          "expected": true
+        },
+        {
+          "call": "insert",
+          "args": [
+            "app"
+          ]
+        },
+        {
+          "call": "search",
+          "args": [
+            "app"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "removing a word keeps a longer word",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "car"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cart"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "car"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "car"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cart"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "car"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "removing a longer word keeps its prefix word",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "car"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cart"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cart"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "car"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cart"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cart"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "car"
+          ],
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "removing a word that is not stored",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "car"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cat"
+          ],
+          "expected": false
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cars"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "car"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ca"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "removing twice",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "dog"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "dog"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "dog"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "dog"
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "inserting twice stores the word once",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "go"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "go"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "go"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "go"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "g"
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "removing the only word leaves no prefixes",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "hello"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "hello"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "h"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "hell"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "hello"
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "shared prefixes across branches",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "tea"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ten"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "to"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "inn"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ten"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "te"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ten"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "tea"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "tea"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "te"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "t"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "to"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "in"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "empty word",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "search",
+          "args": [
+            ""
+          ],
+          "expected": false
+        },
+        {
+          "call": "insert",
+          "args": [
+            ""
+          ]
+        },
+        {
+          "call": "search",
+          "args": [
+            ""
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "a"
+          ],
+          "expected": false
+        },
+        {
+          "call": "insert",
+          "args": [
+            "a"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            ""
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            ""
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "a"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            ""
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "a word can be inserted again after removal",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "note"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "note"
+          ],
+          "expected": true
+        },
+        {
+          "call": "insert",
+          "args": [
+            "note"
+          ]
+        },
+        {
+          "call": "search",
+          "args": [
+            "note"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "no"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "queries longer than any stored word",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ab"
+          ]
+        },
+        {
+          "call": "search",
+          "args": [
+            "abc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "b"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "b"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ab"
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "hundreds of words with half removed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "insert",
+          "args": [
+            "a"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaaba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaabac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaacab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaacbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aabab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aabbab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aabcbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aabcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aacaac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aacabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aacca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aaccba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ababb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abbac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abbbaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abbbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abbcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abcab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abcbcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "abcca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "aca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acaacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acaba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acbba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acbcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acbcca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "acc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "accaaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "accac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "accb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "accc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "b"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baaac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baaacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baabab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baabcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baaca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baacba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baaccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baaccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "babaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "babac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "babb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "babbbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bacaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bacba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bacbcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bacca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "baccba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbacbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbaac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbbba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbcba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbbcbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbcac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbcbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bbccca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcaabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbbbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcbcbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bccaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bccacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bccba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "bcccab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "c"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caaba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caabab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caabcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caaca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cabaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cabcca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "caca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cacaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cacacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cacbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbaaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbaaca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbaacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbabba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbacac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbaccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbcb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbbccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbcac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbcaca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbcbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cbccbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaaaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaacb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccabac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccabb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccabba"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccabc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccaccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccbaab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccbabb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccbacc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccbb"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccca"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cccaa"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cccaac"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cccbab"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "cccc"
+          ]
+        },
+        {
+          "call": "insert",
+          "args": [
+            "ccccab"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "a"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aaabac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aaacab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aabbab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aabcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aacaac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aacb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aacca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aaccba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "aba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abbac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abbbc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abcb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "abcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "acaacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "acabc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "acb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "acbcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "acc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "accac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "accc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "baaac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "baabab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "baaca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "baaccb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "babaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "babb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bacaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bacba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bacca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbbacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbbba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbbc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbbcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbcac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbccb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bbccca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcabc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcacb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcbab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bcbcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bccaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bccb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "bccc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "c"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caaba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caabcb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caaca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cabaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cabcca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "caca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cacacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbaaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbaacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbabba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbacac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbbac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbbcb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbcac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cbcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccaacb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccaba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccabb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccabc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccaca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccaccc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccbaab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccbacc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cccaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "cccbab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "ccccab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "a"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "a"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aaaacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aaaacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "aab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aabbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aabbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "aac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aaca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aaca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aacaca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aacaca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "aacb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aacb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "ab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "abaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "abab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "abacbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abacbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "abacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "abb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "abba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "abcaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abcaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "abcb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "abcb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "ac"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "aca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "aca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "acaabb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "acaabb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "acaaca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "acaaca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "acba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "acba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "acc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "acc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "accb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "accb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "b"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "b"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "ba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "baaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "baaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "baaaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "baaaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "baab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "baab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "baac"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "baac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bab"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bbbacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bbbacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bbbbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bbbbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bbbcc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bbbcc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bbcbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bbcbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bbcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bbcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcaa"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcaba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcaba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcabb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcabb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "bcccc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "bcccc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "c"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "c"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "ca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "caaab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caaab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "caac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "caacb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caacb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "caacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caacc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "caba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "caca"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "caca"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cacab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cacab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cba"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbaab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbaab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbaba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbaba"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbac"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbbab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbbab"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbcb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbcb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cbccbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cbccbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "cc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccabc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccabc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccb"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccbaaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccbaaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccbbaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccbbaa"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccbc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "search",
+          "args": [
+            "ccc"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "ccc"
+          ],
+          "expected": true
+        },
+        {
+          "call": "search",
+          "args": [
+            "cccbcb"
+          ],
+          "expected": false
+        },
+        {
+          "call": "starts_with",
+          "args": [
+            "cccbcb"
+          ],
+          "expected": false
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class _Node:\n    __slots__ = (\"children\", \"is_end\")\n\n    def __init__(self):\n        self.children = {}\n        self.is_end = False\n\n\nclass Trie:\n    def __init__(self):\n        self.root = _Node()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            node = node.children.setdefault(ch, _Node())\n        node.is_end = True\n\n    def _find(self, text):\n        node = self.root\n        for ch in text:\n            node = node.children.get(ch)\n            if node is None:\n                return None\n        return node\n\n    def search(self, word):\n        node = self._find(word)\n        return node is not None and node.is_end\n\n    def starts_with(self, prefix):\n        return self._find(prefix) is not None\n\n    def remove(self, word):\n        path = [self.root]\n        for ch in word:\n            nxt = path[-1].children.get(ch)\n            if nxt is None:\n                return False\n            path.append(nxt)\n        if not path[-1].is_end:\n            return False\n        path[-1].is_end = False\n        for depth in range(len(word), 0, -1):\n            node = path[depth]\n            if node.is_end or node.children:\n                break\n            del path[depth - 1].children[word[depth - 1]]\n        return True\n",
+    "javascript": "class Trie {\n  constructor() {\n    this.root = { children: new Map(), isEnd: false };\n  }\n\n  insert(word) {\n    let node = this.root;\n    for (const ch of word) {\n      if (!node.children.has(ch)) node.children.set(ch, { children: new Map(), isEnd: false });\n      node = node.children.get(ch);\n    }\n    node.isEnd = true;\n  }\n\n  find(text) {\n    let node = this.root;\n    for (const ch of text) {\n      node = node.children.get(ch);\n      if (!node) return null;\n    }\n    return node;\n  }\n\n  search(word) {\n    const node = this.find(word);\n    return node !== null && node.isEnd;\n  }\n\n  starts_with(prefix) {\n    return this.find(prefix) !== null;\n  }\n\n  remove(word) {\n    const removeFrom = (node, depth) => {\n      if (depth === word.length) {\n        if (!node.isEnd) return false;\n        node.isEnd = false;\n        return true;\n      }\n      const child = node.children.get(word[depth]);\n      if (!child || !removeFrom(child, depth + 1)) return false;\n      if (!child.isEnd && child.children.size === 0) node.children.delete(word[depth]);\n      return true;\n    };\n    return removeFrom(this.root, 0);\n  }\n}\n",
+    "typescript": "type TrieNode = { children: Map<string, TrieNode>; isEnd: boolean };\n\nclass Trie {\n  private root: TrieNode = { children: new Map(), isEnd: false };\n\n  insert(word: string): void {\n    let node = this.root;\n    for (const ch of word) {\n      let next = node.children.get(ch);\n      if (!next) {\n        next = { children: new Map(), isEnd: false };\n        node.children.set(ch, next);\n      }\n      node = next;\n    }\n    node.isEnd = true;\n  }\n\n  private find(text: string): TrieNode | null {\n    let node: TrieNode | undefined = this.root;\n    for (const ch of text) {\n      node = node.children.get(ch);\n      if (!node) return null;\n    }\n    return node;\n  }\n\n  search(word: string): boolean {\n    const node = this.find(word);\n    return node !== null && node.isEnd;\n  }\n\n  starts_with(prefix: string): boolean {\n    return this.find(prefix) !== null;\n  }\n\n  remove(word: string): boolean {\n    const removeFrom = (node: TrieNode, depth: number): boolean => {\n      if (depth === word.length) {\n        if (!node.isEnd) return false;\n        node.isEnd = false;\n        return true;\n      }\n      const child = node.children.get(word[depth]);\n      if (!child || !removeFrom(child, depth + 1)) return false;\n      if (!child.isEnd && child.children.size === 0) node.children.delete(word[depth]);\n      return true;\n    };\n    return removeFrom(this.root, 0);\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class Trie {\n    private static class Node {\n        final Map<Character, Node> children = new HashMap<>();\n        boolean isEnd;\n    }\n\n    private final Node root = new Node();\n\n    public Trie() {\n    }\n\n    public void insert(String word) {\n        Node node = root;\n        for (char ch : word.toCharArray()) {\n            node = node.children.computeIfAbsent(ch, c -> new Node());\n        }\n        node.isEnd = true;\n    }\n\n    private Node find(String text) {\n        Node node = root;\n        for (char ch : text.toCharArray()) {\n            node = node.children.get(ch);\n            if (node == null) return null;\n        }\n        return node;\n    }\n\n    public boolean search(String word) {\n        Node node = find(word);\n        return node != null && node.isEnd;\n    }\n\n    public boolean starts_with(String prefix) {\n        return find(prefix) != null;\n    }\n\n    public boolean remove(String word) {\n        List<Node> path = new ArrayList<>();\n        path.add(root);\n        for (char ch : word.toCharArray()) {\n            Node next = path.get(path.size() - 1).children.get(ch);\n            if (next == null) return false;\n            path.add(next);\n        }\n        Node last = path.get(path.size() - 1);\n        if (!last.isEnd) return false;\n        last.isEnd = false;\n        for (int depth = word.length(); depth > 0; depth--) {\n            Node node = path.get(depth);\n            if (node.isEnd || !node.children.isEmpty()) break;\n            path.get(depth - 1).children.remove(word.charAt(depth - 1));\n        }\n        return true;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass Trie {\n    struct Node {\n        std::map<char, std::unique_ptr<Node>> children;\n        bool is_end = false;\n    };\n    Node root;\n\n    Node* find(const std::string& text) {\n        Node* node = &root;\n        for (char ch : text) {\n            auto it = node->children.find(ch);\n            if (it == node->children.end()) return nullptr;\n            node = it->second.get();\n        }\n        return node;\n    }\n\npublic:\n    Trie() {}\n\n    void insert(std::string word) {\n        Node* node = &root;\n        for (char ch : word) {\n            auto& child = node->children[ch];\n            if (!child) child = std::make_unique<Node>();\n            node = child.get();\n        }\n        node->is_end = true;\n    }\n\n    bool search(std::string word) {\n        Node* node = find(word);\n        return node && node->is_end;\n    }\n\n    bool starts_with(std::string prefix) {\n        return find(prefix) != nullptr;\n    }\n\n    bool remove(std::string word) {\n        std::vector<Node*> path{&root};\n        for (char ch : word) {\n            auto it = path.back()->children.find(ch);\n            if (it == path.back()->children.end()) return false;\n            path.push_back(it->second.get());\n        }\n        if (!path.back()->is_end) return false;\n        path.back()->is_end = false;\n        for (std::size_t depth = word.size(); depth > 0; --depth) {\n            Node* node = path[depth];\n            if (node->is_end || !node->children.empty()) break;\n            path[depth - 1]->children.erase(word[depth - 1]);\n        }\n        return true;\n    }\n};\n"
+  }
+}

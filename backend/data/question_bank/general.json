@@ -861,7 +861,7 @@
     "expected_concepts": ["hash map plus doubly linked list", "sentinel head/tail nodes", "recency promotion on get and put", "capacity eviction"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Implements O(1) get and put using a map plus doubly linked list (or OrderedDict), updates recency on both get hits and put overwrites, and cleanly evicts the LRU tail key on overflow.",
+      "excellent": "Implements O(1) get and put using a map plus doubly linked list (or an insertion-ordered map such as OrderedDict, LinkedHashMap or a JavaScript Map), updates recency on both get hits and put overwrites, and cleanly evicts the LRU tail key on overflow.",
       "adequate": "Supports O(1) operations and eviction correctly, with minor pointer edge cases or forgetting to refresh recency on put of an existing key.",
       "poor": "Uses O(n) array scanning or fails to evict the least recently used key accurately."
     },
@@ -1365,8 +1365,8 @@
     "expected_concepts": ["monotonic clock elapsed time", "lazy token refill", "mutex lock synchronization", "capacity clamping"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Acquires a mutex lock, computes elapsed time from the provided monotonic clock, lazily refills tokens clamped to max_capacity, validates tokens > 0, and atomically deducts when sufficient.",
-      "adequate": "Implements lazy refill and capacity clamping accurately, with minor gaps such as a missing lock or no validation of the requested token count.",
+      "excellent": "Acquires a lock where the language has threads, computes elapsed time from the provided monotonic clock, lazily refills tokens clamped to max_capacity, validates tokens > 0, and atomically deducts when sufficient.",
+      "adequate": "Implements lazy refill and capacity clamping accurately, with minor gaps such as a missing lock (in a language with threads) or no validation of the requested token count.",
       "poor": "Spawns background timers without locking or lets token count grow past max_capacity."
     },
     "time_limit_seconds": 900,

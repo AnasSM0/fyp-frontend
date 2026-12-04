@@ -1535,3 +1535,52 @@ def test_sql_example_run_under_2s_warm():
     elapsed = time.monotonic() - start
     assert result.status == "passed", result
     assert elapsed < 2, elapsed
+
+
+def test_sql_candidate_session_has_jit_off():
+    spec = parse_execution_spec(
+        {
+            "kind": "sql",
+            "languages": ["sql"],
+            "schema_sql": "CREATE TABLE t (id int);",
+            "examples": [{"name": "jit_setting", "expected_rows": [["off"]]}],
+            "reference": {"sql": "SELECT 'off'"},
+        }
+    )
+    result = run_tests(spec, "sql", "SELECT current_setting('jit')", spec.examples)
+    assert result.status == "passed", result
+
+
+def test_sql_recursive_query_on_unanalyzed_tables_is_fast():
+    # No ANALYZE anywhere in the spec: the runner analyses the seeded tables itself.
+    spec = parse_execution_spec(
+        {
+            "kind": "sql",
+            "languages": ["sql"],
+            "schema_sql": "CREATE TABLE nodes (id int PRIMARY KEY, parent_id int REFERENCES nodes (id));",
+            "examples": [
+                {
+                    "name": "walk_the_tree",
+                    "seed_sql": (
+                        "INSERT INTO nodes SELECT g, CASE WHEN g = 1 THEN NULL ELSE g / 2 END "
+                        "FROM generate_series(1, 500) AS g;"
+                    ),
+                    "expected_rows": [[8, 500]],
+                }
+            ],
+            "reference": {"sql": "SELECT 8, 500"},
+        }
+    )
+    query = (
+        "WITH RECURSIVE walk AS (\n"
+        "  SELECT id, 0 AS depth FROM nodes WHERE parent_id IS NULL\n"
+        "  UNION ALL\n"
+        "  SELECT n.id, w.depth + 1 FROM nodes n JOIN walk w ON n.parent_id = w.id\n"
+        ") SELECT max(depth), count(*) FROM walk"
+    )
+    run_tests(spec, "sql", query, spec.examples)  # warm-up: the server is started
+    start = time.monotonic()
+    result = run_tests(spec, "sql", query, spec.examples)
+    elapsed = time.monotonic() - start
+    assert result.status == "passed", result
+    assert elapsed < 2, elapsed

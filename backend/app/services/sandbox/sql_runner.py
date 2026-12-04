@@ -305,12 +305,21 @@ def _plan_run(tests: list[dict]) -> _Run:
                 created=[role, *sorted(set(databases) - {role}, key=databases.index)])
 
 
+# Admin-side, outside any READ ONLY transaction, after schema and seed: freshly seeded tables
+# have no statistics and the planner's default estimates can pick slow plans (and, with JIT,
+# a long compile). Runs in the setup step, under ADMIN_TIMEOUT_S, not the candidate's budget.
+_ANALYZE = "ANALYZE;\n"
+
+
 def _setup_script(run: _Run, spec: ExecutionSpec, tests: list[dict], tag: str) -> str:
     role, grant = run.role, _GRANT_READ.format(role=run.role)
     parts = [
         f"CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS "
         f"CONNECTION LIMIT 2 PASSWORD '{run.password}';\n",
         f"ALTER ROLE {role} SET statement_timeout = {STATEMENT_TIMEOUT_MS};\n",
+        # JIT compile time counts against the statement timeout and a candidate cannot undo
+        # a role setting made here; these queries are far too small to benefit from it.
+        f"ALTER ROLE {role} SET jit = off;\n",
         f"CREATE DATABASE {role} OWNER {role} TEMPLATE template0;\n",
         f"REVOKE ALL ON DATABASE {role} FROM PUBLIC;\n",
         f"\\connect {role}\n",
@@ -319,6 +328,7 @@ def _setup_script(run: _Run, spec: ExecutionSpec, tests: list[dict], tag: str) -
         f"GRANT USAGE ON SCHEMA hirdup_runner TO {role};\n",
         f"GRANT EXECUTE ON FUNCTION hirdup_runner.run(text) TO {role};\n",
         grant,
+        _ANALYZE,
         "\\connect postgres\n",
     ]
     for index, test in enumerate(tests):
@@ -331,6 +341,7 @@ def _setup_script(run: _Run, spec: ExecutionSpec, tests: list[dict], tag: str) -
             f"\\connect {copy}\n",
             _execute_block(test["seed_sql"], tag),
             grant,  # the seed may create tables too
+            _ANALYZE,
             "\\connect postgres\n",
         ]
     return "".join(parts)

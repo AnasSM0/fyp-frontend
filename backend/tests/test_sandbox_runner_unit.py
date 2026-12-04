@@ -396,6 +396,31 @@ def test_sql_each_statement_gets_what_is_left_of_the_run_budget():
     assert "SET LOCAL statement_timeout" not in script
 
 
+def test_sql_setup_disables_jit_and_analyzes_after_schema_and_seed():
+    spec = parse_execution_spec(
+        {
+            "kind": "sql", "languages": ["sql"], "schema_sql": "CREATE TABLE t (id int);",
+            "examples": [
+                {"name": "plain", "expected_rows": [[1]]},
+                {"name": "seeded", "seed_sql": "INSERT INTO t VALUES (1);", "expected_rows": [[1]]},
+            ],
+            "reference": {"sql": "SELECT 1"},
+        }
+    )
+    tests = spec.examples
+    run = sql_runner._plan_run(tests)
+    tag = sql_runner._new_tag()
+    script = sql_runner._setup_script(run, spec, tests, tag)
+    assert f"ALTER ROLE {run.role} SET jit = off;" in script
+    assert script.index("SET jit = off") < script.index(f"\\connect {run.role}\n")
+    # one ANALYZE per database, each after that database's schema/seed, still as the admin
+    assert script.count("ANALYZE;\n") == 2
+    seed_at = script.index("INSERT INTO t VALUES (1);")
+    assert script.index("ANALYZE;\n", seed_at) > seed_at
+    first_analyze = script.index("ANALYZE;\n")
+    assert script.index("CREATE TABLE t") < first_analyze < script.index(f"CREATE DATABASE {run.databases[1]}")
+
+
 @pytest.mark.parametrize(
     "query,clean",
     [

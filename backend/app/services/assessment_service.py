@@ -476,7 +476,13 @@ def choose_best_question(
             and question_bucket(question.question_type, question.category, question.question_text) == "coding"
             and execution_spec(question) is not None
         ]
-        if runnable:
+        # Same-role runnable questions first; general ones only when the role has none.
+        # Scores alone do not ensure this: with no tag overlap, same-role (4+3+1) and
+        # general (1+3+1) both fall inside the max_score - 3 window below.
+        same_role = [question for question in runnable if question.role == role]
+        if same_role:
+            candidates = same_role
+        elif runnable:
             candidates = runnable
         else:
             logger.info("[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=no_runnable_candidates_for_role")

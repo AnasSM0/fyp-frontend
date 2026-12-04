@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models.assessment import QuestionBank
 from app.services import question_bank_seed
 from app.services.assessment_service import choose_best_question
+from app.services.code_execution_service import execution_spec
 from app.services.question_bank_seed import (
     ExecutionSpecFileError,
     QUESTION_BANK,
@@ -143,6 +144,30 @@ def test_runnable_filter_is_scoped_to_the_interview_role() -> None:
         assert pick(questions, f"seed-{index}", role="backend").id == "backend-runnable"
         # database has no runnable question: it falls back to its own plain ones, never backend's
         assert pick(questions, f"seed-{index}", role="database").id.startswith("database-plain-")
+
+
+def test_coding_slot_prefers_same_role_runnable_over_general() -> None:
+    # No tag overlap: frontend scores 4+3 and general 1+3, both inside the max_score - 3 window.
+    frontend = [make_coding_question(f"frontend-runnable-{i}", SPEC, role="frontend") for i in range(2)]
+    general = [make_coding_question(f"general-runnable-{i}", SPEC, role="general") for i in range(4)]
+    for index in range(200):
+        assert pick([*general, *frontend], f"seed-{index}", role="frontend").id.startswith("frontend-runnable-")
+    # a role with no runnable question of its own still gets a general runnable one
+    plain_frontend = make_coding_question("frontend-plain", None, role="frontend")
+    picks = {pick([plain_frontend, *general], f"seed-{index}", role="frontend").id for index in range(50)}
+    assert picks <= {question.id for question in general}
+    assert len(picks) > 1  # still varied by seed
+
+
+def test_real_bank_frontend_coding_slot_stays_in_role(monkeypatch) -> None:
+    monkeypatch.setattr(question_bank_seed.get_settings(), "question_bank_include_generated", True)
+    bank = [QuestionBank(**item) for item in full_question_bank()]
+    for index in range(200):
+        chosen = choose_best_question(
+            bank, set(), "frontend", "intermediate", {"cobol"}, "technical_fundamentals",
+            selection_seed=f"profile-{index}", required_bucket="coding",
+        )
+        assert chosen.role == "frontend" and execution_spec(chosen) is not None, chosen.id
 
 
 def test_runnable_filter_only_applies_to_coding_slot() -> None:

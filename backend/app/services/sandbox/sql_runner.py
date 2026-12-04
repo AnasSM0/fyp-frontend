@@ -27,6 +27,7 @@ never enter the container.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 
 SQL_CONTAINER = "hirdup-sql-sandbox"
 SOCKET_DIR = "/var/run/postgresql"
+CONFIG_LABEL = "hirdup-runner-sql-config"
 STATEMENT_TIMEOUT_MS = 3000
 # The whole candidate step, every test included: executor.RUN_TIMEOUT_S (not
 # imported, since executor imports this module). The server-side budget leaves
@@ -63,16 +65,19 @@ MAX_RESULT_KB = 256
 RESULT_MARK = "@@SQL@@ "
 TIMEOUT_SQLSTATE = "57014"  # query_canceled: the statement timeout fired
 
-# docker_runner.LOCKDOWN_FLAGS with the server's needs: 128 pids and 512 MB, tmpfs
+# docker_runner.LOCKDOWN_FLAGS with the server's needs: 128 pids and 640 MB, tmpfs
 # for the data directory and the socket, and the image's own non-root postgres
-# user (uid 70), which owns the cluster.
+# user (uid 70), which owns the cluster. The data tmpfs (320 MB) holds up to two
+# overlapping runs of a dozen databases (~7 MB each) plus a small WAL; tmpfs pages
+# count against --memory, so the cgroup gets 320 MB for them plus 320 MB for the
+# server (shared_buffers 32 MB, 20 connections).
 SQL_LOCKDOWN_FLAGS = [
     "--network", "none",
-    "--memory", "512m", "--memory-swap", "512m",
+    "--memory", "640m", "--memory-swap", "640m",
     "--cpus", "1",
     "--pids-limit", "128",
     "--read-only",
-    "--tmpfs", "/var/lib/postgresql/data:rw,size=256m,uid=70,gid=70,mode=0700",
+    "--tmpfs", "/var/lib/postgresql/data:rw,size=320m,uid=70,gid=70,mode=0700",
     "--tmpfs", f"{SOCKET_DIR}:rw,size=1m,uid=70,gid=70,mode=0755",
     "--user", "70:70",
     "--security-opt", "no-new-privileges",
@@ -85,7 +90,19 @@ _PSQL = ["psql", "-X", "-q", "-A", "-t", "-h", SOCKET_DIR]
 _INIT_SQL = """
 REVOKE ALL ON DATABASE postgres FROM PUBLIC;
 REVOKE ALL ON DATABASE template1 FROM PUBLIC;
+ALTER SYSTEM SET min_wal_size = '32MB';
+ALTER SYSTEM SET max_wal_size = '64MB';
+ALTER SYSTEM SET checkpoint_timeout = '30s';
+ALTER SYSTEM SET wal_recycle = off;
+ALTER SYSTEM SET wal_init_zero = off;
+SELECT pg_reload_conf();
+CHECKPOINT;
 """
+# The ALTER SYSTEM lines above keep the write-ahead log small. The data directory is a
+# 256 MB tmpfs and every run copies up to a dozen databases (about 7 MB of base files and
+# 7 MB of WAL each): with the default 80 MB min_wal_size the idle server already holds
+# ~112 MB of WAL and two overlapping runs fill the disk. They are applied here, not in the
+# image's hirdup.conf, so an existing container picks them up without an image rebuild.
 
 # Installed in every run database by the admin. SECURITY INVOKER (the default) on
 # purpose: the query runs with the run role's rights only. OTHERS does not catch
@@ -237,8 +254,15 @@ def ensure_sql_sandbox() -> None:
     with _sandbox_lock:
         if _sandbox_ready:
             return
-        state = docker_runner._docker(["inspect", "-f", "{{.State.Running}}", SQL_CONTAINER], timeout=15)
-        running = state.returncode == 0 and state.stdout.decode().strip() == "true"
+        state = docker_runner._docker(
+            ["inspect", "-f", '{{.State.Running}} {{index .Config.Labels "' + CONFIG_LABEL + '"}}', SQL_CONTAINER], timeout=15
+        )
+        fields = state.stdout.decode().split() if state.returncode == 0 else []
+        running = bool(fields) and fields[0] == "true"
+        # A container started by an older version has older flags (memory, tmpfs size):
+        # replace it, once, when this process first meets it.
+        if running and fields[1:] != [_config_id()]:
+            running = False
         if not running:
             if state.returncode == 0:  # ours, but stopped: replace it
                 docker_runner._docker(["rm", "-f", SQL_CONTAINER], timeout=60)
@@ -250,11 +274,17 @@ def ensure_sql_sandbox() -> None:
         _sandbox_ready = True
 
 
+def _config_id() -> str:
+    """Identifies the container's flags, so a container made with older ones is replaced."""
+    return hashlib.sha1(" ".join(SQL_LOCKDOWN_FLAGS).encode()).hexdigest()[:10]
+
+
 def _start_sandbox() -> None:
     done = docker_runner._docker(
         [
             "run", "-d", "--rm", "--pull", "never", "--name", SQL_CONTAINER,
             "--label", docker_runner.RUNNER_LABEL, "--label", "hirdup-runner-sql=1",
+            "--label", f"{CONFIG_LABEL}={_config_id()}",
             *SQL_LOCKDOWN_FLAGS,
             docker_runner.SQL_IMAGE,
         ],

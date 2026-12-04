@@ -424,6 +424,14 @@ def test_sql_setup_disables_jit_and_analyzes_after_schema_and_seed():
     assert script.index("GRANT", seed_at) < second < script.index("\\connect postgres\n", seed_at)
 
 
+def test_sql_server_keeps_wal_small_and_container_config_is_labelled(monkeypatch):
+    assert "ALTER SYSTEM SET max_wal_size = '64MB'" in sql_runner._INIT_SQL
+    assert "ALTER SYSTEM SET min_wal_size = '32MB'" in sql_runner._INIT_SQL
+    first = sql_runner._config_id()
+    monkeypatch.setattr(sql_runner, "SQL_LOCKDOWN_FLAGS", [*sql_runner.SQL_LOCKDOWN_FLAGS, "--x"])
+    assert sql_runner._config_id() != first
+
+
 @pytest.mark.parametrize(
     "query,clean",
     [

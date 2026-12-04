@@ -1607,3 +1607,44 @@ def test_sql_seeded_tables_are_analyzed():
     query = "SELECT reltuples::int FROM pg_class WHERE relname = 'nodes'"
     result = run_tests(spec, "sql", query, spec.examples[:1])
     assert result.status == "passed", result
+
+
+def _sql_container_id() -> str:
+    done = subprocess.run(["docker", "inspect", "-f", "{{.Id}}", SQL_CONTAINER], capture_output=True, text=True, timeout=30)
+    return done.stdout.strip()
+
+
+def test_sql_two_concurrent_large_runs_fit_on_disk():
+    # 12 databases per run, two runs at once: the data directory is a small tmpfs, so a large
+    # write-ahead log or too small a disk would crash the server ("No space left on device").
+    spec = parse_execution_spec(
+        {
+            "kind": "sql",
+            "languages": ["sql"],
+            "schema_sql": "CREATE TABLE items (id int PRIMARY KEY, v int NOT NULL);",
+            "examples": [
+                {
+                    "name": f"case_{i}",
+                    "seed_sql": f"INSERT INTO items SELECT g, g * {i} FROM generate_series(1, 200) AS g;",
+                    "expected_rows": [[200 * (200 + 1) // 2 * i]],
+                }
+                for i in range(1, 13)
+            ],
+            "reference": {"sql": "SELECT sum(v) FROM items"},
+        }
+    )
+    query = "SELECT sum(v)::bigint FROM items"
+    run_tests(spec, "sql", query, spec.examples[:1])  # warm-up: the server is started
+    before = _sql_container_id()
+    assert before
+    results: list = []
+    threads = [
+        threading.Thread(target=lambda: results.append(run_tests(spec, "sql", query, spec.examples)))
+        for _ in range(2)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert [r.status for r in results] == ["passed", "passed"], results
+    assert _sql_container_id() == before

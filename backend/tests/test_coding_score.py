@@ -25,10 +25,10 @@ RUNNABLE_RUBRIC = {
 OLD_FORMAT_RUBRIC = {"execution": {"execution_supported": True, "test_cases": []}}
 
 
-def answer(rubric=None, hidden=None, question_type="coding", code="x"):
+def answer(rubric=None, hidden=None, question_type="coding", code="x", category="coding"):
     metadata = {"hidden_tests": hidden} if hidden is not None else {}
     question = SimpleNamespace(
-        category="coding", question_type=question_type, scoring_rubric=rubric or {},
+        category=category, question_type=question_type, scoring_rubric=rubric or {},
         question_text="q", difficulty="medium", kind="planned", expected_concepts=[],
     )
     return SimpleNamespace(
@@ -43,7 +43,7 @@ def runnable(hidden, ai=80):
 
 
 def conceptual(score):
-    return answer(None, None, question_type="conceptual", code=None), cap_test_evaluation(score)
+    return answer(None, None, question_type="conceptual", code=None, category="backend"), cap_test_evaluation(score)
 
 
 def aggregate(pairs):
@@ -89,13 +89,13 @@ def test_coding_is_exactly_quarter_of_ai_test_score() -> None:
 def test_no_coding_answer_keeps_old_formula() -> None:
     result = aggregate([conceptual(60), conceptual(60)])
     assert result["coding_score"] is None
-    assert result["ai_test_score"] == 60
+    assert result["ai_test_score"] == 61  # today's formula, code-quality fallback 70 included
 
 
 def test_old_format_spec_is_not_runnable_and_unrun_coding_uses_ai() -> None:
     result = aggregate([conceptual(60), (answer(OLD_FORMAT_RUBRIC, None), cap_test_evaluation(90))])
     assert result["coding_score"] is None
-    assert result["ai_test_score"] == 75
+    assert result["ai_test_score"] == 76  # today's formula over both answers
     result = aggregate([conceptual(60), runnable(None, ai=80)])
     assert result["coding_score"] == 80
     assert result["ai_test_score"] == 65  # 0.75 * 60 + 0.25 * 80
@@ -118,7 +118,7 @@ def test_batch_mode_respects_weighting() -> None:
             AICompactQuestionEvaluation(question_id="q", score=score, answer_status="answered")
         )
 
-    batch = [(answer(None, None, question_type="conceptual", code=None), compact(60)),
+    batch = [(answer(None, None, question_type="conceptual", code=None, category="backend"), compact(60)),
              (answer(RUNNABLE_RUBRIC, hidden("failed", 2, 4)), compact(80))]
     result = aggregate(batch)
     assert result["coding_score"] == round(0.7 * 50 + 0.3 * 80)  # 59
@@ -141,3 +141,15 @@ def test_ai_batch_payload_marks_runnable_questions() -> None:
     runnable_answer = runnable(None)[0]
     assert compressed_question_rubric(runnable_answer)["execution_supported"] is True
     assert compressed_question_rubric(conceptual(60)[0])["execution_supported"] is False
+
+
+def test_quarter_is_exact_when_no_other_answer_requires_code() -> None:
+    assert aggregate([conceptual(60), runnable(hidden("passed", 5, 5), ai=100)])["ai_test_score"] == 70
+    assert aggregate([conceptual(0), runnable(hidden("passed", 5, 5), ai=100)])["ai_test_score"] == 25
+
+
+def test_other_answer_requiring_code_keeps_todays_formula_over_others() -> None:
+    other_code = (answer(None, None, question_type="coding", code="y", category="coding"), cap_test_evaluation(60))
+    pairs = [other_code, conceptual(60), runnable(hidden("passed", 5, 5), ai=100)]
+    others = aggregate([other_code, conceptual(60)])["ai_test_score"]
+    assert aggregate(pairs)["ai_test_score"] == round(0.75 * others + 0.25 * 100)

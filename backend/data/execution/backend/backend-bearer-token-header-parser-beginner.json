@@ -20,7 +20,7 @@
   "starter": {
     "python": "def extract_bearer_token(authorization_header):\n    # authorization_header is a string or None.\n    # Return the token, or raise an error if the header is missing or malformed.\n    pass\n",
     "javascript": "function extract_bearer_token(authorizationHeader) {\n  // authorizationHeader is a string or null.\n  // Return the token, or throw an error if the header is missing or malformed.\n}\n",
-    "typescript": "function extract_bearer_token(authorizationHeader: string | null): string {\n  // Return the token, or throw an error if the header is missing or malformed.\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "function extract_bearer_token(authorizationHeader: string | null): string {\n  // Return the token, or throw an error if the header is missing or malformed.\n  return \"\"; // placeholder: replace with your answer\n}\n",
     "java": "import java.util.*;\n\nclass Solution {\n    public String extract_bearer_token(Optional<String> authorizationHeader) {\n        // Return the token, or throw an exception if the header is missing or malformed.\n        return \"\";\n    }\n}\n",
     "cpp": "#include <bits/stdc++.h>\n\nstd::string extract_bearer_token(std::optional<std::string> authorization_header) {\n    // Return the token, or throw an exception (e.g. std::runtime_error) if the header\n    // is missing or malformed.\n    return \"\";\n}\n"
   },

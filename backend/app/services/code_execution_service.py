@@ -191,6 +191,18 @@ def no_code_record(spec: ExecutionSpec, language: str) -> dict[str, Any]:
     }
 
 
+def _normalised_code(code: str) -> str:
+    """Code with line endings, trailing spaces and blank lines ignored (indentation kept)."""
+    lines = code.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\n".join(line.rstrip() for line in lines if line.strip())
+
+
+def is_unchanged_starter(spec: ExecutionSpec, language: str, code: str) -> bool:
+    """True when ``code`` is the question's starter for ``language``, as handed out."""
+    starter = spec.starter.get(language)
+    return bool(starter) and _normalised_code(code) == _normalised_code(starter)
+
+
 def full_run_budget_s(language: str) -> float:
     """The longest one run can legitimately take: the queue wait for a slot, the
     container's own clock (compile + run for Java and C++), the kill grace, the
@@ -212,7 +224,12 @@ def run_hidden_tests(spec: ExecutionSpec, language: str, code: str, *, budget_s:
 
     The run happens on a daemon thread: past the budget the caller gets a
     ``not_run`` record at once and the run finishes (and frees its slot) on its own.
+
+    The question's own starter, unchanged, counts as no code: every test fails and
+    nothing runs (a starter that throws must never pass the tests expecting an error).
     """
+    if is_unchanged_starter(spec, language, code):
+        return no_code_record(spec, language)
     budget = SUBMIT_BUDGET_S if budget_s is None else budget_s
     tests = [*spec.examples, *spec.hidden]
     if not runner_enabled():

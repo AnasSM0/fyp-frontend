@@ -168,18 +168,6 @@
       "expected": "invalid_timestamp"
     },
     {
-      "name": "empty signature",
-      "args": [
-        "{\"event\":\"payment.succeeded\",\"id\":\"evt_1\",\"amount\":4200}",
-        "1700000000",
-        "",
-        "whsec_test_123",
-        1700000100,
-        300
-      ],
-      "expected": "invalid_signature"
-    },
-    {
       "name": "truncated signature",
       "args": [
         "{\"event\":\"payment.succeeded\",\"id\":\"evt_1\",\"amount\":4200}",

@@ -427,6 +427,9 @@ def test_sql_setup_disables_jit_and_analyzes_after_schema_and_seed():
 def test_sql_server_keeps_wal_small_and_container_config_is_labelled(monkeypatch):
     assert "ALTER SYSTEM SET max_wal_size = '64MB'" in sql_runner._INIT_SQL
     assert "ALTER SYSTEM SET min_wal_size = '32MB'" in sql_runner._INIT_SQL
+    # two concurrent spilling queries must fit the data tmpfs's ~60 MB peak margin
+    assert "ALTER SYSTEM SET temp_file_limit = '16MB'" in sql_runner._INIT_SQL
+    assert sql_runner._INIT_SQL.index("temp_file_limit") < sql_runner._INIT_SQL.index("pg_reload_conf()")
     first = sql_runner._config_id()
     monkeypatch.setattr(sql_runner, "SQL_LOCKDOWN_FLAGS", [*sql_runner.SQL_LOCKDOWN_FLAGS, "--x"])
     assert sql_runner._config_id() != first

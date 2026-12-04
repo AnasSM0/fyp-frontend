@@ -95,14 +95,18 @@ ALTER SYSTEM SET max_wal_size = '64MB';
 ALTER SYSTEM SET checkpoint_timeout = '30s';
 ALTER SYSTEM SET wal_recycle = off;
 ALTER SYSTEM SET wal_init_zero = off;
+ALTER SYSTEM SET temp_file_limit = '16MB';
 SELECT pg_reload_conf();
 CHECKPOINT;
 """
-# The ALTER SYSTEM lines above keep the write-ahead log small. The data directory is a
-# 256 MB tmpfs and every run copies up to a dozen databases (about 7 MB of base files and
-# 7 MB of WAL each): with the default 80 MB min_wal_size the idle server already holds
-# ~112 MB of WAL and two overlapping runs fill the disk. They are applied here, not in the
-# image's hirdup.conf, so an existing container picks them up without an image rebuild.
+# The ALTER SYSTEM lines above keep the data directory (a 320 MB tmpfs) from filling.
+# Every run copies up to a dozen databases (about 7 MB of base files and 7 MB of WAL
+# each): with the default 80 MB min_wal_size the idle server already holds ~112 MB of WAL
+# and two overlapping runs fill the disk. temp_file_limit caps the temporary files one
+# session may spill (big sorts and hashes) at 16 MB, so two concurrent candidate queries
+# stay inside the ~60 MB left at peak. They are applied here, not only in the image's
+# hirdup.conf, so an existing container picks them up without an image rebuild
+# (postgresql.auto.conf overrides hirdup.conf; a run role cannot change either).
 
 # Installed in every run database by the admin. SECURITY INVOKER (the default) on
 # purpose: the query runs with the run role's rights only. OTHERS does not catch

@@ -1252,3 +1252,56 @@ def test_java_exception_with_a_broken_message_fails_only_its_test():
     result = run_tests(COMPILED_SPEC, "java", code, TESTS)
     assert [t.passed for t in result.test_results] == [True, False], result
     assert "could not be read" in result.test_results[1].error
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        # fluent put: `return self` is not JSON, but a void method's result is never encoded
+        ("python", LRU_CODE["python"].replace("            self.items.popitem(last=False)\n",
+                                              "            self.items.popitem(last=False)\n        return self\n")),
+        # a circular `this`, as a linked-list LRU might return
+        ("javascript", LRU_CODE["javascript"].replace(
+            "if (this.items.size > this.capacity) this.items.delete(this.items.keys().next().value);",
+            "if (this.items.size > this.capacity) this.items.delete(this.items.keys().next().value);\n"
+            "    this.self = this;\n    return this;")),
+    ],
+    ids=["python-returns-self", "javascript-returns-circular-this"],
+)
+def test_void_method_results_are_ignored(language, code):
+    result = run_tests(LRU_SPEC, language, code, LRU_TESTS)
+    assert result.status == "passed", result
+
+
+ASYNC_RETRY_JS = """
+const wait = (ms) => new Promise((resolve) => clock.setTimeout(resolve, ms));
+
+async function retry(fn, attempts, delayMs) {
+  for (let i = 0; ; i++) {
+    try {
+      return { value: fn(), at: clock.now() };
+    } catch (error) {
+      if (i + 1 >= attempts) throw error;
+      await wait(delayMs * 2 ** i);
+    }
+  }
+}
+"""
+
+
+def test_async_retry_awaiting_the_fake_clock_settles():
+    result = run_tests(RETRY_SPEC, "javascript", ASYNC_RETRY_JS, RETRY_SPEC.examples)
+    assert result.status == "passed", result
+
+
+ASYNC_DEBOUNCE_JS = DEBOUNCE_CODE["javascript"].replace(
+    "this.timer = clock.setTimeout(() => { this.timer = null; this.log.push(value); this.times.push(clock.now()); }, this.waitMs);",
+    "this.timer = clock.setTimeout(() => { this.timer = null; Promise.resolve().then(() => "
+    "{ this.log.push(value); this.times.push(clock.now()); }); }, this.waitMs);",
+)
+
+
+def test_promise_callbacks_run_during_advance_steps():
+    assert "Promise.resolve" in ASYNC_DEBOUNCE_JS
+    result = run_tests(DEBOUNCE_SPEC, "javascript", ASYNC_DEBOUNCE_JS, DEBOUNCE_SPEC.examples)
+    assert result.status == "passed", result

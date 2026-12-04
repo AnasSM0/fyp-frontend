@@ -211,8 +211,9 @@ def _run_function(entry, test):
     return {"ok": True}, encoded, stdout
 
 
-def _run_steps(cls, test):
-    """Every step in order on one fresh instance; stops at the first step that raises."""
+def _run_steps(cls, test, void_methods):
+    """Every step in order on one fresh instance; stops at the first step that raises.
+    A void method's return value is never encoded (None, as in Java and C++)."""
     clock.reset()
     state = {"instance": None}
     encoded = []
@@ -236,7 +237,7 @@ def _run_steps(cls, test):
 
         value, error, out = _captured(run)
         stdout += out
-        if error is None and ("advance" in step or step.get("call") == "constructor"):
+        if error is None and ("advance" in step or step.get("call") == "constructor" or step.get("call") in void_methods):
             value = None
         piece, problem = (None, None) if error is not None else _encode(value)
         if error is not None or problem:
@@ -280,7 +281,8 @@ def main():
         return
 
     for index, test in enumerate(job["tests"]):
-        outcome, encoded, stdout = _run_steps(entry, test) if is_class else _run_function(entry, test)
+        void_methods = set(job.get("void_methods") or [])
+        outcome, encoded, stdout = _run_steps(entry, test, void_methods) if is_class else _run_function(entry, test)
         if index == 0:
             stdout = load_stdout + stdout
         _emit(RESULT, {"index": test["index"], "name": test["name"], **outcome, "stdout": stdout}, encoded)

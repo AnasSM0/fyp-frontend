@@ -246,6 +246,7 @@ def test_class_payload_strips_expected_values():
     payload = container_payload(spec, tests)
     assert payload["kind"] == "class"
     assert payload["class_name"] == "LRUCache"
+    assert payload["void_methods"] == ["put"]
     assert payload["tests"][0] == {
         "index": 0,
         "name": "evicts least recently used",

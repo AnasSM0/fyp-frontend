@@ -8,7 +8,7 @@ with ``values_equal`` or the test's checker.
 tests.json (``container_payload``)::
 
     {"kind": "function", "function", "signature", "tests": [{"index", "name", "args"}]}
-    {"kind": "class", "class_name", "tests": [{"index", "name",
+    {"kind": "class", "class_name", "void_methods", "tests": [{"index", "name",
         "steps": [{"call", "args"} | {"advance": seconds}]}]}
 
 Harness result lines on the real stdout::
@@ -171,6 +171,11 @@ def container_payload(spec: ExecutionSpec, tests: list[dict]) -> dict[str, Any]:
         return {
             "kind": "class",
             "class_name": spec.class_name,
+            # signature information, not an expected value: their results are not encoded
+            "void_methods": sorted(
+                name for name, method in spec.methods.items()
+                if name != "constructor" and str(method.get("returns", "")).strip() == "void"
+            ),
             "tests": [
                 {"index": index, "name": str(t.get("name", "")), "steps": _container_steps(spec, t)}
                 for index, t in enumerate(tests)

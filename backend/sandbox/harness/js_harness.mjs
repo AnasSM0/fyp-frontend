@@ -16,6 +16,9 @@
 // constructor and advance steps); when step k throws, the line has "ok": false,
 // "step": k and the k values before it.
 //
+// A void method's return value is never encoded (job.void_methods): null, as in
+// Java and C++.
+//
 // Globals for the solution: `clock`, a fake clock that restarts at 0 for each test
 // (now() in seconds, sleep(seconds), setTimeout(fn, ms) returning an id,
 // clearTimeout(id); set_timeout / clear_timeout are aliases; time only moves
@@ -54,7 +57,11 @@ function describe(error) {
   return `thrown value: ${String(error)}`;
 }
 
-async function captured(fn) {
+// Candidate calls run with `virtual`: a returned promise is awaited, and while it is
+// pending with fake timers due, virtual time jumps to the next timer (async code
+// that awaits clock.setTimeout settles instantly). With no fake timers left it is
+// awaited for real, under the run's wall clock.
+async function captured(fn, virtual = false) {
   const parts = [];
   let truncated = false;
   const sink = (chunk, encoding, callback) => {
@@ -76,7 +83,7 @@ async function captured(fn) {
   let value;
   let error = null;
   try {
-    value = await fn();
+    value = virtual ? await settleVirtually(fn()) : await fn();
   } catch (caught) {
     error = caught ?? new Error("undefined was thrown");
   } finally {
@@ -95,6 +102,22 @@ function micros(amount, perUnit) {
   const us = amount * perUnit;
   if (!(us > 0)) return 0; // also NaN
   return us >= MAX_DELAY_US ? MAX_DELAY_US : Math.floor(us + 0.5);
+}
+
+const realSetImmediate = setImmediate;
+const drainMicrotasks = () => new Promise((resolve) => realSetImmediate(resolve));
+
+async function settleVirtually(value) {
+  if (value === null || (typeof value !== "object" && typeof value !== "function") || typeof value.then !== "function") {
+    return value;
+  }
+  const promise = Promise.resolve(value);
+  let settled = false;
+  promise.then(() => (settled = true), () => (settled = true));
+  for (;;) {
+    await drainMicrotasks();
+    if (settled || !clock.runNext()) return await promise;
+  }
 }
 
 class FakeClock {
@@ -129,6 +152,26 @@ class FakeClock {
   }
   sleep(seconds) {
     this.advance(seconds);
+  }
+  // Harness only: run the next timer, moving time to it; false when none is left.
+  runNext() {
+    const timer = this.#timers.shift();
+    if (!timer) return false;
+    this.#now = Math.max(this.#now, timer.due);
+    timer.fn();
+    return true;
+  }
+  // Harness only (advance steps): like advance, letting promise callbacks run
+  // between timers so async code sees each timer's time.
+  async advanceSettling(seconds) {
+    const target = this.#now + micros(seconds, 1e6);
+    for (;;) {
+      await drainMicrotasks();
+      if (!this.#timers.length || this.#timers[0].due > target) break;
+      this.runNext();
+    }
+    this.#now = Math.max(this.#now, target);
+    await drainMicrotasks();
   }
   // Move time forward, running each due timer at its own time (ties: first set, first run).
   advance(seconds) {
@@ -186,7 +229,7 @@ function encode(value) {
 
 async function runFunction(entry, test) {
   clock.reset();
-  const call = await captured(() => entry(...buildArgs(test.args)));
+  const call = await captured(() => entry(...buildArgs(test.args)), true);
   if (call.error) return { outcome: { ok: false, error: describe(call.error) }, stdout: call.stdout };
   const { encoded, problem } = encode(call.value);
   if (problem) return { outcome: { ok: false, error: problem }, stdout: call.stdout };
@@ -194,7 +237,7 @@ async function runFunction(entry, test) {
 }
 
 // Every step in order on one fresh instance; stops at the first step that throws.
-async function runSteps(Entry, test) {
+async function runSteps(Entry, test, voidMethods) {
   clock.reset();
   let instance = null;
   const encoded = [];
@@ -205,7 +248,7 @@ async function runSteps(Entry, test) {
     let run;
     if ("advance" in step) {
       label = `step ${k} (advance ${step.advance} s)`;
-      run = () => clock.advance(step.advance);
+      run = () => clock.advanceSettling(step.advance);
     } else if (step.call === "constructor") {
       label = `step ${k} (constructor)`;
       run = () => {
@@ -219,9 +262,10 @@ async function runSteps(Entry, test) {
         return method.apply(instance, buildArgs(step.args));
       };
     }
-    const call = await captured(run);
+    const isAdvance = "advance" in step;
+    const call = await captured(run, !isAdvance);
     stdout += call.stdout;
-    const isMethod = !("advance" in step) && step.call !== "constructor";
+    const isMethod = !isAdvance && step.call !== "constructor" && !voidMethods.has(step.call);
     const { encoded: piece, problem } = call.error ? {} : encode(isMethod ? call.value : null);
     let error = call.error ? describe(call.error) : problem;
     if (!error && (size += piece.length + 1) > VALUE_LIMIT) {
@@ -256,7 +300,7 @@ async function main() {
   }
 
   for (const [index, test] of job.tests.entries()) {
-    const run = isClass ? await runSteps(entry, test) : await runFunction(entry, test);
+    const run = isClass ? await runSteps(entry, test, new Set(job.void_methods ?? [])) : await runFunction(entry, test);
     const stdout = (index === 0 ? load.stdout : "") + run.stdout;
     emit(RESULT, { index: test.index, name: test.name, ...run.outcome, stdout }, run.encoded);
   }

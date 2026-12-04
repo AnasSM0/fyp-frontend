@@ -473,11 +473,23 @@ def choose_best_question(
             and question_bucket(question.question_type, question.category, question.question_text) == "coding"
             and execution_spec(question) is not None
         ]
-        # Same-role runnable questions first; general ones only when the role has none.
-        # Scores alone do not ensure this: with no tag overlap, same-role (4+3+1) and
-        # general (1+3+1) both fall inside the max_score - 3 window below.
+        # Preference, in freshness order: fresh same-role, fresh general, then reused
+        # (same-role first). Scores alone do not ensure the role preference: with no tag
+        # overlap, same-role (4+3+1) and general (1+3+1) both fall inside the
+        # max_score - 3 window below. Freshness comes first so a role whose runnables were
+        # all used before still gets a fresh general runnable when reuse is not allowed.
         same_role = [question for question in runnable if question.role == role]
-        if same_role:
+        fresh_same_role = [question for question in same_role if question.id not in avoid_ids]
+        fresh_runnable = [question for question in runnable if question.id not in avoid_ids]
+        if fresh_same_role:
+            candidates = fresh_same_role
+        elif fresh_runnable:
+            logger.info(
+                "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=%s",
+                "no_fresh_same_role_runnable_using_general" if same_role else "no_same_role_runnable_using_general",
+            )
+            candidates = fresh_runnable
+        elif same_role:
             candidates = same_role
         elif runnable:
             candidates = runnable

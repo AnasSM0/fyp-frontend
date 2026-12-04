@@ -159,6 +159,31 @@ def test_coding_slot_prefers_same_role_runnable_over_general() -> None:
     assert len(picks) > 1  # still varied by seed
 
 
+def test_coding_slot_uses_fresh_general_when_same_role_runnables_are_used(caplog) -> None:
+    frontend = [make_coding_question(f"frontend-runnable-{i}", SPEC, role="frontend") for i in range(2)]
+    general = [make_coding_question(f"general-runnable-{i}", SPEC, role="general") for i in range(2)]
+    plain = make_coding_question("frontend-plain", None, role="frontend")
+    used = {question.id for question in frontend}
+    general_ids = {question.id for question in general}
+
+    def choose(seed: str, allow_reused: bool, avoid: set[str]):
+        return choose_best_question(
+            [plain, *frontend, *general], set(), "frontend", "intermediate", set(), None,
+            avoid_ids=avoid, selection_seed=seed, required_bucket="coding", allow_reused=allow_reused,
+        )
+
+    with caplog.at_level("INFO"):
+        for index in range(50):
+            chosen = choose(f"seed-{index}", False, used)
+            assert chosen is not None and chosen.id in general_ids
+    assert "no_fresh_same_role_runnable_using_general" in caplog.text
+    # Every runnable used before: reuse prefers same-role, and no reuse gives None as before.
+    everything = used | general_ids
+    for index in range(50):
+        assert choose(f"seed-{index}", True, everything).id.startswith("frontend-runnable-")
+    assert choose("seed-0", False, everything) is None
+
+
 def test_real_bank_frontend_coding_slot_stays_in_role(monkeypatch) -> None:
     monkeypatch.setattr(question_bank_seed.get_settings(), "question_bank_include_generated", True)
     bank = [QuestionBank(**item) for item in full_question_bank()]

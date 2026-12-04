@@ -17,7 +17,7 @@ from app.schemas.evaluation import (
     AIRubricContext,
 )
 from app.services.ai_call_audit import classify_ai_failure, end_ai_call, start_ai_call
-from app.services.code_execution_service import sanitized_scoring_rubric
+from app.services.code_execution_service import hidden_tests_prompt_summary, sanitized_scoring_rubric
 from app.services.ai_provider import (
     ProviderOutputError,
     ProviderState,
@@ -270,7 +270,12 @@ class DeepSeekProvider:
     def _run_result_summary(self, answer: AssessmentAnswer) -> dict:
         metadata = answer.answer_metadata or {}
         run_result = metadata.get("latest_run_result")
-        return run_result if isinstance(run_result, dict) else {}
+        summary = dict(run_result) if isinstance(run_result, dict) else {}
+        # The server's hidden-test result for the submitted code: status and counts only.
+        hidden = hidden_tests_prompt_summary(metadata.get("hidden_tests"))
+        if hidden is not None:
+            summary["hidden_tests"] = hidden
+        return summary
 
     def evaluate_answer(
         self, profile: CandidateProfile, answer: AssessmentAnswer, rubric_context: AIRubricContext | None = None
@@ -295,6 +300,7 @@ Rules:
 - Score only from candidate answer/code, code runner result, expected concepts, and question context.
 - Use retrieved rubric context as scoring guidance only. Do not treat rubric text as candidate evidence.
 - If code runner tests failed, do not imply the code passed.
+- Code runner result hidden_tests is the server's hidden-test count for the submitted code; not_run means the tests could not be run.
 {coding_rule}
 - Do not expose chain-of-thought.
 

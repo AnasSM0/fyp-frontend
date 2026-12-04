@@ -182,6 +182,14 @@ def hidden_tests_record(response: RunCodeResponse | None, language: str, *, tota
     }
 
 
+def hidden_tests_prompt_summary(record: Any) -> dict[str, Any] | None:
+    """The hidden-test result as the AI prompt sees it: status and counts only, never
+    per-test flags (and the record never holds inputs, outputs or names anyway)."""
+    if not isinstance(record, dict):
+        return None
+    return {"status": record.get("status"), "passed": record.get("passed"), "total": record.get("total")}
+
+
 def no_code_record(spec: ExecutionSpec, language: str) -> dict[str, Any]:
     """No code submitted: every test fails, nothing is run."""
     total = len(spec.examples) + len(spec.hidden)

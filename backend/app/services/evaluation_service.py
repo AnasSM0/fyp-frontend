@@ -37,6 +37,7 @@ from app.services.code_execution_service import (
     TESTS_NOT_RUN_NOTE,
     execution_spec,
     full_run_budget_s,
+    hidden_tests_prompt_summary,
     run_hidden_tests,
 )
 from app.services.ai_provider import (
@@ -1284,9 +1285,12 @@ def compact_string_list(values, *, limit: int, item_max_chars: int = 80) -> list
     return result
 
 
-def compact_code_run_summary(latest_run_result) -> dict | None:
+def compact_code_run_summary(latest_run_result, hidden_tests=None) -> dict | None:
+    """The examples run (when Run was pressed on the submitted code) and the server's
+    hidden-test result for the AI prompt: status and counts only for the hidden tests."""
+    hidden = hidden_tests_prompt_summary(hidden_tests)
     if not isinstance(latest_run_result, dict):
-        return None
+        return {"hidden_tests": hidden} if hidden is not None else None
     failed = []
     for item in latest_run_result.get("test_results") or []:
         if isinstance(item, dict) and not item.get("passed"):
@@ -1308,6 +1312,7 @@ def compact_code_run_summary(latest_run_result) -> dict | None:
         "runtime_ms": latest_run_result.get("runtime_ms"),
         "message": trim_text(latest_run_result.get("message"), 160),
         "failed_tests": failed,
+        **({"hidden_tests": hidden} if hidden is not None else {}),
     }
 
 
@@ -1430,7 +1435,9 @@ def build_batch_evaluation_payload(
                     "answer_status": answer_status_for(answer),
                     "answer_text": trim_text(answer.answer_text, ANSWER_PROMPT_MAX_CHARS),
                     "code_text": trim_text(answer.code_text, CODE_PROMPT_MAX_CHARS, preserve_whitespace=True),
-                    "code_run_summary": compact_code_run_summary(answer_metadata.get("latest_run_result")),
+                    "code_run_summary": compact_code_run_summary(
+                        answer_metadata.get("latest_run_result"), answer_metadata.get("hidden_tests")
+                    ),
                     "mcq_selected_option": answer_metadata.get("selected_option_id"),
                     "mcq_is_correct": objective_result.get("is_correct") if objective_result else None,
                     "objective_result": objective_result,

@@ -41,7 +41,7 @@ TS_ADD = "function add(a: number, b: number): number {\n  return a + b;\n}\n"
 @pytest.fixture(autouse=True)
 def warm_pool():
     """Timing assertions start from a ready container, as in the running app."""
-    docker_runner.warm_pool(["python", "javascript"], wait=True)
+    docker_runner.warm_pool(["python", "javascript", "java", "cpp"], wait=True)
     yield
 
 
@@ -292,7 +292,7 @@ def test_vanished_idle_container_is_replaced():
 def test_runner_status_reports_built_languages():
     status = docker_runner.runner_status()
     assert status["status"] == "ready"
-    assert {"python", "javascript", "typescript"} <= set(status["languages"])
+    assert {"python", "javascript", "typescript", "java", "cpp"} <= set(status["languages"])
 
 
 def test_container_removed_after_run():
@@ -315,3 +315,326 @@ def test_container_removed_after_run():
             break
         time.sleep(0.5)
     assert remaining == []
+
+
+# ---- Java and C++ ------------------------------------------------------------------
+
+COMPILED_SPEC = parse_execution_spec(
+    {
+        "kind": "function",
+        "function_name": "add",
+        "signature": ADD_SPEC.signature,
+        "languages": ["java", "cpp"],
+        "examples": ADD_SPEC.examples,
+    }
+)
+
+JAVA_ADD = "class Solution {\n    public int add(int a, int b) {\n        return a + b;\n    }\n}\n"
+CPP_ADD = "long add(long a, long b) {\n    return a + b;\n}\n"
+
+
+def _java(body: str, *, returns: str = "int", params: str = "int a, int b", imports: str = "") -> str:
+    """A Java ``Solution`` whose ``add`` method has ``body``."""
+    return f"{imports}\nclass Solution {{\n    public {returns} add({params}) {{\n{body}\n    }}\n}}\n"
+
+
+def _cpp(body: str, *, returns: str = "long", params: str = "long a, long b") -> str:
+    return f"#include <bits/stdc++.h>\nusing namespace std;\n{returns} add({params}) {{\n{body}\n}}\n"
+
+
+def test_java_add_passes():
+    result = run_tests(COMPILED_SPEC, "java", JAVA_ADD, TESTS)
+    assert result.status == "passed", result
+    assert result.passed_count == 2
+    assert [t.name for t in result.test_results] == ["small", "negative"]
+
+
+def test_cpp_add_passes():
+    result = run_tests(COMPILED_SPEC, "cpp", CPP_ADD, TESTS)
+    assert result.status == "passed", result
+    assert result.passed_count == 2
+    assert [t.name for t in result.test_results] == ["small", "negative"]
+
+
+def test_java_static_method_and_int_overflow_input():
+    code = "public class Solution {\n    public static int add(int a, int b) { return a + b; }\n}\n"
+    tests = TESTS + [{"name": "too big", "args": {"a": 2**40, "b": 1}, "expected": 2**40 + 1}]
+    result = run_tests(COMPILED_SPEC, "java", code, tests)
+    assert [t.passed for t in result.test_results] == [True, True, False], result
+    assert "bad test input" in result.test_results[2].error
+
+
+TALLY_SPEC = parse_execution_spec(
+    {
+        "kind": "function",
+        "function_name": "tally",
+        "signature": {"params": [{"name": "nums", "type": "list<int>"}], "returns": "map<string,int>"},
+        "languages": ["java", "cpp"],
+        "examples": [
+            {"name": "mixed", "args": {"nums": [1, 2, 3, 4, 5]}, "expected": {"even": 2, "odd": 3}},
+            {"name": "empty", "args": {"nums": []}, "expected": {"even": 0, "odd": 0}},
+        ],
+    }
+)
+
+
+def test_java_list_and_map_types():
+    code = """import java.util.*;
+
+class Solution {
+    public Map<String, Integer> tally(List<Integer> nums) {
+        Map<String, Integer> counts = new HashMap<>();
+        counts.put("even", 0);
+        counts.put("odd", 0);
+        for (int n : nums) counts.merge(n % 2 == 0 ? "even" : "odd", 1, Integer::sum);
+        return counts;
+    }
+}
+"""
+    result = run_tests(TALLY_SPEC, "java", code, TALLY_SPEC.examples)
+    assert result.status == "passed", result
+    assert json.loads(result.test_results[0].actual_output) == {"even": 2, "odd": 3}
+
+
+def test_cpp_list_and_map_types():
+    code = """#include <bits/stdc++.h>
+using namespace std;
+map<string, long> tally(const vector<long>& nums) {
+    map<string, long> counts{{"even", 0}, {"odd", 0}};
+    for (long n : nums) counts[n % 2 == 0 ? "even" : "odd"]++;
+    return counts;
+}
+"""
+    result = run_tests(TALLY_SPEC, "cpp", code, TALLY_SPEC.examples)
+    assert result.status == "passed", result
+
+
+SUMMARY_SPEC = parse_execution_spec(
+    {
+        "kind": "function",
+        "function_name": "summarize",
+        "signature": {
+            "params": [{"name": "nums", "type": "list<int>"}, {"name": "limit", "type": "int?"}],
+            "returns": "object{items:list<int>,total:int}",
+        },
+        "languages": ["java", "cpp"],
+        "examples": [
+            {"name": "sorted", "args": {"nums": [3, 1, 2], "limit": None}, "expected": {"items": [1, 2, 3], "total": 6}},
+            {"name": "limited", "args": {"nums": [3, 1, 2], "limit": 2}, "expected": {"items": [1, 2], "total": 3}},
+        ],
+    }
+)
+
+
+def test_cpp_object_return():
+    code = """#include <bits/stdc++.h>
+using namespace std;
+Result summarize(vector<long> nums, optional<long> limit) {
+    sort(nums.begin(), nums.end());
+    if (limit && (size_t)*limit < nums.size()) nums.resize(*limit);
+    long total = accumulate(nums.begin(), nums.end(), 0L);
+    return Result{nums, total};
+}
+"""
+    result = run_tests(SUMMARY_SPEC, "cpp", code, SUMMARY_SPEC.examples)
+    assert result.status == "passed", result
+    assert json.loads(result.test_results[0].actual_output) == {"items": [1, 2, 3], "total": 6}
+
+
+def test_java_object_return():
+    code = """import java.util.*;
+
+class Solution {
+    Result summarize(List<Integer> nums, Optional<Integer> limit) {
+        List<Integer> items = new ArrayList<>(nums);
+        Collections.sort(items);
+        if (limit.isPresent() && limit.get() < items.size()) items = items.subList(0, limit.get());
+        int total = 0;
+        for (int n : items) total += n;
+        return new Result(items, total);
+    }
+}
+"""
+    result = run_tests(SUMMARY_SPEC, "java", code, SUMMARY_SPEC.examples)
+    assert result.status == "passed", result
+
+
+def test_java_compile_error():
+    result = run_tests(COMPILED_SPEC, "java", _java("        return a + ;"), TESTS)
+    assert result.status == "compile_error", result
+    assert result.passed_count == 0
+    assert "Solution.java" in result.message
+    assert "/work" not in result.message
+
+
+def test_cpp_compile_error():
+    result = run_tests(COMPILED_SPEC, "cpp", _cpp("    return a + ;"), TESTS)
+    assert result.status == "compile_error", result
+    assert result.passed_count == 0
+    assert "solution.cpp" in result.message
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        ("java", "class Solution {\n    public int plus(int a, int b) { return a + b; }\n}\n"),
+        ("java", "class Solution {\n    static { if (true) throw new RuntimeException(\"boom\"); }\n"
+                 "    public int add(int a, int b) { return a + b; }\n}\n"),
+        ("cpp", "long plus(long a, long b) { return a + b; }\n"),
+    ],
+    ids=["java-missing", "java-load-error", "cpp-missing"],
+)
+def test_compiled_code_that_does_not_load_is_compile_error(language, code):
+    tests = TESTS + [{"name": "raises", "args": {"a": 1, "b": 0}, "raises": True}]
+    result = run_tests(COMPILED_SPEC, language, code, tests)
+    assert result.status == "compile_error", result
+    assert result.passed_count == 0
+
+
+def test_compiled_output_is_captured_per_test():
+    java = run_tests(COMPILED_SPEC, "java", _java('        System.out.println("sum " + (a + b));\n        return a + b;'), TESTS)
+    cpp = run_tests(COMPILED_SPEC, "cpp", _cpp('    printf("sum %ld\\n", a + b);\n    cout << "via cout" << endl;\n    return a + b;'), TESTS)
+    for result in (java, cpp):
+        assert result.status == "passed", result
+        assert "sum 3" in result.stdout and "sum -3" in result.stdout
+    assert "via cout" in cpp.stdout
+
+
+def test_compiled_huge_output_is_truncated():
+    java = run_tests(COMPILED_SPEC, "java", _java('        for (int i = 0; i < 200000; i++) System.out.println("spam spam spam");\n        return a + b;'), TESTS)
+    cpp = run_tests(COMPILED_SPEC, "cpp", _cpp('    for (int i = 0; i < 2000000; i++) puts("spam spam spam");\n    return a + b;'), TESTS)
+    for result in (java, cpp):
+        assert result.status == "passed", result
+        assert len(result.stdout) <= 64 * 1024
+        assert "truncated" in result.stdout
+
+
+def test_java_infinite_loop_times_out():
+    start = time.monotonic()
+    result = run_tests(COMPILED_SPEC, "java", _java("        while (true) { }"), TESTS)
+    elapsed = time.monotonic() - start
+    assert result.status == "timeout", result
+    assert result.passed_count == 0
+    assert elapsed < 12, elapsed
+
+
+def test_cpp_infinite_loop_times_out():
+    start = time.monotonic()
+    result = run_tests(COMPILED_SPEC, "cpp", _cpp("    volatile long x = 0;\n    while (true) x++;"), TESTS)
+    assert result.status == "timeout", result
+    assert time.monotonic() - start < 12
+
+
+def test_cpp_segfault_is_a_clear_error():
+    # ``int* volatile`` keeps -O2 from proving the pointer null (and emitting a trap instead).
+    code = _cpp("    if (a < 0) { int* volatile p = nullptr; return *p; }\n    return a + b;")
+    result = run_tests(COMPILED_SPEC, "cpp", code, TESTS)
+    # The crash handler reports the crashing (last) test, so every test has a result.
+    assert result.status == "failed", result
+    first, second = result.test_results
+    assert first.passed is True
+    assert second.passed is False
+    assert "segmentation fault" in second.error.lower()
+
+
+def test_cpp_exception_fails_only_that_test():
+    code = _cpp('    if (a < 0) throw std::invalid_argument("negative");\n    return a + b;')
+    result = run_tests(COMPILED_SPEC, "cpp", code, TESTS)
+    assert result.status == "failed", result
+    assert "negative" in result.test_results[1].error
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        ("java", _java("        return a < 0 ? deep(a, 0) : a + b;\n    }\n    int deep(int a, int n) {\n        return deep(a, n + 1) + 1;")),
+        ("cpp", "long deep(long n) { volatile char pad[256]; pad[0] = 1; return deep(n + 1) + pad[0]; }\n"
+                "long add(long a, long b) { return a < 0 ? deep(0) : a + b; }\n"),
+    ],
+    ids=["java", "cpp"],
+)
+def test_stack_overflow_fails_cleanly(language, code):
+    result = run_tests(COMPILED_SPEC, language, code, TESTS)
+    assert result.status in {"failed", "error"}, result
+    assert result.test_results[0].passed is True
+    assert result.test_results[1].passed is False
+
+
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        ("java", _java("        long[][] hog = new long[1000][];\n        for (int i = 0; i < hog.length; i++) hog[i] = new long[1 << 20];\n        return hog.length;")),
+        ("cpp", _cpp("    vector<vector<long>> hog;\n    for (int i = 0; i < 1000; i++) hog.emplace_back(1 << 20, 1);\n    return hog.size();")),
+        ("java", _java("        while (true) new Thread(() -> { try { Thread.sleep(60000); } catch (InterruptedException e) { } }).start();")),
+        ("cpp", _cpp("    while (true) fork();")),
+    ],
+    ids=["java-memory", "cpp-memory", "java-thread-bomb", "cpp-fork-bomb"],
+)
+def test_compiled_resource_abuse_is_contained(language, code):
+    start = time.monotonic()
+    result = run_tests(COMPILED_SPEC, language, code, TESTS)
+    assert result.status in {"failed", "error", "timeout"}, result
+    assert result.passed_count == 0
+    assert time.monotonic() - start < 25
+    follow_up = run_tests(COMPILED_SPEC, language, JAVA_ADD if language == "java" else CPP_ADD, TESTS)
+    assert follow_up.status == "passed", follow_up
+
+
+def test_compiled_values_round_trip_exactly():
+    spec = parse_execution_spec(
+        {
+            "kind": "function",
+            "function_name": "echo",
+            "signature": {"params": [{"name": "big", "type": "int"}, {"name": "x", "type": "float"}], "returns": "list<float>"},
+            "languages": ["java", "cpp"],
+            "examples": [],
+        }
+    )
+    tests = [{"name": "precise", "args": {"big": 1, "x": 0.1}, "expected": [9007199254740993, 0.30000000000000004, 0.1]}]
+    java = "import java.util.*;\nclass Solution {\n    List<Object> echo(int big, double x) {\n" \
+           "        return List.of(9007199254740993L, 0.1 + 0.2, x);\n    }\n}\n"
+    cpp = "#include <bits/stdc++.h>\nstd::tuple<long, double, double> echo(long big, double x) {\n" \
+          "    return {9007199254740993L, 0.1 + 0.2, x};\n}\n"
+    for language, code in (("java", java), ("cpp", cpp)):
+        result = run_tests(spec, language, code, tests)
+        assert result.status == "passed", result
+        assert result.test_results[0].actual_output == "[9007199254740993, 0.30000000000000004, 0.1]"
+
+
+def test_compiled_odd_strings_round_trip():
+    spec = parse_execution_spec(
+        {
+            "kind": "function",
+            "function_name": "shout",
+            "signature": {"params": [{"name": "s", "type": "string"}], "returns": "string"},
+            "languages": ["java", "cpp"],
+            "examples": [],
+        }
+    )
+    text = 'quote " back \\ tab \t nl \n sep \u2028 emoji \U0001F600 é'
+    tests = [{"name": "odd", "args": {"s": text}, "expected": text + "!"}]
+    java = 'class Solution {\n    String shout(String s) { return s + "!"; }\n}\n'
+    cpp = '#include <string>\nstd::string shout(const std::string& s) { return s + "!"; }\n'
+    for language, code in (("java", java), ("cpp", cpp)):
+        result = run_tests(spec, language, code, tests)
+        assert result.status == "passed", result
+
+
+def _assert_warm_run_under_4s(language: str, code: str) -> None:
+    run_tests(COMPILED_SPEC, language, code, TESTS)  # warm-up: page cache, class-data archive
+    # As in the app between a candidate's runs: the pool has a started container ready
+    # (back-to-back runs faster than a cold start wait for one).
+    docker_runner.warm_pool([language], wait=True)
+    start = time.monotonic()
+    result = run_tests(COMPILED_SPEC, language, code, TESTS)
+    elapsed = time.monotonic() - start
+    assert result.status == "passed", result
+    assert elapsed < 4, elapsed
+
+
+def test_java_runs_under_4s_warm():
+    _assert_warm_run_under_4s("java", JAVA_ADD)
+
+
+def test_cpp_runs_under_4s_warm():
+    _assert_warm_run_under_4s("cpp", CPP_ADD)

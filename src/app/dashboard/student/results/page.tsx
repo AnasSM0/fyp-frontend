@@ -40,6 +40,7 @@ import {
   getAssessmentReportStatus,
   retryAssessmentReport,
 } from "@/lib/api/assessment-service";
+import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import {
   canUseProfileDemoFallback,
@@ -148,15 +149,19 @@ function questionReviews(
         evaluation.reasoning_depth,
         evaluation.code_quality,
       ].filter((value): value is number => typeof value === "number");
-      const score = clampScore(
+      const coding = codingSplit(question);
+      const aiScore = clampScore(
         scoreParts.length
           ? scoreParts.reduce((sum, value) => sum + value, 0) / scoreParts.length
           : data.overallScore,
         data.overallScore
       );
+      // A runnable coding question's score is the backend's 70% hidden tests + 30% AI.
+      const score = coding?.combined != null ? clampScore(coding.combined, aiScore) : aiScore;
       return {
         question: typeof question.question_text === "string" ? question.question_text : `Question ${index + 1}`,
         score,
+        coding,
         skill: typeof question.category === "string" ? question.category.replaceAll("_", " ") : "Assessment skill",
         wentWell: answerStatus === "answered"
           ? (covered.length ? covered.join(", ") : feedback)
@@ -178,6 +183,7 @@ function questionReviews(
     wentWell: item.summary,
     missing: item.ai,
     improve: "Use concrete examples, name tradeoffs, and connect the answer to the role.",
+    coding: null as CodingSplit | null,
   }));
 }
 
@@ -911,7 +917,15 @@ export default function ResultsPage() {
                     className="flex w-full items-start gap-4 px-5 py-4 text-left"
                   >
                     <span className="mt-0.5 text-[13px] text-[var(--color-text-secondary)] tabular-nums">Q{index + 1}</span>
-                    <span className="flex-1 text-sm font-semibold leading-6">{item.question}</span>
+                    <span className="flex-1">
+                      <span className="block text-sm font-semibold leading-6">{item.question}</span>
+                      {item.coding && (
+                        <span data-testid="coding-split" className="mt-1 block text-[13px] leading-5 text-[var(--color-text-secondary)] tabular-nums">
+                          {hiddenTestsLabel(item.coding)}
+                          {item.coding.aiPart !== null && <> · AI part {item.coding.aiPart}/100</>}
+                        </span>
+                      )}
+                    </span>
                     <span className="shrink-0 text-[15px] font-semibold tabular-nums">{item.score}/100</span>
                     {open ? <ChevronUp className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden /> : <ChevronDown className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden />}
                   </button>

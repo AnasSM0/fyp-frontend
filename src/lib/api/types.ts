@@ -943,6 +943,12 @@ export interface TranscriptItem {
   duration_seconds: number | null;
   verified_run_result: { status: string; passed_count: number; total_count: number; runtime_ms: number } | null;
   score: number | null;
+  /** A runnable coding question: hidden-test counts (never their contents) and the 70/30 split. */
+  code_tests?: { status: string; passed: number | null; total: number | null; ai_only: boolean; note?: string } | null;
+  tests_passed?: number | null;
+  tests_total?: number | null;
+  ai_part?: number | null;
+  combined?: number | null;
   feedback: string | null;
   evidence_found: string[];
   missing_concepts: string[];

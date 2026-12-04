@@ -10,6 +10,18 @@ import {
   recruiterMarketplaceErrorMessage,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateTranscript, RecruiterCandidateProfile } from "@/lib/api/types";
+import { codingSplit, hiddenTestsLabel } from "@/lib/coding-split";
+
+function CodingSplitLine({ item }: { item: CandidateTranscript["items"][number] }) {
+  const coding = codingSplit(item);
+  if (!coding) return null;
+  return (
+    <p className="text-[12px] text-slate-600">
+      {hiddenTestsLabel(coding)}
+      {coding.aiPart !== null && <> · AI part {coding.aiPart}/100</>}
+    </p>
+  );
+}
 
 /** One-page technical report (proposal §5), printable to PDF from the browser. */
 export default function CandidateTechnicalReportPage() {
@@ -97,6 +109,7 @@ export default function CandidateTechnicalReportPage() {
                   Server-verified tests: {item.verified_run_result.passed_count}/{item.verified_run_result.total_count} passed
                 </p>
               )}
+              <CodingSplitLine item={item} />
               {item.feedback && <p className="text-[12px] text-slate-600">AI review: {item.feedback}</p>}
             </div>
           ))}

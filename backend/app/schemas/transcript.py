@@ -14,6 +14,12 @@ class TranscriptItem(BaseModel):
     duration_seconds: int | None = None
     verified_run_result: dict | None = None
     score: float | None = None
+    # A runnable coding question: hidden-test counts (never their contents) and the 70/30 split.
+    code_tests: dict | None = None
+    tests_passed: int | None = None
+    tests_total: int | None = None
+    ai_part: int | None = None
+    combined: int | None = None
     feedback: str | None = None
     evidence_found: list = Field(default_factory=list)
     missing_concepts: list = Field(default_factory=list)

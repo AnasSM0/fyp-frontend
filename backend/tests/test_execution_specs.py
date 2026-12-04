@@ -101,20 +101,20 @@ def test_bad_spec_files_fail_loudly(spec_dir: Path) -> None:
     wrong_role.unlink()
 
 
-def make_coding_question(question_id: str, execution: dict | None) -> QuestionBank:
+def make_coding_question(question_id: str, execution: dict | None, role: str = "backend") -> QuestionBank:
     rubric = {"requires_code": True, "excellent": "x", "adequate": "y", "poor": "z"}
     if execution is not None:
         rubric["execution"] = {**execution, "execution_supported": True}
     return QuestionBank(
-        id=question_id, role="backend", category="technical_fundamentals", tech_stack=["Python"],
+        id=question_id, role=role, category="technical_fundamentals", tech_stack=["Python"],
         difficulty="intermediate", question_type="coding", question_text=f"{question_id}: write a function that scales a list.",
         expected_concepts=["a", "b"], scoring_rubric=rubric, time_limit_seconds=600, follow_up_templates=[],
     )
 
 
-def pick(questions, seed: str, bucket: str = "coding"):
+def pick(questions, seed: str, bucket: str = "coding", role: str = "backend"):
     return choose_best_question(
-        questions, set(), "backend", "intermediate", set(), None, selection_seed=seed, required_bucket=bucket
+        questions, set(), role, "intermediate", set(), None, selection_seed=seed, required_bucket=bucket
     )
 
 
@@ -132,6 +132,17 @@ def test_coding_slot_falls_back_when_role_has_no_runnable_question() -> None:
     questions = [make_coding_question("coding-a", None), make_coding_question("coding-b", None)]
     assert {pick(questions, f"seed-{i}").id for i in range(20)} <= {"coding-a", "coding-b"}
     assert pick(questions, "seed-0") is not None
+
+
+def test_runnable_filter_is_scoped_to_the_interview_role() -> None:
+    runnable = make_coding_question("backend-runnable", SPEC, role="backend")
+    plain_backend = make_coding_question("backend-plain", None, role="backend")
+    plain_db = [make_coding_question(f"database-plain-{i}", None, role="database") for i in range(3)]
+    questions = [runnable, plain_backend, *plain_db]
+    for index in range(20):
+        assert pick(questions, f"seed-{index}", role="backend").id == "backend-runnable"
+        # database has no runnable question: it falls back to its own plain ones, never backend's
+        assert pick(questions, f"seed-{index}", role="database").id.startswith("database-plain-")
 
 
 def test_runnable_filter_only_applies_to_coding_slot() -> None:

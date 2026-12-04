@@ -472,13 +472,14 @@ def choose_best_question(
         runnable = [
             question
             for question in candidates
-            if question_bucket(question.question_type, question.category, question.question_text) == "coding"
+            if question.role in (role, "general")  # the role match question_score rewards
+            and question_bucket(question.question_type, question.category, question.question_text) == "coding"
             and execution_spec(question) is not None
         ]
         if runnable:
             candidates = runnable
         else:
-            logger.info("[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=no_runnable_candidates")
+            logger.info("[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=no_runnable_candidates_for_role")
     if required_category:
         category_candidates = [question for question in candidates if question.category == required_category]
         if category_candidates:

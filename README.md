@@ -53,7 +53,7 @@ docker compose up -d db
 .\.venv\Scripts\python.exe -m app.seed.rag_documents import data/rag/xlr8hire_core_rag_dataset.json --no-embeddings
 .\.venv\Scripts\python.exe -m app.seed.search_demo_data
 .\.venv\Scripts\python.exe -m app.seed.rebuild_embeddings
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload   # drop --reload for the demo (one worker, see docs/RUNNER.md)
 ```
 
 In another terminal, from the repository root: `npm run dev`. The app runs on

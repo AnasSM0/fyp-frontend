@@ -294,7 +294,7 @@ class _Run:
 def _plan_run(tests: list[dict]) -> _Run:
     role = f"run_{uuid.uuid4().hex}"
     databases = [f"{role}_{i}" if test.get("seed_sql") else role for i, test in enumerate(tests)]
-    return _Run(role=role, password=secrets.token_hex(24), databases=databases or [role],
+    return _Run(role=role, password=secrets.token_hex(24), databases=databases,
                 created=[role, *sorted(set(databases) - {role}, key=databases.index)])
 
 
@@ -511,6 +511,8 @@ def _judge_outcome(tests: list[dict], outcome: _Outcome) -> RunCodeResponse:
 
 def run_sql_tests(spec: ExecutionSpec, query: str, tests: list[dict]) -> RunCodeResponse:
     """Run ``query`` against each test's freshly seeded database and compare the rows."""
+    if not tests:  # e.g. a question without hidden tests: nothing to run
+        return _response("passed", tests, [], "No tests to run")
     clean = _clean_query(query)
     if not clean.strip():
         return _not_run("error", tests, "Write a query first")

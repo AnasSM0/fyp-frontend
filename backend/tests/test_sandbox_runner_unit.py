@@ -158,6 +158,14 @@ def test_sql_empty_or_nul_query_is_an_error_without_a_run(query, monkeypatch):
     assert result.test_results[0].passed is False
 
 
+def test_sql_without_tests_runs_nothing(monkeypatch):
+    monkeypatch.setattr(sql_runner, "ensure_sql_sandbox", lambda: pytest.fail("must not start the server"))
+    result = sql_runner.run_sql_tests(SQL_SPEC, "SELECT 1", [])
+    assert result.status == "passed"
+    assert result.total_count == 0
+    assert result.stdout == ""
+
+
 def test_sql_result_rows_are_positional():
     rows = sql_runner._parse_result('{"rows":[{"a":1,"a":2.50,"j":{"x":[1,{"y":null}]},"?column?":"s"}]}')
     assert rows == {"rows": [[1, 2.5, {"x": [1, {"y": None}]}, "s"]]}

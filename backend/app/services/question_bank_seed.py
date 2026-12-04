@@ -876,6 +876,12 @@ QUESTION_BANK.extend(
 
 GENERATED_BANK_DIR = Path(__file__).resolve().parents[2] / "data" / "question_bank"
 EXECUTION_SPEC_DIR = Path(__file__).resolve().parents[2] / "data" / "execution"
+RAG_DATASET_DIR = Path(__file__).resolve().parents[2] / "data" / "rag"
+# Specs for RAG coding tasks (RagDocument rows, not QuestionBank rows) live in
+# EXECUTION_SPEC_DIR / RAG_SPEC_FOLDER / <rag record id>.json.
+RAG_SPEC_FOLDER = "rag"
+# RAG ids also allow ":", which a file name must not have (a drive or stream on Windows).
+_RAG_ID_RE = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 ALLOWED_ROLES = {"frontend", "backend", "full_stack", "ai_ml", "database", "general", "system_design"}
 ALLOWED_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
 ALLOWED_TYPES = {"text", "mcq", "scenario", "system_design", "coding", "communication", "code_reasoning"}
@@ -968,6 +974,15 @@ def _complete_bank() -> list[dict]:
     return list(QUESTION_BANK) + load_generated_questions(existing=QUESTION_BANK)
 
 
+def _read_spec_file(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        parse_execution_spec(data)
+    except (json.JSONDecodeError, SpecError) as exc:
+        raise ExecutionSpecFileError(f"{path}: {exc}") from exc
+    return data
+
+
 def load_execution_specs(directory: Path | None = None, bank: list[dict] | None = None) -> dict[str, dict]:
     """Read ``<directory>/<role>/<question_id>.json`` into ``{question_id: spec}``.
 
@@ -975,16 +990,15 @@ def load_execution_specs(directory: Path | None = None, bank: list[dict] | None 
     specs come ONLY from these repo files, never from the database, LLM output or any
     API. Anything wrong raises ``ExecutionSpecFileError`` with the file path: bad JSON,
     a spec that does not parse, a question id that is not in the bank, a role folder
-    that is not the question's role. Nothing is skipped silently."""
+    that is not the question's role. Nothing is skipped silently. The ``rag/`` folder
+    holds RAG task specs, not bank questions: see ``load_rag_execution_specs``."""
     directory = EXECUTION_SPEC_DIR if directory is None else directory
     known = {item["id"]: item for item in (_complete_bank() if bank is None else bank)}
     specs: dict[str, dict] = {}
     for path in sorted(directory.glob("*/*.json")):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            parse_execution_spec(data)
-        except (json.JSONDecodeError, SpecError) as exc:
-            raise ExecutionSpecFileError(f"{path}: {exc}") from exc
+        if path.parent.name == RAG_SPEC_FOLDER:
+            continue
+        data = _read_spec_file(path)
         question = known.get(path.stem)
         if question is None:
             raise ExecutionSpecFileError(f"{path}: no question with id {path.stem!r} in the question bank")
@@ -992,6 +1006,59 @@ def load_execution_specs(directory: Path | None = None, bank: list[dict] | None 
             raise ExecutionSpecFileError(f"{path}: question {path.stem!r} has role {question['role']!r}, not {path.parent.name!r}")
         specs[path.stem] = data
     return specs
+
+
+def _rag_records() -> dict:
+    """Every record in the repo RAG dataset files, by id. Each file is validated on its
+    own: the demo file and the core file share a few non-coding ids, which
+    ``load_rag_dataset_dir`` rejects."""
+    from app.services.rag_dataset import load_rag_dataset_file  # lazy: only RAG callers need it
+
+    records: dict = {}
+    for path in sorted(RAG_DATASET_DIR.glob("*.json")):
+        for record in load_rag_dataset_file(path).records:
+            records.setdefault(record.id, record)
+    return records
+
+
+def load_rag_execution_specs(directory: Path | None = None, records: dict | None = None) -> dict[str, dict]:
+    """Read ``<directory>/rag/<record_id>.json`` into ``{record_id: spec}`` for RAG coding tasks.
+
+    RAG tasks are RagDocument rows imported from ``data/rag/*.json``, not QuestionBank rows,
+    so their specs sit in their own folder and are keyed by the RAG record id. The trust
+    boundary is the same as for bank specs: repo files only, never the RagDocument row.
+    Raises ``ExecutionSpecFileError`` for a bad file, an id that is not a record in the
+    repo RAG dataset, or a record that is not a coding task."""
+    directory = EXECUTION_SPEC_DIR if directory is None else directory
+    records = _rag_records() if records is None else records
+    specs: dict[str, dict] = {}
+    for path in sorted((directory / RAG_SPEC_FOLDER).glob("*.json")):
+        data = _read_spec_file(path)
+        record = records.get(path.stem)
+        if record is None:
+            raise ExecutionSpecFileError(f"{path}: no RAG record with id {path.stem!r} in {RAG_DATASET_DIR}")
+        if record.question_type != "coding":
+            raise ExecutionSpecFileError(f"{path}: RAG record {path.stem!r} is a {record.question_type!r} record, not a coding task")
+        specs[path.stem] = data
+    return specs
+
+
+def rag_execution_spec(record_id: str | None) -> dict | None:
+    """The execution spec of one RAG coding task, or None when it is graded by the AI.
+
+    Read from the repo file ``EXECUTION_SPEC_DIR/rag/<record_id>.json`` only; the
+    RagDocument row (its rubric or metadata) is never a source of tests. An unusable
+    file is logged and treated as no spec, like an unusable bank spec at run time."""
+    if not isinstance(record_id, str) or not _RAG_ID_RE.fullmatch(record_id):
+        return None
+    path = EXECUTION_SPEC_DIR / RAG_SPEC_FOLDER / f"{record_id}.json"
+    if not path.is_file():
+        return None
+    try:
+        return _read_spec_file(path)
+    except ExecutionSpecFileError as exc:
+        logger.warning("[RAG_EXECUTION_SPEC_INVALID] %s", exc)
+        return None
 
 
 def _with_execution(items: list[dict], specs: dict[str, dict]) -> list[dict]:
@@ -1025,6 +1092,22 @@ def runnable_coding_counts() -> dict[str, dict[str, int]]:
         if "execution" in item["scoring_rubric"] and question_bucket(item["question_type"], item["category"], item["question_text"]) == "coding":
             counts[item["role"]][item["difficulty"]] += 1
     return counts
+
+
+def runnable_rag_coding_counts() -> dict[str, dict[str, int]]:
+    """``{role_family: {difficulty: n}}``: RAG coding tasks with a spec file.
+
+    Kept apart from ``runnable_coding_counts``: the curated plan's coding slot only ever
+    picks QuestionBank rows, so counting RAG tasks there would hide a bank shortfall. The
+    RAG plan (``enable_rag_assessment``) picks from these instead."""
+    records = _rag_records()
+    counts: dict[str, dict[str, int]] = {}
+    for record_id in load_rag_execution_specs(records=records):
+        record = records[record_id]
+        family = record.metadata.get("role_family") or "general"
+        counts.setdefault(family, {difficulty: 0 for difficulty in ("beginner", "intermediate", "advanced")})
+        counts[family][record.difficulty] += 1
+    return dict(sorted(counts.items()))
 
 
 def seed_question_bank(db: Session) -> int:

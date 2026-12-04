@@ -1,0 +1,290 @@
+{
+  "kind": "function",
+  "function_name": "validate_profile",
+  "signature": {
+    "params": [
+      {
+        "name": "profile",
+        "type": "object{gpa:float,skills:list<string>,tech_stack:list<string>,availability_status:string}"
+      }
+    ],
+    "returns": "object{valid:bool,errors:list<string>}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def validate_profile(profile):\n    # profile: {\"gpa\", \"skills\", \"tech_stack\", \"availability_status\"}\n    # Return {\"valid\": ..., \"errors\": [names of the invalid fields]}\n    raise NotImplementedError(\"validate_profile\")\n",
+    "javascript": "// profile: { gpa, skills, tech_stack, availability_status }\nfunction validate_profile(profile) {\n  // Return { valid, errors: [names of the invalid fields] }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type Profile = { gpa: number; skills: string[]; tech_stack: string[]; availability_status: string };\ntype Validation = { valid: boolean; errors: string[] };\n\nfunction validate_profile(profile: Profile): Validation {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Profile(double gpa, List<String> skills, List<String> tech_stack, String availability_status)\n// Provided: record Result(boolean valid, List<String> errors)\nclass Solution {\n    public Result validate_profile(Profile profile) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Profile { double gpa; std::vector<std::string> skills; std::vector<std::string> tech_stack;\n//                            std::string availability_status; };\n// Provided: struct Result { bool valid; std::vector<std::string> errors; };\nResult validate_profile(Profile profile) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "valid profile",
+      "args": [
+        {
+          "gpa": 3.4,
+          "skills": [
+            "Python"
+          ],
+          "tech_stack": [
+            "FastAPI"
+          ],
+          "availability_status": "open"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "invalid gpa and empty lists",
+      "args": [
+        {
+          "gpa": 4.7,
+          "skills": [],
+          "tech_stack": [],
+          "availability_status": "open"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "gpa",
+          "skills",
+          "tech_stack"
+        ]
+      }
+    },
+    {
+      "name": "unknown availability",
+      "args": [
+        {
+          "gpa": 2.9,
+          "skills": [
+            "API"
+          ],
+          "tech_stack": [
+            "FastAPI"
+          ],
+          "availability_status": "busy"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "availability_status"
+        ]
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "gpa boundaries are valid",
+      "args": [
+        {
+          "gpa": 4.0,
+          "skills": [
+            "SQL"
+          ],
+          "tech_stack": [
+            "PostgreSQL"
+          ],
+          "availability_status": "interviewing"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "gpa zero is valid",
+      "args": [
+        {
+          "gpa": 0.0,
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": [
+            "Docker"
+          ],
+          "availability_status": "paused"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "negative gpa is invalid",
+      "args": [
+        {
+          "gpa": -0.5,
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": [
+            "Docker"
+          ],
+          "availability_status": "open"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "gpa"
+        ]
+      }
+    },
+    {
+      "name": "gpa just above four is invalid",
+      "args": [
+        {
+          "gpa": 4.01,
+          "skills": [
+            "Go"
+          ],
+          "tech_stack": [
+            "Docker"
+          ],
+          "availability_status": "open"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "gpa"
+        ]
+      }
+    },
+    {
+      "name": "blank items make a list invalid",
+      "args": [
+        {
+          "gpa": 3.0,
+          "skills": [
+            "Python",
+            "   "
+          ],
+          "tech_stack": [
+            "",
+            "React"
+          ],
+          "availability_status": "open"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "skills",
+          "tech_stack"
+        ]
+      }
+    },
+    {
+      "name": "availability is case-sensitive",
+      "args": [
+        {
+          "gpa": 3.0,
+          "skills": [
+            "Python"
+          ],
+          "tech_stack": [
+            "React"
+          ],
+          "availability_status": "Open"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "availability_status"
+        ]
+      }
+    },
+    {
+      "name": "every field invalid lists all in order",
+      "args": [
+        {
+          "gpa": 9.0,
+          "skills": [
+            " "
+          ],
+          "tech_stack": [],
+          "availability_status": "away"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "gpa",
+          "skills",
+          "tech_stack",
+          "availability_status"
+        ]
+      }
+    },
+    {
+      "name": "many valid items",
+      "args": [
+        {
+          "gpa": 3.99,
+          "skills": [
+            "Python",
+            "SQL",
+            "Docker",
+            "Git",
+            "Linux"
+          ],
+          "tech_stack": [
+            "FastAPI",
+            "React",
+            "PostgreSQL"
+          ],
+          "availability_status": "paused"
+        }
+      ],
+      "expected": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    {
+      "name": "only tech stack invalid",
+      "args": [
+        {
+          "gpa": 1.5,
+          "skills": [
+            "Java"
+          ],
+          "tech_stack": [
+            " "
+          ],
+          "availability_status": "interviewing"
+        }
+      ],
+      "expected": {
+        "valid": false,
+        "errors": [
+          "tech_stack"
+        ]
+      }
+    }
+  ],
+  "reference": {
+    "python": "def _list_ok(items):\n    return len(items) > 0 and all(item.strip(\" \") for item in items)\n\n\ndef validate_profile(profile):\n    errors = []\n    if not 0 <= profile[\"gpa\"] <= 4:\n        errors.append(\"gpa\")\n    if not _list_ok(profile[\"skills\"]):\n        errors.append(\"skills\")\n    if not _list_ok(profile[\"tech_stack\"]):\n        errors.append(\"tech_stack\")\n    if profile[\"availability_status\"] not in (\"open\", \"interviewing\", \"paused\"):\n        errors.append(\"availability_status\")\n    return {\"valid\": len(errors) == 0, \"errors\": errors}\n",
+    "javascript": "function listOk(items) {\n  return items.length > 0 && items.every((item) => item.trim() !== \"\");\n}\n\nfunction validate_profile(profile) {\n  const errors = [];\n  if (!(profile.gpa >= 0 && profile.gpa <= 4)) errors.push(\"gpa\");\n  if (!listOk(profile.skills)) errors.push(\"skills\");\n  if (!listOk(profile.tech_stack)) errors.push(\"tech_stack\");\n  if (![\"open\", \"interviewing\", \"paused\"].includes(profile.availability_status)) errors.push(\"availability_status\");\n  return { valid: errors.length === 0, errors };\n}\n",
+    "typescript": "type Profile = { gpa: number; skills: string[]; tech_stack: string[]; availability_status: string };\ntype Validation = { valid: boolean; errors: string[] };\n\nconst STATUSES = new Set([\"open\", \"interviewing\", \"paused\"]);\n\nfunction validate_profile(profile: Profile): Validation {\n  const checks: [string, boolean][] = [\n    [\"gpa\", profile.gpa >= 0 && profile.gpa <= 4],\n    [\"skills\", profile.skills.length > 0 && !profile.skills.some((s) => s.trim().length === 0)],\n    [\"tech_stack\", profile.tech_stack.length > 0 && !profile.tech_stack.some((s) => s.trim().length === 0)],\n    [\"availability_status\", STATUSES.has(profile.availability_status)],\n  ];\n  const errors = checks.filter(([, ok]) => !ok).map(([field]) => field);\n  return { valid: errors.length === 0, errors };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    private static boolean listOk(List<String> items) {\n        if (items.isEmpty()) {\n            return false;\n        }\n        for (String item : items) {\n            if (item.isBlank()) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    public Result validate_profile(Profile profile) {\n        List<String> errors = new ArrayList<>();\n        if (profile.gpa() < 0 || profile.gpa() > 4) errors.add(\"gpa\");\n        if (!listOk(profile.skills())) errors.add(\"skills\");\n        if (!listOk(profile.tech_stack())) errors.add(\"tech_stack\");\n        if (!List.of(\"open\", \"interviewing\", \"paused\").contains(profile.availability_status())) {\n            errors.add(\"availability_status\");\n        }\n        return new Result(errors.isEmpty(), errors);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstatic bool list_ok(const std::vector<std::string>& items) {\n    if (items.empty()) return false;\n    for (const auto& item : items) {\n        if (item.find_first_not_of(' ') == std::string::npos) return false;\n    }\n    return true;\n}\n\nResult validate_profile(Profile profile) {\n    std::vector<std::string> errors;\n    if (profile.gpa < 0 || profile.gpa > 4) errors.push_back(\"gpa\");\n    if (!list_ok(profile.skills)) errors.push_back(\"skills\");\n    if (!list_ok(profile.tech_stack)) errors.push_back(\"tech_stack\");\n    const std::string& s = profile.availability_status;\n    if (s != \"open\" && s != \"interviewing\" && s != \"paused\") errors.push_back(\"availability_status\");\n    return Result{errors.empty(), errors};\n}\n"
+  }
+}

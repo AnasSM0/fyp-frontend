@@ -265,3 +265,115 @@ def test_verify_missing_reference_and_bad_files_fail() -> None:
     out = []
     assert verify.verify(specs={"q": no_ref}, roles={"q": "backend"}, run_tests=lambda *a: None, runner_status=lambda: {"status": "ready"}, out=out.append) == 1
     assert "no reference" in out[0]
+
+
+# ---- RAG coding questions -------------------------------------------------------------------
+
+RAG_RUNNABLE_ID = "task-fastapi-invite-001"
+
+
+def rag_item(record_id: str, rubric: dict | None = None, metadata: dict | None = None):
+    from app.services.assessment_service import RagAssessmentItem
+
+    document = SimpleNamespace(
+        id=record_id,
+        content="Write can_invite.",
+        title="t",
+        question_type="coding",
+        category="api-design",
+        difficulty="intermediate",
+        expected_concepts=[],
+        scoring_rubric=rubric or {},
+        metadata_json=metadata or {},
+    )
+    return RagAssessmentItem(rag_document=document, result=None, time_limit_seconds=900)
+
+
+def frozen_question(item):
+    from app.models.assessment import AssessmentQuestion
+    from app.services.assessment_service import RAG_SENTINEL_QUESTION_ID
+
+    return AssessmentQuestion(
+        id="q-rag",
+        session_id="s",
+        question_bank_id=RAG_SENTINEL_QUESTION_ID,
+        order_index=0,
+        question_text=item.question_text,
+        question_type=item.question_type,
+        category=item.category,
+        difficulty=item.difficulty,
+        time_limit_seconds=item.time_limit_seconds,
+        expected_concepts=item.expected_concepts,
+        scoring_rubric=dict(item.scoring_rubric),
+        kind="planned",
+    )
+
+
+def test_rag_coding_question_exposes_repo_execution_spec() -> None:
+    item = rag_item(RAG_RUNNABLE_ID, rubric={"criteria": ["x"]})
+    rubric = item.scoring_rubric
+    assert rubric["criteria"] == ["x"]
+    assert rubric["execution"]["execution_supported"] is True
+    spec = execution_spec(frozen_question(item))
+    assert spec is not None and spec.function_name == "can_invite"
+    assert set(spec.languages) == {"python", "javascript", "typescript", "java", "cpp"}
+    assert len(spec.hidden) >= 6
+
+
+def test_rag_question_read_never_leaks_hidden_tests_or_reference() -> None:
+    from app.services.assessment_service import question_read
+
+    question = frozen_question(rag_item(RAG_RUNNABLE_ID))
+    spec = execution_spec(question)
+    read = question_read(question).model_dump(mode="json")
+    dumped = json.dumps(read)
+    assert read["execution_supported"] is True
+    assert "execution" not in read["scoring_rubric"]
+    assert [example["name"] for example in read["examples"]] == [example["name"] for example in spec.examples]
+    for test in spec.hidden:
+        assert test["name"] not in dumped
+    for code in spec.reference.values():
+        assert code not in dumped
+    assert "_normalize" not in dumped  # helper that only the Python reference defines
+
+
+def test_rag_metadata_test_cases_no_longer_run() -> None:
+    legacy = {
+        "execution_supported": True,
+        "language": "python",
+        "function_name": "can_invite",
+        "starter_code": "def can_invite(a, b, c):\n    pass\n",
+        "test_cases": [{"name": "t", "args": [[], "c1", "Dev"], "expected": True}],
+    }
+    # A coding document with no spec file stays AI-graded whatever its row carries.
+    item = rag_item("task-react-skill-tags-001", rubric={"execution": {**SPEC, **legacy}}, metadata=legacy)
+    assert "execution" not in item.scoring_rubric
+    assert execution_spec(frozen_question(item)) is None
+    # A spec file wins over anything the row carries.
+    runnable = rag_item(RAG_RUNNABLE_ID, rubric={"execution": SPEC}, metadata=legacy)
+    assert runnable.scoring_rubric["execution"]["function_name"] == "can_invite"
+
+
+def test_rag_spec_loader_rules(tmp_path: Path, monkeypatch) -> None:
+    from app.services.question_bank_seed import load_rag_execution_specs, rag_execution_spec
+
+    real = load_rag_execution_specs()
+    assert RAG_RUNNABLE_ID in real
+    assert not any(spec_id in real for spec_id in load_execution_specs())  # bank loader skips rag/
+    for bad in ("../backend/x", "c:evil", "", "UPPER"):
+        assert rag_execution_spec(bad) is None
+    assert rag_execution_spec("task-react-skill-tags-001") is None
+
+    monkeypatch.setattr(question_bank_seed, "EXECUTION_SPEC_DIR", tmp_path)
+    write_spec(tmp_path, "rag", "no-such-rag-record", SPEC)
+    with pytest.raises(ExecutionSpecFileError):
+        load_rag_execution_specs(tmp_path)
+    (tmp_path / "rag" / "no-such-rag-record.json").unlink()
+    write_spec(tmp_path, "rag", "rubric-react-component-001", SPEC)
+    with pytest.raises(ExecutionSpecFileError):
+        load_rag_execution_specs(tmp_path)
+    (tmp_path / "rag" / "rubric-react-component-001.json").unlink()
+    write_spec(tmp_path, "rag", RAG_RUNNABLE_ID, "{not json")
+    assert rag_execution_spec(RAG_RUNNABLE_ID) is None  # bad file: logged, AI-graded
+    # A rag/ folder never trips the bank loader's folder == role rule.
+    assert load_execution_specs(tmp_path) == {}

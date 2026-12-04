@@ -2,7 +2,8 @@
 
     python scripts/verify_execution_specs.py [--role R] [--question ID]
 
-Parses every spec under ``data/execution/``, runs the reference solution in every
+Parses every spec under ``data/execution/`` (``--role rag`` selects the RAG coding
+tasks' specs in ``data/execution/rag/``), runs the reference solution in every
 listed language against the spec's examples plus hidden tests through the real
 runner (one run at a time) and prints one line per question and language. Exits 0
 when everything passes, 1 on any failure (or an unusable spec file), 2 when the
@@ -21,7 +22,11 @@ from typing import Callable
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.services.question_bank_seed import ExecutionSpecFileError, load_execution_specs  # noqa: E402
+from app.services.question_bank_seed import (  # noqa: E402
+    ExecutionSpecFileError,
+    load_execution_specs,
+    load_rag_execution_specs,
+)
 from app.services.sandbox import docker_runner, executor  # noqa: E402
 from app.services.sandbox.spec import parse_execution_spec  # noqa: E402
 
@@ -43,7 +48,7 @@ def verify(
     out=print,
 ) -> int:
     try:
-        specs = load_execution_specs() if specs is None else specs
+        specs = {**load_execution_specs(), **load_rag_execution_specs()} if specs is None else specs
     except ExecutionSpecFileError as exc:
         out(f"SPEC FILE ERROR  {exc}")
         return FAILED

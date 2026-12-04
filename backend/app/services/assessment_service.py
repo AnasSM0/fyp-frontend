@@ -55,6 +55,7 @@ from app.services.code_execution_service import (
     run_hidden_tests,
     sanitized_scoring_rubric,
 )
+from app.services.question_bank_seed import rag_execution_spec
 from app.services.rag_retrieval_service import retrieve_for_assessment
 
 logger = logging.getLogger(__name__)
@@ -129,18 +130,14 @@ class RagAssessmentItem:
 
     @property
     def scoring_rubric(self) -> dict:
+        # The execution spec comes only from the repo file data/execution/rag/<id>.json,
+        # exactly like a bank question's; nothing from the RagDocument row (rubric or
+        # metadata) can make the question runnable or supply tests.
         rubric = dict(self.rag_document.scoring_rubric or {})
-        metadata = self.rag_document.metadata_json or {}
-        if "execution_supported" in metadata:
-            execution_supported = bool(metadata.get("execution_supported"))
-            rubric["execution"] = {
-                "execution_supported": execution_supported,
-                "execution_reason": metadata.get("execution_reason"),
-                "language": metadata.get("language"),
-                "function_name": metadata.get("function_name") or "solve",
-                "starter_code": metadata.get("starter_code"),
-                "test_cases": metadata.get("test_cases") if execution_supported else [],
-            }
+        rubric.pop("execution", None)
+        spec = rag_execution_spec(self.rag_document.id)
+        if spec is not None:
+            rubric["execution"] = {**spec, "execution_supported": True}
         return rubric
 
 

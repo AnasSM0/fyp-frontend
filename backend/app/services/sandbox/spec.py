@@ -11,6 +11,8 @@ Test shapes:
   "<method>", "args", "expected"?, "unordered"?}, {"advance": <seconds>}, ...]}``,
   run in order on one fresh instance of ``class_name``; ``methods`` maps each
   method (and optionally ``"constructor"``) to ``{"params", "returns"}``.
+* sql test: ``{"name", "expected_rows": [[col, ...], ...], "order_matters"?: bool,
+  "seed_sql"?: "<statements run after schema_sql, for this test only>"}``.
 * a ``callback<T>`` parameter takes ``{"$callback": "fails_then", "fail_times":
   N, "returns": X}``: a function that fails its first N calls, then returns X.
 """
@@ -298,6 +300,24 @@ def _validate_class_test(spec: "ExecutionSpec", test: dict[str, Any]) -> None:
         _check_args(method.get("params", []), step.get("args", []), at)
 
 
+_SQL_TEST_KEYS = frozenset({"name", "expected_rows", "order_matters", "seed_sql"})
+
+
+def _validate_sql_test(test: dict[str, Any]) -> None:
+    where = f"test {test.get('name')!r}"
+    unknown = set(test) - _SQL_TEST_KEYS
+    if unknown:
+        raise SpecError(f"{where}: unknown keys {sorted(unknown)} (sql tests have {sorted(_SQL_TEST_KEYS)})")
+    rows = test.get("expected_rows")
+    if not isinstance(rows, list) or not all(isinstance(row, list) for row in rows):
+        raise SpecError(f"{where}: expected_rows must be a list of rows, each a list of column values")
+    if not isinstance(test.get("order_matters", False), bool):
+        raise SpecError(f"{where}: order_matters must be true or false")
+    seed = test.get("seed_sql")
+    if seed is not None and (not isinstance(seed, str) or not seed.strip()):
+        raise SpecError(f"{where}: seed_sql must be a non-empty string")
+
+
 def _require_unique_test_names(tests: list[dict[str, Any]]) -> None:
     """Every example and hidden test needs its own non-empty name (results report by name)."""
     seen: set[str] = set()
@@ -341,6 +361,11 @@ def parse_execution_spec(data: dict) -> ExecutionSpec:
         if not isinstance(schema, str) or not schema.strip():
             raise SpecError("sql questions need schema_sql")
         spec.schema_sql = schema
+        reference = spec.reference.get("sql")
+        if not isinstance(reference, str) or not reference.strip():
+            raise SpecError("sql questions need reference.sql, the model query")
+        for test in spec.examples + spec.hidden:
+            _validate_sql_test(test)
     else:
         if "sql" in languages:
             raise SpecError("only sql questions may use language 'sql'")

@@ -75,6 +75,44 @@ def test_parse_sql_spec():
     assert "schema_sql" not in public_view(spec)
 
 
+SQL = {
+    "kind": "sql",
+    "languages": ["sql"],
+    "schema_sql": "CREATE TABLE t(a int);",
+    "examples": [{"name": "e", "expected_rows": [[1]], "order_matters": False}],
+    "hidden": [{"name": "h", "expected_rows": [], "seed_sql": "DELETE FROM t;"}],
+    "reference": {"sql": "SELECT a FROM t"},
+}
+
+
+def test_parse_sql_tests_with_seed():
+    spec = parse_execution_spec(SQL)
+    assert spec.hidden[0]["seed_sql"] == "DELETE FROM t;"
+
+
+@pytest.mark.parametrize(
+    "test,match",
+    [
+        ({"name": "x"}, "expected_rows"),
+        ({"name": "x", "expected_rows": [1, 2]}, "expected_rows"),
+        ({"name": "x", "expected_rows": "[[1]]"}, "expected_rows"),
+        ({"name": "x", "expected_rows": [[1]], "order_matters": "yes"}, "order_matters"),
+        ({"name": "x", "expected_rows": [[1]], "seed_sql": ""}, "seed_sql"),
+        ({"name": "x", "expected_rows": [[1]], "seed_sql": ["DELETE FROM t"]}, "seed_sql"),
+        ({"name": "x", "expected_rows": [[1]], "args": []}, "args"),
+        ({"name": "x", "expected_rows": [[1]], "expected": [[1]]}, "expected"),
+    ],
+)
+def test_parse_rejects_bad_sql_tests(test, match):
+    with pytest.raises(SpecError, match=match):
+        parse_execution_spec({**SQL, "hidden": [test]})
+
+
+def test_parse_sql_needs_a_reference_query():
+    with pytest.raises(SpecError, match="reference"):
+        parse_execution_spec({**SQL, "reference": {}})
+
+
 def test_floats_within_tolerance():
     assert values_equal(0.1 + 0.2, 0.3)
     assert not values_equal(0.31, 0.3)

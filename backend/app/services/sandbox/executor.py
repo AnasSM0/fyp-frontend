@@ -33,7 +33,7 @@ from typing import Any, Literal
 
 from app.schemas.assessment import CodeTestResult, RunCodeResponse
 from app.services.sandbox import docker_runner
-from app.services.sandbox import compare
+from app.services.sandbox import compare, sql_runner
 from app.services.sandbox.adapters import generate_call_adapter, generate_class_adapter
 from app.services.sandbox.compare import values_equal
 from app.services.sandbox.docker_runner import ContainerResult, RunnerBusy, RunnerOffline
@@ -320,10 +320,15 @@ def _not_run(status: str, tests: list[dict], message: str) -> RunCodeResponse:
 
 def run_tests(spec: ExecutionSpec, language: Language, code: str, tests: list[dict]) -> RunCodeResponse:
     """Run ``code`` in ``language`` against ``tests`` (examples or hidden) and judge each test."""
-    if spec.kind not in ("function", "class"):
+    if spec.kind not in ("function", "class", "sql"):
         return _not_run("error", tests, f"{spec.kind} questions are not supported by this runner yet")
     if language not in spec.languages:
         return _not_run("error", tests, f"{language} is not offered for this question")
+    if spec.kind == "sql":
+        try:
+            return sql_runner.run_sql_tests(spec, code, tests)
+        except Exception:  # a surprise is an error result, never a crash
+            return _not_run("error", tests, "The query could not be run")
     entry = spec.class_name if spec.kind == "class" else spec.function_name
     if not _IDENTIFIER.fullmatch(entry or ""):
         return _not_run("error", tests, f"bad {spec.kind} name {entry!r}")

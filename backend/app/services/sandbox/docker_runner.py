@@ -33,6 +33,8 @@ IMAGES: dict[Language, str] = {
     "java": "hirdup-runner-java:1",
     "cpp": "hirdup-runner-cpp:1",
 }
+# SQL runs in one long-lived server container (sql_runner), not in the pool.
+SQL_IMAGE = "hirdup-runner-sql:1"
 
 RUNNER_LABEL = "hirdup-runner=1"
 # Lets this process find (and tests check) only its own containers.
@@ -275,7 +277,7 @@ def warm_pool(languages: list[str] | None = None, *, wait: bool = False, timeout
     optionally wait for one each."""
     if languages is None:
         languages = runner_status()["languages"]
-    images = {IMAGES[lang] for lang in languages}  # type: ignore[index]
+    images = {IMAGES[lang] for lang in languages if lang in IMAGES}  # type: ignore[index]
     for image in images:
         _POOL.refill(image)
     if wait:
@@ -376,7 +378,8 @@ def runner_status() -> dict:
     """``{"status": "ready"|"offline", "languages": [...], "missing_images": [...]}``, cached 30 s.
 
     Ready means Docker answers and at least one language image is built; images
-    not built yet are listed in ``missing_images``.
+    not built yet are listed in ``missing_images``. ``"sql"`` is listed once its
+    image is built: its server container starts on the first SQL run.
     """
     global _status_cache
     with _status_lock:
@@ -388,7 +391,7 @@ def runner_status() -> dict:
 
 
 def _probe_status() -> dict:
-    wanted = sorted(set(IMAGES.values()))
+    wanted = sorted({*IMAGES.values(), SQL_IMAGE})
     try:
         listing = _docker(["image", "ls", "--format", "{{.Repository}}:{{.Tag}}"], timeout=15)
     except RunnerOffline:
@@ -397,6 +400,8 @@ def _probe_status() -> dict:
         return {"status": "offline", "languages": [], "missing_images": wanted}
     present = set(listing.stdout.decode("utf-8", "replace").split())
     languages = [lang for lang, image in IMAGES.items() if image in present]
+    if SQL_IMAGE in present:
+        languages.append("sql")
     return {
         "status": "ready" if languages else "offline",
         "languages": languages,

@@ -3,7 +3,10 @@ import subprocess
 import sys
 import time
 
-from app.services.sandbox import docker_runner
+import pytest
+
+from app.services.sandbox import docker_runner, executor, sql_runner
+from app.services.sandbox.spec import parse_execution_spec
 
 
 def test_stalled_stdin_cannot_hang_a_run(monkeypatch):
@@ -47,3 +50,117 @@ def test_warm_pool_defaults_to_built_languages(monkeypatch):
     monkeypatch.setattr(docker_runner._POOL, "refill", refilled.append)
     docker_runner.warm_pool()
     assert refilled == [docker_runner.IMAGES["python"]]
+
+
+
+def test_warm_pool_skips_sql(monkeypatch):
+    # The SQL server is one long-lived container started on demand, never pooled.
+    monkeypatch.setattr(
+        docker_runner,
+        "runner_status",
+        lambda: {"status": "ready", "languages": ["python", "sql"], "missing_images": []},
+    )
+    refilled = []
+    monkeypatch.setattr(docker_runner._POOL, "refill", refilled.append)
+    docker_runner.warm_pool()
+    assert refilled == [docker_runner.IMAGES["python"]]
+
+
+def test_runner_status_reports_the_sql_image(monkeypatch):
+    listing = "hirdup-runner-python:1\nhirdup-runner-sql:1\n"
+    monkeypatch.setattr(
+        docker_runner,
+        "_docker",
+        lambda args, timeout: subprocess.CompletedProcess(args, 0, listing.encode(), b""),
+    )
+    status = docker_runner._probe_status()
+    assert status["languages"] == ["python", "sql"]
+    assert docker_runner.SQL_IMAGE not in status["missing_images"]
+    monkeypatch.setattr(
+        docker_runner,
+        "_docker",
+        lambda args, timeout: subprocess.CompletedProcess(args, 0, b"hirdup-runner-python:1\n", b""),
+    )
+    status = docker_runner._probe_status()
+    assert "sql" not in status["languages"]
+    assert docker_runner.SQL_IMAGE in status["missing_images"]
+
+
+# ---- SQL runner (no Docker) ---------------------------------------------------------------
+
+SQL_SPEC = parse_execution_spec(
+    {
+        "kind": "sql",
+        "languages": ["sql"],
+        "schema_sql": "CREATE TABLE t(a int);",
+        "examples": [{"name": "e", "expected_rows": [[1]]}],
+        "reference": {"sql": "SELECT a FROM t"},
+    }
+)
+
+
+def test_sql_questions_route_to_the_sql_runner(monkeypatch):
+    calls = []
+    monkeypatch.setattr(sql_runner, "run_sql_tests", lambda spec, query, tests: calls.append(query) or "routed")
+    assert executor.run_tests(SQL_SPEC, "sql", "SELECT 1", SQL_SPEC.examples) == "routed"
+    assert calls == ["SELECT 1"]
+    wrong = executor.run_tests(SQL_SPEC, "python", "SELECT 1", SQL_SPEC.examples)
+    assert wrong.status == "error"
+    assert calls == ["SELECT 1"]
+
+
+def test_sql_runner_surprise_is_an_error_result(monkeypatch):
+    def boom(spec, query, tests):
+        raise RuntimeError("surprise")
+
+    monkeypatch.setattr(sql_runner, "run_sql_tests", boom)
+    result = executor.run_tests(SQL_SPEC, "sql", "SELECT 1", SQL_SPEC.examples)
+    assert result.status == "error"
+    assert result.total_count == 1
+
+
+@pytest.mark.parametrize(
+    "query,clean",
+    [
+        ("SELECT 1;", "SELECT 1"),
+        ("SELECT 1 ;\n ; \n", "SELECT 1"),
+        ("  SELECT 1  ", "  SELECT 1"),
+        ("SELECT ';'", "SELECT ';'"),
+    ],
+)
+def test_sql_trailing_semicolons_are_stripped(query, clean):
+    assert sql_runner._clean_query(query) == clean
+
+
+def test_sql_query_is_only_ever_inside_a_fresh_dollar_quote():
+    query = "SELECT 1 \\! echo pwned\n\\c postgres"
+    first, second = sql_runner._new_tag(), sql_runner._new_tag()
+    assert first != second
+    script = sql_runner._candidate_script(["run_x", "run_x"], query, first)
+    quoted = f"${first}${query}${first}$"
+    assert script.count(quoted) == 2
+    # with the quoted copies taken out, nothing of the query is left for psql to read
+    assert "pwned" not in script.replace(quoted, "")
+    assert "\\c postgres" not in script.replace(quoted, "")
+
+
+def test_sql_query_containing_the_tag_is_refused():
+    tag = sql_runner._new_tag()
+    with pytest.raises(sql_runner.QueryRefused):
+        sql_runner._quote(f"SELECT 1 ${tag}$ x", tag)
+
+
+@pytest.mark.parametrize("query", ["", "  ;\n", "SELECT 1\x00"])
+def test_sql_empty_or_nul_query_is_an_error_without_a_run(query, monkeypatch):
+    monkeypatch.setattr(sql_runner, "ensure_sql_sandbox", lambda: pytest.fail("must not start the server"))
+    result = sql_runner.run_sql_tests(SQL_SPEC, query, SQL_SPEC.examples)
+    assert result.status == "error"
+    assert result.test_results[0].passed is False
+
+
+def test_sql_result_rows_are_positional():
+    rows = sql_runner._parse_result('{"rows":[{"a":1,"a":2.50,"j":{"x":[1,{"y":null}]},"?column?":"s"}]}')
+    assert rows == {"rows": [[1, 2.5, {"x": [1, {"y": None}]}, "s"]]}
+    assert sql_runner._parse_result('{"error":"division by zero","code":"22012"}') == {
+        "error": "division by zero", "code": "22012",
+    }

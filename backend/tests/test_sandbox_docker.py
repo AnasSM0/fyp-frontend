@@ -4,13 +4,15 @@
     pytest -m docker tests/test_sandbox_docker.py -v
 """
 import json
+import os
 import subprocess
 import threading
 import time
+import uuid
 
 import pytest
 
-from app.services.sandbox import docker_runner
+from app.services.sandbox import docker_runner, sql_runner
 from app.services.sandbox.executor import run_tests
 from app.services.sandbox.spec import parse_execution_spec
 
@@ -39,9 +41,11 @@ TS_ADD = "function add(a: number, b: number): number {\n  return a + b;\n}\n"
 
 
 @pytest.fixture(autouse=True)
-def warm_pool():
-    """Timing assertions start from a ready container, as in the running app."""
-    docker_runner.warm_pool(["python", "javascript", "java", "cpp"], wait=True)
+def warm_pool(request):
+    """Timing assertions start from a ready container, as in the running app.
+    SQL runs use their own long-lived server, not the pool."""
+    if not request.node.name.startswith("test_sql_"):
+        docker_runner.warm_pool(["python", "javascript", "java", "cpp"], wait=True)
     yield
 
 
@@ -1311,3 +1315,212 @@ def test_promise_callbacks_run_during_advance_steps():
     assert "Promise.resolve" in ASYNC_DEBOUNCE_JS
     result = run_tests(DEBOUNCE_SPEC, "javascript", ASYNC_DEBOUNCE_JS, DEBOUNCE_SPEC.examples)
     assert result.status == "passed", result
+
+
+# ---- SQL ---------------------------------------------------------------------------
+
+EMPLOYEES_SQL = """
+CREATE TABLE employees (id int PRIMARY KEY, name text NOT NULL, dept text NOT NULL, salary numeric(10, 2) NOT NULL);
+INSERT INTO employees VALUES (1, 'Ada', 'eng', 120000.50), (2, 'Grace', 'eng', 95000), (3, 'Linus', 'ops', 70000);
+"""
+TOP_PAID = [["Ada", 120000.5], ["Grace", 95000], ["Linus", 70000]]
+SQL_SPEC = parse_execution_spec(
+    {
+        "kind": "sql",
+        "languages": ["sql"],
+        "schema_sql": EMPLOYEES_SQL,
+        "examples": [
+            {"name": "top_paid", "expected_rows": TOP_PAID, "order_matters": True},
+            {
+                "name": "after_raise",
+                "seed_sql": "UPDATE employees SET salary = 130000 WHERE name = 'Linus';",
+                "expected_rows": [["Linus", 130000], ["Ada", 120000.5], ["Grace", 95000]],
+                "order_matters": True,
+            },
+            # The seed above must not leak into later tests.
+            {"name": "top_paid_again", "expected_rows": TOP_PAID, "order_matters": True},
+        ],
+        "reference": {"sql": "SELECT name, salary FROM employees ORDER BY salary DESC"},
+    }
+)
+# Dollar quotes and a trailing semicolon, as candidates write them.
+GOOD_SQL = "SELECT name, salary\nFROM employees\nWHERE dept <> $$hr$$\nORDER BY salary DESC;\n"
+SQL_CONTAINER = "hirdup-sql-sandbox"
+
+
+def _admin_sql(sql: str) -> subprocess.CompletedProcess:
+    """Run ``sql`` in the sandbox as the postgres superuser (test inspection only)."""
+    return subprocess.run(
+        ["docker", "exec", "-u", "postgres", SQL_CONTAINER, "psql", "-X", "-q", "-A", "-t",
+         "-v", "ON_ERROR_STOP=1", "-h", "/var/run/postgresql", "-U", "postgres", "-d", "postgres", "-c", sql],
+        capture_output=True, text=True, timeout=30,
+    )
+
+
+def _connect_as(role: str, password: str, database: str) -> subprocess.CompletedProcess:
+    """Try to connect the way a run does: OS user nobody, a role and its password."""
+    return subprocess.run(
+        ["docker", "exec", "-u", "nobody", "-e", "PGPASSWORD", SQL_CONTAINER, "psql", "-X", "-q", "-A", "-t",
+         "-h", "/var/run/postgresql", "-U", role, "-d", database, "-c", "SELECT 1"],
+        capture_output=True, text=True, timeout=30, env={**os.environ, "PGPASSWORD": password},
+    )
+
+
+def _run_objects() -> list[str]:
+    done = _admin_sql(
+        "SELECT datname FROM pg_database WHERE datname LIKE 'run\\_%' "
+        "UNION ALL SELECT rolname FROM pg_roles WHERE rolname LIKE 'run\\_%'"
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout.split()
+
+
+def test_sql_select_passes():
+    result = run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples)
+    assert result.status == "passed", result
+    assert result.passed_count == 3
+    assert [t.name for t in result.test_results] == ["top_paid", "after_raise", "top_paid_again"]
+    # numeric(10, 2) arrives as a JSON number: 120000.50 compares equal to 120000.5
+    assert json.loads(result.test_results[0].actual_output) == TOP_PAID
+
+
+def test_sql_wrong_rows_fail():
+    result = run_tests(SQL_SPEC, "sql", "SELECT name, salary FROM employees WHERE dept = 'eng' ORDER BY salary DESC", SQL_SPEC.examples)
+    assert result.status == "failed", result
+    assert result.passed_count == 0
+    first = result.test_results[0]
+    assert json.loads(first.actual_output) == [["Ada", 120000.5], ["Grace", 95000]]
+    assert json.loads(first.expected_output) == TOP_PAID
+
+    broken = run_tests(SQL_SPEC, "sql", "SELECT nme FROM employees", SQL_SPEC.examples)
+    assert broken.status == "failed", broken
+    assert 'column "nme" does not exist' in broken.test_results[0].error
+
+
+def test_sql_order_matters_flag():
+    expected = [["Linus"], ["Grace"], ["Ada"]]
+    spec = parse_execution_spec(
+        {
+            "kind": "sql",
+            "languages": ["sql"],
+            "schema_sql": EMPLOYEES_SQL,
+            "examples": [
+                {"name": "ordered", "expected_rows": expected, "order_matters": True},
+                {"name": "any_order", "expected_rows": expected},
+            ],
+            "reference": {"sql": "SELECT name FROM employees ORDER BY salary"},
+        }
+    )
+    ascending = run_tests(spec, "sql", "SELECT name FROM employees ORDER BY salary", spec.examples)
+    assert ascending.status == "passed", ascending
+    descending = run_tests(spec, "sql", "SELECT name FROM employees ORDER BY salary DESC", spec.examples)
+    assert descending.status == "failed", descending
+    assert [t.passed for t in descending.test_results] == [False, True]
+
+
+def test_sql_statement_timeout():
+    start = time.monotonic()
+    result = run_tests(SQL_SPEC, "sql", "SELECT pg_sleep(10)", SQL_SPEC.examples)
+    elapsed = time.monotonic() - start
+    assert result.status == "timeout", result
+    assert elapsed < 5, elapsed
+    assert result.passed_count == 0
+
+
+def test_sql_cannot_touch_other_run():
+    sql_runner.ensure_sql_sandbox()
+    other = sql_runner._create_run(SQL_SPEC, SQL_SPEC.examples, sql_runner._new_tag())
+    try:
+        result = run_tests(SQL_SPEC, "sql", f"SELECT name, salary FROM {other.databases[0]}.public.employees ORDER BY salary DESC", SQL_SPEC.examples)
+        assert result.status == "failed", result
+        assert result.passed_count == 0
+        assert "cross-database references" in result.test_results[0].error
+
+        mine = sql_runner._create_run(SQL_SPEC, SQL_SPEC.examples[:1], sql_runner._new_tag())
+        try:
+            assert _connect_as(mine.role, mine.password, mine.databases[0]).returncode == 0
+            for database in (other.databases[0], "postgres", "template1"):
+                done = _connect_as(mine.role, mine.password, database)
+                assert done.returncode != 0, database
+                assert "permission denied for database" in done.stderr, done.stderr
+            # Without the admin's OS user there is no way in as the superuser.
+            done = _connect_as("postgres", mine.password, "postgres")
+            assert done.returncode != 0
+            assert "authentication failed" in done.stderr, done.stderr
+        finally:
+            sql_runner._drop_run(mine)
+    finally:
+        sql_runner._drop_run(other)
+
+
+def test_sql_database_dropped_after_run():
+    assert run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples).status == "passed"
+    assert run_tests(SQL_SPEC, "sql", "SELECT pg_sleep(10)", SQL_SPEC.examples).status == "timeout"
+    assert _run_objects() == []
+
+
+def test_sql_psql_meta_commands_and_extra_statements_run_nothing():
+    sql_runner.ensure_sql_sandbox()
+    victim = f"hirdup_victim_{uuid.uuid4().hex[:12]}"
+    token = uuid.uuid4().hex
+    # The shell would print the token whole; the query text only ever has it split by ''.
+    echo = f"echo {token[:16]}''{token[16:]}"
+    assert _admin_sql(f"CREATE DATABASE {victim}").returncode == 0
+    try:
+        queries = [
+            f"SELECT 1 \\! {echo}\n",
+            f"SELECT 1;\n\\! {echo}\n",
+            f"SELECT name FROM employees \\gexec\n\\o /tmp/{token}\n",
+            f"SELECT 1; DROP DATABASE {victim}",
+            f"SELECT 1;\n\\c postgres\nDROP DATABASE {victim};\n",
+        ]
+        for query in queries:
+            result = run_tests(SQL_SPEC, "sql", query, SQL_SPEC.examples)
+            assert result.status == "failed", (query, result)
+            assert result.passed_count == 0
+            assert token not in result.model_dump_json(), query
+        exists = _admin_sql(f"SELECT count(*) FROM pg_database WHERE datname = '{victim}'")
+        assert exists.stdout.strip() == "1", exists
+    finally:
+        _admin_sql(f"DROP DATABASE IF EXISTS {victim} WITH (FORCE)")
+
+
+def test_sql_result_size_is_capped():
+    result = run_tests(SQL_SPEC, "sql", "SELECT repeat('x', 300000) AS big", SQL_SPEC.examples[:1])
+    assert result.status == "failed", result
+    assert "more than" in result.test_results[0].error
+    assert len(result.model_dump_json()) < 10_000
+
+
+def test_sql_server_is_restarted_after_it_vanishes():
+    sql_runner.ensure_sql_sandbox()
+    subprocess.run(["docker", "rm", "-f", SQL_CONTAINER], capture_output=True, check=True, timeout=60)
+    result = run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples)
+    assert result.status == "passed", result
+
+
+def test_sql_busy_when_no_slot_frees_up(monkeypatch):
+    monkeypatch.setattr(docker_runner, "RUN_SEMAPHORE", threading.BoundedSemaphore(1))
+    monkeypatch.setattr(docker_runner, "ACQUIRE_TIMEOUT_S", 0.2)
+    docker_runner.RUN_SEMAPHORE.acquire()
+    try:
+        result = run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples)
+    finally:
+        docker_runner.RUN_SEMAPHORE.release()
+    assert result.status == "busy"
+
+
+def test_sql_runner_status_reports_sql():
+    docker_runner._status_cache = None
+    status = docker_runner.runner_status()
+    assert "sql" in status["languages"]
+    assert docker_runner.SQL_IMAGE not in status["missing_images"]
+
+
+def test_sql_example_run_under_2s_warm():
+    run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples)  # warm-up: the server is started
+    start = time.monotonic()
+    result = run_tests(SQL_SPEC, "sql", GOOD_SQL, SQL_SPEC.examples)
+    elapsed = time.monotonic() - start
+    assert result.status == "passed", result
+    assert elapsed < 2, elapsed

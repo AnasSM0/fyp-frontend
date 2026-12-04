@@ -169,6 +169,14 @@
           "expected": "wrong_question"
         },
         {
+          "call": "submit",
+          "args": [
+            "q3",
+            " "
+          ],
+          "expected": "wrong_question"
+        },
+        {
           "call": "current",
           "args": [],
           "expected": "q1"

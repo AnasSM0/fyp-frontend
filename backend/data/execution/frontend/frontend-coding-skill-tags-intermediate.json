@@ -126,9 +126,21 @@
           "expected": true
         },
         {
+          "call": "add",
+          "args": [
+            "Go,"
+          ],
+          "expected": [
+            "added",
+            "empty"
+          ]
+        },
+        {
           "call": "tags",
           "args": [],
-          "expected": []
+          "expected": [
+            "Go"
+          ]
         }
       ]
     }

@@ -96,7 +96,7 @@
       "expected": false
     },
     {
-      "name": "other candidates do not block",
+      "name": "other candidates and other statuses do not block",
       "args": [
         [
           {
@@ -108,6 +108,16 @@
             "candidate_id": "C1",
             "role_title": "Backend Developer",
             "status": "pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "Pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "PENDING"
           }
         ],
         "c1",
@@ -219,24 +229,19 @@
       "expected": true
     },
     {
-      "name": "status is compared exactly",
+      "name": "the requested title is trimmed and case-folded too",
       "args": [
         [
           {
             "candidate_id": "c1",
-            "role_title": "Designer",
-            "status": "Pending"
-          },
-          {
-            "candidate_id": "c1",
-            "role_title": "Designer",
-            "status": "PENDING"
+            "role_title": "Backend Developer",
+            "status": "pending"
           }
         ],
         "c1",
-        "Designer"
+        "  BACKEND developer  "
       ],
-      "expected": true
+      "expected": false
     }
   ],
   "reference": {

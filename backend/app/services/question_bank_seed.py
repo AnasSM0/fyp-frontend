@@ -552,8 +552,9 @@ QUESTION_BANK.extend(
             "question_text": (
                 "Write a TagEditor class: the state logic of a skill tag editor where a candidate types skills, "
                 "removes them and submits the list (the input markup is not tested). The constructor takes max_tags "
-                "(at least 1) and the editor starts empty. add(text) splits text on every comma (so \"a,,b\" has an "
-                "empty middle part) and handles each part in order: remove its leading and trailing spaces (spaces "
+                "(at least 1) and the editor starts empty. add(text) splits text on every comma, and n commas always give "
+                "n + 1 parts: \"\" is one empty part, \",\" is two, \"a,,b\" has an empty middle part and a "
+                "trailing comma gives an empty last part. It handles each part in order: remove its leading and trailing spaces (spaces "
                 "inside a tag are kept), then its status is \"empty\" if nothing is left, \"duplicate\" if a stored tag "
                 "is equal to it ignoring upper/lower case, \"full\" if max_tags tags are already stored, and otherwise "
                 "\"added\", storing the trimmed part exactly as typed. The checks run in that order, so a duplicate is "
@@ -564,7 +565,7 @@ QUESTION_BANK.extend(
                 "lowercased, in the same order; it does not change the editor. Tags use ASCII letters, digits, spaces "
                 "and the characters . + #. Example: with max_tags 5, add(\"React, TypeScript\") returns [\"added\", "
                 "\"added\"], add(\"react\") returns [\"duplicate\"], tags() returns [\"React\", \"TypeScript\"] and submit() "
-                "returns [\"react\", \"typescript\"]."
+                "returns [\"react\", \"typescript\"]; with max_tags 3, add(\"Go,\") returns [\"added\", \"empty\"]."
             ),
             "expected_concepts": ["comma-separated input parsing", "case-insensitive deduplication", "capacity limits", "list state updates", "clean submission data"],
             "scoring_rubric": {

@@ -546,9 +546,10 @@ def test_full_run_budget_covers_queue_wait_compile_run_and_overhead() -> None:
             + executor._time_limit(language)
             + docker_runner.KILL_GRACE_S
             + docker_runner.EXEC_OVERHEAD_S
+            + docker_runner.PROBE_TIMEOUT_S
         )
         assert code_execution_service.full_run_budget_s(language) == expected
-    # C++/Java: 20 s queue + 16 s container clock + 1 + 5: well past the submit's 15 s.
+    # C++/Java: 20 s queue + 16 s container clock + 1 + 5 + 5 s daemon probe: well past the submit's 15 s.
     assert code_execution_service.full_run_budget_s("cpp") > code_execution_service.SUBMIT_BUDGET_S
 
 

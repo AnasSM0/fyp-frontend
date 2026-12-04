@@ -200,6 +200,8 @@ test("compile error shows the compiler message", async ({ page, request }) => {
 
 test("submit stores hidden summary", async ({ page, request }) => {
   const { sessionId, question, token } = await openRunnableQuestion(page, request);
+  // An unchanged starter is scored as no code without running: edit it so the hidden tests really run.
+  await editor(page).fill(`${await editor(page).inputValue()}\n# edited\n`);
   await page.getByRole("button", { name: "Submit Answer" }).click();
   await expect(page.getByRole("status").getByText(/Hidden tests: \d+ of \d+ passed/)).toBeVisible({ timeout: 60_000 });
 

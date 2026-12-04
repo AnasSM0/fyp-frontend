@@ -10,7 +10,7 @@
   "examples": [
     {
       "name": "top five of seven customers",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 120.00),\n  (2, 1, 'completed', 30.50),\n  (3, 2, 'completed', 300.00),\n  (4, 3, 'completed', 45.25),\n  (5, 3, 'pending', 500.00),\n  (6, 4, 'completed', 99.99),\n  (7, 5, 'completed', 10.00),\n  (8, 5, 'completed', 15.00),\n  (9, 6, 'completed', 5.00),\n  (10, 7, 'cancelled', 999.00),\n  (11, 2, 'completed', 0.01);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 120.00),\n  (2, 1, 'completed', 30.50),\n  (3, 2, 'completed', 300.00),\n  (4, 3, 'completed', 45.25),\n  (5, 3, 'pending', 500.00),\n  (6, 4, 'completed', 99.99),\n  (7, 5, 'completed', 10.00),\n  (8, 5, 'completed', 15.00),\n  (9, 6, 'completed', 5.00),\n  (10, 7, 'cancelled', 999.00),\n  (11, 2, 'completed', 0.01);\n",
       "expected_rows": [
         [
           2,
@@ -47,7 +47,7 @@
     },
     {
       "name": "fewer than five customers qualify",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 20.00),\n  (2, 2, 'pending', 80.00),\n  (3, 3, 'completed', 35.10),\n  (4, 3, 'completed', 4.90),\n  (5, 4, 'cancelled', 70.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 20.00),\n  (2, 2, 'pending', 80.00),\n  (3, 3, 'completed', 35.10),\n  (4, 3, 'completed', 4.90),\n  (5, 4, 'cancelled', 70.00);\n",
       "expected_rows": [
         [
           3,
@@ -68,7 +68,7 @@
   "hidden": [
     {
       "name": "tie across fifth place keeps the lower customer ids",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 7, 'completed', 50.00),\n  (2, 6, 'completed', 50.00),\n  (3, 5, 'completed', 50.00),\n  (4, 4, 'completed', 50.00),\n  (5, 1, 'completed', 70.00),\n  (6, 2, 'completed', 90.00),\n  (7, 3, 'completed', 80.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 7, 'completed', 50.00),\n  (2, 6, 'completed', 50.00),\n  (3, 5, 'completed', 50.00),\n  (4, 4, 'completed', 50.00),\n  (5, 1, 'completed', 70.00),\n  (6, 2, 'completed', 90.00),\n  (7, 3, 'completed', 80.00);\n",
       "expected_rows": [
         [
           2,
@@ -105,7 +105,7 @@
     },
     {
       "name": "equal totals sort by customer id",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (10, 'Zed'),\n  (3, 'Yara'),\n  (7, 'Xavier');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 10, 'completed', 25.00),\n  (2, 3, 'completed', 25.00),\n  (3, 7, 'completed', 10.00),\n  (4, 7, 'completed', 15.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (10, 'Zed'),\n  (3, 'Yara'),\n  (7, 'Xavier');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 10, 'completed', 25.00),\n  (2, 3, 'completed', 25.00),\n  (3, 7, 'completed', 10.00),\n  (4, 7, 'completed', 15.00);\n",
       "expected_rows": [
         [
           3,
@@ -130,7 +130,7 @@
     },
     {
       "name": "customers sharing a name stay separate",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Sam Lee'),\n  (2, 'Sam Lee'),\n  (3, 'Kim Park');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 40.00),\n  (2, 2, 'completed', 60.00),\n  (3, 3, 'completed', 45.00),\n  (4, 2, 'completed', 1.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Sam Lee'),\n  (2, 'Sam Lee'),\n  (3, 'Kim Park');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 40.00),\n  (2, 2, 'completed', 60.00),\n  (3, 3, 'completed', 45.00),\n  (4, 2, 'completed', 1.00);\n",
       "expected_rows": [
         [
           2,
@@ -155,7 +155,7 @@
     },
     {
       "name": "pending and cancelled orders do not count",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'cancelled', 1000.00),\n  (2, 1, 'completed', 5.00),\n  (3, 2, 'pending', 800.00),\n  (4, 2, 'completed', 6.00),\n  (5, 2, 'completed', 7.00),\n  (6, 3, 'pending', 50.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'cancelled', 1000.00),\n  (2, 1, 'completed', 5.00),\n  (3, 2, 'pending', 800.00),\n  (4, 2, 'completed', 6.00),\n  (5, 2, 'completed', 7.00),\n  (6, 3, 'pending', 50.00);\n",
       "expected_rows": [
         [
           2,
@@ -174,19 +174,19 @@
     },
     {
       "name": "no completed orders returns no rows",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'pending', 10.00),\n  (2, 2, 'cancelled', 20.00),\n  (3, 3, 'pending', 30.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'pending', 10.00),\n  (2, 2, 'cancelled', 20.00),\n  (3, 3, 'pending', 30.00);\n",
       "expected_rows": [],
       "order_matters": true
     },
     {
       "name": "customers without orders return no rows",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing');\n",
       "expected_rows": [],
       "order_matters": true
     },
     {
       "name": "cents add up exactly",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Pat'),\n  (2, 'Chris');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 0.10),\n  (2, 1, 'completed', 0.20),\n  (3, 2, 'completed', 0.30),\n  (4, 1, 'completed', 19.99),\n  (5, 2, 'completed', 19.99);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Pat'),\n  (2, 'Chris');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 0.10),\n  (2, 1, 'completed', 0.20),\n  (3, 2, 'completed', 0.30),\n  (4, 1, 'completed', 19.99),\n  (5, 2, 'completed', 19.99);\n",
       "expected_rows": [
         [
           1,
@@ -205,7 +205,7 @@
     },
     {
       "name": "exactly five customers qualify",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 11.00),\n  (2, 2, 'completed', 12.00),\n  (3, 3, 'completed', 13.00),\n  (4, 4, 'completed', 14.00),\n  (5, 5, 'completed', 15.00),\n  (6, 6, 'pending', 99.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson'),\n  (7, 'Margaret Hamilton');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 11.00),\n  (2, 2, 'completed', 12.00),\n  (3, 3, 'completed', 13.00),\n  (4, 4, 'completed', 14.00),\n  (5, 5, 'completed', 15.00),\n  (6, 6, 'pending', 99.00);\n",
       "expected_rows": [
         [
           5,
@@ -242,7 +242,7 @@
     },
     {
       "name": "many orders for one customer",
-      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 1.25),\n  (2, 1, 'completed', 1.25),\n  (3, 1, 'completed', 1.25),\n  (4, 1, 'completed', 1.25),\n  (5, 1, 'completed', 1.25),\n  (6, 1, 'completed', 1.25),\n  (7, 1, 'completed', 1.25),\n  (8, 1, 'completed', 1.25),\n  (9, 1, 'completed', 1.25),\n  (10, 1, 'completed', 1.25),\n  (11, 1, 'completed', 1.25),\n  (12, 1, 'completed', 1.25),\n  (13, 2, 'completed', 2.00),\n  (14, 3, 'completed', 3.00),\n  (15, 4, 'completed', 4.00),\n  (16, 5, 'completed', 5.00),\n  (17, 6, 'completed', 6.00);\nANALYZE;\n",
+      "seed_sql": "INSERT INTO customers (id, full_name) VALUES\n  (1, 'Ada Lovelace'),\n  (2, 'Grace Hopper'),\n  (3, 'Alan Turing'),\n  (4, 'Edsger Dijkstra'),\n  (5, 'Barbara Liskov'),\n  (6, 'Ken Thompson');\nINSERT INTO orders (id, customer_id, status, total_amount) VALUES\n  (1, 1, 'completed', 1.25),\n  (2, 1, 'completed', 1.25),\n  (3, 1, 'completed', 1.25),\n  (4, 1, 'completed', 1.25),\n  (5, 1, 'completed', 1.25),\n  (6, 1, 'completed', 1.25),\n  (7, 1, 'completed', 1.25),\n  (8, 1, 'completed', 1.25),\n  (9, 1, 'completed', 1.25),\n  (10, 1, 'completed', 1.25),\n  (11, 1, 'completed', 1.25),\n  (12, 1, 'completed', 1.25),\n  (13, 2, 'completed', 2.00),\n  (14, 3, 'completed', 3.00),\n  (15, 4, 'completed', 4.00),\n  (16, 5, 'completed', 5.00),\n  (17, 6, 'completed', 6.00);\n",
       "expected_rows": [
         [
           1,

@@ -1,0 +1,2052 @@
+{
+  "kind": "class",
+  "class_name": "SlidingWindowRateLimiter",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "max_requests",
+          "type": "int"
+        },
+        {
+          "name": "window_seconds",
+          "type": "int"
+        }
+      ]
+    },
+    "allow": {
+      "params": [
+        {
+          "name": "client_id",
+          "type": "string"
+        },
+        {
+          "name": "now_seconds",
+          "type": "float"
+        }
+      ],
+      "returns": "bool"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class SlidingWindowRateLimiter:\n    def __init__(self, max_requests, window_seconds):\n        pass\n\n    def allow(self, client_id, now_seconds):\n        # Return True and record now_seconds if client_id is under the limit, else False.\n        return False\n",
+    "javascript": "class SlidingWindowRateLimiter {\n  constructor(maxRequests, windowSeconds) {\n  }\n\n  allow(clientId, nowSeconds) {\n    // Return true and record nowSeconds if clientId is under the limit, else false.\n    return false;\n  }\n}\n",
+    "typescript": "class SlidingWindowRateLimiter {\n  constructor(maxRequests: number, windowSeconds: number) {\n  }\n\n  allow(clientId: string, nowSeconds: number): boolean {\n    // Return true and record nowSeconds if clientId is under the limit, else false.\n    return false;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class SlidingWindowRateLimiter {\n    public SlidingWindowRateLimiter(long maxRequests, long windowSeconds) {\n    }\n\n    public boolean allow(String clientId, double nowSeconds) {\n        // Return true and record nowSeconds if clientId is under the limit, else false.\n        return false;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass SlidingWindowRateLimiter {\npublic:\n    SlidingWindowRateLimiter(int64_t max_requests, int64_t window_seconds) {\n    }\n\n    bool allow(std::string client_id, double now_seconds) {\n        // Return true and record now_seconds if client_id is under the limit, else false.\n        return false;\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "allows up to the limit",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            10
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            2.0
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "window slides forward",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            10
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            10.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            10.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            11.0
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "clients are independent",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            60
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "b",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            30.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "b",
+            59.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            60.0
+          ],
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "rejected requests are not recorded",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            5
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            3.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            4.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            5.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            9.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            10.0
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "timestamp exactly one window old has expired",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            2.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            12.25
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            12.5
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "burst at the same instant",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            1
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            100.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            100.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            100.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            100.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            100.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            101.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            101.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            101.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            101.0
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "long idle gap resets the window",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            10
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1000.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1000.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1000.0
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "fractional timestamps",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            3
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.25
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            3.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            3.25
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            4.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            5.0
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "many clients",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            30
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-0",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-0",
+            0.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-1",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-1",
+            1.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-2",
+            2.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-2",
+            2.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-3",
+            3.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-3",
+            3.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-4",
+            4.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-4",
+            4.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-5",
+            5.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-5",
+            5.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-6",
+            6.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-6",
+            6.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-7",
+            7.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-7",
+            7.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-8",
+            8.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-8",
+            8.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-9",
+            9.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-9",
+            9.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-10",
+            10.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-10",
+            10.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-11",
+            11.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-11",
+            11.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-12",
+            12.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-12",
+            12.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-13",
+            13.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-13",
+            13.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-14",
+            14.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-14",
+            14.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-15",
+            15.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-15",
+            15.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-16",
+            16.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-16",
+            16.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-17",
+            17.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-17",
+            17.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-18",
+            18.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-18",
+            18.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-19",
+            19.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-19",
+            19.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-20",
+            20.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-20",
+            20.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-21",
+            21.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-21",
+            21.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-22",
+            22.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-22",
+            22.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-23",
+            23.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-23",
+            23.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-24",
+            24.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-24",
+            24.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-25",
+            25.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-25",
+            25.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-26",
+            26.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-26",
+            26.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-27",
+            27.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-27",
+            27.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-28",
+            28.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-28",
+            28.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-29",
+            29.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-29",
+            29.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-30",
+            30.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-30",
+            30.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-31",
+            31.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-31",
+            31.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-32",
+            32.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-32",
+            32.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-33",
+            33.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-33",
+            33.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-34",
+            34.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-34",
+            34.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-35",
+            35.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-35",
+            35.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-36",
+            36.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-36",
+            36.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-37",
+            37.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-37",
+            37.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-38",
+            38.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-38",
+            38.5
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-39",
+            39.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "client-39",
+            39.5
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "large limit",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            100,
+            60
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            2.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            2.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            3.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            3.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            4.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            4.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            5.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            5.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            6.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            6.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            7.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            7.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            8.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            8.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            9.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            9.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            10.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            10.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            11.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            11.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            12.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            12.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            13.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            13.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            14.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            14.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            15.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            15.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            16.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            16.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            17.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            17.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            18.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            18.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            19.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            19.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            20.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            20.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            21.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            21.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            22.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            22.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            23.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            23.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            24.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            24.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            25.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            25.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            26.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            26.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            27.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            27.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            28.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            28.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            29.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            29.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            30.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            30.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            31.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            31.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            32.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            32.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            33.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            33.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            34.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            34.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            35.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            35.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            36.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            36.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            37.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            37.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            38.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            38.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            39.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            39.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            40.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            40.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            41.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            41.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            42.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            42.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            43.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            43.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            44.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            44.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            45.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            45.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            46.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            46.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            47.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            47.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            48.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            48.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            49.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            49.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            50.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            60.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            60.0
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "one client throttled while another is idle",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            5
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            0.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            0.5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            1.0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "y",
+            1.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            4.75
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            5.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "y",
+            5.0
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            5.5
+          ],
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "from collections import deque\n\n\nclass SlidingWindowRateLimiter:\n    def __init__(self, max_requests, window_seconds):\n        self.max_requests = max_requests\n        self.window_seconds = window_seconds\n        self.requests = {}\n\n    def allow(self, client_id, now_seconds):\n        timestamps = self.requests.setdefault(client_id, deque())\n        while timestamps and timestamps[0] <= now_seconds - self.window_seconds:\n            timestamps.popleft()\n        if len(timestamps) < self.max_requests:\n            timestamps.append(now_seconds)\n            return True\n        return False\n",
+    "javascript": "class SlidingWindowRateLimiter {\n  constructor(maxRequests, windowSeconds) {\n    this.maxRequests = maxRequests;\n    this.windowSeconds = windowSeconds;\n    this.requests = new Map();\n  }\n\n  allow(clientId, nowSeconds) {\n    if (!this.requests.has(clientId)) this.requests.set(clientId, []);\n    const timestamps = this.requests.get(clientId);\n    while (timestamps.length > 0 && timestamps[0] <= nowSeconds - this.windowSeconds) {\n      timestamps.shift();\n    }\n    if (timestamps.length < this.maxRequests) {\n      timestamps.push(nowSeconds);\n      return true;\n    }\n    return false;\n  }\n}\n",
+    "typescript": "class SlidingWindowRateLimiter {\n  private requests = new Map<string, number[]>();\n\n  constructor(private maxRequests: number, private windowSeconds: number) {}\n\n  allow(clientId: string, nowSeconds: number): boolean {\n    let timestamps = this.requests.get(clientId);\n    if (timestamps === undefined) {\n      timestamps = [];\n      this.requests.set(clientId, timestamps);\n    }\n    while (timestamps.length > 0 && timestamps[0] <= nowSeconds - this.windowSeconds) {\n      timestamps.shift();\n    }\n    if (timestamps.length < this.maxRequests) {\n      timestamps.push(nowSeconds);\n      return true;\n    }\n    return false;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class SlidingWindowRateLimiter {\n    private final long maxRequests;\n    private final long windowSeconds;\n    private final Map<String, ArrayDeque<Double>> requests = new HashMap<>();\n\n    public SlidingWindowRateLimiter(long maxRequests, long windowSeconds) {\n        this.maxRequests = maxRequests;\n        this.windowSeconds = windowSeconds;\n    }\n\n    public boolean allow(String clientId, double nowSeconds) {\n        ArrayDeque<Double> timestamps = requests.computeIfAbsent(clientId, k -> new ArrayDeque<>());\n        while (!timestamps.isEmpty() && timestamps.peekFirst() <= nowSeconds - windowSeconds) {\n            timestamps.pollFirst();\n        }\n        if (timestamps.size() < maxRequests) {\n            timestamps.addLast(nowSeconds);\n            return true;\n        }\n        return false;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass SlidingWindowRateLimiter {\n    int64_t max_requests;\n    int64_t window_seconds;\n    std::unordered_map<std::string, std::deque<double>> requests;\n\npublic:\n    SlidingWindowRateLimiter(int64_t max_requests, int64_t window_seconds)\n        : max_requests(max_requests), window_seconds(window_seconds) {}\n\n    bool allow(std::string client_id, double now_seconds) {\n        std::deque<double>& timestamps = requests[client_id];\n        while (!timestamps.empty() && timestamps.front() <= now_seconds - window_seconds) {\n            timestamps.pop_front();\n        }\n        if (static_cast<int64_t>(timestamps.size()) < max_requests) {\n            timestamps.push_back(now_seconds);\n            return true;\n        }\n        return false;\n    }\n};\n"
+  }
+}

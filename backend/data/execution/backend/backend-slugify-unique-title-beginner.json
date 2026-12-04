@@ -1,0 +1,216 @@
+{
+  "kind": "function",
+  "function_name": "make_unique_slug",
+  "signature": {
+    "params": [
+      {
+        "name": "title",
+        "type": "string"
+      },
+      {
+        "name": "existing_slugs",
+        "type": "list<string>"
+      }
+    ],
+    "returns": "string"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def make_unique_slug(title, existing_slugs):\n    # Return a lowercase hyphenated slug for title that is not in existing_slugs.\n    pass\n",
+    "javascript": "function make_unique_slug(title, existingSlugs) {\n  // Return a lowercase hyphenated slug for title that is not in existingSlugs.\n}\n",
+    "typescript": "function make_unique_slug(title: string, existingSlugs: string[]): string {\n  // Return a lowercase hyphenated slug for title that is not in existingSlugs.\n  return \"\";\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public String make_unique_slug(String title, List<String> existingSlugs) {\n        // Return a lowercase hyphenated slug for title that is not in existingSlugs.\n        return \"\";\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::string make_unique_slug(std::string title, std::vector<std::string> existing_slugs) {\n    // Return a lowercase hyphenated slug for title that is not in existing_slugs.\n    return \"\";\n}\n"
+  },
+  "examples": [
+    {
+      "name": "simple title",
+      "args": [
+        "Hello World",
+        []
+      ],
+      "expected": "hello-world"
+    },
+    {
+      "name": "taken slug gets -2",
+      "args": [
+        "Hello World",
+        [
+          "hello-world"
+        ]
+      ],
+      "expected": "hello-world-2"
+    },
+    {
+      "name": "punctuation runs collapse",
+      "args": [
+        "  Rust & Go: 2024 Edition!! ",
+        []
+      ],
+      "expected": "rust-go-2024-edition"
+    }
+  ],
+  "hidden": [
+    {
+      "name": "chain of taken suffixes",
+      "args": [
+        "Report",
+        [
+          "report",
+          "report-2",
+          "report-3"
+        ]
+      ],
+      "expected": "report-4"
+    },
+    {
+      "name": "first free suffix in a gap",
+      "args": [
+        "Report",
+        [
+          "report",
+          "report-2",
+          "report-4"
+        ]
+      ],
+      "expected": "report-3"
+    },
+    {
+      "name": "only a suffix is taken",
+      "args": [
+        "Report",
+        [
+          "report-2"
+        ]
+      ],
+      "expected": "report"
+    },
+    {
+      "name": "symbols only fall back to untitled",
+      "args": [
+        "!!! ???",
+        []
+      ],
+      "expected": "untitled"
+    },
+    {
+      "name": "fallback is suffixed too",
+      "args": [
+        "",
+        [
+          "untitled"
+        ]
+      ],
+      "expected": "untitled-2"
+    },
+    {
+      "name": "title ending in a number",
+      "args": [
+        "Post 2",
+        [
+          "post-2"
+        ]
+      ],
+      "expected": "post-2-2"
+    },
+    {
+      "name": "underscores and dots are separators",
+      "args": [
+        "snake_case.file_name",
+        []
+      ],
+      "expected": "snake-case-file-name"
+    },
+    {
+      "name": "mixed case and digits",
+      "args": [
+        "API v2.0 RELEASE",
+        []
+      ],
+      "expected": "api-v2-0-release"
+    },
+    {
+      "name": "edge hyphens are stripped",
+      "args": [
+        "--already-slugged--",
+        [
+          "already-slugged",
+          "already-slugged-2"
+        ]
+      ],
+      "expected": "already-slugged-3"
+    },
+    {
+      "name": "many collisions",
+      "args": [
+        "A",
+        [
+          "a",
+          "a-2",
+          "a-3",
+          "a-4",
+          "a-5",
+          "a-6",
+          "a-7",
+          "a-8",
+          "a-9",
+          "a-10",
+          "a-11",
+          "a-12",
+          "a-13",
+          "a-14",
+          "a-15",
+          "a-16",
+          "a-17",
+          "a-18",
+          "a-19",
+          "a-20",
+          "a-21",
+          "a-22",
+          "a-23",
+          "a-24",
+          "a-25",
+          "a-26",
+          "a-27",
+          "a-28",
+          "a-29",
+          "a-30",
+          "a-31",
+          "a-32",
+          "a-33",
+          "a-34",
+          "a-35",
+          "a-36",
+          "a-37",
+          "a-38",
+          "a-39",
+          "a-40",
+          "a-41",
+          "a-42",
+          "a-43",
+          "a-44",
+          "a-45",
+          "a-46",
+          "a-47",
+          "a-48",
+          "a-49",
+          "a-50"
+        ]
+      ],
+      "expected": "a-51"
+    }
+  ],
+  "reference": {
+    "python": "import re\n\n\ndef make_unique_slug(title, existing_slugs):\n    base = re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\") or \"untitled\"\n    taken = set(existing_slugs)\n    if base not in taken:\n        return base\n    n = 2\n    while f\"{base}-{n}\" in taken:\n        n += 1\n    return f\"{base}-{n}\"\n",
+    "javascript": "function make_unique_slug(title, existingSlugs) {\n  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-+|-+$/g, \"\") || \"untitled\";\n  const taken = new Set(existingSlugs);\n  if (!taken.has(base)) return base;\n  let n = 2;\n  while (taken.has(`${base}-${n}`)) n++;\n  return `${base}-${n}`;\n}\n",
+    "typescript": "function make_unique_slug(title: string, existingSlugs: string[]): string {\n  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-+|-+$/g, \"\") || \"untitled\";\n  const taken = new Set(existingSlugs);\n  if (!taken.has(base)) return base;\n  let n = 2;\n  while (taken.has(`${base}-${n}`)) n++;\n  return `${base}-${n}`;\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public String make_unique_slug(String title, List<String> existingSlugs) {\n        String base = title.toLowerCase(Locale.ROOT)\n            .replaceAll(\"[^a-z0-9]+\", \"-\")\n            .replaceAll(\"^-+|-+$\", \"\");\n        if (base.isEmpty()) {\n            base = \"untitled\";\n        }\n        Set<String> taken = new HashSet<>(existingSlugs);\n        if (!taken.contains(base)) {\n            return base;\n        }\n        int n = 2;\n        while (taken.contains(base + \"-\" + n)) {\n            n++;\n        }\n        return base + \"-\" + n;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::string make_unique_slug(std::string title, std::vector<std::string> existing_slugs) {\n    std::string base;\n    bool pending_hyphen = false;\n    for (unsigned char c : title) {\n        char lower = static_cast<char>(std::tolower(c));\n        bool keep = (lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9');\n        if (!keep) {\n            pending_hyphen = true;\n            continue;\n        }\n        if (pending_hyphen && !base.empty()) base += '-';\n        pending_hyphen = false;\n        base += lower;\n    }\n    if (base.empty()) base = \"untitled\";\n    std::unordered_set<std::string> taken(existing_slugs.begin(), existing_slugs.end());\n    if (!taken.count(base)) return base;\n    int n = 2;\n    while (taken.count(base + \"-\" + std::to_string(n))) n++;\n    return base + \"-\" + std::to_string(n);\n}\n"
+  }
+}

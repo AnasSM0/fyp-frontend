@@ -1,0 +1,337 @@
+{
+  "kind": "function",
+  "function_name": "simulate_retries",
+  "signature": {
+    "params": [
+      {
+        "name": "status_codes",
+        "type": "list<int>"
+      },
+      {
+        "name": "max_attempts",
+        "type": "int"
+      },
+      {
+        "name": "base_delay_ms",
+        "type": "int"
+      },
+      {
+        "name": "max_delay_ms",
+        "type": "int"
+      }
+    ],
+    "returns": "object{outcome:string,attempts:int,delays_ms:list<int>}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def simulate_retries(status_codes, max_attempts, base_delay_ms, max_delay_ms):\n    # status_codes[i] is the HTTP status returned by attempt i + 1.\n    # Return {\"outcome\": \"success\" | \"fatal\" | \"exhausted\", \"attempts\": ..., \"delays_ms\": [...]}\n    pass\n",
+    "javascript": "function simulate_retries(statusCodes, maxAttempts, baseDelayMs, maxDelayMs) {\n  // statusCodes[i] is the HTTP status returned by attempt i + 1.\n  // Return { outcome: \"success\" | \"fatal\" | \"exhausted\", attempts, delays_ms: [...] }\n}\n",
+    "typescript": "type RetryResult = { outcome: string; attempts: number; delays_ms: number[] };\n\nfunction simulate_retries(statusCodes: number[], maxAttempts: number, baseDelayMs: number,\n                          maxDelayMs: number): RetryResult {\n  // statusCodes[i] is the HTTP status returned by attempt i + 1.\n  // outcome is \"success\", \"fatal\" or \"exhausted\".\n  return { outcome: \"\", attempts: 0, delays_ms: [] };\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(String outcome, long attempts, List<Long> delays_ms)\nclass Solution {\n    public Result simulate_retries(List<Long> statusCodes, long maxAttempts, long baseDelayMs, long maxDelayMs) {\n        // statusCodes.get(i) is the HTTP status returned by attempt i + 1.\n        // outcome is \"success\", \"fatal\" or \"exhausted\".\n        return new Result(\"\", 0, new ArrayList<>());\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { std::string outcome; long attempts; std::vector<long> delays_ms; };\nResult simulate_retries(std::vector<int64_t> status_codes, int64_t max_attempts,\n                        int64_t base_delay_ms, int64_t max_delay_ms) {\n    // status_codes[i] is the HTTP status returned by attempt i + 1.\n    // outcome is \"success\", \"fatal\" or \"exhausted\".\n    return Result{\"\", 0, {}};\n}\n"
+  },
+  "examples": [
+    {
+      "name": "succeeds on the third attempt",
+      "args": [
+        [
+          503,
+          503,
+          200
+        ],
+        5,
+        100,
+        10000
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 3,
+        "delays_ms": [
+          100,
+          200
+        ]
+      }
+    },
+    {
+      "name": "client error is not retried",
+      "args": [
+        [
+          500,
+          400,
+          200
+        ],
+        5,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "fatal",
+        "attempts": 2,
+        "delays_ms": [
+          100
+        ]
+      }
+    },
+    {
+      "name": "gives up after max attempts",
+      "args": [
+        [
+          500,
+          502,
+          503
+        ],
+        3,
+        200,
+        5000
+      ],
+      "expected": {
+        "outcome": "exhausted",
+        "attempts": 3,
+        "delays_ms": [
+          200,
+          400
+        ]
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "first attempt succeeds",
+      "args": [
+        [
+          201,
+          500,
+          500
+        ],
+        3,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 1,
+        "delays_ms": []
+      }
+    },
+    {
+      "name": "delay is capped",
+      "args": [
+        [
+          503,
+          503,
+          503,
+          503,
+          503,
+          503,
+          200
+        ],
+        7,
+        100,
+        500
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 7,
+        "delays_ms": [
+          100,
+          200,
+          400,
+          500,
+          500,
+          500
+        ]
+      }
+    },
+    {
+      "name": "429 is retryable",
+      "args": [
+        [
+          429,
+          429,
+          204
+        ],
+        3,
+        50,
+        1000
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 3,
+        "delays_ms": [
+          50,
+          100
+        ]
+      }
+    },
+    {
+      "name": "404 on the first attempt is fatal",
+      "args": [
+        [
+          404,
+          200,
+          200
+        ],
+        3,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "fatal",
+        "attempts": 1,
+        "delays_ms": []
+      }
+    },
+    {
+      "name": "single attempt that fails",
+      "args": [
+        [
+          500
+        ],
+        1,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "exhausted",
+        "attempts": 1,
+        "delays_ms": []
+      }
+    },
+    {
+      "name": "status code boundaries",
+      "args": [
+        [
+          500,
+          599,
+          299
+        ],
+        3,
+        10,
+        1000
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 3,
+        "delays_ms": [
+          10,
+          20
+        ]
+      }
+    },
+    {
+      "name": "cap below the base delay",
+      "args": [
+        [
+          503,
+          503,
+          200
+        ],
+        3,
+        1000,
+        300
+      ],
+      "expected": {
+        "outcome": "success",
+        "attempts": 3,
+        "delays_ms": [
+          300,
+          300
+        ]
+      }
+    },
+    {
+      "name": "long run doubles each time",
+      "args": [
+        [
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500,
+          500
+        ],
+        12,
+        1,
+        100000
+      ],
+      "expected": {
+        "outcome": "exhausted",
+        "attempts": 12,
+        "delays_ms": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          64,
+          128,
+          256,
+          512,
+          1024
+        ]
+      }
+    },
+    {
+      "name": "fatal after some retries",
+      "args": [
+        [
+          503,
+          503,
+          422,
+          200
+        ],
+        5,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "fatal",
+        "attempts": 3,
+        "delays_ms": [
+          100,
+          200
+        ]
+      }
+    },
+    {
+      "name": "later success is never reached",
+      "args": [
+        [
+          500,
+          500,
+          200
+        ],
+        2,
+        100,
+        1000
+      ],
+      "expected": {
+        "outcome": "exhausted",
+        "attempts": 2,
+        "delays_ms": [
+          100
+        ]
+      }
+    }
+  ],
+  "reference": {
+    "python": "def simulate_retries(status_codes, max_attempts, base_delay_ms, max_delay_ms):\n    delays = []\n    for attempt in range(1, max_attempts + 1):\n        status = status_codes[attempt - 1]\n        if 200 <= status <= 299:\n            return {\"outcome\": \"success\", \"attempts\": attempt, \"delays_ms\": delays}\n        retryable = status == 429 or 500 <= status <= 599\n        if not retryable:\n            return {\"outcome\": \"fatal\", \"attempts\": attempt, \"delays_ms\": delays}\n        if attempt == max_attempts:\n            break\n        delays.append(min(max_delay_ms, base_delay_ms * 2 ** (attempt - 1)))\n    return {\"outcome\": \"exhausted\", \"attempts\": max_attempts, \"delays_ms\": delays}\n",
+    "javascript": "function simulate_retries(statusCodes, maxAttempts, baseDelayMs, maxDelayMs) {\n  const delays = [];\n  for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n    const status = statusCodes[attempt - 1];\n    if (status >= 200 && status <= 299) return { outcome: \"success\", attempts: attempt, delays_ms: delays };\n    const retryable = status === 429 || (status >= 500 && status <= 599);\n    if (!retryable) return { outcome: \"fatal\", attempts: attempt, delays_ms: delays };\n    if (attempt === maxAttempts) break;\n    delays.push(Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1)));\n  }\n  return { outcome: \"exhausted\", attempts: maxAttempts, delays_ms: delays };\n}\n",
+    "typescript": "type RetryResult = { outcome: string; attempts: number; delays_ms: number[] };\n\nfunction simulate_retries(statusCodes: number[], maxAttempts: number, baseDelayMs: number,\n                          maxDelayMs: number): RetryResult {\n  const delays: number[] = [];\n  for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n    const status = statusCodes[attempt - 1];\n    if (status >= 200 && status <= 299) return { outcome: \"success\", attempts: attempt, delays_ms: delays };\n    const retryable = status === 429 || (status >= 500 && status <= 599);\n    if (!retryable) return { outcome: \"fatal\", attempts: attempt, delays_ms: delays };\n    if (attempt === maxAttempts) break;\n    delays.push(Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1)));\n  }\n  return { outcome: \"exhausted\", attempts: maxAttempts, delays_ms: delays };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result simulate_retries(List<Long> statusCodes, long maxAttempts, long baseDelayMs, long maxDelayMs) {\n        List<Long> delays = new ArrayList<>();\n        for (long attempt = 1; attempt <= maxAttempts; attempt++) {\n            long status = statusCodes.get((int) (attempt - 1));\n            if (status >= 200 && status <= 299) {\n                return new Result(\"success\", attempt, delays);\n            }\n            boolean retryable = status == 429 || (status >= 500 && status <= 599);\n            if (!retryable) {\n                return new Result(\"fatal\", attempt, delays);\n            }\n            if (attempt == maxAttempts) {\n                break;\n            }\n            delays.add(Math.min(maxDelayMs, baseDelayMs << (attempt - 1)));\n        }\n        return new Result(\"exhausted\", maxAttempts, delays);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult simulate_retries(std::vector<int64_t> status_codes, int64_t max_attempts,\n                        int64_t base_delay_ms, int64_t max_delay_ms) {\n    std::vector<long> delays;\n    for (int64_t attempt = 1; attempt <= max_attempts; attempt++) {\n        int64_t status = status_codes[attempt - 1];\n        if (status >= 200 && status <= 299) return Result{\"success\", attempt, delays};\n        bool retryable = status == 429 || (status >= 500 && status <= 599);\n        if (!retryable) return Result{\"fatal\", attempt, delays};\n        if (attempt == max_attempts) break;\n        delays.push_back(std::min(max_delay_ms, base_delay_ms << (attempt - 1)));\n    }\n    return Result{\"exhausted\", max_attempts, delays};\n}\n"
+  }
+}

@@ -383,11 +383,11 @@
     "tech_stack": ["Python", "TypeScript", "APIs"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function paginate(items, page, page_size) in Python or TypeScript that validates page >= 1 and 1 <= page_size <= 100 (raising an error otherwise), slices the appropriate subset, and returns an object containing items, total, page, page_size, and total_pages.",
+    "question_text": "Write a function paginate(items, page, page_size) that returns one page of a list of integers. Throw/raise an error if page < 1 or if page_size is not between 1 and 100 inclusive. Otherwise return an object with exactly these fields: items (the elements starting at index (page - 1) * page_size, at most page_size of them), total (the length of items), page, page_size, and total_pages = ceil(total / page_size), which is 0 for an empty list. A page past the end is not an error: it returns an empty items list. Example: paginate([10, 20, 30, 40, 50, 60, 70], 3, 3) returns {items: [70], total: 7, page: 3, page_size: 3, total_pages: 3}.",
     "expected_concepts": ["bounds validation", "offset calculation", "ceiling division", "pagination metadata"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Validates bounds cleanly, computes start = (page - 1) * page_size and total_pages = ceil(total / page_size) handling empty lists (0 total_pages or 1 consistently), and returns the exact shape.",
+      "excellent": "Validates bounds cleanly, computes start = (page - 1) * page_size and total_pages = ceil(total / page_size) (0 for an empty list), returns an empty page past the end, and returns the exact shape.",
       "adequate": "Implements correct slicing and total_pages math with basic validation for page and page_size.",
       "poor": "Uses 0-based page math inconsistently or allows negative slices when page is invalid."
     },
@@ -403,7 +403,7 @@
     "tech_stack": ["Python", "HTTP", "Auth"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function extract_bearer_token(authorization_header) in Python or TypeScript that accepts an optional Authorization header string, validates the Bearer scheme case-insensitively with a single non-empty token, and returns the token string or raises an authentication error.",
+    "question_text": "Write a function extract_bearer_token(authorization_header) that takes an HTTP Authorization header value (a string, or null/None when the header is missing) and returns the bearer token. Split the header on spaces, ignoring leading, trailing and repeated spaces; it is valid only if that gives exactly two parts and the first equals \"Bearer\" ignoring case (so \"bearer\" and \"BEARER\" are fine). Return the second part unchanged. In every other case (missing or empty header, another scheme, no token, more than one token) throw/raise an authentication error.",
     "expected_concepts": ["HTTP Bearer parsing", "case-insensitive scheme", "whitespace handling", "explicit error"],
     "scoring_rubric": {
       "requires_code": true,
@@ -423,7 +423,7 @@
     "tech_stack": ["Python", "TypeScript", "Strings"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function make_unique_slug(title, existing_slugs) in Python or TypeScript that converts title to a lowercase hyphenated ASCII slug (collapsing repeated non-alphanumeric runs and stripping edge hyphens) and appends -2, -3, etc. if the slug already exists in existing_slugs.",
+    "question_text": "Write a function make_unique_slug(title, existing_slugs) that turns title into a URL slug that is not already taken. Lowercase the title and keep the ASCII letters a-z and digits 0-9; replace every run of any other characters (spaces, punctuation, underscores and so on) with a single hyphen; remove leading and trailing hyphens. If nothing is left, use \"untitled\". If the slug is not in existing_slugs, return it; otherwise return the first of slug-2, slug-3, slug-4, ... that is not in existing_slugs. Example: \"Hello World\" with [\"hello-world\"] gives \"hello-world-2\".",
     "expected_concepts": ["regex normalization", "collision resolution", "set lookup", "edge-case handling"],
     "scoring_rubric": {
       "requires_code": true,
@@ -915,7 +915,7 @@
     "tech_stack": ["Python", "TypeScript", "Data Structures"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write an in-memory SlidingWindowRateLimiter class or function in Python or TypeScript initialized with max_requests and window_seconds. Implement allow(client_id, now_seconds) returning True if under the limit and False if exceeded, pruning expired timestamps.",
+    "question_text": "Write a class SlidingWindowRateLimiter, constructed with max_requests and window_seconds (whole seconds), with a method allow(client_id, now_seconds) that returns true if the request is allowed and false if it is rate limited. Each client has its own sliding window: a request is allowed if that client has fewer than max_requests earlier allowed requests whose timestamp t is still in the window (t > now_seconds - window_seconds); a timestamp expires once t <= now_seconds - window_seconds, so prune expired ones. Record now_seconds only when the request is allowed; rejected requests do not count. now_seconds is a number of seconds (it may have a fractional part) and never decreases between calls.",
     "expected_concepts": ["deque or timestamp list", "sliding window pruning", "O(1) amortized eviction", "boundary check"],
     "scoring_rubric": {
       "requires_code": true,
@@ -935,13 +935,13 @@
     "tech_stack": ["Python", "TypeScript", "Resilience"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write an async retry_with_backoff(operation, max_attempts=3, base_delay=0.2) helper in Python or TypeScript that retries only transient errors (via an is_retryable predicate), applies exponential backoff with jitter capped at max_delay, and rethrows the final error if attempts exhaust.",
+    "question_text": "Write a function simulate_retries(status_codes, max_attempts, base_delay_ms, max_delay_ms) that simulates a retry-with-exponential-backoff helper calling a flaky HTTP API. status_codes[i] is the HTTP status returned by attempt i + 1 (there is always an entry for every attempt you make). For each attempt: 200-299 is success, so stop; 429 and 500-599 are transient, so retry; any other status (for example 400, 401, 404 or 422) is a permanent error, so stop without retrying. Make at most max_attempts attempts (max_attempts >= 1). Before retry number n (n = 1 before the second attempt) wait min(max_delay_ms, base_delay_ms * 2^(n-1)) ms, and never wait after the last attempt. Return an object {outcome, attempts, delays_ms}: outcome is \"success\", \"fatal\" (permanent error) or \"exhausted\" (still failing after max_attempts), attempts is how many attempts were made, and delays_ms lists the waits in order. Random jitter is left out so results are deterministic; say in your approach note how you would add it.",
     "expected_concepts": ["exponential backoff", "jitter", "retryable vs fatal errors", "max delay cap"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Guards against retrying non-transient 4xx errors via is_retryable, computes bounded exponential delay with random jitter, awaits sleep between retries only, and re-raises the original exception on exhaustion.",
-      "adequate": "Retries failed async calls up to max_attempts with exponentially increasing sleep delays and rethrows on final failure.",
-      "poor": "Retries blindly on all errors (including 400 validation errors) or sleeps after the final failed attempt."
+      "excellent": "Classifies 2xx, 429/5xx and other statuses correctly so permanent 4xx errors are never retried, computes min(max_delay, base * 2^(n-1)) delays, never waits after the final attempt, returns the exact outcome, and explains how random jitter would be added in production.",
+      "adequate": "Retries transient statuses up to max_attempts with exponentially increasing, capped delays and stops on success.",
+      "poor": "Retries blindly on all errors (including 400 validation errors), ignores the cap, or waits after the final failed attempt."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": [
@@ -955,13 +955,13 @@
     "tech_stack": ["Python", "Security", "HTTP"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a function verify_webhook_signature(raw_body, timestamp_header, signature_header, secret, now_ts, tolerance_sec=300) in Python or TypeScript. Reject stale or future timestamps outside tolerance_sec, compute HMAC-SHA256 over timestamp + '.' + raw_body, and compare signatures in constant time.",
+    "question_text": "Write a function verify_webhook_signature(raw_body, timestamp_header, signature_header, secret, now_ts, tolerance_sec) that checks an incoming webhook. A helper hmac_sha256_hex(key, message) is provided in your starter code (hmacSha256Hex in JavaScript, TypeScript and Java); it returns the lowercase hex HMAC-SHA256 digest. Check in this order and return the first result that applies: \"invalid_timestamp\" if timestamp_header is empty or contains anything other than the digits 0-9; \"stale\" if |now_ts - timestamp| > tolerance_sec (too old or too far in the future; a difference of exactly tolerance_sec is accepted); \"invalid_signature\" unless signature_header equals the HMAC-SHA256 hex digest of the string timestamp_header + \".\" + raw_body with secret as the key; otherwise \"valid\". Compare the signatures in constant time.",
     "expected_concepts": ["HMAC-SHA256", "constant-time compare", "replay window", "raw bytes signing"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Parses timestamp safely, enforces abs(now_ts - ts) <= tolerance_sec, computes hex HMAC-SHA256 over the exact signed payload string/bytes, and uses hmac.compare_digest or crypto.timingSafeEqual.",
-      "adequate": "Checks timestamp tolerance, computes HMAC-SHA256, and uses a constant-time comparison function.",
-      "poor": "Uses standard == string equality vulnerable to timing leaks or skips timestamp freshness checks."
+      "excellent": "Validates the timestamp safely, enforces abs(now_ts - ts) <= tolerance_sec, signs exactly timestamp + '.' + raw_body with the provided helper, and compares in constant time (hmac.compare_digest, crypto.timingSafeEqual with a length check, MessageDigest.isEqual, or an XOR loop).",
+      "adequate": "Checks timestamp tolerance, computes the HMAC over the right payload, and uses a constant-time comparison.",
+      "poor": "Uses plain == string equality vulnerable to timing leaks, signs the wrong payload, or skips timestamp freshness checks."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": [
@@ -1447,12 +1447,12 @@
     "tech_stack": ["Python", "TypeScript", "Concurrency"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write an async execute_idempotent(store, key, payload_hash, handler) helper in Python or TypeScript. If key already completed with the same payload_hash, return the stored result without re-running handler; if payload_hash differs, raise a conflict error; if another call for key is currently in progress, reject or coalesce cleanly and clear in-progress state on failure.",
+    "question_text": "Write a class IdempotencyStore that an API middleware uses to make POST requests idempotent. begin(key, payload_hash) is called when a request with an Idempotency-Key arrives and returns an object {status, response}: for a new key, record it as in progress with this payload_hash and return \"started\"; if the key exists with a different payload_hash (in progress or completed), return \"conflict\"; if it is in progress with the same hash (a concurrent duplicate), return \"in_progress\"; if it completed with the same hash, return \"replay\" with the stored response, without running the handler again. response is \"\" for every status except \"replay\". complete(key, response) is called after the handler succeeds for a started key: store the response and mark the key completed. fail(key) is called when the handler raises for a started key: forget the key entirely so the client can retry, with any payload.",
     "expected_concepts": ["idempotency store", "payload hash check", "in-flight guard", "failure cleanup"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Handles completed hit, hash mismatch conflict, and concurrent in-flight state cleanly (via status tracking or shared future), guarantees cleanup in try/except/finally so transient handler errors do not leave keys permanently stuck.",
-      "adequate": "Checks stored key and hash, blocks concurrent execution, caches success, and clears lock on failure.",
+      "excellent": "Keeps completed replay, payload hash conflict and in-flight duplicates as distinct states, never re-runs a completed request, clears the key on failure so it never stays stuck, and explains wrapping the handler in try/except/finally.",
+      "adequate": "Checks stored key and hash, blocks concurrent duplicates, caches success, and clears the key on failure.",
       "poor": "Leaves key stuck in 'processing' forever when handler raises an exception or ignores hash mismatches."
     },
     "time_limit_seconds": 900,
@@ -1467,11 +1467,11 @@
     "tech_stack": ["Python", "TypeScript", "Resilience"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write an async CircuitBreaker class in Python or TypeScript supporting closed, open, and half_open states with failure_threshold and recovery_timeout_seconds. When open, fail fast without invoking the wrapped call until recovery_timeout_seconds elapses, then allow a probe call in half_open to close or re-open the breaker.",
+    "question_text": "Write a CircuitBreaker class constructed with failure_threshold and recovery_timeout_seconds (whole seconds). call(operation) runs the wrapped call and returns \"ok\" if operation() returned, \"failed\" if it threw, or \"rejected\" if the circuit is open, without calling operation. state() returns \"closed\", \"open\" or \"half_open\". Read time only from the provided fake clock (clock.now() in Python, JavaScript and TypeScript, Clock.now() in Java, Clock::now() in C++; seconds). While closed, count consecutive failures (a success resets the count); when the count reaches failure_threshold, the circuit opens. Once recovery_timeout_seconds have passed since it opened (elapsed >= timeout), state() reports \"half_open\" and the next call is a probe: success closes the circuit and resets the count, failure opens it again with a fresh timeout. Calls rejected while open change nothing.",
     "expected_concepts": ["circuit breaker state machine", "fail-fast protection", "half-open probe", "failure threshold reset"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Transitions cleanly between closed, open, and half_open using monotonic clock time, limits half_open probes, resets failure count on success, and trips immediately back to open if the probe fails.",
+      "excellent": "Transitions cleanly between closed, open and half_open using the injected clock, rejects without invoking the operation while open, resets the failure count on success, and trips straight back to open with a fresh timeout when the probe fails.",
       "adequate": "Implements closed/open/half_open transitions with failure threshold and recovery cooldown timing.",
       "poor": "Continues calling the failing downstream service while open or never resets back to closed after recovery."
     },
@@ -1487,13 +1487,13 @@
     "tech_stack": ["Python", "TypeScript", "Async"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write an async run_bounded(items, worker_fn, max_concurrency) utility in Python or TypeScript that processes all items concurrently with at most max_concurrency tasks active simultaneously, preserves result ordering aligned with items, and captures per-item successes or errors without aborting remaining items.",
-    "expected_concepts": ["semaphore concurrency bound", "order preservation", "isolated error capture", "async task orchestration"],
+    "question_text": "Write a function run_bounded(jobs, max_concurrency) that simulates a worker pool running jobs with at most max_concurrency at a time. Each job is {duration_ms, fails}. Time starts at 0. Jobs start in input order, each as soon as fewer than max_concurrency jobs are running (a job that ends at time t frees its slot at t, so the next job can start at t), and run for duration_ms. A job with fails = true ends with status \"error\" without stopping the others; otherwise its status is \"ok\". Return one {status, start_ms, end_ms} per job, in the same order as jobs. Throw/raise an error if max_concurrency < 1. Example: with max_concurrency 2 and durations 300, 100, 200, the third job starts at 100 and ends at 300.",
+    "expected_concepts": ["semaphore concurrency bound", "order preservation", "isolated error capture", "event scheduling simulation"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Enforces max_concurrency via asyncio.Semaphore or worker pool, preserves exact input order, catches per-item exceptions into structured result entries, and validates max_concurrency >= 1.",
-      "adequate": "Caps simultaneous tasks at max_concurrency, returns results in input order, and isolates item errors.",
-      "poor": "Runs sequentially one-by-one, fires all items unbounded at once, or crashes the whole batch on one item error."
+      "excellent": "Enforces max_concurrency with a min-heap of finish times or explicit worker slots, starts jobs in input order as slots free, keeps results aligned with input order, records failures as error entries without aborting the batch, validates max_concurrency >= 1, and can relate the simulation to asyncio.Semaphore or a promise pool.",
+      "adequate": "Caps simultaneous jobs at max_concurrency, returns results in input order, and isolates job errors.",
+      "poor": "Runs jobs strictly one by one, ignores the cap, or lets one failed job abort the rest."
     },
     "time_limit_seconds": 900,
     "follow_up_templates": [

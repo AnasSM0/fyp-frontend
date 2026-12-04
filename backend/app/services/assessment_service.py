@@ -478,6 +478,36 @@ def runnable_coding_questions(questions: Iterable[QuestionBank], role: str) -> l
     ]
 
 
+def choose_least_recent_question(
+    pool: Iterable[QuestionBank],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    selection_seed: str = "",
+    required_category: str | None = None,
+) -> QuestionBank | None:
+    """The reuse pick: same-role before general, then the one seen least recently, then
+    least often, so repeats rotate through the pool instead of repeating one question.
+    Category and difficulty only break ties: narrowing to them first would shrink the
+    rotation to a handful of questions."""
+    pool = list(pool)
+    if not pool:
+        return None
+
+    def order(question: QuestionBank) -> tuple:
+        last_seen, times_seen = history.get(question.id, (-1, 0))
+        return (
+            question.role != role,
+            last_seen,
+            times_seen,
+            required_category is not None and question.category != required_category,
+            difficulty_distance(question.difficulty, difficulty),
+            -selection_hash(selection_seed, question.id),
+        )
+
+    return min(pool, key=order)
+
+
 def choose_reused_runnable_coding_question(
     questions: Iterable[QuestionBank],
     selected_ids: set[str],
@@ -487,31 +517,59 @@ def choose_reused_runnable_coding_question(
     selection_seed: str = "",
 ) -> QuestionBank | None:
     """The coding slot's pick once no fresh runnable question is left: a runnable one the
-    candidate has seen before, so the slot still runs hidden tests.
-
-    Order: same-role before general, then the one seen least recently, then least often,
-    so repeats rotate through the pool instead of repeating one question. Difficulty only
-    breaks ties: narrowing to the nearest difficulty first would shrink the rotation to
-    the two to four questions of one level."""
+    candidate has seen before, so the slot still runs hidden tests."""
     runnable = [
         question
         for question in runnable_coding_questions(questions, role)
         if question.id not in selected_ids
     ]
-    if not runnable:
-        return None
+    return choose_least_recent_question(runnable, role, difficulty, history, selection_seed)
 
-    def order(question: QuestionBank) -> tuple:
-        last_seen, times_seen = history.get(question.id, (-1, 0))
-        return (
-            question.role != role,
-            last_seen,
-            times_seen,
-            difficulty_distance(question.difficulty, difficulty),
-            -selection_hash(selection_seed, question.id),
+
+def in_role_bucket_questions(
+    questions: Iterable[QuestionBank],
+    role: str,
+    required_category: str | None,
+    required_bucket: str | None,
+) -> list[QuestionBank]:
+    """The role's own questions and general ones that belong to the bucket, preferring
+    the bucket's category when any of them has it. The bucket is strict: a question from
+    another bucket is not a stand-in, another role's question of the right bucket is."""
+    pool = [
+        question
+        for question in questions
+        if question.role in (role, "general")
+        and question.id != RAG_SENTINEL_QUESTION_ID
+        and (
+            required_bucket is None
+            or question_bucket(question.question_type, question.category, question.question_text) == required_bucket
         )
+    ]
+    if required_category:
+        in_category = [question for question in pool if question.category == required_category]
+        if in_category:
+            return in_category
+    return pool
 
-    return min(runnable, key=order)
+
+def choose_reused_in_role_question(
+    questions: Iterable[QuestionBank],
+    selected_ids: set[str],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    required_category: str | None,
+    required_bucket: str | None,
+    selection_seed: str = "",
+) -> QuestionBank | None:
+    """A non-coding slot's pick once the role (and general) has no fresh question for the
+    bucket: one the candidate has seen before, rather than another role's question."""
+    pool = [
+        question
+        for question in in_role_bucket_questions(questions, role, None, required_bucket)
+        if question.id not in selected_ids
+    ]
+    return choose_least_recent_question(pool, role, difficulty, history, selection_seed, required_category)
 
 
 def choose_best_question(
@@ -525,13 +583,55 @@ def choose_best_question(
     selection_seed: str = "",
     required_bucket: str | None = None,
     allow_reused: bool = True,
+    allow_other_roles: bool = True,
 ) -> QuestionBank | None:
+    """Outside the coding slot the order is: fresh same-role, fresh general, reused
+    same-role then general (only when ``allow_reused``), and only then other roles (only
+    when ``allow_other_roles``). The role tiers come before difficulty: picking the
+    nearest difficulty across all roles first let another role's exact-level question
+    beat the role's own question one level away."""
     avoid_ids = avoid_ids or set()
     candidates = [
         question
         for question in questions
         if question.id not in selected_ids and question.id != RAG_SENTINEL_QUESTION_ID
     ]
+    if required_bucket != "coding":
+        fresh = [question for question in candidates if question.id not in avoid_ids]
+        fresh_same_role = in_role_bucket_questions(
+            [question for question in fresh if question.role == role], role, required_category, required_bucket
+        )
+        fresh_general = in_role_bucket_questions(
+            [question for question in fresh if question.role == "general"], role, required_category, required_bucket
+        )
+        reused_in_role = (
+            in_role_bucket_questions(
+                [question for question in candidates if question.role == role], role, required_category, required_bucket
+            )
+            or in_role_bucket_questions(
+                [question for question in candidates if question.role == "general"], role, required_category, required_bucket
+            )
+            if allow_reused
+            else []
+        )
+        if fresh_same_role:
+            candidates = fresh_same_role
+        elif fresh_general:
+            if role != "general":
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=no_fresh_same_role_using_general",
+                    required_bucket or "best_available",
+                )
+            candidates = fresh_general
+        elif reused_in_role:
+            candidates = reused_in_role
+        elif not allow_other_roles:
+            return None
+        else:
+            logger.info(
+                "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=no_in_role_candidates_using_other_roles",
+                required_bucket or "best_available",
+            )
     if required_bucket == "coding":
         runnable = runnable_coding_questions(candidates, role)
         # Preference, in freshness order: fresh same-role, fresh general, then reused
@@ -663,8 +763,46 @@ def build_curated_session_plan(
             selection_seed=selection_seed,
             required_bucket=bucket,
             allow_reused=False,
+            allow_other_roles=False,
         )
         reason = f"Selected curated question for {bucket} bucket."
+        if question is None and bucket != "coding":
+            # The role and general have no fresh question for this bucket (an account that
+            # has done many interviews). Repeat one of the role's own, seen least recently,
+            # before showing another role's question.
+            question = choose_reused_in_role_question(
+                questions,
+                selected_ids,
+                role,
+                desired_difficulty,
+                history,
+                bucket_category_fallback.get(bucket),
+                bucket,
+                selection_seed=selection_seed,
+            )
+            if question is not None:
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=reusing_in_role_question question_id=%s same_role=%s",
+                    bucket,
+                    question.id,
+                    question.role == role,
+                )
+                reason = f"Reused a {bucket} question for the role seen least recently because no fresh one was left."
+            else:
+                question = choose_best_question(
+                    questions,
+                    selected_ids,
+                    role,
+                    desired_difficulty,
+                    tags,
+                    bucket_category_fallback.get(bucket),
+                    avoid_ids=previous_ids,
+                    selection_seed=selection_seed,
+                    required_bucket=bucket,
+                    allow_reused=False,
+                )
+                if question is not None:
+                    reason = f"Selected another role's {bucket} question because the role has none for this bucket."
         if question is None and bucket == "coding":
             # No fresh runnable question is left. Without this the slot stays empty and
             # the fill loops below take a fresh non-coding question, so the session would
@@ -721,6 +859,7 @@ def build_curated_session_plan(
             avoid_ids=previous_ids,
             selection_seed=selection_seed,
             allow_reused=False,
+            allow_other_roles=False,
         )
         if question is None:
             break
@@ -762,8 +901,12 @@ def build_curated_session_plan(
         )
         if question is None:
             break
+        reused = question.id in previous_ids
+        # Reached only when the role and general have nothing fresh: a pick here is a repeat
+        # of the role's own question, or else another role's question.
         logger.info(
-            "[ASSESSMENT_SELECTION_FALLBACK] source=question_bank reason=reusing_previous_question question_id=%s",
+            "[ASSESSMENT_SELECTION_FALLBACK] source=question_bank reason=%s question_id=%s",
+            "reusing_previous_question" if reused else "using_other_role_question",
             question.id,
         )
         selected.append(question)
@@ -777,8 +920,12 @@ def build_curated_session_plan(
                 matched_role=role,
                 matched_skills=sorted(tags.intersection({tag.lower() for tag in question.tech_stack or []})),
                 source_question_id=question.id,
-                reason="Reused prior question because the fresh question pool could not fill the assessment.",
-                reused_question=True,
+                reason=(
+                    "Reused prior question because the fresh question pool could not fill the assessment."
+                    if reused
+                    else "Used another role's question because the role's question pool could not fill the assessment."
+                ),
+                reused_question=reused,
             )
         )
 

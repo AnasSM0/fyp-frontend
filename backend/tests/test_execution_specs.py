@@ -15,9 +15,11 @@ from app.models.profile import CandidateProfile
 from app.models.user import User
 from app.services import question_bank_seed
 from app.services.assessment_service import (
+    ASSESSMENT_BUCKET_PLAN,
     build_curated_session_plan,
     choose_best_question,
     choose_reused_runnable_coding_question,
+    question_bucket,
     runnable_coding_questions,
 )
 from app.services.code_execution_service import execution_spec
@@ -357,6 +359,118 @@ def test_coding_slot_stays_runnable_across_25_sessions(db_session: Session, monk
 
     assert reused_sessions == 25 - len(same_role) - len(general)
     assert "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=reusing_runnable_question" in caplog.text
+
+
+# ---- non-coding slots stay in the candidate's role ------------------------------------------
+
+def make_text_question(question_id: str, role: str, difficulty: str = "intermediate") -> QuestionBank:
+    return QuestionBank(
+        id=question_id, role=role, category="debugging", tech_stack=[], difficulty=difficulty,
+        question_type="scenario", question_text=f"{question_id}: debug this failing page.",
+        expected_concepts=["a"], scoring_rubric={"excellent": "x"}, time_limit_seconds=300, follow_up_templates=[],
+    )
+
+
+def test_non_coding_slot_prefers_role_over_exact_difficulty(caplog) -> None:
+    # The drift: another role's exact-difficulty question used to beat the role's own
+    # fresh question one difficulty step away.
+    frontend = make_text_question("frontend-debug", "frontend", difficulty="advanced")
+    general = make_text_question("general-debug", "general", difficulty="beginner")
+    backend = [make_text_question(f"backend-debug-{i}", "backend") for i in range(3)]
+
+    def choose(seed: str, avoid: set[str], allow_reused: bool = False, allow_other_roles: bool = True):
+        return choose_best_question(
+            [*backend, general, frontend], set(), "frontend", "intermediate", set(), "debugging",
+            avoid_ids=avoid, selection_seed=seed, required_bucket="debugging",
+            allow_reused=allow_reused, allow_other_roles=allow_other_roles,
+        )
+
+    for index in range(30):
+        assert choose(f"seed-{index}", set()).id == "frontend-debug"
+    with caplog.at_level("INFO"):
+        assert choose("seed", {"frontend-debug"}).id == "general-debug"  # fresh general next
+    assert "bucket=debugging reason=no_fresh_same_role_using_general" in caplog.text
+    in_role_used = {"frontend-debug", "general-debug"}
+    # Reuse allowed: the role's own question again, before a fresh backend one.
+    assert choose("seed", in_role_used, allow_reused=True).id == "frontend-debug"
+    # Other roles only once the role has nothing, and only when allowed.
+    assert choose("seed", in_role_used, allow_other_roles=False) is None
+    assert choose("seed", in_role_used).id.startswith("backend-debug-")
+
+
+@pytest.mark.parametrize("drop_general", [False, True], ids=["real_bank", "no_general_non_coding"])
+def test_every_slot_stays_in_role_across_25_sessions(
+    db_session: Session, monkeypatch, caplog, drop_general: bool
+) -> None:
+    # One frontend candidate (tags match nothing) on the real bank, 25 sessions in a row:
+    # the demo account reused across rehearsals. Without general non-coding questions the
+    # role's own buckets run out inside 25 sessions, so the reuse rule is exercised too.
+    monkeypatch.setattr(question_bank_seed.get_settings(), "question_bank_include_generated", True)
+    seed_question_bank(db_session)
+    if drop_general:
+        for question in db_session.scalars(select(QuestionBank).where(QuestionBank.role == "general")).all():
+            if question_bucket(question.question_type, question.category, question.question_text) != "coding":
+                db_session.delete(question)
+        db_session.commit()
+    user = User(email=f"in-role-{drop_general}@example.com", password_hash="x", role="candidate")
+    db_session.add(user)
+    db_session.flush()
+    profile = CandidateProfile(
+        user_id=user.id, target_role="Frontend Developer", experience_level="Student / Early Career",
+        skills=["Cobol"], tech_stack=["Fortran"], profile_complete=True,
+    )
+    db_session.add(profile)
+    db_session.commit()
+
+    in_role = {"frontend", "general"}
+    bank = {question.id: question for question in db_session.scalars(select(QuestionBank))}
+
+    def bucket_of(question: QuestionBank) -> str:
+        return question_bucket(question.question_type, question.category, question.question_text)
+
+    pools = {
+        bucket: {question.id for question in bank.values() if question.role in in_role and bucket_of(question) == bucket}
+        for bucket in set(ASSESSMENT_BUCKET_PLAN) - {"coding"}
+    }
+    last_seen: dict[str, int] = {}
+    reused_buckets: dict[str, int] = {}
+    with caplog.at_level("INFO"):
+        for index in range(25):
+            selected, metadata = build_curated_session_plan(db_session, profile, session_seed=f"in-role-{index}")
+            trace = metadata["selection_trace"]
+            assert [entry["selection_bucket"] for entry in trace] == ASSESSMENT_BUCKET_PLAN, (index, trace)
+            assert all(question.role in in_role for question in selected), (
+                index, [(question.id, question.role) for question in selected]
+            )
+            picked_this_session: set[str] = set()
+            for entry in trace:
+                chosen = bank[entry["source_question_id"]]
+                bucket = entry["selection_bucket"]
+                if bucket != "coding":
+                    assert bucket_of(chosen) == bucket, (index, chosen.id)
+                    available = pools[bucket] - picked_this_session
+                    fresh_same = {i for i in available if bank[i].role == "frontend" and i not in last_seen}
+                    fresh_general = {i for i in available if bank[i].role == "general" and i not in last_seen}
+                    if fresh_same:
+                        assert chosen.id in fresh_same and not entry["reused_question"], (index, bucket, chosen.id)
+                    elif fresh_general:
+                        assert chosen.id in fresh_general and not entry["reused_question"], (index, bucket, chosen.id)
+                    else:
+                        # Bucket exhausted: reuse the role's own question seen least recently.
+                        same = {i for i in available if bank[i].role == "frontend"}
+                        assert entry["reused_question"] and chosen.role == "frontend", (index, bucket, chosen.id)
+                        assert last_seen[chosen.id] == min(last_seen[i] for i in same), (index, bucket)
+                        reused_buckets[bucket] = reused_buckets.get(bucket, 0) + 1
+                picked_this_session.add(chosen.id)
+            save_abandoned_session(db_session, profile, selected, metadata, index)
+            for question in selected:
+                last_seen[question.id] = index
+
+    if drop_general:
+        assert {"role_conceptual", "system_design", "debugging", "communication"} <= reused_buckets.keys(), reused_buckets
+        assert "reason=reusing_in_role_question" in caplog.text
+    else:
+        assert not reused_buckets, reused_buckets
 
 
 # ---- verify_execution_specs.py ------------------------------------------------------------

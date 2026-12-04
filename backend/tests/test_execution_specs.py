@@ -1,0 +1,231 @@
+"""Execution specs: loading from repo files, seeding, the verify command, the coding slot."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy.orm import Session
+
+from app.models.assessment import QuestionBank
+from app.services import question_bank_seed
+from app.services.assessment_service import choose_best_question
+from app.services.question_bank_seed import (
+    ExecutionSpecFileError,
+    QUESTION_BANK,
+    full_question_bank,
+    load_execution_specs,
+    runnable_coding_counts,
+    seed_question_bank,
+)
+from app.services.sandbox.spec import parse_execution_spec
+
+SPEC = {
+    "kind": "function",
+    "function_name": "scale",
+    "signature": {"params": [{"name": "values", "type": "list<int>"}, {"name": "factor", "type": "int"}], "returns": "list<int>"},
+    "languages": ["python"],
+    "starter": {"python": "def scale(values, factor):\n    pass\n"},
+    "examples": [{"name": "small", "args": [[1, 2], 3], "expected": [3, 6]}],
+    "hidden": [{"name": "empty", "args": [[], 5], "expected": []}, {"name": "hidden_secret_case", "args": [[7], 2], "expected": [14]}],
+    "reference": {"python": "def scale(values, factor):\n    return [v * factor for v in values]  # REFERENCE_SENTINEL\n"},
+}
+QUESTION = QUESTION_BANK[0]
+
+
+def write_spec(root: Path, role: str, question_id: str, data) -> Path:
+    path = root / role / f"{question_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+    return path
+
+
+@pytest.fixture()
+def spec_dir(tmp_path, monkeypatch) -> Path:
+    monkeypatch.setattr(question_bank_seed, "EXECUTION_SPEC_DIR", tmp_path)
+    return tmp_path
+
+
+def bank_row(db: Session, question_id: str) -> QuestionBank:
+    db.expire_all()
+    return db.get(QuestionBank, question_id)
+
+
+def test_seed_merges_execution_spec(db_session: Session, spec_dir: Path) -> None:
+    write_spec(spec_dir, QUESTION["role"], QUESTION["id"], SPEC)
+    seed_question_bank(db_session)
+    execution = bank_row(db_session, QUESTION["id"]).scoring_rubric["execution"]
+    assert execution["execution_supported"] is True
+    assert execution["function_name"] == "scale"
+    # the merged rubric is exactly what the runner treats as runnable
+    assert parse_execution_spec(execution).kind == "function"
+    # the shared in-memory bank is not mutated, and other questions are untouched
+    assert "execution" not in QUESTION["scoring_rubric"]
+    other = QUESTION_BANK[1]
+    assert "execution" not in bank_row(db_session, other["id"]).scoring_rubric
+
+
+def test_reseed_updates_and_removes_execution(db_session: Session, spec_dir: Path) -> None:
+    path = write_spec(spec_dir, QUESTION["role"], QUESTION["id"], SPEC)
+    seed_question_bank(db_session)
+    seed_question_bank(db_session)  # idempotent
+    changed = copy.deepcopy(SPEC)
+    changed["function_name"] = "scale2"
+    changed["signature"] = SPEC["signature"]
+    changed["reference"] = {"python": SPEC["reference"]["python"].replace("scale", "scale2")}
+    changed["starter"] = {"python": SPEC["starter"]["python"].replace("scale", "scale2")}
+    path.write_text(json.dumps(changed), encoding="utf-8")
+    seed_question_bank(db_session)
+    assert bank_row(db_session, QUESTION["id"]).scoring_rubric["execution"]["function_name"] == "scale2"
+    path.unlink()
+    seed_question_bank(db_session)
+    assert "execution" not in bank_row(db_session, QUESTION["id"]).scoring_rubric
+
+
+def test_bad_spec_files_fail_loudly(spec_dir: Path) -> None:
+    broken = write_spec(spec_dir, QUESTION["role"], QUESTION["id"], "{not json")
+    with pytest.raises(ExecutionSpecFileError, match=broken.name):
+        load_execution_specs()
+    broken.write_text(json.dumps({**SPEC, "kind": "nonsense"}), encoding="utf-8")
+    with pytest.raises(ExecutionSpecFileError, match=broken.name):
+        full_question_bank()
+    broken.unlink()
+    unknown = write_spec(spec_dir, "backend", "no-such-question", SPEC)
+    with pytest.raises(ExecutionSpecFileError, match="no-such-question"):
+        load_execution_specs()
+    unknown.unlink()
+    wrong_role = write_spec(spec_dir, "not-the-role", QUESTION["id"], SPEC)
+    with pytest.raises(ExecutionSpecFileError, match="role"):
+        load_execution_specs()
+    wrong_role.unlink()
+
+
+def make_coding_question(question_id: str, execution: dict | None) -> QuestionBank:
+    rubric = {"requires_code": True, "excellent": "x", "adequate": "y", "poor": "z"}
+    if execution is not None:
+        rubric["execution"] = {**execution, "execution_supported": True}
+    return QuestionBank(
+        id=question_id, role="backend", category="technical_fundamentals", tech_stack=["Python"],
+        difficulty="intermediate", question_type="coding", question_text=f"{question_id}: write a function that scales a list.",
+        expected_concepts=["a", "b"], scoring_rubric=rubric, time_limit_seconds=600, follow_up_templates=[],
+    )
+
+
+def pick(questions, seed: str, bucket: str = "coding"):
+    return choose_best_question(
+        questions, set(), "backend", "intermediate", set(), None, selection_seed=seed, required_bucket=bucket
+    )
+
+
+def test_coding_slot_picks_runnable_question() -> None:
+    runnable = make_coding_question("coding-runnable", SPEC)
+    plain = make_coding_question("coding-plain", None)
+    old_format = make_coding_question("coding-old-format", {"test_cases": [{"args": [1], "expected": 1}]})
+    unusable = make_coding_question("coding-unusable", {"kind": "function"})
+    questions = [plain, old_format, unusable, runnable]
+    for index in range(20):
+        assert pick(questions, f"seed-{index}").id == "coding-runnable"
+
+
+def test_coding_slot_falls_back_when_role_has_no_runnable_question() -> None:
+    questions = [make_coding_question("coding-a", None), make_coding_question("coding-b", None)]
+    assert {pick(questions, f"seed-{i}").id for i in range(20)} <= {"coding-a", "coding-b"}
+    assert pick(questions, "seed-0") is not None
+
+
+def test_runnable_filter_only_applies_to_coding_slot() -> None:
+    text = make_coding_question("text-q", None)
+    text.question_type, text.category = "text", "role_specific"
+    text.question_text = "text-q: explain how caching works."
+    runnable = make_coding_question("coding-runnable", SPEC)
+    assert pick([text, runnable], "seed", bucket="role_conceptual").id == "text-q"
+
+
+def test_real_bank_specs_all_parse() -> None:
+    specs = load_execution_specs(question_bank_seed.EXECUTION_SPEC_DIR)
+    for data in specs.values():
+        parse_execution_spec(data)
+
+
+@pytest.mark.xfail(strict=True, reason="spec content arrives in Tasks 9-10; Task 10 removes this marker")
+def test_every_role_has_six_runnable_coding_questions() -> None:
+    counts = runnable_coding_counts()
+    assert counts
+    for role, by_difficulty in counts.items():
+        assert sum(by_difficulty.values()) >= 6, (role, by_difficulty)
+
+
+def test_runnable_coding_counts_counts_specs(spec_dir: Path) -> None:
+    before = runnable_coding_counts()
+    coding = next(i for i in QUESTION_BANK if i["question_type"] == "coding")
+    write_spec(spec_dir, coding["role"], coding["id"], {**SPEC, "starter": SPEC["starter"]})
+    after = runnable_coding_counts()
+    assert after[coding["role"]][coding["difficulty"]] == before[coding["role"]][coding["difficulty"]] + 1
+
+
+# ---- verify_execution_specs.py ------------------------------------------------------------
+
+def load_verify_module():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "verify_execution_specs.py"
+    module_spec = importlib.util.spec_from_file_location("verify_execution_specs", path)
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    return module
+
+
+def fake_result(status: str, passed: int, total: int, failed_names=()):
+    results = [SimpleNamespace(name=n, passed=False) for n in failed_names]
+    return SimpleNamespace(status=status, passed_count=passed, total_count=total, test_results=results)
+
+
+def test_verify_reports_each_language_and_never_leaks(capsys) -> None:
+    verify = load_verify_module()
+    two_lang = {**SPEC, "languages": ["python", "javascript"], "reference": {**SPEC["reference"], "javascript": "// js ref"}}
+    calls = []
+    lines: list[str] = []
+
+    def fake_run(spec, language, code, tests):
+        calls.append((language, len(tests)))
+        if language == "javascript":
+            return fake_result("failed", 2, 3, ["hidden_secret_case"])
+        return fake_result("passed", 3, 3)
+
+    code = verify.verify(
+        specs={"q1": two_lang}, roles={"q1": "backend"}, run_tests=fake_run,
+        runner_status=lambda: {"status": "ready"}, out=lines.append,
+    )
+    text = "\n".join(lines)
+    assert code == 1
+    assert calls == [("python", 3), ("javascript", 3)]  # sequential, examples + hidden
+    assert "PASS  q1  python  3/3" in text and "FAIL  q1  javascript  2/3" in text
+    assert "REFERENCE_SENTINEL" not in text and "[14]" not in text and "// js ref" not in text
+
+
+def test_verify_all_pass_filters_and_offline() -> None:
+    verify = load_verify_module()
+    specs = {"q1": SPEC, "q2": SPEC}
+    roles = {"q1": "backend", "q2": "frontend"}
+    seen = []
+
+    def run(spec, language, code, tests):
+        seen.append(language)
+        return fake_result("passed", 3, 3)
+
+    ready = lambda: {"status": "ready"}  # noqa: E731
+    out = []
+    assert verify.verify(role="frontend", specs=specs, roles=roles, run_tests=run, runner_status=ready, out=out.append) == 0
+    assert seen == ["python"] and "q2" in out[0] and "q1" not in out[0]
+    assert verify.verify(question="missing", specs=specs, roles=roles, run_tests=run, runner_status=ready, out=out.append) == 2
+    out.clear()
+    assert verify.verify(specs=specs, roles=roles, run_tests=run, runner_status=lambda: {"status": "offline"}, out=out.append) == 2
+    assert "offline" in out[0].lower()
+    assert len(seen) == 1  # offline ran nothing
+
+
+def test_verify_missing_reference_and_bad_files_fail() -> None:
+    verify = load_verify_module()
+    no_ref = {**SPEC, "reference": {}}
+    out = []
+    assert verify.verify(specs={"q": no_ref}, roles={"q": "backend"}, run_tests=lambda *a: None, runner_status=lambda: {"status": "ready"}, out=out.append) == 1
+    assert "no reference" in out[0]

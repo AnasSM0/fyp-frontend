@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.assessment import QuestionBank
+from app.services.sandbox.spec import SpecError, parse_execution_spec
 
 logger = logging.getLogger(__name__)
 
@@ -726,6 +727,7 @@ QUESTION_BANK.extend(
 
 
 GENERATED_BANK_DIR = Path(__file__).resolve().parents[2] / "data" / "question_bank"
+EXECUTION_SPEC_DIR = Path(__file__).resolve().parents[2] / "data" / "execution"
 ALLOWED_ROLES = {"frontend", "backend", "full_stack", "ai_ml", "database", "general", "system_design"}
 ALLOWED_DIFFICULTIES = {"beginner", "intermediate", "advanced"}
 ALLOWED_TYPES = {"text", "mcq", "scenario", "system_design", "coding", "communication", "code_reasoning"}
@@ -808,11 +810,73 @@ def load_generated_questions(directory: Path = GENERATED_BANK_DIR, existing: lis
     return accepted
 
 
+class ExecutionSpecFileError(ValueError):
+    """A spec file under data/execution is unusable; the message names the file."""
+
+
+def _complete_bank() -> list[dict]:
+    """Hand-written plus generated questions, whatever ``question_bank_include_generated`` says:
+    spec files are validated against every question that can exist."""
+    return list(QUESTION_BANK) + load_generated_questions(existing=QUESTION_BANK)
+
+
+def load_execution_specs(directory: Path | None = None, bank: list[dict] | None = None) -> dict[str, dict]:
+    """Read ``<directory>/<role>/<question_id>.json`` into ``{question_id: spec}``.
+
+    Trust boundary: SQL specs run as the database superuser inside the SQL sandbox, so
+    specs come ONLY from these repo files, never from the database, LLM output or any
+    API. Anything wrong raises ``ExecutionSpecFileError`` with the file path: bad JSON,
+    a spec that does not parse, a question id that is not in the bank, a role folder
+    that is not the question's role. Nothing is skipped silently."""
+    directory = EXECUTION_SPEC_DIR if directory is None else directory
+    known = {item["id"]: item for item in (_complete_bank() if bank is None else bank)}
+    specs: dict[str, dict] = {}
+    for path in sorted(directory.glob("*/*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            parse_execution_spec(data)
+        except (json.JSONDecodeError, SpecError) as exc:
+            raise ExecutionSpecFileError(f"{path}: {exc}") from exc
+        question = known.get(path.stem)
+        if question is None:
+            raise ExecutionSpecFileError(f"{path}: no question with id {path.stem!r} in the question bank")
+        if question["role"] != path.parent.name:
+            raise ExecutionSpecFileError(f"{path}: question {path.stem!r} has role {question['role']!r}, not {path.parent.name!r}")
+        specs[path.stem] = data
+    return specs
+
+
+def _with_execution(items: list[dict], specs: dict[str, dict]) -> list[dict]:
+    """Copies of ``items`` whose rubric carries the spec under ``execution``."""
+    merged = []
+    for item in items:
+        spec = specs.get(item["id"])
+        if spec is not None:
+            item = {**item, "scoring_rubric": {**item["scoring_rubric"], "execution": {**spec, "execution_supported": True}}}
+        merged.append(item)
+    return merged
+
+
 def full_question_bank() -> list[dict]:
     settings = get_settings()
-    if not getattr(settings, "question_bank_include_generated", True):
-        return list(QUESTION_BANK)
-    return list(QUESTION_BANK) + load_generated_questions(existing=QUESTION_BANK)
+    if getattr(settings, "question_bank_include_generated", True):
+        bank = _complete_bank()
+    else:
+        bank = list(QUESTION_BANK)
+    return _with_execution(bank, load_execution_specs())
+
+
+def runnable_coding_counts() -> dict[str, dict[str, int]]:
+    """``{role: {difficulty: n}}``: coding questions with an execution spec, from the real
+    data files (no database)."""
+    from app.services.assessment_service import question_bucket  # lazy: assessment_service is heavy
+
+    bank = _with_execution(_complete_bank(), load_execution_specs())
+    counts = {role: {difficulty: 0 for difficulty in ("beginner", "intermediate", "advanced")} for role in sorted({i["role"] for i in bank})}
+    for item in bank:
+        if "execution" in item["scoring_rubric"] and question_bucket(item["question_type"], item["category"], item["question_text"]) == "coding":
+            counts[item["role"]][item["difficulty"]] += 1
+    return counts
 
 
 def seed_question_bank(db: Session) -> int:

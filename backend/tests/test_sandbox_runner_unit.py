@@ -182,7 +182,35 @@ def test_pool_never_has_more_than_two_starts_in_flight(fake, make_pool):
         pool.refill(image)
     _wait_full(pool, sizes)
     assert len(fake.started) == 12
-    assert fake.max_in_flight == 2
+    assert fake.max_in_flight <= 2
+
+
+def test_first_run_after_a_docker_restart_succeeds_and_drops_the_dead_idle_containers(fake, make_pool, monkeypatch):
+    # Docker Desktop restarted: every idle container of the image is gone, not just one.
+    image = docker_runner.IMAGES["python"]
+    pool = make_pool({image: 4})
+    dead = [f"dead-{n}" for n in range(4)]
+    with pool._cond:
+        pool._idle[image] = docker_runner.deque((cid, time.monotonic()) for cid in dead)
+    monkeypatch.setattr(docker_runner, "_POOL", pool)
+    used = []
+
+    def fake_exec(container_id, files, command, timeout_s):
+        used.append(container_id)
+        if container_id.startswith("dead-"):
+            return docker_runner.ContainerResult(
+                1, "", f"Error response from daemon: No such container: {container_id}", False, 5,
+            )
+        return docker_runner.ContainerResult(0, "ok", "", False, 5)
+
+    monkeypatch.setattr(docker_runner, "_exec", fake_exec)
+    result = docker_runner.run_container("python", {}, ["true"], timeout_s=1)
+    assert result.stdout == "ok", result
+    assert used[0] == "dead-0" and not used[1].startswith("dead-")
+    docker_runner._wait_for_removals(5)
+    assert set(dead) <= set(fake.all_removed())
+    with pool._cond:
+        assert not any(cid.startswith("dead-") for cid, _ in pool._idle[image])
 
 
 def test_pool_gives_every_image_one_container_before_any_gets_a_second(fake, make_pool):

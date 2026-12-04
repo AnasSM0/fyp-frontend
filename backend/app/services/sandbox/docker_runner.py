@@ -271,6 +271,15 @@ class _Pool:
         with self._cond:
             self._refill_locked(image)
 
+    def flush(self, image: str) -> None:
+        """Drop every idle container of ``image`` (one vanished, so Docker restarted and
+        the rest are gone too) and start fresh ones."""
+        with self._cond:
+            idle = self._idle.setdefault(image, deque())
+            while idle:
+                _remove_async(idle.popleft()[0])
+            self._refill_locked(image)
+
     def _refill_locked(self, image: str) -> None:
         if self._closing:
             return
@@ -432,7 +441,9 @@ def run_container(language: Language, files: dict[str, str], command: list[str],
     try:
         result = _exec_once(image, files, command, timeout_s)
         if not result.stdout and _container_vanished(result.stderr):
-            # An idle container can vanish (Docker restarted): retry once on a fresh one.
+            # An idle container can vanish (Docker restarted): the others went with it,
+            # so drop them all and retry once on a fresh one.
+            _POOL.flush(image)
             result = _exec_once(image, files, command, timeout_s)
         return result
     finally:

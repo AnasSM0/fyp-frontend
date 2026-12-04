@@ -184,12 +184,18 @@ def test_real_bank_specs_all_parse() -> None:
         parse_execution_spec(data)
 
 
-@pytest.mark.xfail(strict=True, reason="spec content arrives in Tasks 9-10; Task 10 removes this marker")
-def test_every_role_has_six_runnable_coding_questions() -> None:
+def test_every_role_has_six_runnable_coding_questions(monkeypatch) -> None:
+    # conftest turns the generated bank off for speed; the real bank includes it.
+    monkeypatch.setattr(question_bank_seed.get_settings(), "question_bank_include_generated", True)
     counts = runnable_coding_counts()
-    assert counts
-    for role, by_difficulty in counts.items():
+    # Every role an interview can draw coding questions for. system_design has no
+    # coding questions at all (its slot is design work), so it is not in this list.
+    coding_roles = {item["role"] for item in full_question_bank() if item["question_type"] == "coding"}
+    assert coding_roles == {"frontend", "backend", "full_stack", "ai_ml", "database", "general"}
+    for role in coding_roles:
+        by_difficulty = counts[role]
         assert sum(by_difficulty.values()) >= 6, (role, by_difficulty)
+        assert all(by_difficulty[level] >= 1 for level in ("beginner", "intermediate", "advanced")), (role, by_difficulty)
 
 
 def test_runnable_coding_counts_counts_specs(spec_dir: Path) -> None:

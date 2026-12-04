@@ -1,0 +1,220 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE users (\n  id integer PRIMARY KEY,\n  email text NOT NULL,\n  created_at timestamp NOT NULL\n);\nCREATE TABLE orders (\n  id integer PRIMARY KEY,\n  user_id integer REFERENCES users(id),\n  created_at timestamp NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "users without orders oldest first",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00'),\n  (4, 'user4@example.com', TIMESTAMP '2024-01-02 09:00:00'),\n  (5, 'user5@example.com', TIMESTAMP '2024-04-01 09:00:00'),\n  (6, 'user6@example.com', TIMESTAMP '2024-02-01 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 1, TIMESTAMP '2024-06-01 12:00:00'),\n  (2, 3, TIMESTAMP '2024-06-01 12:00:00'),\n  (3, 1, TIMESTAMP '2024-06-01 12:00:00'),\n  (4, 5, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          4,
+          "user4@example.com",
+          "2024-01-02T09:00:00"
+        ],
+        [
+          2,
+          "user2@example.com",
+          "2024-01-10T09:00:00"
+        ],
+        [
+          6,
+          "user6@example.com",
+          "2024-02-01T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "nobody has ordered yet",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          2,
+          "user2@example.com",
+          "2024-01-10T09:00:00"
+        ],
+        [
+          3,
+          "user3@example.com",
+          "2024-02-20T09:00:00"
+        ],
+        [
+          1,
+          "user1@example.com",
+          "2024-03-05T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "guest orders with no user do not hide anyone",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00'),\n  (4, 'user4@example.com', TIMESTAMP '2024-01-02 09:00:00'),\n  (5, 'user5@example.com', TIMESTAMP '2024-04-01 09:00:00'),\n  (6, 'user6@example.com', TIMESTAMP '2024-02-01 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 2, TIMESTAMP '2024-06-01 12:00:00'),\n  (2, NULL, TIMESTAMP '2024-06-01 12:00:00'),\n  (3, 6, TIMESTAMP '2024-06-01 12:00:00'),\n  (4, NULL, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          4,
+          "user4@example.com",
+          "2024-01-02T09:00:00"
+        ],
+        [
+          3,
+          "user3@example.com",
+          "2024-02-20T09:00:00"
+        ],
+        [
+          1,
+          "user1@example.com",
+          "2024-03-05T09:00:00"
+        ],
+        [
+          5,
+          "user5@example.com",
+          "2024-04-01T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "everyone has ordered returns no rows",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 1, TIMESTAMP '2024-06-01 12:00:00'),\n  (2, 2, TIMESTAMP '2024-06-01 12:00:00'),\n  (3, 3, TIMESTAMP '2024-06-01 12:00:00'),\n  (4, 3, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [],
+      "order_matters": true
+    },
+    {
+      "name": "only guest orders",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00'),\n  (4, 'user4@example.com', TIMESTAMP '2024-01-02 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, NULL, TIMESTAMP '2024-06-01 12:00:00'),\n  (2, NULL, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          4,
+          "user4@example.com",
+          "2024-01-02T09:00:00"
+        ],
+        [
+          2,
+          "user2@example.com",
+          "2024-01-10T09:00:00"
+        ],
+        [
+          3,
+          "user3@example.com",
+          "2024-02-20T09:00:00"
+        ],
+        [
+          1,
+          "user1@example.com",
+          "2024-03-05T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "equal created_at sorts by id",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (9, 'user9@example.com', TIMESTAMP '2024-05-05 08:30:00'),\n  (4, 'user4@example.com', TIMESTAMP '2024-05-05 08:30:00'),\n  (7, 'user7@example.com', TIMESTAMP '2024-05-05 08:29:59'),\n  (2, 'user2@example.com', TIMESTAMP '2024-05-06 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 2, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          7,
+          "user7@example.com",
+          "2024-05-05T08:29:59"
+        ],
+        [
+          4,
+          "user4@example.com",
+          "2024-05-05T08:30:00"
+        ],
+        [
+          9,
+          "user9@example.com",
+          "2024-05-05T08:30:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "no users returns no rows",
+      "seed_sql": "ANALYZE;\n",
+      "expected_rows": [],
+      "order_matters": true
+    },
+    {
+      "name": "same day sorts by time of day",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-07-01 23:59:59'),\n  (2, 'user2@example.com', TIMESTAMP '2024-07-01 00:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-07-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          2,
+          "user2@example.com",
+          "2024-07-01T00:00:00"
+        ],
+        [
+          3,
+          "user3@example.com",
+          "2024-07-01T12:00:00"
+        ],
+        [
+          1,
+          "user1@example.com",
+          "2024-07-01T23:59:59"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "many orders from one user",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (1, 'user1@example.com', TIMESTAMP '2024-03-05 09:00:00'),\n  (2, 'user2@example.com', TIMESTAMP '2024-01-10 09:00:00'),\n  (3, 'user3@example.com', TIMESTAMP '2024-02-20 09:00:00'),\n  (4, 'user4@example.com', TIMESTAMP '2024-01-02 09:00:00'),\n  (5, 'user5@example.com', TIMESTAMP '2024-04-01 09:00:00'),\n  (6, 'user6@example.com', TIMESTAMP '2024-02-01 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (2, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (3, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (4, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (5, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (6, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (7, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (8, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (9, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (10, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (11, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (12, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (13, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (14, 4, TIMESTAMP '2024-06-01 12:00:00'),\n  (20, 2, TIMESTAMP '2024-06-01 12:00:00'),\n  (21, NULL, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          6,
+          "user6@example.com",
+          "2024-02-01T09:00:00"
+        ],
+        [
+          3,
+          "user3@example.com",
+          "2024-02-20T09:00:00"
+        ],
+        [
+          1,
+          "user1@example.com",
+          "2024-03-05T09:00:00"
+        ],
+        [
+          5,
+          "user5@example.com",
+          "2024-04-01T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "ids out of signup order",
+      "seed_sql": "INSERT INTO users (id, email, created_at) VALUES\n  (50, 'user50@example.com', TIMESTAMP '2024-01-01 09:00:00'),\n  (10, 'user10@example.com', TIMESTAMP '2024-12-31 09:00:00'),\n  (30, 'user30@example.com', TIMESTAMP '2024-06-15 09:00:00'),\n  (20, 'user20@example.com', TIMESTAMP '2024-06-14 09:00:00');\nINSERT INTO orders (id, user_id, created_at) VALUES\n  (1, 30, TIMESTAMP '2024-06-01 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          50,
+          "user50@example.com",
+          "2024-01-01T09:00:00"
+        ],
+        [
+          20,
+          "user20@example.com",
+          "2024-06-14T09:00:00"
+        ],
+        [
+          10,
+          "user10@example.com",
+          "2024-12-31T09:00:00"
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "reference": {
+    "sql": "SELECT u.id, u.email, u.created_at\nFROM users u\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)\nORDER BY u.created_at, u.id\n"
+  }
+}

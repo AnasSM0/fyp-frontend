@@ -176,3 +176,46 @@ All nine are runnable in all five languages. The framework-bound questions (fetc
   - Non-mutation of the input cannot be observed by the tests and is judged by the AI part.
 
 Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).
+
+## database
+
+SQL questions run for real in PostgreSQL 16 (the `hirdup-sql-sandbox` container): one SELECT (a `WITH ... SELECT` is fine) inside a READ ONLY transaction. So questions that need DDL, writes or a function definition stay AI-graded. Conventions for the six runnable ones:
+- `schema_sql` holds only the `CREATE TABLE`s. Every test brings its own rows in `seed_sql`, which ends with `ANALYZE`. Without it, the planner costs never-analyzed tables at about 1000 rows, a recursive CTE crosses `jit_above_cost`, and JIT compilation (0.3 to 0.5 s a query on the 1-CPU sandbox) pushed the org-chart reference past the 5 s budget for the test set.
+- The question text states every table with its column names, types and constraints, exactly as `schema_sql` creates them. It also states the output columns in order (only position and values are compared, not names), the row order, ties, NULLs and boundaries.
+- Columns are `integer`, `text`, `numeric(10,2)` and `timestamp` (no time zone). Sums of `numeric` are exact and compare as numbers within 1e-6, so no rounding or casting is asked for. No output column is boolean or a float average.
+- The only timestamp in any output is the inactive-users `created_at`. It is returned as the stored value, which arrives as `2024-01-02T09:00:00`; the text says not to format it.
+- No query depends on `now()` or `CURRENT_DATE`.
+- Starters are `SELECT 'replace this query' AS todo`: one sentinel row, which fails every test, including the zero-row ones.
+- Every expected row comes from a plain-Python oracle, not from running the reference.
+
+- `database-top-customers-spend-query-beginner`: SQL. The text pins these rules:
+  - The schema of `customers` and `orders`, and that only `status = 'completed'` (always lowercase) counts.
+  - Output `customer_id, full_name, order_count, total_spent`, with `order_count` the number of completed orders and `total_spent` the exact sum.
+  - Customers without a completed order are left out, so fewer than 5 rows, or none, can come back. Customers sharing a `full_name` are separate.
+  - Sorted by `total_spent DESC, customer_id ASC`, and row order is checked. Never more than 5 rows: a tie across 5th place lets the lower `customer_id` in.
+- `database-inactive-users-query-beginner`: SQL. "Inactive" means never placed an order, as the bank text always said. There is no date window, so no `as_of` date or since-boundary applies. The text pins these rules:
+  - `orders.user_id` is nullable: guest checkouts belong to no user. Hidden tests with NULL user_ids fail a `NOT IN` answer, which is the rubric's point, and the follow-up asks why.
+  - Output `id, email, created_at`, with `created_at` as the stored timestamp.
+  - Sorted by `created_at, id`, and row order is checked. Zero rows when everyone has ordered.
+- `database-running-total-window-intermediate`: SQL. The text pins these rules:
+  - Output `id, customer_id, amount, running_total`. `paid_at` is left out of the output, so no timestamp format is involved.
+  - Each customer's payments are taken in `(paid_at, id)` order. Same-`paid_at` payments accumulate one at a time by id, with a worked example; a hidden test catches the default RANGE frame of `ORDER BY paid_at` alone.
+  - Amounts can be negative (refunds). Any row order is accepted.
+- `database-deduplicate-latest-event-intermediate`: SQL. The text pins these rules:
+  - Output `shipment_id, event_id, status`.
+  - The latest event is the greatest `occurred_at`, with ties going to the highest id. The text says ids are not in time order, so a highest-id shortcut fails.
+  - One row per shipment, and any row order is accepted.
+- `database-recursive-cte-org-chart-advanced`: SQL. The root comes from a one-row table, `chart_root(root_id)`, so hidden tests can vary it. The text pins these rules:
+  - Output `id, full_name, depth`, with depth 1 for direct reports. The root itself is never returned.
+  - Loops are possible: an employee can be their own manager, or a chain can lead back to the root. With one `manager_id` per employee, those are the only loops a walk down from the root can meet, and the tests cover both.
+  - An unknown root, or a root without reports, returns no rows. Any row order is accepted.
+  - Seeds insert employees first and then set `manager_id` with UPDATEs, so cycles satisfy the foreign key.
+- `database-sessionize-gaps-islands-sql-advanced`: SQL. The text pins these rules:
+  - Output `id, user_id, session_number`.
+  - Each user's events are taken in `(clicked_at, id)` order. A new session starts only when the gap from the previous event is strictly more than 30 minutes. Exactly 30:00 stays, events at the same moment share a session, and the gap is measured from the previous event, not from the session start.
+  - The text has a worked example. Any row order is accepted.
+- `database-create-products-ddl-beginner`: AI-graded. The task is a `CREATE TABLE` statement, which cannot run inside the runner's READ ONLY transaction, and its constraints are judged against the rubric. Text unchanged.
+- `database-atomic-upsert-inventory-intermediate`: AI-graded. The task is an `INSERT ... ON CONFLICT` write, which the READ ONLY runner rejects. Text unchanged.
+- `database-atomic-transfer-plpgsql-advanced`: AI-graded. The task defines a PL/pgSQL function that locks rows and updates balances: DDL plus writes, which the READ ONLY runner rejects. Text unchanged.
+
+Runnable: 6 of 9 (beginner 2, intermediate 2, advanced 2).

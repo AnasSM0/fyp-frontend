@@ -350,15 +350,15 @@
     "id": "database-top-customers-spend-query-beginner",
     "role": "database",
     "category": "technical_fundamentals",
-    "tech_stack": ["SQL", "PostgreSQL"],
+    "tech_stack": ["SQL", "PostgreSQL", "Joins", "Aggregation"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Given tables customers(id, full_name) and orders(id, customer_id, status, total_amount), write a SQL query that returns the top 5 customers by total spending on completed orders, showing customer_id, full_name, order_count, and total_spent.",
+    "question_text": "Write one PostgreSQL SELECT query against these tables: customers(id integer PRIMARY KEY, full_name text NOT NULL) and orders(id integer PRIMARY KEY, customer_id integer NOT NULL REFERENCES customers(id), status text NOT NULL, total_amount numeric(10,2) NOT NULL). status is always lowercase, one of 'completed', 'pending' or 'cancelled', and only completed orders count. Return the top 5 customers by total spending on completed orders, with the columns customer_id, full_name, order_count, total_spent in that order: order_count is the number of the customer's completed orders and total_spent is the exact sum of their total_amount (no rounding or casting needed). Customers without a completed order are left out, so the query returns fewer than 5 rows when fewer than 5 customers qualify, and no rows when no order is completed. Customers can share a full_name and are still separate customers. Sort by total_spent descending, then customer_id ascending; row order is checked. Never return more than 5 rows: when customers tie for 5th place, the lower customer_id gets in.",
     "expected_concepts": ["INNER JOIN", "WHERE filter", "GROUP BY", "ORDER BY LIMIT"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Writes a clean SQL query joining customers and orders, filtering status = 'completed' in WHERE, aggregating COUNT and SUM grouped by customer id and name, and ordering descending with LIMIT 5.",
-      "adequate": "Produces the right join, aggregation, and limit, with minor issues such as filtering status in HAVING or omitting ties/column aliases.",
+      "excellent": "Joins customers and orders, filters status = 'completed' in WHERE, counts and sums per customer id (not per name), orders by total_spent DESC with customer_id ASC as the tiebreaker, and applies LIMIT 5 after aggregating.",
+      "adequate": "Gets the join, the completed-only filter and the aggregation right, with a minor gap such as a missing customer_id tiebreaker or grouping by full_name alone.",
       "poor": "Fails to join properly, forgets GROUP BY, or applies LIMIT before aggregating."
     },
     "time_limit_seconds": 600,
@@ -368,19 +368,19 @@
     "id": "database-inactive-users-query-beginner",
     "role": "database",
     "category": "technical_fundamentals",
-    "tech_stack": ["SQL", "PostgreSQL"],
+    "tech_stack": ["SQL", "PostgreSQL", "Anti-joins", "NULL handling"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Given tables users(id, email, created_at) and orders(id, user_id, created_at), write a SQL query to find all users who have never placed an order, returning id, email, and created_at ordered oldest first.",
+    "question_text": "Write one PostgreSQL SELECT query against these tables: users(id integer PRIMARY KEY, email text NOT NULL, created_at timestamp NOT NULL) and orders(id integer PRIMARY KEY, user_id integer REFERENCES users(id), created_at timestamp NOT NULL). orders.user_id is NULL for guest checkouts, which belong to no user. Return every user who has never placed an order (no row in orders has their id as user_id), with the columns id, email, created_at in that order. Return created_at as the stored timestamp value, not as formatted text. Sort oldest account first: created_at ascending, then id ascending; row order is checked. If every user has placed an order, return no rows.",
     "expected_concepts": ["LEFT JOIN anti-join", "IS NULL filter", "NOT EXISTS", "ORDER BY ASC"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Uses a LEFT JOIN with orders.user_id IS NULL or NOT EXISTS to perform an accurate anti-join and sorts by users.created_at ASC.",
-      "adequate": "Finds users without orders correctly using LEFT JOIN or NOT IN, with minor edge-case oversight such as potential NULL user_id in NOT IN.",
-      "poor": "Uses an INNER JOIN or filters on orders.user_id IS NOT NULL, returning the wrong set of users."
+      "excellent": "Uses NOT EXISTS or a LEFT JOIN with orders.user_id IS NULL (on the joined order) for an anti-join that guest orders with a NULL user_id cannot break, and sorts by created_at ASC, then id ASC.",
+      "adequate": "Finds users without orders with a correct anti-join, with a minor gap such as a missing id tiebreaker or created_at returned as formatted text.",
+      "poor": "Uses an INNER JOIN, keeps users who have orders, or uses NOT IN over the nullable orders.user_id, which returns no users at all once a guest order exists."
     },
     "time_limit_seconds": 600,
-    "follow_up_templates": ["Why is NOT EXISTS or LEFT JOIN ... IS NULL safer than NOT IN for this query if orders.user_id is ever nullable?"]
+    "follow_up_templates": ["Why does WHERE id NOT IN (SELECT user_id FROM orders) return no users at all once one guest order has a NULL user_id, and why do NOT EXISTS and LEFT JOIN ... IS NULL not have that problem?"]
   },
   {
     "id": "database-create-products-ddl-beginner",
@@ -839,7 +839,7 @@
     "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Given payments(id, customer_id, paid_at, amount), write a SQL query using a window function that returns each payment along with that customer's cumulative running total ordered deterministically by paid_at and id.",
+    "question_text": "Write one PostgreSQL SELECT query, using a window function, against payments(id integer PRIMARY KEY, customer_id integer NOT NULL, paid_at timestamp NOT NULL, amount numeric(10,2) NOT NULL). amount can be negative (a refund). Return every payment with the columns id, customer_id, amount, running_total in that order, where running_total is the sum of amount over that customer's payments up to and including this one, taken in order of paid_at, then id. Payments of one customer with the same paid_at are added one at a time in id order, so they get different running totals: for example, a customer's payments id 3 (10.00) and id 4 (5.00), both at the same paid_at with no earlier payments, get running totals 10.00 and 15.00. The sum is exact (no rounding or casting needed). Rows may be returned in any order; an empty table returns no rows.",
     "expected_concepts": ["SUM OVER", "PARTITION BY", "ORDER BY tiebreaker", "window frame"],
     "scoring_rubric": {
       "requires_code": true,
@@ -875,12 +875,12 @@
     "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Given shipment_events(id, shipment_id, status, occurred_at), write a SQL query to return exactly one row per shipment representing its latest event, breaking timestamp ties by the highest id.",
+    "question_text": "Write one PostgreSQL SELECT query against shipment_events(id integer PRIMARY KEY, shipment_id integer NOT NULL, status text NOT NULL, occurred_at timestamp NOT NULL). Return exactly one row per shipment, for its latest event: the event with the greatest occurred_at, and when several of that shipment's events share that greatest occurred_at, the one with the highest id. The columns are shipment_id, event_id (the chosen event's id), status, in that order. ids are not in time order: an event with a higher id can have an earlier occurred_at, so the highest id alone does not identify the latest event. Every shipment with at least one event appears exactly once; rows may be returned in any order.",
     "expected_concepts": ["DISTINCT ON", "ROW_NUMBER window function", "deterministic ordering", "CTE filtering"],
     "scoring_rubric": {
       "requires_code": true,
       "excellent": "Uses PostgreSQL DISTINCT ON (shipment_id) ORDER BY shipment_id, occurred_at DESC, id DESC or ROW_NUMBER() OVER (PARTITION BY shipment_id ORDER BY occurred_at DESC, id DESC) filtered to rn = 1.",
-      "adequate": "Solves latest-per-group correctly using a window function or correlated MAX subquery, though misses deterministic tiebreaking on id.",
+      "adequate": "Solves latest-per-group with a window function, DISTINCT ON or a correlated subquery, though ties on occurred_at are not broken by the highest id.",
       "poor": "Uses GROUP BY shipment_id with MAX(occurred_at) while selecting ungrouped status columns inaccurately."
     },
     "time_limit_seconds": 720,
@@ -1343,12 +1343,12 @@
     "tech_stack": ["PostgreSQL", "SQL", "Recursive CTE"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Given employees(id, full_name, manager_id), write a PostgreSQL WITH RECURSIVE query starting from a given root manager ID that returns each subordinate's id, full_name, and depth, while preventing infinite loops if cyclic manager references exist.",
+    "question_text": "Write one PostgreSQL WITH RECURSIVE query against employees(id integer PRIMARY KEY, full_name text NOT NULL, manager_id integer REFERENCES employees(id)) and chart_root(root_id integer NOT NULL). chart_root always holds exactly one row: the id of the manager to start from (read it from the table rather than hard-coding it). manager_id is NULL for someone without a manager. Return every direct and indirect report of the root, with the columns id, full_name, depth in that order: depth is 1 for the root's direct reports, 2 for their reports, and so on. Bad data can make manager links loop: an employee can be listed as their own manager, and a chain of managers can lead back to the root. Your query must still finish, return each employee at most once, and never return the root itself. If root_id matches no employee, or the root has no reports, return no rows. Rows may be returned in any order.",
     "expected_concepts": ["WITH RECURSIVE", "anchor and recursive term", "cycle detection path array or CYCLE clause", "depth tracking"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Writes WITH RECURSIVE with an anchor term, UNION ALL recursive join incrementing depth, and cycle prevention using an integer path array (NOT id = ANY(path)) or PostgreSQL 14+ CYCLE clause.",
-      "adequate": "Implements the recursive hierarchy and depth calculation accurately, though omits cycle detection.",
+      "excellent": "Reads the root from chart_root, anchors on its direct reports at depth 1 (or on the root at depth 0, filtered out at the end), joins the recursive term on manager_id with UNION ALL, and stops loops with an integer path array (NOT id = ANY(path)) or the PostgreSQL 14+ CYCLE clause, so the root is never returned.",
+      "adequate": "Builds the recursive hierarchy and depth correctly, but its loop protection is incomplete, for example a depth cap that returns employees again, or a root that is its own manager appearing in the result.",
       "poor": "Uses UNION without recursion or fails to join the recursive reference properly."
     },
     "time_limit_seconds": 900,
@@ -1358,15 +1358,15 @@
     "id": "database-sessionize-gaps-islands-sql-advanced",
     "role": "database",
     "category": "technical_fundamentals",
-    "tech_stack": ["PostgreSQL", "SQL", "Window Functions"],
+    "tech_stack": ["SQL", "PostgreSQL", "Window Functions", "Gaps and Islands"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Given click_events(id, user_id, clicked_at), write a SQL query using window functions to assign a sequential session_number per user, starting a new session whenever more than 30 minutes elapse since that user's previous event.",
+    "question_text": "Write one PostgreSQL SELECT query, using window functions, against click_events(id integer PRIMARY KEY, user_id integer NOT NULL, clicked_at timestamp NOT NULL). Number each user's sessions: take that user's events in order of clicked_at, then id. The user's first event is in session 1. Each later event stays in the current session when it happened at most 30 minutes after the user's previous event (a gap of exactly 30 minutes stays in the session, and events at the same moment share a session); when the gap is strictly more than 30 minutes, it starts the next session (number + 1). The gap is measured from the previous event, not from the start of the session. Return every event with the columns id, user_id, session_number in that order; rows may be returned in any order. Example: one user's clicks at 10:00, 10:10, 10:45, 10:50 and 12:00 get session numbers 1, 1, 2, 2, 3.",
     "expected_concepts": ["LAG window function", "session boundary flag", "cumulative SUM OVER", "INTERVAL comparison"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Uses LAG(clicked_at) OVER (PARTITION BY user_id ORDER BY clicked_at, id) to flag gaps > INTERVAL '30 minutes' (or NULL first row) as 1 else 0, then computes a cumulative SUM() OVER that partition to produce session_number.",
-      "adequate": "Correctly detects 30-minute gaps with LAG and accumulates session IDs, with minor edge issues on the first event or timestamp ties.",
+      "excellent": "Uses LAG(clicked_at) OVER (PARTITION BY user_id ORDER BY clicked_at, id) to flag the first event or a gap strictly greater than INTERVAL '30 minutes' as 1, else 0, then a running SUM() of the flag over the same partition and order to produce session_number.",
+      "adequate": "Detects gaps with LAG and accumulates session numbers, with an edge issue such as starting a new session at exactly 30 minutes or mishandling events at the same moment.",
       "poor": "Attempts self-joins without grouping gaps into contiguous session islands."
     },
     "time_limit_seconds": 900,

@@ -1,0 +1,171 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE shipment_events (\n  id integer PRIMARY KEY,\n  shipment_id integer NOT NULL,\n  status text NOT NULL,\n  occurred_at timestamp NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "latest event per shipment",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 10, 'created', TIMESTAMP '2024-03-01 08:00:00'),\n  (2, 10, 'shipped', TIMESTAMP '2024-03-02 09:00:00'),\n  (3, 20, 'created', TIMESTAMP '2024-03-01 10:00:00'),\n  (4, 10, 'delivered', TIMESTAMP '2024-03-04 15:30:00'),\n  (5, 20, 'shipped', TIMESTAMP '2024-03-03 11:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          10,
+          4,
+          "delivered"
+        ],
+        [
+          20,
+          5,
+          "shipped"
+        ]
+      ]
+    },
+    {
+      "name": "same time picks the highest id",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 7, 'created', TIMESTAMP '2024-04-01 09:00:00'),\n  (2, 7, 'shipped', TIMESTAMP '2024-04-02 09:00:00'),\n  (3, 7, 'in_transit', TIMESTAMP '2024-04-02 09:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          7,
+          3,
+          "in_transit"
+        ]
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "a higher id can be an older event",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (9, 1, 'delivered', TIMESTAMP '2024-05-05 12:00:00'),\n  (10, 1, 'scan_late_upload', TIMESTAMP '2024-05-01 12:00:00'),\n  (11, 2, 'created', TIMESTAMP '2024-05-01 08:00:00'),\n  (8, 2, 'shipped', TIMESTAMP '2024-05-02 08:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          1,
+          9,
+          "delivered"
+        ],
+        [
+          2,
+          8,
+          "shipped"
+        ]
+      ]
+    },
+    {
+      "name": "three events tied for latest",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (4, 3, 'a', TIMESTAMP '2024-06-06 06:06:06'),\n  (6, 3, 'c', TIMESTAMP '2024-06-06 06:06:06'),\n  (5, 3, 'b', TIMESTAMP '2024-06-06 06:06:06'),\n  (1, 3, 'z', TIMESTAMP '2024-06-05 06:06:06');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          3,
+          6,
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "tie before the latest does not matter",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 4, 'created', TIMESTAMP '2024-07-01 10:00:00'),\n  (2, 4, 'label_printed', TIMESTAMP '2024-07-01 10:00:00'),\n  (3, 4, 'shipped', TIMESTAMP '2024-07-03 10:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          4,
+          3,
+          "shipped"
+        ]
+      ]
+    },
+    {
+      "name": "shipments with a single event",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (100, 1, 'created', TIMESTAMP '2024-08-01 00:00:00'),\n  (200, 2, 'created', TIMESTAMP '2024-08-01 00:00:00'),\n  (300, 3, 'cancelled', TIMESTAMP '2024-08-02 00:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          1,
+          100,
+          "created"
+        ],
+        [
+          2,
+          200,
+          "created"
+        ],
+        [
+          3,
+          300,
+          "cancelled"
+        ]
+      ]
+    },
+    {
+      "name": "no events returns no rows",
+      "seed_sql": "ANALYZE;\n",
+      "expected_rows": []
+    },
+    {
+      "name": "repeated status values",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 5, 'in_transit', TIMESTAMP '2024-09-01 10:00:00'),\n  (2, 5, 'in_transit', TIMESTAMP '2024-09-01 12:00:00'),\n  (3, 5, 'in_transit', TIMESTAMP '2024-09-01 11:00:00'),\n  (4, 6, 'in_transit', TIMESTAMP '2024-09-01 09:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          5,
+          2,
+          "in_transit"
+        ],
+        [
+          6,
+          4,
+          "in_transit"
+        ]
+      ]
+    },
+    {
+      "name": "one second apart",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 9, 'shipped', TIMESTAMP '2024-10-10 10:10:11'),\n  (2, 9, 'created', TIMESTAMP '2024-10-10 10:10:10'),\n  (3, 9, 'label_printed', TIMESTAMP '2024-10-10 10:10:10');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          9,
+          1,
+          "shipped"
+        ]
+      ]
+    },
+    {
+      "name": "many shipments",
+      "seed_sql": "INSERT INTO shipment_events (id, shipment_id, status, occurred_at) VALUES\n  (1, 2, 's1', TIMESTAMP '2024-11-06 12:00:00'),\n  (2, 3, 's2', TIMESTAMP '2024-11-02 12:00:00'),\n  (3, 4, 's3', TIMESTAMP '2024-11-07 12:00:00'),\n  (4, 5, 's4', TIMESTAMP '2024-11-03 12:00:00'),\n  (5, 6, 's5', TIMESTAMP '2024-11-08 12:00:00'),\n  (6, 1, 's6', TIMESTAMP '2024-11-04 12:00:00'),\n  (7, 2, 's7', TIMESTAMP '2024-11-09 12:00:00'),\n  (8, 3, 's8', TIMESTAMP '2024-11-05 12:00:00'),\n  (9, 4, 's9', TIMESTAMP '2024-11-01 12:00:00'),\n  (10, 5, 's10', TIMESTAMP '2024-11-06 12:00:00'),\n  (11, 6, 's11', TIMESTAMP '2024-11-02 12:00:00'),\n  (12, 1, 's12', TIMESTAMP '2024-11-07 12:00:00'),\n  (13, 2, 's13', TIMESTAMP '2024-11-03 12:00:00'),\n  (14, 3, 's14', TIMESTAMP '2024-11-08 12:00:00'),\n  (15, 4, 's15', TIMESTAMP '2024-11-04 12:00:00'),\n  (16, 5, 's16', TIMESTAMP '2024-11-09 12:00:00'),\n  (17, 6, 's17', TIMESTAMP '2024-11-05 12:00:00'),\n  (18, 1, 's18', TIMESTAMP '2024-11-01 12:00:00'),\n  (19, 2, 's19', TIMESTAMP '2024-11-06 12:00:00'),\n  (20, 3, 's20', TIMESTAMP '2024-11-02 12:00:00'),\n  (21, 4, 's21', TIMESTAMP '2024-11-07 12:00:00'),\n  (22, 5, 's22', TIMESTAMP '2024-11-03 12:00:00'),\n  (23, 6, 's23', TIMESTAMP '2024-11-08 12:00:00'),\n  (24, 1, 's24', TIMESTAMP '2024-11-04 12:00:00');\nANALYZE;\n",
+      "expected_rows": [
+        [
+          2,
+          7,
+          "s7"
+        ],
+        [
+          3,
+          14,
+          "s14"
+        ],
+        [
+          4,
+          21,
+          "s21"
+        ],
+        [
+          5,
+          16,
+          "s16"
+        ],
+        [
+          6,
+          23,
+          "s23"
+        ],
+        [
+          1,
+          12,
+          "s12"
+        ]
+      ]
+    }
+  ],
+  "reference": {
+    "sql": "SELECT shipment_id, event_id, status\nFROM (\n  SELECT shipment_id, id AS event_id, status,\n         ROW_NUMBER() OVER (PARTITION BY shipment_id ORDER BY occurred_at DESC, id DESC) AS rn\n  FROM shipment_events\n) ranked\nWHERE rn = 1\n"
+  }
+}

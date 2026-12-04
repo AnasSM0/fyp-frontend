@@ -221,6 +221,15 @@ def profile_tags(profile: CandidateProfile) -> set[str]:
 
 
 def previous_answered_assessment_item_ids(db: Session, profile: CandidateProfile) -> set[str]:
+    return set(previous_assessment_item_history(db, profile))
+
+
+def previous_assessment_item_history(db: Session, profile: CandidateProfile) -> dict[str, tuple[int, int]]:
+    """``{item_id: (last_seen, times_seen)}`` for the items ``previous_answered_assessment_item_ids``
+    avoids: every question of an abandoned session, and the answered questions of the others.
+
+    ``last_seen`` is the position of the newest session that had the item, counting the
+    profile's oldest session as 0, so a smaller value means seen less recently."""
     recent_sessions = db.scalars(
         select(AssessmentSession)
         .options(
@@ -232,29 +241,37 @@ def previous_answered_assessment_item_ids(db: Session, profile: CandidateProfile
         .where(AssessmentSession.candidate_id == profile.id)
         .order_by(desc(AssessmentSession.created_at))
     ).all()
+    history: dict[str, tuple[int, int]] = {}
+    for position, session in enumerate(reversed(recent_sessions)):
+        for item_id in session_item_ids(session):
+            _, times_seen = history.get(item_id, (position, 0))
+            history[item_id] = (position, times_seen + 1)
+    return history
+
+
+def session_item_ids(session: AssessmentSession) -> set[str]:
     ids: set[str] = set()
-    for session in recent_sessions:
-        metadata = session.session_plan_metadata or {}
-        rag_metadata = metadata.get("rag") if isinstance(metadata, dict) else None
-        selected_document_ids = (
-            [str(item) for item in rag_metadata.get("selected_document_ids", []) if item]
-            if isinstance(rag_metadata, dict)
-            else []
-        )
-        if session.status == "abandoned":
-            for question in session.questions:
-                if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
-                    ids.add(question.question_bank_id)
-                elif question.order_index < len(selected_document_ids):
-                    ids.add(selected_document_ids[question.order_index])
-        for answer in session.answers:
-            question = answer.assessment_question
-            if question is None:
-                continue
+    metadata = session.session_plan_metadata or {}
+    rag_metadata = metadata.get("rag") if isinstance(metadata, dict) else None
+    selected_document_ids = (
+        [str(item) for item in rag_metadata.get("selected_document_ids", []) if item]
+        if isinstance(rag_metadata, dict)
+        else []
+    )
+    if session.status == "abandoned":
+        for question in session.questions:
             if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
                 ids.add(question.question_bank_id)
             elif question.order_index < len(selected_document_ids):
                 ids.add(selected_document_ids[question.order_index])
+    for answer in session.answers:
+        question = answer.assessment_question
+        if question is None:
+            continue
+        if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
+            ids.add(question.question_bank_id)
+        elif question.order_index < len(selected_document_ids):
+            ids.add(selected_document_ids[question.order_index])
     return ids
 
 
@@ -447,6 +464,55 @@ def question_score(
     return score, question.id
 
 
+def runnable_coding_questions(questions: Iterable[QuestionBank], role: str) -> list[QuestionBank]:
+    """Coding questions with an execution spec, for the role or general (the role match
+    question_score rewards)."""
+    return [
+        question
+        for question in questions
+        if question.role in (role, "general")
+        and question.id != RAG_SENTINEL_QUESTION_ID
+        and question_bucket(question.question_type, question.category, question.question_text) == "coding"
+        and execution_spec(question) is not None
+    ]
+
+
+def choose_reused_runnable_coding_question(
+    questions: Iterable[QuestionBank],
+    selected_ids: set[str],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    selection_seed: str = "",
+) -> QuestionBank | None:
+    """The coding slot's pick once no fresh runnable question is left: a runnable one the
+    candidate has seen before, so the slot still runs hidden tests.
+
+    Order: same-role before general, then the one seen least recently, then least often,
+    so repeats rotate through the pool instead of repeating one question. Difficulty only
+    breaks ties: narrowing to the nearest difficulty first would shrink the rotation to
+    the two to four questions of one level."""
+    runnable = [
+        question
+        for question in runnable_coding_questions(questions, role)
+        if question.id not in selected_ids
+    ]
+    if not runnable:
+        return None
+
+    def order(question: QuestionBank) -> tuple:
+        last_seen, times_seen = history.get(question.id, (-1, 0))
+        return (
+            question.role != role,
+            last_seen,
+            times_seen,
+            difficulty_distance(question.difficulty, difficulty),
+            -selection_hash(selection_seed, question.id),
+        )
+
+    return min(runnable, key=order)
+
+
 def choose_best_question(
     questions: Iterable[QuestionBank],
     selected_ids: set[str],
@@ -466,13 +532,7 @@ def choose_best_question(
         if question.id not in selected_ids and question.id != RAG_SENTINEL_QUESTION_ID
     ]
     if required_bucket == "coding":
-        runnable = [
-            question
-            for question in candidates
-            if question.role in (role, "general")  # the role match question_score rewards
-            and question_bucket(question.question_type, question.category, question.question_text) == "coding"
-            and execution_spec(question) is not None
-        ]
+        runnable = runnable_coding_questions(candidates, role)
         # Preference, in freshness order: fresh same-role, fresh general, then reused
         # (same-role first). Scores alone do not ensure the role preference: with no tag
         # overlap, same-role (4+3+1) and general (1+3+1) both fall inside the
@@ -567,7 +627,8 @@ def build_curated_session_plan(
     role = normalize_profile_role(profile)
     difficulty = infer_difficulty(profile)
     tags = profile_tags(profile)
-    previous_ids = previous_answered_assessment_item_ids(db, profile)
+    history = previous_assessment_item_history(db, profile)
+    previous_ids = set(history)
     selection_seed = session_seed or f"{profile.id}:{datetime.now(timezone.utc).date().isoformat()}:{len(previous_ids)}"
     questions = db.scalars(select(QuestionBank).where(QuestionBank.id != RAG_SENTINEL_QUESTION_ID)).all()
 
@@ -602,6 +663,26 @@ def build_curated_session_plan(
             required_bucket=bucket,
             allow_reused=False,
         )
+        reason = f"Selected curated question for {bucket} bucket."
+        if question is None and bucket == "coding":
+            # No fresh runnable question is left. Without this the slot stays empty and
+            # the fill loops below take a fresh non-coding question, so the session would
+            # have no question that runs hidden tests.
+            question = choose_reused_runnable_coding_question(
+                questions,
+                selected_ids,
+                role,
+                desired_difficulty,
+                history,
+                selection_seed=selection_seed,
+            )
+            if question is not None:
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=reusing_runnable_question question_id=%s same_role=%s",
+                    question.id,
+                    question.role == role,
+                )
+                reason = "Reused a runnable coding question seen least recently because no fresh runnable one was left."
         if question is not None:
             if difficulty_distance(question.difficulty, desired_difficulty) > 0:
                 logger.info(
@@ -622,7 +703,7 @@ def build_curated_session_plan(
                     matched_role=role,
                     matched_skills=sorted(tags.intersection({tag.lower() for tag in question.tech_stack or []})),
                     source_question_id=question.id,
-                    reason=f"Selected curated question for {bucket} bucket.",
+                    reason=reason,
                     reused_question=question.id in previous_ids,
                 )
             )

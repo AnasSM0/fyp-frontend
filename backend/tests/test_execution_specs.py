@@ -2,15 +2,24 @@
 import copy
 import importlib.util
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.assessment import QuestionBank
+from app.models.assessment import AssessmentQuestion, AssessmentSession, QuestionBank
+from app.models.profile import CandidateProfile
+from app.models.user import User
 from app.services import question_bank_seed
-from app.services.assessment_service import choose_best_question
+from app.services.assessment_service import (
+    build_curated_session_plan,
+    choose_best_question,
+    choose_reused_runnable_coding_question,
+    runnable_coding_questions,
+)
 from app.services.code_execution_service import execution_spec
 from app.services.question_bank_seed import (
     ExecutionSpecFileError,
@@ -229,6 +238,125 @@ def test_runnable_coding_counts_counts_specs(spec_dir: Path) -> None:
     write_spec(spec_dir, coding["role"], coding["id"], {**SPEC, "starter": SPEC["starter"]})
     after = runnable_coding_counts()
     assert after[coding["role"]][coding["difficulty"]] == before[coding["role"]][coding["difficulty"]] + 1
+
+
+# ---- coding slot once fresh runnable questions run out -------------------------------------
+
+def test_reused_runnable_order_is_same_role_then_least_recent() -> None:
+    frontend = [make_coding_question(f"frontend-runnable-{i}", SPEC, role="frontend") for i in range(3)]
+    general = [make_coding_question(f"general-runnable-{i}", SPEC, role="general") for i in range(2)]
+    plain = make_coding_question("frontend-plain", None, role="frontend")
+    backend = make_coding_question("backend-runnable", SPEC, role="backend")
+    questions = [plain, backend, *general, *frontend]
+    # (last_seen session position, times seen): general ones were seen longest ago.
+    history = {
+        "frontend-runnable-0": (5, 1),
+        "frontend-runnable-1": (2, 1),
+        "frontend-runnable-2": (7, 1),
+        "general-runnable-0": (1, 1),
+        "general-runnable-1": (0, 1),
+        "backend-runnable": (0, 1),
+        "frontend-plain": (0, 1),
+    }
+
+    def pick(selected: set[str], seen: dict = history):
+        return choose_reused_runnable_coding_question(
+            questions, selected, "frontend", "intermediate", seen, selection_seed="seed"
+        )
+
+    assert pick(set()).id == "frontend-runnable-1"  # least recent same-role beats an older general
+    assert pick({"frontend-runnable-1"}).id == "frontend-runnable-0"
+    assert pick({"frontend-runnable-0", "frontend-runnable-1"}).id == "frontend-runnable-2"
+    assert pick({q.id for q in frontend}).id == "general-runnable-1"  # then general, least recent first
+    # Same last_seen: the one seen less often goes first.
+    assert pick(set(), {**history, "frontend-runnable-0": (2, 1), "frontend-runnable-1": (2, 3)}).id == "frontend-runnable-0"
+    # Never another role's runnable, never a question without a spec.
+    assert pick({q.id for q in [*frontend, *general]}) is None
+
+
+def test_reused_runnable_rotates_through_the_pool() -> None:
+    frontend = [make_coding_question(f"frontend-runnable-{i}", SPEC, role="frontend") for i in range(3)]
+    history = {question.id: (index, 1) for index, question in enumerate(frontend)}
+    picks = []
+    for position in range(3, 9):
+        chosen = choose_reused_runnable_coding_question(frontend, set(), "frontend", "intermediate", history)
+        picks.append(chosen.id)
+        history[chosen.id] = (position, history[chosen.id][1] + 1)
+    assert picks == [question.id for question in frontend] * 2
+
+
+def save_abandoned_session(db: Session, profile: CandidateProfile, selected, metadata: dict, index: int) -> None:
+    session = AssessmentSession(
+        candidate_id=profile.id,
+        status="abandoned",  # every question of an abandoned session counts as seen
+        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(minutes=index),
+        session_plan_metadata=metadata,
+        total_questions=len(selected),
+    )
+    db.add(session)
+    db.flush()
+    for order_index, question in enumerate(selected):
+        db.add(
+            AssessmentQuestion(
+                session_id=session.id, question_bank_id=question.id, order_index=order_index,
+                question_text=question.question_text, question_type=question.question_type,
+                category=question.category, difficulty=question.difficulty,
+                time_limit_seconds=question.time_limit_seconds, expected_concepts=[], scoring_rubric={},
+            )
+        )
+    db.commit()
+
+
+def test_coding_slot_stays_runnable_across_25_sessions(db_session: Session, monkeypatch, caplog) -> None:
+    # The real bank (generated questions on), one frontend candidate whose tags match
+    # nothing, 25 sessions in a row: the demo account reused across rehearsals.
+    monkeypatch.setattr(question_bank_seed.get_settings(), "question_bank_include_generated", True)
+    seed_question_bank(db_session)
+    user = User(email="coding-reuse@example.com", password_hash="x", role="candidate")
+    db_session.add(user)
+    db_session.flush()
+    profile = CandidateProfile(
+        user_id=user.id, target_role="Frontend Developer", experience_level="Student / Early Career",
+        skills=["Cobol"], tech_stack=["Fortran"], profile_complete=True,
+    )
+    db_session.add(profile)
+    db_session.commit()
+
+    bank = {question.id: question for question in db_session.scalars(select(QuestionBank))}
+    runnable = runnable_coding_questions(bank.values(), "frontend")
+    same_role = {question.id for question in runnable if question.role == "frontend"}
+    general = {question.id for question in runnable if question.role == "general"}
+    assert len(same_role) >= 8 and len(general) >= 6, (len(same_role), len(general))
+    assert len(same_role) + len(general) < 25  # the loop must run past the fresh pool
+
+    last_seen: dict[str, int] = {}
+    reused_sessions = 0
+    with caplog.at_level("INFO"):
+        for index in range(25):
+            selected, metadata = build_curated_session_plan(db_session, profile, session_seed=f"coding-reuse-{index}")
+            coding = [entry for entry in metadata["selection_trace"] if entry["selection_bucket"] == "coding"]
+            assert len(coding) == 1, (index, metadata["selection_trace"])
+            chosen = bank[coding[0]["source_question_id"]]
+            assert chosen.id in {question.id for question in runnable}, (index, chosen.id)
+            assert execution_spec(chosen) is not None
+            fresh_same_role = same_role - last_seen.keys()
+            fresh_general = general - last_seen.keys()
+            if fresh_same_role:
+                assert chosen.id in fresh_same_role and not coding[0]["reused_question"], index
+            elif fresh_general:
+                assert chosen.id in fresh_general and not coding[0]["reused_question"], index
+            else:
+                # Pool exhausted: reuse a same-role runnable, the one seen least recently.
+                assert chosen.role == "frontend" and coding[0]["reused_question"], index
+                assert last_seen[chosen.id] == min(last_seen[question_id] for question_id in same_role), index
+                reused_sessions += 1
+            assert len(selected) == 6
+            save_abandoned_session(db_session, profile, selected, metadata, index)
+            for question in selected:
+                last_seen[question.id] = index
+
+    assert reused_sessions == 25 - len(same_role) - len(general)
+    assert "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=reusing_runnable_question" in caplog.text
 
 
 # ---- verify_execution_specs.py ------------------------------------------------------------

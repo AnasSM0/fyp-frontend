@@ -532,3 +532,72 @@ def test_ai_prompt_never_carries_hidden_tests(monkeypatch) -> None:
     provider().evaluate_answer(fake_profile(), answer)
     assert sent and "technical_accuracy" in sent[0]
     assert_no_hidden_data(sent[0], "AI answer prompt")
+
+
+# ---- report retry: full run budget, outside the db transaction (fix round 1) ---------------
+
+
+def test_full_run_budget_covers_queue_wait_compile_run_and_overhead() -> None:
+    from app.services.sandbox import executor
+
+    for language in ("python", "javascript", "typescript", "java", "cpp", "sql"):
+        expected = (
+            docker_runner.ACQUIRE_TIMEOUT_S
+            + executor._time_limit(language)
+            + docker_runner.KILL_GRACE_S
+            + docker_runner.EXEC_OVERHEAD_S
+        )
+        assert code_execution_service.full_run_budget_s(language) == expected
+    # C++/Java: 20 s queue + 16 s container clock + 1 + 5: well past the submit's 15 s.
+    assert code_execution_service.full_run_budget_s("cpp") > code_execution_service.SUBMIT_BUDGET_S
+
+
+def test_report_retry_uses_full_budget_and_judges_a_timeout_as_failed(
+    client: TestClient, db_session: Session, monkeypatch, docker_backend
+) -> None:
+    """Code slow enough to blow the submit budget (but within one run's own limits)
+    is judged at report time: a timeout is failed, never AI-only."""
+    from app.services.sandbox import executor
+
+    _use_stub_evaluation(monkeypatch, batch=True)
+    monkeypatch.setattr(code_execution_service, "SUBMIT_BUDGET_S", 0.2)
+    # Shrink one run's real limits so the full budget is ~1.5 s instead of ~42 s.
+    monkeypatch.setattr(docker_runner, "ACQUIRE_TIMEOUT_S", 0.0)
+    monkeypatch.setattr(docker_runner, "KILL_GRACE_S", 0)
+    monkeypatch.setattr(docker_runner, "EXEC_OVERHEAD_S", 0)
+    monkeypatch.setattr(executor, "COMPILE_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(executor, "RUN_TIMEOUT_S", 0.3)
+    fake = use_executor(monkeypatch, FakeExecutor("timeout", passing=1, delay_s=0.6, runtime_ms=600))
+    user, session, (question,) = candidate(client, db_session, "report-retry-budget@example.com", [SCALE_SPEC])
+
+    submitted = submit(client, user, session, question, "int scale() { for (;;); }", language="cpp")
+    assert submitted.json()["answer"]["metadata"]["hidden_tests"]["status"] == "not_run"
+
+    report = _finish_and_generate(client, user, session)
+    assert len(fake.calls) == 2
+    row = report["report_json"]["question_wise_scores"][0]["code_tests"]
+    assert row["status"] == "failed" and row["passed"] == 1 and row["ai_only"] is False
+    answer = db_session.get(AssessmentAnswer, report["report_json"]["question_wise_scores"][0]["answer_id"])
+    assert answer.answer_metadata["hidden_tests"]["status"] == "failed"
+
+
+def test_report_retry_does_not_wait_on_the_runner_inside_a_transaction(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    _use_stub_evaluation(monkeypatch, batch=True)
+    monkeypatch.setattr(get_settings(), "code_runner_backend", "off")
+    user, session, (question,) = candidate(client, db_session, "report-retry-tx@example.com", [SCALE_SPEC])
+    assert submit(client, user, session, question, SCALE_CODE).status_code == 200
+
+    monkeypatch.setattr(get_settings(), "code_runner_backend", "docker")
+    seen: list[bool] = []
+    fake = FakeExecutor("passed")
+
+    def executor(spec, language, code, tests):
+        seen.append(db_session.in_transaction())
+        return fake(spec, language, code, tests)
+
+    monkeypatch.setattr("app.services.sandbox.executor.run_tests", executor)
+    report = _finish_and_generate(client, user, session)
+    assert seen == [False]
+    assert report["report_json"]["question_wise_scores"][0]["code_tests"]["status"] == "passed"

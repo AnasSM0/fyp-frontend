@@ -188,12 +188,27 @@ def no_code_record(spec: ExecutionSpec, language: str) -> dict[str, Any]:
     }
 
 
-def run_hidden_tests(spec: ExecutionSpec, language: str, code: str) -> dict[str, Any]:
-    """Run ``code`` against the examples and hidden tests within ``SUBMIT_BUDGET_S``.
+def full_run_budget_s(language: str) -> float:
+    """The longest one run can legitimately take: the queue wait for a slot, the
+    container's own clock (compile + run for Java and C++), the kill grace and the
+    docker exec allowance. A run cut off by this budget is the runner's fault, never
+    the code's: the code's own timeouts end well inside it."""
+    return (
+        docker_runner.ACQUIRE_TIMEOUT_S
+        + executor._time_limit(language)
+        + docker_runner.KILL_GRACE_S
+        + docker_runner.EXEC_OVERHEAD_S
+    )
+
+
+def run_hidden_tests(spec: ExecutionSpec, language: str, code: str, *, budget_s: float | None = None) -> dict[str, Any]:
+    """Run ``code`` against the examples and hidden tests within ``budget_s``
+    (default ``SUBMIT_BUDGET_S``; the report-time retry passes ``full_run_budget_s``).
 
     The run happens on a daemon thread: past the budget the caller gets a
     ``not_run`` record at once and the run finishes (and frees its slot) on its own.
     """
+    budget = SUBMIT_BUDGET_S if budget_s is None else budget_s
     tests = [*spec.examples, *spec.hidden]
     if not runner_enabled():
         return hidden_tests_record(None, language, total=len(tests))
@@ -207,9 +222,9 @@ def run_hidden_tests(spec: ExecutionSpec, language: str, code: str) -> dict[str,
 
     thread = threading.Thread(target=work, name="hirdup-hidden-tests", daemon=True)
     thread.start()
-    thread.join(SUBMIT_BUDGET_S)
+    thread.join(budget)
     if thread.is_alive():
-        logger.warning("hidden tests did not finish within %ss; stored as not run", SUBMIT_BUDGET_S)
+        logger.warning("hidden tests did not finish within %ss; stored as not run", budget)
         return hidden_tests_record(None, language, total=len(tests))
     return hidden_tests_record(outcome.get("response"), language, total=len(tests))
 

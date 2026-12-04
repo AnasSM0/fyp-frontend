@@ -33,7 +33,12 @@ from app.schemas.evaluation import (
     EvaluationReportDetail,
 )
 from app.services.assessment_service import session_for_user
-from app.services.code_execution_service import TESTS_NOT_RUN_NOTE, execution_spec, run_hidden_tests
+from app.services.code_execution_service import (
+    TESTS_NOT_RUN_NOTE,
+    execution_spec,
+    full_run_budget_s,
+    run_hidden_tests,
+)
 from app.services.ai_provider import (
     FallbackAIProvider,
     ProviderOutputError,
@@ -642,14 +647,20 @@ def session_question_answers(session: AssessmentSession) -> list:
     ]
 
 
-def retry_unrun_hidden_tests(answers) -> None:
+def retry_unrun_hidden_tests(db: Session, answers) -> None:
     """Run once more the hidden tests a submit could not run (runner offline, busy or
-    over budget). Still not run: the question is scored by the AI only and the
-    report says so (``code_tests_for``)."""
+    over the submit budget), this time with a full run's budget, so code that is
+    merely slow is judged (a timeout is failed) instead of escaping to AI-only.
+    Still not run: the question is scored by the AI only and the report says so
+    (``code_tests_for``).
+
+    Everything the runs need is read first and the transaction is ended before
+    waiting on Docker, so no connection sits idle in a transaction meanwhile."""
+    jobs = []
     for answer in answers:
         if getattr(answer, "id", None) is None:  # a skipped question has no stored answer
             continue
-        metadata = answer.answer_metadata or {}
+        metadata = dict(answer.answer_metadata or {})
         record = metadata.get("hidden_tests")
         if not isinstance(record, dict) or record.get("status") != "not_run":
             continue
@@ -658,16 +669,25 @@ def retry_unrun_hidden_tests(answers) -> None:
         code = (answer.code_text or "").strip()
         if spec is None or language not in spec.languages or not code:
             continue
-        retried = run_hidden_tests(spec, language, code)
+        jobs.append((answer, answer.id, metadata, spec, language, code))
+    if not jobs:
+        return
+    db.commit()
+    results = []
+    for answer, answer_id, metadata, spec, language, code in jobs:
+        retried = run_hidden_tests(spec, language, code, budget_s=full_run_budget_s(language))
         logger.info(
             "[REPORT_HIDDEN_TESTS_RETRY] answer_id=%s language=%s status=%s passed=%s total=%s",
-            answer.id,
+            answer_id,
             language,
             retried["status"],
             retried["passed"],
             retried["total"],
         )
+        results.append((answer, metadata, retried))
+    for answer, metadata, retried in results:
         answer.answer_metadata = {**metadata, "hidden_tests": retried}
+    db.commit()
 
 
 def code_tests_for(answer) -> dict | None:
@@ -1950,7 +1970,7 @@ def _generate_evaluation_report_unlocked(
     provider: FallbackAIProvider | None = None,
     provider_name: str | None = None,
 ) -> EvaluationReport:
-    retry_unrun_hidden_tests(session_question_answers(session))
+    retry_unrun_hidden_tests(db, session_question_answers(session))
     if settings.batch_evaluation_enabled:
         return generate_batched_evaluation_report(
             db,

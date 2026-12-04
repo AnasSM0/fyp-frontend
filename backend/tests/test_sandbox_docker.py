@@ -877,11 +877,17 @@ def test_exception_at_a_step_fails_with_the_step_named(language, code):
 
 
 def test_class_tests_json_carries_no_expected_values():
+    # get() answers 999, which no step expects, if tests.json carries any expected
+    # value; it also prints the file so the assertion below sees what the container saw.
     code = LRU_CODE["python"] + (
         "\n    def get(self, key):\n"
-        "        return -1 if 'expected' in open('/src/tests.json').read() else (self.items.get(key, -1))\n"
+        "        text = open('/src/tests.json').read()\n"
+        "        print(text)\n"
+        "        return 999 if 'expected' in text else self.items.get(key, -1)\n"
     )
     result = run_tests(LRU_SPEC, "python", code, LRU_SPEC.hidden)
+    assert "fresh instance per test" in result.stdout, result  # the file was read
+    assert "expected" not in result.stdout
     assert result.status == "passed", result
 
 

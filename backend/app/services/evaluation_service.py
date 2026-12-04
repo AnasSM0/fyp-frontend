@@ -50,6 +50,10 @@ from app.services.ai_provider_factory import build_ai_provider
 from app.services.integrity_service import integrity_penalty_for_score, integrity_summary_for_session
 from app.services.scoring_service import (
     aggregate_answer_scores,
+    combined_coding_score,
+    evaluation_ai_score,
+    hidden_tests_record,
+    is_runnable_coding,
     SCORE_VERSION,
     GPARequiredError,
     calculate_verified_score,
@@ -815,6 +819,22 @@ def validate_batch_ai_question_ids(
     return missing_question_ids
 
 
+def coding_row_fields(answer, ai_score: int) -> dict:
+    """Test counts and the 70/30 combination for a runnable coding question's report
+    row; counts only, never per-test names. Tests not run (or none to run) show as
+    None and the combined score is the AI score."""
+    if not is_runnable_coding(answer):
+        return {}
+    record = hidden_tests_record(answer)
+    ran = bool(record) and record.get("status") != "not_run" and int(record.get("total") or 0) > 0
+    return {
+        "tests_passed": record.get("passed") if ran else None,
+        "tests_total": record.get("total") if ran else None,
+        "ai_part": ai_score,
+        "combined": combined_coding_score(record, ai_score),
+    }
+
+
 def question_wise_scores(
     answers,
     evaluations: list[AIAnswerEvaluation],
@@ -835,17 +855,8 @@ def question_wise_scores(
             "question_kind": getattr(answer.assessment_question, "kind", None) or "planned",
             "difficulty": answer.assessment_question.difficulty,
             "question_type": answer.assessment_question.question_type,
-            "score": int(
-                round(
-                    (
-                        evaluation.technical_accuracy
-                        + evaluation.problem_solving
-                        + evaluation.communication_clarity
-                        + evaluation.reasoning_depth
-                        + evaluation.code_quality
-                    )
-                    / 5
-                )
+            "score": coding_row_fields(answer, evaluation_ai_score(evaluation)).get(
+                "combined", evaluation_ai_score(evaluation)
             ),
             "answer_status": answer.ai_evaluation.get("answer_status", answer_status_for(answer)),
             "strengths": evaluation.expected_concepts_covered,
@@ -854,6 +865,7 @@ def question_wise_scores(
             "evaluation": evaluation.model_dump(),
             "objective_result": objective_result_for(answer),
             "code_tests": code_tests_for(answer),
+            **coding_row_fields(answer, evaluation_ai_score(evaluation)),
             "missing_concepts": answer.ai_evaluation.get("missing_concepts", evaluation.missing_concepts),
             "evidence_found": answer.ai_evaluation.get("evidence_found", []),
             "generic_answer_flags": answer.ai_evaluation.get("generic_answer_flags", []),
@@ -1360,7 +1372,7 @@ def compressed_question_rubric(answer) -> dict:
         "question_type": question.question_type,
         "expected_concepts": compact_string_list(question.expected_concepts or [], limit=5, item_max_chars=70),
         "scoring_keys": compact_string_list(list(rubric.keys()) if isinstance(rubric, dict) else [], limit=5),
-        "execution_supported": execution.get("execution_supported") if isinstance(execution, dict) else None,
+        "execution_supported": is_runnable_coding(answer),
     }
 
 
@@ -1867,6 +1879,7 @@ def generate_batched_evaluation_report(
         "role_fit_summary": draft.role_fit_summary,
         "improvement_plan": [item.model_dump() for item in draft.improvement_plan],
         "ai_test_score": aggregate_scores["ai_test_score"],
+        "coding_score": aggregate_scores["coding_score"],
         "technical_score": aggregate_scores["technical_score"],
         "communication_score": aggregate_scores["communication_score"],
         "problem_solving_score": aggregate_scores["problem_solving_score"],
@@ -2028,7 +2041,11 @@ def _generate_evaluation_report_unlocked(
         integrity_score=integrity_score,
     )
     final_draft = ai_provider.generate_final_report(
-        profile, answers, answer_evaluations, project_quality, aggregate_scores
+        profile,
+        answers,
+        answer_evaluations,
+        project_quality,
+        {key: value for key, value in aggregate_scores.items() if key != "coding_score"},
     )
     recruiter_summary = final_draft.recruiter_summary
     if integrity_summary.risk_level in {"moderate", "high"}:
@@ -2042,6 +2059,7 @@ def _generate_evaluation_report_unlocked(
     report_json = {
         "provider_metadata": provider_metadata.model_dump(),
         "ai_test_score": aggregate_scores["ai_test_score"],
+        "coding_score": aggregate_scores["coding_score"],
         "technical_score": aggregate_scores["technical_score"],
         "communication_score": aggregate_scores["communication_score"],
         "problem_solving_score": aggregate_scores["problem_solving_score"],

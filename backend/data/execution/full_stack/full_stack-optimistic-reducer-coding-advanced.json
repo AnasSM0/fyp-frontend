@@ -1,0 +1,556 @@
+{
+  "kind": "function",
+  "function_name": "todo_reducer",
+  "signature": {
+    "params": [
+      {
+        "name": "state",
+        "type": "list<object{id:string,title:string,pending:bool}>"
+      },
+      {
+        "name": "action",
+        "type": "object{type:string,temp_id:string,title:string,server_id:string}"
+      }
+    ],
+    "returns": "list<object{id:string,title:string,pending:bool}>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def todo_reducer(state, action):\n    # state: list of {\"id\", \"title\", \"pending\"}; action: {\"type\", \"temp_id\", \"title\", \"server_id\"}.\n    # Return the new list; never modify state.\n    raise NotImplementedError(\"todo_reducer\")\n",
+    "javascript": "// state: array of { id, title, pending }; action: { type, temp_id, title, server_id }.\nfunction todo_reducer(state, action) {\n  // Return the new array; never modify state.\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type Todo = { id: string; title: string; pending: boolean };\ntype TodoAction = { type: string; temp_id: string; title: string; server_id: string };\n\nfunction todo_reducer(state: Todo[], action: TodoAction): Todo[] {\n  // Return the new array; never modify state.\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided records:\n//   record StateItem(String id, String title, boolean pending)    (the input items)\n//   record Action(String type, String temp_id, String title, String server_id)\n//   record ResultItem(String id, String title, boolean pending)   (the returned items)\nclass Solution {\n    public List<ResultItem> todo_reducer(List<StateItem> state, Action action) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided structs:\n//   struct StateItem { std::string id; std::string title; bool pending; };   (the input items)\n//   struct Action { std::string type; std::string temp_id; std::string title; std::string server_id; };\n//   struct ResultItem { std::string id; std::string title; bool pending; };  (the returned items)\nstd::vector<ResultItem> todo_reducer(std::vector<StateItem> state, Action action) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "optimistic add appends a pending item",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "Buy milk",
+            "pending": false
+          }
+        ],
+        {
+          "type": "OPTIMISTIC_ADD",
+          "temp_id": "tmp-1",
+          "title": "Walk dog",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "Buy milk",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "Walk dog",
+          "pending": true
+        }
+      ]
+    },
+    {
+      "name": "commit replaces the temp item in place",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "Buy milk",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "Walk dog",
+            "pending": true
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-1",
+          "title": "Walk dog",
+          "server_id": "2"
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "Buy milk",
+          "pending": false
+        },
+        {
+          "id": "2",
+          "title": "Walk dog",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "rollback removes the temp item",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "Buy milk",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "Walk dog",
+            "pending": true
+          }
+        ],
+        {
+          "type": "ROLLBACK_ADD",
+          "temp_id": "tmp-1",
+          "title": "",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "Buy milk",
+          "pending": false
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "optimistic add to an empty list",
+      "args": [
+        [],
+        {
+          "type": "OPTIMISTIC_ADD",
+          "temp_id": "tmp-9",
+          "title": "First",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "tmp-9",
+          "title": "First",
+          "pending": true
+        }
+      ]
+    },
+    {
+      "name": "committing the later of two pending adds keeps the earlier one",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          },
+          {
+            "id": "7",
+            "title": "D",
+            "pending": false
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-2",
+          "title": "C",
+          "server_id": "8"
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "B",
+          "pending": true
+        },
+        {
+          "id": "8",
+          "title": "C",
+          "pending": false
+        },
+        {
+          "id": "7",
+          "title": "D",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "rolling back one pending add keeps the other",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          },
+          {
+            "id": "7",
+            "title": "D",
+            "pending": false
+          }
+        ],
+        {
+          "type": "ROLLBACK_ADD",
+          "temp_id": "tmp-1",
+          "title": "",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        },
+        {
+          "id": "tmp-2",
+          "title": "C",
+          "pending": true
+        },
+        {
+          "id": "7",
+          "title": "D",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "commit uses the server's title",
+      "args": [
+        [
+          {
+            "id": "tmp-1",
+            "title": "  draft ",
+            "pending": true
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-1",
+          "title": "draft",
+          "server_id": "42"
+        }
+      ],
+      "expected": [
+        {
+          "id": "42",
+          "title": "draft",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "commit for an unknown temp id changes nothing",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          },
+          {
+            "id": "7",
+            "title": "D",
+            "pending": false
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-5",
+          "title": "X",
+          "server_id": "9"
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "B",
+          "pending": true
+        },
+        {
+          "id": "tmp-2",
+          "title": "C",
+          "pending": true
+        },
+        {
+          "id": "7",
+          "title": "D",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "rollback for an unknown temp id changes nothing",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          },
+          {
+            "id": "7",
+            "title": "D",
+            "pending": false
+          }
+        ],
+        {
+          "type": "ROLLBACK_ADD",
+          "temp_id": "tmp-5",
+          "title": "",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "B",
+          "pending": true
+        },
+        {
+          "id": "tmp-2",
+          "title": "C",
+          "pending": true
+        },
+        {
+          "id": "7",
+          "title": "D",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "commit when the server item is already listed drops the temp item",
+      "args": [
+        [
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "8",
+            "title": "B",
+            "pending": false
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-1",
+          "title": "B",
+          "server_id": "8"
+        }
+      ],
+      "expected": [
+        {
+          "id": "8",
+          "title": "B",
+          "pending": false
+        },
+        {
+          "id": "tmp-2",
+          "title": "C",
+          "pending": true
+        }
+      ]
+    },
+    {
+      "name": "an unknown action type changes nothing",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          },
+          {
+            "id": "tmp-1",
+            "title": "B",
+            "pending": true
+          },
+          {
+            "id": "tmp-2",
+            "title": "C",
+            "pending": true
+          },
+          {
+            "id": "7",
+            "title": "D",
+            "pending": false
+          }
+        ],
+        {
+          "type": "DELETE",
+          "temp_id": "tmp-1",
+          "title": "",
+          "server_id": "1"
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "B",
+          "pending": true
+        },
+        {
+          "id": "tmp-2",
+          "title": "C",
+          "pending": true
+        },
+        {
+          "id": "7",
+          "title": "D",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "a pending item at the front is committed in place",
+      "args": [
+        [
+          {
+            "id": "tmp-3",
+            "title": "Z",
+            "pending": true
+          },
+          {
+            "id": "1",
+            "title": "A",
+            "pending": false
+          }
+        ],
+        {
+          "type": "COMMIT_ADD",
+          "temp_id": "tmp-3",
+          "title": "Z",
+          "server_id": "5"
+        }
+      ],
+      "expected": [
+        {
+          "id": "5",
+          "title": "Z",
+          "pending": false
+        },
+        {
+          "id": "1",
+          "title": "A",
+          "pending": false
+        }
+      ]
+    },
+    {
+      "name": "optimistic add keeps duplicate titles",
+      "args": [
+        [
+          {
+            "id": "1",
+            "title": "Same",
+            "pending": false
+          }
+        ],
+        {
+          "type": "OPTIMISTIC_ADD",
+          "temp_id": "tmp-1",
+          "title": "Same",
+          "server_id": ""
+        }
+      ],
+      "expected": [
+        {
+          "id": "1",
+          "title": "Same",
+          "pending": false
+        },
+        {
+          "id": "tmp-1",
+          "title": "Same",
+          "pending": true
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "def todo_reducer(state, action):\n    kind = action[\"type\"]\n    if kind == \"OPTIMISTIC_ADD\":\n        return [dict(t) for t in state] + [{\"id\": action[\"temp_id\"], \"title\": action[\"title\"], \"pending\": True}]\n    if kind == \"ROLLBACK_ADD\":\n        return [dict(t) for t in state if t[\"id\"] != action[\"temp_id\"]]\n    if kind == \"COMMIT_ADD\":\n        if not any(t[\"id\"] == action[\"temp_id\"] for t in state):\n            return [dict(t) for t in state]\n        if any(t[\"id\"] == action[\"server_id\"] for t in state):\n            return [dict(t) for t in state if t[\"id\"] != action[\"temp_id\"]]\n        saved = {\"id\": action[\"server_id\"], \"title\": action[\"title\"], \"pending\": False}\n        return [saved if t[\"id\"] == action[\"temp_id\"] else dict(t) for t in state]\n    return [dict(t) for t in state]\n",
+    "javascript": "function todo_reducer(state, action) {\n  switch (action.type) {\n    case \"OPTIMISTIC_ADD\":\n      return [...state, { id: action.temp_id, title: action.title, pending: true }];\n    case \"ROLLBACK_ADD\":\n      return state.filter((t) => t.id !== action.temp_id);\n    case \"COMMIT_ADD\": {\n      if (!state.some((t) => t.id === action.temp_id)) return state;\n      if (state.some((t) => t.id === action.server_id)) return state.filter((t) => t.id !== action.temp_id);\n      return state.map((t) =>\n        t.id === action.temp_id ? { id: action.server_id, title: action.title, pending: false } : t,\n      );\n    }\n    default:\n      return state;\n  }\n}\n",
+    "typescript": "type Todo = { id: string; title: string; pending: boolean };\ntype TodoAction = { type: string; temp_id: string; title: string; server_id: string };\n\nfunction todo_reducer(state: Todo[], action: TodoAction): Todo[] {\n  switch (action.type) {\n    case \"OPTIMISTIC_ADD\":\n      return [...state, { id: action.temp_id, title: action.title, pending: true }];\n    case \"ROLLBACK_ADD\":\n      return state.filter((t) => t.id !== action.temp_id);\n    case \"COMMIT_ADD\": {\n      if (!state.some((t) => t.id === action.temp_id)) return state;\n      if (state.some((t) => t.id === action.server_id)) return state.filter((t) => t.id !== action.temp_id);\n      return state.map((t) =>\n        t.id === action.temp_id ? { id: action.server_id, title: action.title, pending: false } : t,\n      );\n    }\n    default:\n      return state;\n  }\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<ResultItem> todo_reducer(List<StateItem> state, Action action) {\n        boolean hasTemp = false;\n        boolean hasServer = false;\n        for (StateItem t : state) {\n            hasTemp |= t.id().equals(action.temp_id());\n            hasServer |= t.id().equals(action.server_id());\n        }\n        List<ResultItem> out = new ArrayList<>();\n        for (StateItem t : state) {\n            boolean isTemp = t.id().equals(action.temp_id());\n            switch (action.type()) {\n                case \"ROLLBACK_ADD\":\n                    if (isTemp) {\n                        continue;\n                    }\n                    break;\n                case \"COMMIT_ADD\":\n                    if (isTemp && hasServer) {\n                        continue;\n                    }\n                    if (isTemp) {\n                        out.add(new ResultItem(action.server_id(), action.title(), false));\n                        continue;\n                    }\n                    break;\n                default:\n                    break;\n            }\n            out.add(new ResultItem(t.id(), t.title(), t.pending()));\n        }\n        if (action.type().equals(\"OPTIMISTIC_ADD\")) {\n            out.add(new ResultItem(action.temp_id(), action.title(), true));\n        }\n        return out;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::vector<ResultItem> todo_reducer(std::vector<StateItem> state, Action action) {\n    bool has_server = false;\n    for (const StateItem& t : state) has_server = has_server || t.id == action.server_id;\n    std::vector<ResultItem> out;\n    for (const StateItem& t : state) {\n        bool is_temp = t.id == action.temp_id;\n        if (is_temp && action.type == \"ROLLBACK_ADD\") continue;\n        if (is_temp && action.type == \"COMMIT_ADD\") {\n            if (!has_server) out.push_back(ResultItem{action.server_id, action.title, false});\n            continue;\n        }\n        out.push_back(ResultItem{t.id, t.title, t.pending});\n    }\n    if (action.type == \"OPTIMISTIC_ADD\") out.push_back(ResultItem{action.temp_id, action.title, true});\n    return out;\n}\n"
+  }
+}

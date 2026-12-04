@@ -1,0 +1,263 @@
+{
+  "kind": "function",
+  "function_name": "handle_post",
+  "signature": {
+    "params": [
+      {
+        "name": "json_ok",
+        "type": "bool"
+      },
+      {
+        "name": "email",
+        "type": "string?"
+      },
+      {
+        "name": "role",
+        "type": "string?"
+      }
+    ],
+    "returns": "object{status:int,error:string,fields:list<string>,email:string,role:string}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def handle_post(json_ok, email, role):\n    # email and role are None when the field is missing from the parsed body.\n    # Return {\"status\": ..., \"error\": ..., \"fields\": [...], \"email\": ..., \"role\": ...}\n    raise NotImplementedError(\"handle_post\")\n",
+    "javascript": "// email and role are null when the field is missing from the parsed body.\nfunction handle_post(json_ok, email, role) {\n  // Return { status, error, fields, email, role }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type RouteResult = { status: number; error: string; fields: string[]; email: string; role: string };\n\n// email and role are null when the field is missing from the parsed body.\nfunction handle_post(json_ok: boolean, email: string | null, role: string | null): RouteResult {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(long status, String error, List<String> fields, String email, String role)\n// A field missing from the parsed body is an empty Optional.\nclass Solution {\n    public Result handle_post(boolean json_ok, Optional<String> email, Optional<String> role) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { long status; std::string error; std::vector<std::string> fields;\n//                           std::string email; std::string role; };\n// A field missing from the parsed body is std::nullopt.\nResult handle_post(bool json_ok, std::optional<std::string> email, std::optional<std::string> role) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "valid body returns 200 with the data",
+      "args": [
+        true,
+        "ada@example.com",
+        "candidate"
+      ],
+      "expected": {
+        "status": 200,
+        "error": "",
+        "fields": [],
+        "email": "ada@example.com",
+        "role": "candidate"
+      }
+    },
+    {
+      "name": "malformed JSON returns 400",
+      "args": [
+        false,
+        null,
+        null
+      ],
+      "expected": {
+        "status": 400,
+        "error": "invalid_json",
+        "fields": [],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "bad email and bad role are both reported",
+      "args": [
+        true,
+        "not-an-email",
+        "admin"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email",
+          "role"
+        ],
+        "email": "",
+        "role": ""
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "recruiter role is accepted",
+      "args": [
+        true,
+        "hr.team+jobs@mail.hirdup.io",
+        "recruiter"
+      ],
+      "expected": {
+        "status": 200,
+        "error": "",
+        "fields": [],
+        "email": "hr.team+jobs@mail.hirdup.io",
+        "role": "recruiter"
+      }
+    },
+    {
+      "name": "missing fields are both reported",
+      "args": [
+        true,
+        null,
+        null
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email",
+          "role"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "role is case-sensitive",
+      "args": [
+        true,
+        "ada@example.com",
+        "Recruiter"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "role"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "domain without a dot is rejected",
+      "args": [
+        true,
+        "dev@localhost",
+        "candidate"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "empty local part is rejected",
+      "args": [
+        true,
+        "@example.com",
+        "candidate"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "two at signs are rejected",
+      "args": [
+        true,
+        "a@b@example.com",
+        "candidate"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "empty domain labels are rejected",
+      "args": [
+        true,
+        "dev@example..com",
+        "recruiter"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "trailing dot in the domain is rejected",
+      "args": [
+        true,
+        "dev@example.com.",
+        "recruiter"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "spaces are not trimmed",
+      "args": [
+        true,
+        " dev@example.com",
+        "candidate"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    },
+    {
+      "name": "empty email with a valid role",
+      "args": [
+        true,
+        "",
+        "candidate"
+      ],
+      "expected": {
+        "status": 400,
+        "error": "validation_failed",
+        "fields": [
+          "email"
+        ],
+        "email": "",
+        "role": ""
+      }
+    }
+  ],
+  "reference": {
+    "python": "def valid_email(email):\n    if email is None or \" \" in email or email.count(\"@\") != 1:\n        return False\n    local, domain = email.split(\"@\")\n    labels = domain.split(\".\")\n    return local != \"\" and len(labels) >= 2 and all(label != \"\" for label in labels)\n\n\ndef handle_post(json_ok, email, role):\n    if not json_ok:\n        return {\"status\": 400, \"error\": \"invalid_json\", \"fields\": [], \"email\": \"\", \"role\": \"\"}\n    fields = []\n    if not valid_email(email):\n        fields.append(\"email\")\n    if role not in (\"candidate\", \"recruiter\"):\n        fields.append(\"role\")\n    if fields:\n        return {\"status\": 400, \"error\": \"validation_failed\", \"fields\": fields, \"email\": \"\", \"role\": \"\"}\n    return {\"status\": 200, \"error\": \"\", \"fields\": [], \"email\": email, \"role\": role}\n",
+    "javascript": "function validEmail(email) {\n  if (email === null || email.includes(\" \")) return false;\n  const parts = email.split(\"@\");\n  if (parts.length !== 2 || parts[0] === \"\") return false;\n  const labels = parts[1].split(\".\");\n  return labels.length >= 2 && labels.every((label) => label !== \"\");\n}\n\nfunction handle_post(json_ok, email, role) {\n  if (!json_ok) return { status: 400, error: \"invalid_json\", fields: [], email: \"\", role: \"\" };\n  const fields = [];\n  if (!validEmail(email)) fields.push(\"email\");\n  if (role !== \"candidate\" && role !== \"recruiter\") fields.push(\"role\");\n  if (fields.length > 0) return { status: 400, error: \"validation_failed\", fields, email: \"\", role: \"\" };\n  return { status: 200, error: \"\", fields: [], email, role };\n}\n",
+    "typescript": "type RouteResult = { status: number; error: string; fields: string[]; email: string; role: string };\n\nfunction validEmail(email: string | null): email is string {\n  if (email === null || email.includes(\" \")) return false;\n  const parts = email.split(\"@\");\n  if (parts.length !== 2 || parts[0] === \"\") return false;\n  const labels = parts[1].split(\".\");\n  return labels.length >= 2 && labels.every((label) => label !== \"\");\n}\n\nfunction handle_post(json_ok: boolean, email: string | null, role: string | null): RouteResult {\n  if (!json_ok) return { status: 400, error: \"invalid_json\", fields: [], email: \"\", role: \"\" };\n  const fields: string[] = [];\n  const emailOk = validEmail(email);\n  const roleOk = role === \"candidate\" || role === \"recruiter\";\n  if (!emailOk) fields.push(\"email\");\n  if (!roleOk) fields.push(\"role\");\n  if (fields.length > 0) return { status: 400, error: \"validation_failed\", fields, email: \"\", role: \"\" };\n  return { status: 200, error: \"\", fields: [], email: email as string, role: role as string };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    private static boolean validEmail(Optional<String> maybe) {\n        if (maybe.isEmpty()) {\n            return false;\n        }\n        String email = maybe.get();\n        int at = email.indexOf('@');\n        if (email.contains(\" \") || at <= 0 || at != email.lastIndexOf('@')) {\n            return false;\n        }\n        String[] labels = email.substring(at + 1).split(\"\\\\.\", -1);\n        if (labels.length < 2) {\n            return false;\n        }\n        for (String label : labels) {\n            if (label.isEmpty()) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    public Result handle_post(boolean json_ok, Optional<String> email, Optional<String> role) {\n        if (!json_ok) {\n            return new Result(400, \"invalid_json\", List.of(), \"\", \"\");\n        }\n        List<String> fields = new ArrayList<>();\n        if (!validEmail(email)) {\n            fields.add(\"email\");\n        }\n        String r = role.orElse(\"\");\n        if (!r.equals(\"candidate\") && !r.equals(\"recruiter\")) {\n            fields.add(\"role\");\n        }\n        if (!fields.isEmpty()) {\n            return new Result(400, \"validation_failed\", fields, \"\", \"\");\n        }\n        return new Result(200, \"\", fields, email.get(), r);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstatic bool valid_email(const std::optional<std::string>& maybe) {\n    if (!maybe) return false;\n    const std::string& email = *maybe;\n    std::size_t at = email.find('@');\n    if (email.find(' ') != std::string::npos || at == std::string::npos || at == 0 ||\n        email.find('@', at + 1) != std::string::npos) {\n        return false;\n    }\n    std::string domain = email.substr(at + 1);\n    int labels = 0;\n    std::size_t start = 0;\n    while (true) {\n        std::size_t dot = domain.find('.', start);\n        std::size_t end = dot == std::string::npos ? domain.size() : dot;\n        if (end == start) return false;\n        labels++;\n        if (dot == std::string::npos) break;\n        start = dot + 1;\n    }\n    return labels >= 2;\n}\n\nResult handle_post(bool json_ok, std::optional<std::string> email, std::optional<std::string> role) {\n    if (!json_ok) return Result{400, \"invalid_json\", {}, \"\", \"\"};\n    std::vector<std::string> fields;\n    if (!valid_email(email)) fields.push_back(\"email\");\n    bool role_ok = role && (*role == \"candidate\" || *role == \"recruiter\");\n    if (!role_ok) fields.push_back(\"role\");\n    if (!fields.empty()) return Result{400, \"validation_failed\", fields, \"\", \"\"};\n    return Result{200, \"\", {}, *email, *role};\n}\n"
+  }
+}

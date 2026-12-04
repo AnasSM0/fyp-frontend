@@ -1,0 +1,897 @@
+{
+  "kind": "class",
+  "class_name": "AuthClient",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "token",
+          "type": "string"
+        }
+      ]
+    },
+    "send": {
+      "params": [
+        {
+          "name": "request_id",
+          "type": "string"
+        }
+      ],
+      "returns": "string"
+    },
+    "receive": {
+      "params": [
+        {
+          "name": "request_id",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "int"
+        }
+      ],
+      "returns": "string"
+    },
+    "finish_refresh": {
+      "params": [
+        {
+          "name": "ok",
+          "type": "bool"
+        },
+        {
+          "name": "new_token",
+          "type": "string"
+        }
+      ],
+      "returns": "list<string>"
+    },
+    "result": {
+      "params": [
+        {
+          "name": "request_id",
+          "type": "string"
+        }
+      ],
+      "returns": "int"
+    },
+    "header": {
+      "params": [
+        {
+          "name": "request_id",
+          "type": "string"
+        }
+      ],
+      "returns": "string"
+    },
+    "refresh_count": {
+      "params": [],
+      "returns": "int"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class AuthClient:\n    def __init__(self, token):\n        pass\n\n    def send(self, request_id):\n        # Start the request named request_id now, with the current token; return the Authorization header it carries.\n        raise NotImplementedError(\"send\")\n\n    def receive(self, request_id, status):\n        # The server answered request_id's attempt in flight: return \"done\", \"refreshing\", \"waiting\" or \"failed\".\n        raise NotImplementedError(\"receive\")\n\n    def finish_refresh(self, ok, new_token):\n        # The refresh in flight ended; return the ids that were waiting for it, in order.\n        raise NotImplementedError(\"finish_refresh\")\n\n    def result(self, request_id):\n        # 0 until the request named request_id has finished, then its final HTTP status.\n        raise NotImplementedError(\"result\")\n\n    def header(self, request_id):\n        # The Authorization header of request_id's latest attempt.\n        raise NotImplementedError(\"header\")\n\n    def refresh_count(self):\n        # How many refreshes have started.\n        raise NotImplementedError(\"refresh_count\")\n",
+    "javascript": "class AuthClient {\n  constructor(token) {\n  }\n\n  send(request_id) {\n    // Start the request named request_id now, with the current token; return the Authorization header it carries.\n    throw new Error(\"not implemented\");\n  }\n\n  receive(request_id, status) {\n    // The server answered request_id's attempt in flight: return \"done\", \"refreshing\", \"waiting\" or \"failed\".\n    throw new Error(\"not implemented\");\n  }\n\n  finish_refresh(ok, new_token) {\n    // The refresh in flight ended; return the ids that were waiting for it, in order.\n    throw new Error(\"not implemented\");\n  }\n\n  result(request_id) {\n    // 0 until the request named request_id has finished, then its final HTTP status.\n    throw new Error(\"not implemented\");\n  }\n\n  header(request_id) {\n    // The Authorization header of request_id's latest attempt.\n    throw new Error(\"not implemented\");\n  }\n\n  refresh_count() {\n    // How many refreshes have started.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "class AuthClient {\n  constructor(token: string) {\n  }\n\n  send(request_id: string): string {\n    // Start the request named request_id now, with the current token; return the Authorization header it carries.\n    throw new Error(\"not implemented\");\n  }\n\n  receive(request_id: string, status: number): string {\n    // The server answered request_id's attempt in flight: return \"done\", \"refreshing\", \"waiting\" or \"failed\".\n    throw new Error(\"not implemented\");\n  }\n\n  finish_refresh(ok: boolean, new_token: string): string[] {\n    // The refresh in flight ended; return the ids that were waiting for it, in order.\n    throw new Error(\"not implemented\");\n  }\n\n  result(request_id: string): number {\n    // 0 until the request named request_id has finished, then its final HTTP status.\n    throw new Error(\"not implemented\");\n  }\n\n  header(request_id: string): string {\n    // The Authorization header of request_id's latest attempt.\n    throw new Error(\"not implemented\");\n  }\n\n  refresh_count(): number {\n    // How many refreshes have started.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class AuthClient {\n    public AuthClient(String token) {\n    }\n\n    public String send(String requestId) {\n        // Start the request named request_id now, with the current token; return the Authorization header it carries.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String receive(String requestId, long status) {\n        // The server answered request_id's attempt in flight: return \"done\", \"refreshing\", \"waiting\" or \"failed\".\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<String> finish_refresh(boolean ok, String newToken) {\n        // The refresh in flight ended; return the ids that were waiting for it, in order.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public long result(String requestId) {\n        // 0 until the request named request_id has finished, then its final HTTP status.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String header(String requestId) {\n        // The Authorization header of request_id's latest attempt.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public long refresh_count() {\n        // How many refreshes have started.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass AuthClient {\npublic:\n    explicit AuthClient(std::string token) {\n    }\n\n    std::string send(std::string request_id) {\n        // Start the request named request_id now, with the current token; return the Authorization header it carries.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string receive(std::string request_id, int64_t status) {\n        // The server answered request_id's attempt in flight: return \"done\", \"refreshing\", \"waiting\" or \"failed\".\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::string> finish_refresh(bool ok, std::string new_token) {\n        // The refresh in flight ended; return the ids that were waiting for it, in order.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    int64_t result(std::string request_id) {\n        // 0 until the request named request_id has finished, then its final HTTP status.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string header(std::string request_id) {\n        // The Authorization header of request_id's latest attempt.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    int64_t refresh_count() {\n        // How many refreshes have started.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "concurrent 401s share one refresh",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "waiting"
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 1
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "call": "header",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t2"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            200
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            200
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 200
+        },
+        {
+          "call": "result",
+          "args": [
+            "b"
+          ],
+          "expected": 200
+        }
+      ]
+    },
+    {
+      "name": "a non-401 response passes straight through",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "tok"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer tok"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            404
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 404
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 0
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "result is 0 until the request finishes",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 0
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "name": "a 401 on the retry fails without a second refresh",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 401
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 1
+        }
+      ]
+    },
+    {
+      "name": "a failed refresh fails every waiting request",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "waiting"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            false,
+            ""
+          ],
+          "expected": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 401
+        },
+        {
+          "call": "result",
+          "args": [
+            "b"
+          ],
+          "expected": 401
+        },
+        {
+          "call": "header",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "c"
+          ],
+          "expected": "Bearer t1"
+        }
+      ]
+    },
+    {
+      "name": "the lock is cleared after a failed refresh",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            false,
+            ""
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 2
+        }
+      ]
+    },
+    {
+      "name": "a later 401 after a successful refresh starts a new refresh",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            200
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t2"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 2
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t3"
+          ],
+          "expected": [
+            "b"
+          ]
+        },
+        {
+          "call": "header",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t3"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            204
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "result",
+          "args": [
+            "b"
+          ],
+          "expected": 204
+        }
+      ]
+    },
+    {
+      "name": "a request sent during a refresh uses the old token and joins it",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "waiting"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "call": "header",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t2"
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 1
+        }
+      ]
+    },
+    {
+      "name": "a request that succeeds during a refresh is not retried",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            200
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "result",
+          "args": [
+            "b"
+          ],
+          "expected": 200
+        },
+        {
+          "call": "header",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        }
+      ]
+    },
+    {
+      "name": "waiting requests retry in the order their 401s arrived",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "c"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "c",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "waiting"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "c",
+            "a"
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            500
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "result",
+          "args": [
+            "b"
+          ],
+          "expected": 500
+        },
+        {
+          "call": "header",
+          "args": [
+            "c"
+          ],
+          "expected": "Bearer t2"
+        }
+      ]
+    },
+    {
+      "name": "a 401 for an old token after the refresh starts another refresh",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "send",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            "b",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "refresh_count",
+          "args": [],
+          "expected": 2
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t3"
+          ],
+          "expected": [
+            "b"
+          ]
+        },
+        {
+          "call": "header",
+          "args": [
+            "b"
+          ],
+          "expected": "Bearer t3"
+        }
+      ]
+    },
+    {
+      "name": "a retry can fail with another status",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "t1"
+          ]
+        },
+        {
+          "call": "send",
+          "args": [
+            "a"
+          ],
+          "expected": "Bearer t1"
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            401
+          ],
+          "expected": "refreshing"
+        },
+        {
+          "call": "finish_refresh",
+          "args": [
+            true,
+            "t2"
+          ],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            "a",
+            503
+          ],
+          "expected": "done"
+        },
+        {
+          "call": "result",
+          "args": [
+            "a"
+          ],
+          "expected": 503
+        },
+        {
+          "call": "send",
+          "args": [
+            "z"
+          ],
+          "expected": "Bearer t2"
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class AuthClient:\n    def __init__(self, token):\n        self.token = token\n        self.attempts = {}   # id -> 1 or 2\n        self.headers = {}\n        self.results = {}\n        self.waiting = []\n        self.refresh_in_flight = False\n        self.refreshes = 0\n\n    def _attempt(self, id, attempt):\n        self.attempts[id] = attempt\n        self.headers[id] = \"Bearer \" + self.token\n        return self.headers[id]\n\n    def send(self, id):\n        self.results[id] = 0\n        return self._attempt(id, 1)\n\n    def receive(self, id, status):\n        if status != 401:\n            self.results[id] = status\n            return \"done\"\n        if self.attempts[id] == 2:\n            self.results[id] = 401\n            return \"failed\"\n        self.waiting.append(id)\n        if self.refresh_in_flight:\n            return \"waiting\"\n        self.refresh_in_flight = True\n        self.refreshes += 1\n        return \"refreshing\"\n\n    def finish_refresh(self, ok, new_token):\n        ids, self.waiting = self.waiting, []\n        self.refresh_in_flight = False\n        if ok:\n            self.token = new_token\n        for id in ids:\n            if ok:\n                self._attempt(id, 2)\n            else:\n                self.results[id] = 401\n        return ids\n\n    def result(self, id):\n        return self.results[id]\n\n    def header(self, id):\n        return self.headers[id]\n\n    def refresh_count(self):\n        return self.refreshes\n",
+    "javascript": "class AuthClient {\n  constructor(token) {\n    this.token = token;\n    this.requests = new Map(); // id -> { attempt, header, result }\n    this.waiting = [];\n    this.refreshInFlight = false;\n    this.refreshes = 0;\n  }\n\n  send(id) {\n    const header = \"Bearer \" + this.token;\n    this.requests.set(id, { attempt: 1, header, result: 0 });\n    return header;\n  }\n\n  receive(id, status) {\n    const request = this.requests.get(id);\n    if (status !== 401) {\n      request.result = status;\n      return \"done\";\n    }\n    if (request.attempt === 2) {\n      request.result = 401;\n      return \"failed\";\n    }\n    this.waiting.push(id);\n    if (this.refreshInFlight) return \"waiting\";\n    this.refreshInFlight = true;\n    this.refreshes += 1;\n    return \"refreshing\";\n  }\n\n  finish_refresh(ok, new_token) {\n    const ids = this.waiting;\n    this.waiting = [];\n    this.refreshInFlight = false;\n    if (ok) this.token = new_token;\n    for (const id of ids) {\n      const request = this.requests.get(id);\n      if (ok) {\n        request.attempt = 2;\n        request.header = \"Bearer \" + this.token;\n      } else {\n        request.result = 401;\n      }\n    }\n    return ids;\n  }\n\n  result(id) {\n    return this.requests.get(id).result;\n  }\n\n  header(id) {\n    return this.requests.get(id).header;\n  }\n\n  refresh_count() {\n    return this.refreshes;\n  }\n}\n",
+    "typescript": "type Req = { attempt: number; header: string; result: number };\n\nclass AuthClient {\n  private requests = new Map<string, Req>();\n  private waiting: string[] = [];\n  private refreshInFlight = false;\n  private refreshes = 0;\n\n  constructor(private token: string) {}\n\n  send(id: string): string {\n    const header = \"Bearer \" + this.token;\n    this.requests.set(id, { attempt: 1, header, result: 0 });\n    return header;\n  }\n\n  receive(id: string, status: number): string {\n    const request = this.requests.get(id)!;\n    if (status !== 401) {\n      request.result = status;\n      return \"done\";\n    }\n    if (request.attempt === 2) {\n      request.result = 401;\n      return \"failed\";\n    }\n    this.waiting.push(id);\n    if (this.refreshInFlight) return \"waiting\";\n    this.refreshInFlight = true;\n    this.refreshes += 1;\n    return \"refreshing\";\n  }\n\n  finish_refresh(ok: boolean, new_token: string): string[] {\n    const ids = this.waiting;\n    this.waiting = [];\n    this.refreshInFlight = false;\n    if (ok) this.token = new_token;\n    for (const id of ids) {\n      const request = this.requests.get(id)!;\n      if (ok) {\n        request.attempt = 2;\n        request.header = \"Bearer \" + this.token;\n      } else {\n        request.result = 401;\n      }\n    }\n    return ids;\n  }\n\n  result(id: string): number {\n    return this.requests.get(id)!.result;\n  }\n\n  header(id: string): string {\n    return this.requests.get(id)!.header;\n  }\n\n  refresh_count(): number {\n    return this.refreshes;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class AuthClient {\n    private String token;\n    private final Map<String, Integer> attempts = new HashMap<>();\n    private final Map<String, String> headers = new HashMap<>();\n    private final Map<String, Long> results = new HashMap<>();\n    private List<String> waiting = new ArrayList<>();\n    private boolean refreshInFlight = false;\n    private long refreshes = 0;\n\n    public AuthClient(String token) {\n        this.token = token;\n    }\n\n    private String attempt(String id, int number) {\n        attempts.put(id, number);\n        headers.put(id, \"Bearer \" + token);\n        return headers.get(id);\n    }\n\n    public String send(String id) {\n        results.put(id, 0L);\n        return attempt(id, 1);\n    }\n\n    public String receive(String id, long status) {\n        if (status != 401) {\n            results.put(id, status);\n            return \"done\";\n        }\n        if (attempts.get(id) == 2) {\n            results.put(id, 401L);\n            return \"failed\";\n        }\n        waiting.add(id);\n        if (refreshInFlight) {\n            return \"waiting\";\n        }\n        refreshInFlight = true;\n        refreshes++;\n        return \"refreshing\";\n    }\n\n    public List<String> finish_refresh(boolean ok, String newToken) {\n        List<String> ids = waiting;\n        waiting = new ArrayList<>();\n        refreshInFlight = false;\n        if (ok) {\n            token = newToken;\n        }\n        for (String id : ids) {\n            if (ok) {\n                attempt(id, 2);\n            } else {\n                results.put(id, 401L);\n            }\n        }\n        return ids;\n    }\n\n    public long result(String id) {\n        return results.get(id);\n    }\n\n    public String header(String id) {\n        return headers.get(id);\n    }\n\n    public long refresh_count() {\n        return refreshes;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass AuthClient {\n    struct Request {\n        int attempt = 1;\n        std::string header;\n        int64_t result = 0;\n    };\n    std::string token;\n    std::map<std::string, Request> requests;\n    std::vector<std::string> waiting;\n    bool refresh_in_flight = false;\n    int64_t refreshes = 0;\n\npublic:\n    explicit AuthClient(std::string token) : token(token) {}\n\n    std::string send(std::string id) {\n        Request& r = requests[id];\n        r.header = \"Bearer \" + token;\n        return r.header;\n    }\n\n    std::string receive(std::string id, int64_t status) {\n        Request& r = requests[id];\n        if (status != 401) {\n            r.result = status;\n            return \"done\";\n        }\n        if (r.attempt == 2) {\n            r.result = 401;\n            return \"failed\";\n        }\n        waiting.push_back(id);\n        if (refresh_in_flight) return \"waiting\";\n        refresh_in_flight = true;\n        refreshes++;\n        return \"refreshing\";\n    }\n\n    std::vector<std::string> finish_refresh(bool ok, std::string new_token) {\n        std::vector<std::string> ids;\n        ids.swap(waiting);\n        refresh_in_flight = false;\n        if (ok) token = new_token;\n        for (const std::string& id : ids) {\n            Request& r = requests[id];\n            if (ok) {\n                r.attempt = 2;\n                r.header = \"Bearer \" + token;\n            } else {\n                r.result = 401;\n            }\n        }\n        return ids;\n    }\n\n    int64_t result(std::string id) {\n        return requests[id].result;\n    }\n\n    std::string header(std::string id) {\n        return requests[id].header;\n    }\n\n    int64_t refresh_count() {\n        return refreshes;\n    }\n};\n"
+  }
+}

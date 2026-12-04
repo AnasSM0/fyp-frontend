@@ -116,3 +116,63 @@ React component questions whose skill is JSX, markup or ARIA rendering stay AI-g
   - The text gives the formulas and an exact-boundary example, because libraries disagree there.
 
 Runnable: 8 of 9 (beginner 2, intermediate 3, advanced 3).
+
+## full_stack
+
+All nine are runnable in all five languages. The framework-bound questions (fetch, FastAPI with Pydantic, a React form, a React hook, a Next.js handler with Zod, a reducer) are rewritten around their logic core. They keep their id, role and difficulty, and the text says the framework or markup is not tested. Starters throw in every function and non-constructor method, so an unchanged starter passes no test. Nullable inputs are named in the text as `null` / `None` / an empty `Optional` / `std::nullopt`. JS/TS parameter names are snake_case like the returned fields. `tech_stack` now lists concepts rather than TypeScript, React, FastAPI, Next.js or Zod, and follow-ups that the new text answers, or that named a framework, were replaced.
+
+- `full_stack-typed-fetch-wrapper-beginner`: function; all. Rewritten from an async generic `fetchJson<T>` to `check_response(status, body) -> {ok, status, data, message}` (`Result` in Java and C++). It is a simpler core than frontend's `normalize_response`: no content type, and the body stays text. The rules:
+  - 200 to 299 inclusive is success. data is the body, or `""` for 204 or an empty body.
+  - Any other status gives message `HTTP <status>`, plus `: <body>` when the body is not empty.
+  - The 204 follow-up is now answered by the text, so it was replaced.
+- `full_stack-fastapi-pydantic-create-beginner`: function; all. Rewritten from a FastAPI handler to `create_item(title: string?, price: float?) -> {status, errors, title, price}`.
+  - Null means the field is missing.
+  - Messages are exact: `title: field required`, `title: must not be empty` (after trimming spaces), `price: field required`, `price: must be greater than 0` (0 is rejected). Title errors come before price errors.
+  - 422 returns `title ""` and `price 0.0`. 201 returns the trimmed title.
+  - Tests pad with spaces only. The follow-up asked for the 422 status, which the text now states, so it was replaced.
+- `full_stack-react-controlled-login-beginner`: class; all. The React component becomes a `LoginForm` class holding the form's controlled state:
+  - `change(field, value)` stores the value as typed and clears the error.
+  - `submit()` returns the error it set, or `""` after recording an onSubmit call.
+  - `error()` returns the current error, and `submissions()` returns `list<list<string>>` of `[email, password]`.
+  - The rules: a field is empty if it is `""` or only spaces. There are three exact messages (both, email only, password only). The email is submitted trimmed, the password as typed. Submitting does not clear the fields.
+- `full_stack-paginated-response-helper-intermediate`: function; all. `build_paginated_response(items: list<int>, total, page, page_size)` returns snake_case fields (`Result`). The normalisation order is pinned:
+  - A negative total becomes 0.
+  - `page_size` is clamped to 1..100.
+  - `total_pages` is a ceiling division, 0 when total is 0.
+  - `page` is clamped to `1..max(total_pages, 1)`.
+  - `has_prev` and `has_next` use the clamped page.
+  - A 10^12 total checks 64-bit arithmetic.
+- `full_stack-use-debounced-value-hook-intermediate`: class+clock; all. The hook becomes a `DebouncedValue(value, delay_ms)` class with `render(value, delay_ms) -> string`, `current()` and `unmount()`. It differs from frontend's `Debouncer` because it keeps React's `[value, delay]` dependency semantics:
+  - A render with unchanged props does nothing, and a pending update keeps its time.
+  - A changed value or delay cancels and reschedules. This includes going back to the shown value, which cancels a pending different value.
+  - `render` returns the value shown before any new update.
+  - `unmount` cancels the pending update.
+  - The text names each language's fake-timer set and clear calls. Boundaries are tested at 1 ms before and exactly at the due time.
+- `full_stack-nextjs-zod-route-handler-intermediate`: function; all. Rewritten from a Next.js/Zod handler to `handle_post(json_ok: bool, email: string?, role: string?) -> {status, error, fields, email, role}`. Candidates never parse JSON (Java has no JSON parser for candidates): `json_ok: false` stands for malformed JSON. The rules:
+  - Malformed JSON gives `400 invalid_json`.
+  - The email rule is pinned instead of Zod's regex: no space, exactly one `@` with a non-empty part before it, and a domain with at least one `.` and no empty label. The text lists rejected examples. The oracle checks the rule with a regex, and the references use splits and loops.
+  - The role is exactly `candidate` or `recruiter`.
+  - Invalid fields are listed in the order email, role under `400 validation_failed`.
+  - The `safeParse` follow-up became a language-neutral one about non-throwing validation.
+- `full_stack-singleflight-refresh-coding-advanced`: class; all. Rewritten from a Promise-based `createAuthClient` to an `AuthClient(token)` whose network and refresh call are driven by the tests, like frontend's dedup fetcher:
+  - `send(request_id)` returns the `Bearer` header.
+  - `receive(request_id, status)` returns `done`, `refreshing`, `waiting` or `failed`.
+  - `finish_refresh(ok, new_token)` returns the waiting ids in the order their 401s arrived, and retries them with the new token or fails them with 401.
+  - `result(request_id)` is 0 until the request finishes. `header(request_id)` and `refresh_count()` complete the API.
+  - The text pins three rules: at most one refresh in flight, the in-flight state is cleared after success and after failure, and a 401 on the retry fails without another refresh.
+  - The text also pins the simple rule for a 401 that carried an already-replaced token: it starts a new refresh. A test covers it, and the follow-up now asks how to avoid that refresh.
+- `full_stack-sliding-window-ratelimit-coding-advanced`: class; all. `SlidingWindowLimiter(limit, window_ms)` with `allow(key, now_ms: int) -> {allowed, remaining, retry_after_seconds}` (`AllowResult` in Java and C++). Time is an argument, so no clock is needed. The rules:
+  - A request is active while `now - t < window_ms`.
+  - Rejected requests are not recorded.
+  - `remaining` is counted after recording.
+  - `retry_after_seconds` is the ceiling of `(oldest + window_ms - now) / 1000` in whole seconds, with examples for 1, 1000 and 1001 ms.
+  - `cleanup(now_ms)` drops keys with no active request and returns the number still tracked. It is defined in the text, so the rubric's memory cleanup is observable.
+  - `now_ms` never decreases.
+  - Unlike `backend-sliding-window-rate-limiter-intermediate`, it adds retry-after, remaining and cleanup. The follow-up no longer names Node or FastAPI.
+- `full_stack-optimistic-reducer-coding-advanced`: function; all. `todo_reducer(state: list<object{id,title,pending}>, action: object{type,temp_id,title,server_id}) -> list<…>`.
+  - Java and C++ receive `StateItem` and `Action` and return `ResultItem`, a one-line copy per item. The starters name all three.
+  - Every action field is present, and unused ones are `""`. Temporary ids are unique and never equal a server id.
+  - COMMIT replaces in place with the action's title. If the server id is already listed, the temp item is dropped instead. An unknown temp id or type leaves the list unchanged.
+  - Non-mutation of the input cannot be observed by the tests and is judged by the AI part.
+
+Runnable: 9 of 9 (beginner 3, intermediate 3, advanced 3).

@@ -350,52 +350,52 @@
     "id": "full_stack-typed-fetch-wrapper-beginner",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "Fetch API", "REST"],
+    "tech_stack": ["HTTP", "REST", "Error Handling"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a TypeScript async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> that sends a fetch request, throws an Error containing the HTTP status if response.ok is false, and returns the parsed JSON body.",
-    "expected_concepts": ["fetch response.ok check", "TypeScript generics", "async/await error handling", "JSON parsing"],
+    "question_text": "Write check_response(status, body), the response-handling core of a typed fetchJson(url) wrapper: after the network call, the wrapper passes it the HTTP status code and the response body text, and it decides what the caller gets back. There is no network call and no JSON parsing; the body is returned as text. Return an object {ok, status, data, message}, where status is always the input status. A status from 200 to 299 inclusive is a success: ok is true and message is \"\"; data is the body unchanged, except that it is \"\" for status 204 (No Content, whatever the body holds) and when the body is empty. Any other status is a failure (where the real wrapper would throw): ok is false, data is \"\", and message is \"HTTP \" followed by the status, then \": \" and the body if the body is not empty, for example \"HTTP 404: Not Found\", or just \"HTTP 500\" when the body is empty. Example: check_response(200, \"[1,2]\") returns {ok: true, status: 200, data: \"[1,2]\", message: \"\"}.",
+    "expected_concepts": ["2xx success range", "204 and empty body handling", "descriptive HTTP errors", "response normalization"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Correctly types the generic Promise<T>, checks response.ok before parsing JSON, safely extracts error text if available, and throws a descriptive Error with status.",
-      "adequate": "Implements fetch with a response.ok check and returns response.json(), though error messages or header defaults are minimal.",
-      "poor": "Fails to check response.ok, misses async/await, or swallows errors without throwing."
+      "excellent": "Checks the whole 200-299 range, returns no data for 204 or an empty body, builds the exact 'HTTP <status>' message with the body text appended only when there is one, and always echoes the status.",
+      "adequate": "Separates success from failure by status and puts the status in the failure message, with small gaps such as the 204 case or the body text.",
+      "poor": "Treats only 200 as success, returns a 204 body as data, or drops the status from the failure message."
     },
     "time_limit_seconds": 600,
-    "follow_up_templates": ["How would you extend this helper to handle HTTP 204 No Content responses without throwing a JSON parse error?"]
+    "follow_up_templates": ["How would the full fetchJson wrapper use this result to decide between returning parsed data and throwing, and how would a caller tell a network failure from an HTTP error?"]
   },
   {
     "id": "full_stack-fastapi-pydantic-create-beginner",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "FastAPI", "Pydantic"],
+    "tech_stack": ["Validation", "REST", "API Design"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a FastAPI POST handler for /items with a Pydantic request model requiring a non-empty title string and a price float greater than zero, returning HTTP 201 with the validated item data.",
-    "expected_concepts": ["Pydantic Field constraints", "FastAPI POST decorator", "HTTP 201 status", "request validation"],
+    "question_text": "Write create_item(title, price), the validation core of a POST /items endpoint: what a FastAPI handler with a Pydantic model does before saving (no web framework is used or tested). title and price come from the parsed JSON request body; a field missing from the body is null (None in Python, an empty Optional in Java, std::nullopt in C++). Check title first, then price, collecting one error message per field: a missing title gives \"title: field required\"; otherwise the title with its leading and trailing spaces removed must not be empty, or it gives \"title: must not be empty\". A missing price gives \"price: field required\"; otherwise price must be greater than 0 (0 is rejected), or it gives \"price: must be greater than 0\". If there is any error, return {status: 422, errors, title: \"\", price: 0.0} with title's error before price's. Otherwise return {status: 201, errors: [], title: the trimmed title (spaces inside it are kept), price: the price unchanged}. Example: create_item(\"  Desk lamp \", 24.5) returns {status: 201, errors: [], title: \"Desk lamp\", price: 24.5}, and create_item(null, -3.0) returns {status: 422, errors: [\"title: field required\", \"price: must be greater than 0\"], title: \"\", price: 0.0}.",
+    "expected_concepts": ["required versus empty fields", "input trimming", "positive number constraint", "HTTP 201 and 422 status codes"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Defines a Pydantic BaseModel with min_length/strip or validator on title and gt=0 on price, and registers @app.post('/items', status_code=201) returning the item.",
-      "adequate": "Creates a FastAPI POST route with a Pydantic model, though misses the positive price or non-empty title validation constraints.",
-      "poor": "Parses raw untyped dictionaries manually without Pydantic or fails to return HTTP 201."
+      "excellent": "Tells a missing field from an empty or invalid one, trims the title before checking it, rejects zero and negative prices, reports every error in the stated order with 422, and returns 201 with the cleaned item.",
+      "adequate": "Rejects a missing or empty title and a non-positive price with 422 and returns 201 otherwise, with small gaps in trimming or error order.",
+      "poor": "Accepts an empty title or a zero price, stops after the first error, or returns 200 instead of 201."
     },
     "time_limit_seconds": 600,
-    "follow_up_templates": ["What HTTP status does FastAPI automatically return when a client sends a negative price?"]
+    "follow_up_templates": ["Why do APIs often return 422 rather than 400 for a body that parses but fails validation, and what would you put in the error response so a frontend can highlight the right field?"]
   },
   {
     "id": "full_stack-react-controlled-login-beginner",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "Forms"],
+    "tech_stack": ["Forms", "React State", "Validation"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a React TypeScript component LoginForm accepting an onSubmit callback prop with email and password controlled inputs, displaying an inline error message if either field is empty on submit.",
-    "expected_concepts": ["controlled inputs", "useState", "FormEvent preventDefault", "inline validation"],
+    "question_text": "Write a LoginForm class: the state and validation logic of a controlled login form component with email and password inputs and an onSubmit callback (the markup is not tested). The constructor takes no arguments, and both fields start as \"\". change(field, value) is an input's change event: field is \"email\" or \"password\", and that field becomes value exactly as typed; every change also clears the error message. submit() is the form's submit event. A field counts as empty if it is \"\" or only spaces. If both fields are empty, the error message becomes \"Email and password are required\"; if only the email is empty, \"Email is required\"; if only the password is empty, \"Password is required\"; in those cases onSubmit is not called. Otherwise the error message becomes \"\" and onSubmit is called with the email with its leading and trailing spaces removed and the password exactly as typed. submit() returns the error message it set (\"\" on success) and does not clear the fields. error() returns the error message shown now (\"\" at first). submissions() returns every onSubmit call so far, oldest first, each as a two-item list [email, password]. Example: after change(\"email\", \" ada@example.com\") and change(\"password\", \"hunter2\"), submit() returns \"\" and submissions() returns [[\"ada@example.com\", \"hunter2\"]]; on a new form, submit() returns \"Email and password are required\".",
+    "expected_concepts": ["controlled input state", "submit-time validation", "trimmed emptiness checks", "inline error messages"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Implements typed props, controlled email/password state, e.preventDefault(), trimmed emptiness validation with accessible error feedback, and invokes onSubmit when valid.",
-      "adequate": "Builds controlled inputs and calls onSubmit, though lacks trimmed validation or inline error rendering.",
-      "poor": "Uses uncontrolled inputs without reading values or omits submit event handling."
+      "excellent": "Keeps both fields exactly as typed, clears the error on every change, validates on submit with the exact message for each empty combination, calls onSubmit only for a valid form with the trimmed email and the untouched password, and records each call.",
+      "adequate": "Stores the fields, blocks submission when either is empty with a matching message, and records valid submissions, with small gaps such as trimming or clearing the error on change.",
+      "poor": "Submits with empty fields, trims or alters the password, or keeps a stale error after the user edits a field."
     },
     "time_limit_seconds": 600,
     "follow_up_templates": ["How would you prevent a user from triggering duplicate submissions while the login request is in flight?"]
@@ -836,34 +836,34 @@
     "id": "full_stack-paginated-response-helper-intermediate",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "API Design"],
+    "tech_stack": ["Pagination", "API Design", "Edge Cases"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a TypeScript generic function buildPaginatedResponse<T>(items: T[], total: number, page: number, pageSize: number) that returns { items, total, page, pageSize, totalPages, hasNext, hasPrev }, safely handling zero totals and invalid page numbers.",
-    "expected_concepts": ["pagination math", "edge case clamping", "TypeScript generics", "boundary checks"],
+    "question_text": "Write build_paginated_response(items, total, page, page_size), the helper an API uses to wrap one page of results. items is the page's items (integers here), total the number of matching records, page the requested 1-based page number and page_size the requested page size; any of the numbers may be out of range. Normalise them in this order: a negative total becomes 0; page_size is clamped to 1..100 (below 1 becomes 1, above 100 becomes 100); total_pages is total divided by page_size, rounded up (0 when total is 0), exact for totals up to 10^12; page is clamped to 1..max(total_pages, 1), so a page below 1 becomes 1, a page past the end becomes the last page, and the page is 1 when there are no pages. has_prev is page > 1 and has_next is page < total_pages, both for the clamped page. Return {items, total, page, page_size, total_pages, has_next, has_prev} with items unchanged and the normalised numbers. Example: build_paginated_response([21, 22, 23], 23, 3, 10) returns {items: [21, 22, 23], total: 23, page: 3, page_size: 10, total_pages: 3, has_next: false, has_prev: true}; with total 0 and page 5, page is 1 and total_pages is 0.",
+    "expected_concepts": ["pagination math", "edge case clamping", "boundary checks", "consistent response shape"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Handles pageSize <= 0 or negative total safely, computes totalPages with Math.ceil (minimum 0 or 1 consistently), clamps page >= 1, and derives accurate hasNext/hasPrev booleans.",
-      "adequate": "Computes totalPages, hasNext, and hasPrev accurately for normal positive inputs, with minor gaps on zero-item or invalid pageSize edge cases.",
-      "poor": "Produces NaN/Infinity on empty lists or allows negative page values."
+      "excellent": "Normalises total, page_size and page in the stated order, computes total_pages by integer ceiling division (0 for an empty result), clamps the page to the valid range, and derives has_next and has_prev from the clamped page.",
+      "adequate": "Computes total_pages, has_next and has_prev correctly for normal inputs, with gaps on zero totals or out-of-range page sizes.",
+      "poor": "Divides by zero, produces fractional page counts on empty results, or lets the page go below 1."
     },
     "time_limit_seconds": 720,
-    "follow_up_templates": ["Why should the backend clamp pageSize to a strict maximum even when the frontend requests 10,000 items?"]
+    "follow_up_templates": ["Why should the backend clamp the page size to a strict maximum even when the frontend requests 10,000 items?"]
   },
   {
     "id": "full_stack-use-debounced-value-hook-intermediate",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "Hooks"],
+    "tech_stack": ["React State", "Timers", "Debouncing"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a custom React TypeScript hook useDebouncedValue<T>(value: T, delayMs: number): T that updates the returned value only after delayMs milliseconds of inactivity and clears timers properly on unmount or change.",
-    "expected_concepts": ["useState and useEffect", "setTimeout cleanup", "TypeScript generics", "memory leak prevention"],
+    "question_text": "Write a DebouncedValue class: the logic of a useDebouncedValue(value, delay_ms) hook, which returns value only after it has stopped changing for delay_ms milliseconds (the React wiring is not tested). The constructor is the first render: it takes value and delay_ms (an integer >= 1), and the debounced value starts as value. render(value, delay_ms) is a later render with new props and behaves like the hook's effect with dependencies [value, delay_ms]: if value and delay_ms both equal those of the previous render (the constructor counts as a render), nothing happens and a pending update keeps its original time. Otherwise any pending update is cancelled and a new one is scheduled to set the debounced value to this value delay_ms milliseconds from now; this includes rendering the value that is already shown, which cancels a pending update to a different value. render returns the debounced value as it is at that moment, before any new update. current() returns the debounced value now. unmount() cancels any pending update, so the value never changes again; after it, only current() is called. Use only the provided fake timer, never real timers: clock.set_timeout(fn, ms) and clock.clear_timeout(id) in Python, clock.setTimeout(fn, ms) and clock.clearTimeout(id) in JavaScript and TypeScript, Clock.setTimeout(fn, ms) and Clock.clearTimeout(id) in Java, Clock::set_timeout(fn, ms) and Clock::clear_timeout(id) in C++; setting a timeout returns its id. Time moves only when the tests advance the clock, and an update happens exactly delay_ms after it was scheduled. Example: DebouncedValue(\"a\", 100), then render(\"ab\", 100) returns \"a\"; 60 ms later render(\"ab\", 100) returns \"a\" again and does not restart the wait, so 40 ms after that current() returns \"ab\".",
+    "expected_concepts": ["effect dependencies", "timer cleanup on change", "cleanup on unmount", "debounced state"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Uses useState initialized with value, schedules setTimeout inside useEffect depending on [value, delayMs], and returns clearTimeout cleanup.",
-      "adequate": "Implements debounce with setTimeout and useEffect, though omits clearTimeout cleanup or generic typing.",
-      "poor": "Creates timers directly during render without useEffect or fails to update state."
+      "excellent": "Compares the new props with the previous render's first, cancels the pending timer and schedules a new one only when value or delay changed, returns the current debounced value from render, cancels the timer on unmount, and uses only the fake timer.",
+      "adequate": "Debounces updates with the fake timer and cancels the previous timer on change, with gaps such as restarting the wait on an unchanged render or skipping cleanup on unmount.",
+      "poor": "Updates the value immediately, never cancels earlier timers, uses real timers, or keeps updating after unmount."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": ["How would you adapt this if a user clears the search input and wants the empty state to trigger immediately without waiting?"]
@@ -872,19 +872,19 @@
     "id": "full_stack-nextjs-zod-route-handler-intermediate",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["Next.js", "TypeScript", "Zod"],
+    "tech_stack": ["Validation", "REST", "Error Handling"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a Next.js App Router POST route handler using NextResponse and Zod that parses the JSON body, validates an email string and role enum ('candidate' | 'recruiter'), and returns HTTP 400 on malformed JSON or validation errors, or HTTP 200 with the parsed data.",
-    "expected_concepts": ["NextRequest/NextResponse", "Zod safeParse", "malformed JSON catch", "HTTP 400 error shape"],
+    "question_text": "Write handle_post(json_ok, email, role), the logic of a Next.js App Router POST handler that validates its body against a schema (as Zod's safeParse would) and returns a status and a response body; no framework or schema library is used or tested. json_ok is false when the request body was not valid JSON (parsing threw); then email and role are null and ignored. Otherwise email and role are the parsed body's fields, null (None in Python, an empty Optional in Java, std::nullopt in C++) when missing. Rules, in order: (1) If json_ok is false, return {status: 400, error: \"invalid_json\", fields: [], email: \"\", role: \"\"}. (2) email is valid if it is not null, contains no space, and contains exactly one \"@\" with at least one character before it, and the part after the \"@\" (the domain) contains at least one \".\" and has no empty part when split on \".\"; so \"a@b.co\" is valid but \"a@localhost\", \"a@.co\", \"a@b..co\" and \"a@b.co.\" are not. email is not trimmed. role is valid if it is exactly \"candidate\" or \"recruiter\" (case-sensitive). If either is invalid, return {status: 400, error: \"validation_failed\", fields, email: \"\", role: \"\"}, where fields lists the invalid field names in the order \"email\", \"role\". (3) Otherwise return {status: 200, error: \"\", fields: [], email, role} with both values unchanged. Example: handle_post(true, \"not-an-email\", \"admin\") returns {status: 400, error: \"validation_failed\", fields: [\"email\", \"role\"], email: \"\", role: \"\"}.",
+    "expected_concepts": ["malformed JSON handling", "schema validation", "enum checks", "HTTP 400 error shape"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Wraps req.json() in try/catch for invalid JSON, validates with z.object using safeParse, returns NextResponse.json with 400 and error details on failure, and returns 200 on success.",
-      "adequate": "Validates parsed body with Zod and returns 400/200, though forgets try/catch around req.json() for malformed request bodies.",
-      "poor": "Returns 200 on invalid fields or does not await req.json()."
+      "excellent": "Handles malformed JSON first, applies the exact email rule and the case-sensitive role enum, reports every invalid field in order with 400 and validation_failed, and returns 200 with the unchanged data otherwise.",
+      "adequate": "Returns 400 for malformed JSON and for invalid fields and 200 for valid bodies, with small gaps in the email rule or the field order.",
+      "poor": "Returns 200 for invalid fields, crashes on a missing field, or treats malformed JSON as a validation error."
     },
     "time_limit_seconds": 720,
-    "follow_up_templates": ["Why is safeParse often cleaner than parse inside request handlers?"]
+    "follow_up_templates": ["Why is a validation step that returns a result often cleaner inside a request handler than one that throws?"]
   },
   {
     "id": "full_stack-cursor-vs-offset-comm-intermediate",
@@ -1322,52 +1322,52 @@
     "id": "full_stack-singleflight-refresh-coding-advanced",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "Promises", "Auth", "Fetch API"],
+    "tech_stack": ["Authentication", "Concurrency", "HTTP"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a TypeScript function createAuthClient(getToken, setToken, refreshFn) returning request(url, init) that sends the Bearer token, deduplicates concurrent 401-triggered refreshFn calls into one shared promise, retries the failed request once, and clears the shared lock afterward.",
-    "expected_concepts": ["shared in-flight promise", "try/finally lock reset", "single retry guard", "concurrent 401 handling"],
+    "question_text": "Write an AuthClient class: the token-refresh logic of an API client that sends a Bearer token, refreshes the token once when concurrent requests get 401, and retries them, with the network and the refresh call simulated by the tests. The constructor takes the current access token. send(request_id) starts a new request (ids are never reused); it is sent at once, even while a refresh is in flight, with the header \"Bearer \" + the current token, and send returns that header. receive(request_id, status) is the server's answer to that request's attempt in flight; it is only called for a request that has an attempt in flight (not one that is waiting or finished). It returns \"done\" if status is not 401 (the request finishes with that status), or \"failed\" if status is 401 and this attempt was already the retry (the request finishes with 401 and no new refresh starts). A 401 on a request's first attempt makes the request wait for a refresh: the call returns \"waiting\" if a refresh is already in flight (the request joins it) or \"refreshing\" if not (a new refresh starts). At most one refresh is ever in flight, and a first-attempt 401 with no refresh in flight always starts a new one, even if that request carried a token an earlier refresh has since replaced. finish_refresh(ok, new_token) ends the refresh in flight (it is only called while one is) and returns the ids of the requests that were waiting for it, in the order their 401s arrived; afterwards no refresh is in flight. If ok is true, the current token becomes new_token and every waiting request is retried once: a second attempt is sent with \"Bearer \" + new_token. If ok is false, the token is unchanged and every waiting request finishes with status 401. result(request_id) returns 0 until the request finishes, then its final status. header(request_id) returns the header of its latest attempt. refresh_count() returns how many refreshes have started. Example: with token \"t1\", send(\"a\") and send(\"b\") return \"Bearer t1\"; receive(\"a\", 401) returns \"refreshing\" and receive(\"b\", 401) returns \"waiting\"; refresh_count() is 1; finish_refresh(true, \"t2\") returns [\"a\", \"b\"], and header(\"a\") is then \"Bearer t2\".",
+    "expected_concepts": ["single in-flight refresh", "queue of waiting requests", "single retry guard", "lock reset after success or failure"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Stores a single active refreshPromise reused by concurrent 401s, resets it in finally even on rejection, updates token before retrying once, and propagates failure without infinite loops.",
-      "adequate": "Deduplicates concurrent refreshes using a shared promise and retries once, with minor gaps in error cleanup or retry limit.",
-      "poor": "Triggers separate refreshFn calls per concurrent 401 or loops infinitely when refresh succeeds but API still returns 401."
+      "excellent": "Keeps one refresh in flight with a first-in-first-out list of waiting requests, starts a refresh only for a first-attempt 401 when none is running, retries each waiting request once with the new token, fails them all with 401 when the refresh fails, clears the in-flight state in both cases, and never retries a retry.",
+      "adequate": "Shares one refresh among concurrent 401s and retries once, with gaps such as not clearing the in-flight state after a failure or the order of waiting requests.",
+      "poor": "Starts a refresh per 401, retries forever, or leaves requests waiting after the refresh ends."
     },
     "time_limit_seconds": 900,
-    "follow_up_templates": ["What happens if request B started with an old token and gets 401 just milliseconds after request A already finished refreshing?"]
+    "follow_up_templates": ["How would you avoid a second refresh when a request that carried an already-replaced token gets a 401 just after another refresh finished?"]
   },
   {
     "id": "full_stack-sliding-window-ratelimit-coding-advanced",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "API Security", "Algorithms"],
+    "tech_stack": ["Rate Limiting", "API Security", "Algorithms"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a TypeScript class or function SlidingWindowLimiter(limit, windowMs) with an allow(key, nowMs) method returning { allowed: boolean, remaining: number, retryAfterSeconds: number } that evicts expired timestamps accurately.",
+    "question_text": "Write a SlidingWindowLimiter class: a per-key sliding-window-log rate limiter that also tells rejected clients when to retry. The constructor takes limit (an integer >= 1, the most requests a key may make in one window) and window_ms (an integer >= 1). allow(key, now_ms) handles one request from key at time now_ms in milliseconds; now_ms never decreases from one call to the next (across all keys and cleanup calls), and several calls may share the same time. A recorded request at time t is active while now_ms - t < window_ms, so it expires exactly window_ms later. If key has fewer than limit active requests, the request is allowed and recorded: return {allowed: true, remaining: limit minus the number of active requests including this one, retry_after_seconds: 0}. Otherwise it is rejected and not recorded: return {allowed: false, remaining: 0, retry_after_seconds: (oldest + window_ms - now_ms) / 1000 rounded up to a whole number}, where oldest is the time of the key's oldest active request (a wait of 1 ms or 1000 ms gives 1, 1001 ms gives 2). Each key has its own log. cleanup(now_ms) frees memory: it drops every key that has no active request at now_ms and returns the number of keys still tracked (those with at least one active request). Example: with limit 2 and window_ms 10000, allow(\"ip-1\", 0) returns {allowed: true, remaining: 1, retry_after_seconds: 0}, allow(\"ip-1\", 1000) returns {allowed: true, remaining: 0, retry_after_seconds: 0}, and allow(\"ip-1\", 2000) returns {allowed: false, remaining: 0, retry_after_seconds: 8}.",
     "expected_concepts": ["sliding window log", "timestamp pruning", "retry-after calculation", "memory cleanup"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Prunes timestamps older than nowMs - windowMs per key, computes exact remaining quota and ceiling retryAfterSeconds from the oldest active timestamp, and deletes empty keys.",
-      "adequate": "Tracks per-key request timestamps and enforces the limit within windowMs, though misses retryAfterSeconds or stale key cleanup.",
-      "poor": "Uses a static counter that never resets or allows unbounded array growth."
+      "excellent": "Prunes each key's log so a request expires exactly window_ms later, records only allowed requests, computes remaining after recording and retry_after_seconds by integer ceiling from the oldest active timestamp, and drops idle keys in cleanup.",
+      "adequate": "Tracks per-key timestamps and enforces the limit within the window, with gaps in the retry_after_seconds rounding or key cleanup.",
+      "poor": "Uses a counter that never resets, records rejected requests, or lets the logs grow without pruning."
     },
     "time_limit_seconds": 900,
-    "follow_up_templates": ["Why does an in-memory per-process limiter fail when your API scales to four Node or FastAPI containers?"]
+    "follow_up_templates": ["Why does an in-memory per-process limiter fail when your API scales to four containers, and what would you use instead?"]
   },
   {
     "id": "full_stack-optimistic-reducer-coding-advanced",
     "role": "full_stack",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "React", "State Management"],
+    "tech_stack": ["React State", "State Management", "Optimistic Updates"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a pure TypeScript reducer todoReducer(state, action) supporting OPTIMISTIC_ADD (with tempId and item), COMMIT_ADD (replacing tempId with serverItem), and ROLLBACK_ADD (removing tempId) without corrupting concurrent adds.",
-    "expected_concepts": ["immutable reducer updates", "temporary ID correlation", "concurrent mutation safety"],
+    "question_text": "Write todo_reducer(state, action), a pure reducer for optimistic adds in a todo list: the UI shows a new item at once under a temporary id, then swaps it for the saved item when the server answers, or removes it if the save fails, while other adds may still be in flight. state is a list of items {id, title, pending}; action is {type, temp_id, title, server_id}, where every field is always present and unused ones are \"\". Temporary ids are unique and never equal a server id. Return a new list and never modify state. Rules: \"OPTIMISTIC_ADD\" appends {id: temp_id, title, pending: true} at the end. \"COMMIT_ADD\" means the server saved the item as server_id with the given title: if no item has id temp_id, the list is unchanged; otherwise, if an item with id server_id is already in the list (for example from a refetch), the temp item is removed; otherwise the temp item is replaced, at the same position, by {id: server_id, title: the action's title, pending: false}. \"ROLLBACK_ADD\" removes the item with id temp_id, or leaves the list unchanged if there is none. Any other type leaves the list unchanged. All other items keep their order and values. Example: for state [{id: \"1\", title: \"Buy milk\", pending: false}, {id: \"tmp-1\", title: \"Walk dog\", pending: true}], COMMIT_ADD with temp_id \"tmp-1\", title \"Walk dog\" and server_id \"2\" returns [{id: \"1\", title: \"Buy milk\", pending: false}, {id: \"2\", title: \"Walk dog\", pending: false}].",
+    "expected_concepts": ["immutable reducer updates", "temporary ID correlation", "concurrent mutation safety", "order preservation"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Handles all three actions immutably keyed by tempId, preserves ordering and other concurrent items during COMMIT_ADD and ROLLBACK_ADD, and safely ignores unknown tempIds.",
-      "adequate": "Implements the three action types immutably using tempId matching, with minor gaps on missing tempId edge cases.",
-      "poor": "Mutates state arrays in place or removes the wrong item by assuming only the last element can roll back."
+      "excellent": "Handles all three actions by temp_id without mutating the input, commits in place keeping the order, drops the temp item when the server item is already listed, leaves the list unchanged for unknown ids and types, and never disturbs other pending adds.",
+      "adequate": "Implements the three actions by temp_id without mutation, with gaps such as the already-listed server item or unknown temp ids.",
+      "poor": "Mutates the input, assumes the last item is the one to commit or roll back, or duplicates the saved item."
     },
     "time_limit_seconds": 900,
     "follow_up_templates": ["How would you prevent a user from clicking Edit or Delete on an item while it still only has a temporary client ID?"]

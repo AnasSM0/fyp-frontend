@@ -1,21 +1,26 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Timer, Save,
   Play, ChevronUp, ChevronDown,
-  Terminal, FileCode2, ChevronDown as LangDown,
+  Terminal, FileCode2,
   FileText, ArrowLeft, X
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
 import { hasDebugMetadata } from "@/lib/debug-metadata";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ApiError } from "@/lib/api/errors";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import {
   assessmentErrorMessage,
   canUseAssessmentDemoFallback,
+  CodeRunnerStatus,
+  getCodeRunnerStatus,
   clearStoredActiveAssessmentSessionId,
   getAssessmentSession,
   getLatestAssessmentSession,
@@ -30,6 +35,9 @@ import {
   AssessmentProgress,
   AssessmentQuestion,
   AssessmentSessionDetail,
+  CodeExample,
+  CodeLanguage,
+  HiddenTestsSummary,
   RunCodeResponse,
 } from "@/lib/api/types";
 import { useIntegrityEvents } from "@/lib/use-integrity-events";
@@ -140,6 +148,127 @@ const DEMO_QUESTION: AssessmentQuestion = {
   scoring_rubric: { requires_code: true },
 };
 
+// ─── Code runner ─────────────────────────────────────────────────────────────
+
+const LANGUAGE_LABELS: Record<CodeLanguage, string> = {
+  python: "Python",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  java: "Java",
+  cpp: "C++",
+  sql: "SQL",
+};
+
+const LANGUAGE_FILES: Record<CodeLanguage, string> = {
+  python: "solution.py",
+  javascript: "solution.js",
+  typescript: "solution.ts",
+  java: "Solution.java",
+  cpp: "solution.cpp",
+  sql: "query.sql",
+};
+
+const AI_GRADED_NOTE = "Graded by the AI against the rubric";
+// AI-graded code (React components, pseudocode) is never run, so its tab names no language.
+const AI_GRADED_FILE = "answer.txt";
+const CODE_RUNNER_OFFLINE = "Code runner offline";
+const EDITOR_INDENT = "  ";
+
+function isCodeLanguage(value: unknown): value is CodeLanguage {
+  return typeof value === "string" && value in LANGUAGE_LABELS;
+}
+
+/** The languages the candidate can run this question in; empty when the AI grades it. */
+function runnableLanguages(question: AssessmentQuestion | null): CodeLanguage[] {
+  if (!question?.execution_supported) return [];
+  return (question.languages ?? []).filter(isCodeLanguage);
+}
+
+function starterFor(question: AssessmentQuestion, language: CodeLanguage): string {
+  return (
+    question.starter_by_language?.[language] ??
+    (question.language === language ? question.starter_code : null) ??
+    ""
+  );
+}
+
+function commentPrefix(language: CodeLanguage | null): string {
+  if (language === "python") return "#";
+  if (language === "sql") return "--";
+  return "//";
+}
+
+function draftKey(sessionId: string, questionId: string, language: CodeLanguage): string {
+  return `hirdup:draft:${sessionId}:${questionId}:${language}`;
+}
+
+function draftLanguageKey(sessionId: string, questionId: string): string {
+  return `hirdup:draft-language:${sessionId}:${questionId}`;
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Storage full or blocked: the draft still lives in component state.
+  }
+}
+
+function removeStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Nothing to clean up.
+  }
+}
+
+function hiddenTestsFromMetadata(metadata: unknown): HiddenTestsSummary | null {
+  if (!metadata || typeof metadata !== "object") return null;
+  const value = (metadata as Record<string, unknown>).hidden_tests;
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.status !== "string" || typeof record.passed !== "number" || typeof record.total !== "number") {
+    return null;
+  }
+  return {
+    status: record.status as HiddenTestsSummary["status"],
+    passed: record.passed,
+    total: record.total,
+    language: typeof record.language === "string" ? record.language : "",
+    runtime_ms: typeof record.runtime_ms === "number" ? record.runtime_ms : 0,
+    tests: Array.isArray(record.tests) ? (record.tests as HiddenTestsSummary["tests"]) : [],
+  };
+}
+
+function hiddenTestsText(summary: HiddenTestsSummary): string {
+  return summary.status === "not_run"
+    ? "Tests could not be run"
+    : `Hidden tests: ${summary.passed} of ${summary.total} passed`;
+}
+
+function hiddenTestsDetail(summary: HiddenTestsSummary): string {
+  if (summary.status === "not_run") return "They run again when your report is generated.";
+  if (summary.status === "compile_error") return "Your code did not compile.";
+  const label = isCodeLanguage(summary.language) ? LANGUAGE_LABELS[summary.language] : summary.language;
+  return [label, summary.runtime_ms ? `${summary.runtime_ms} ms` : null].filter(Boolean).join(" · ");
+}
+
+function formatExampleValue(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
 function normalizeSignal(value: string | null | undefined): string {
   return (value ?? "").toLowerCase().replace(/[_-]+/g, " ");
 }
@@ -198,7 +327,11 @@ function buildQuestionPresentation(question: AssessmentQuestion | null): Questio
     /\b(write|implement|build|code|fix|patch|refactor|complete)\b/.test(signal) &&
     /\b(function|component|endpoint|query|class|method|sql|api|code|implementation)\b/.test(signal);
   const requiresCode =
-    metadataRequiresCode(question) || explicitCode || implementationCategory || (isDebugging && asksForCode);
+    Boolean(question.execution_supported) ||
+    metadataRequiresCode(question) ||
+    explicitCode ||
+    implementationCategory ||
+    (isDebugging && asksForCode);
   const hasCodeSnippet = Boolean(codeSnippet);
 
   let mode: QuestionUxMode = "text";
@@ -366,17 +499,56 @@ function formatDisplayValue(value: string | null | undefined): string {
   return (value || "general").replaceAll("_", " ").replaceAll("-", " ");
 }
 
-function runResultLines(result: RunCodeResponse | null): Array<{ type: "success" | "info" | "error"; text: string }> {
+type ConsoleLine = { type: "success" | "info" | "error"; text: string };
+
+function runResultLines(
+  result: RunCodeResponse | null,
+  {
+    runnable,
+    isRunning,
+    runnerOffline,
+    exampleCount,
+  }: { runnable: boolean; isRunning: boolean; runnerOffline: boolean; exampleCount: number }
+): ConsoleLine[] {
+  if (!runnable) {
+    return [{ type: "info", text: `${AI_GRADED_NOTE}. No code is run for this question.` }];
+  }
+  if (isRunning) {
+    return [{ type: "info", text: "Running your code against the examples..." }];
+  }
+  if (runnerOffline && (!result || result.status === "offline")) {
+    return [{ type: "error", text: `${CODE_RUNNER_OFFLINE}. Your answer can still be submitted; its tests run when the report is generated.` }];
+  }
   if (!result) {
-    return [{ type: "info", text: "Run Code executes backend Python tests when this question supports executable test cases." }];
+    const examples = exampleCount === 1 ? "the example" : exampleCount ? `the ${exampleCount} examples` : "the examples";
+    return [{
+      type: "info",
+      text: `Run Code runs your code against ${examples} shown with the question. Submit Answer also runs the hidden tests.`,
+    }];
   }
 
-  const lines: Array<{ type: "success" | "info" | "error"; text: string }> = [
-    {
-      type: result.status === "passed" ? "success" : result.status === "failed" ? "error" : "info",
-      text: `${result.message} | Runtime: ${result.runtime_ms}ms`,
-    },
-  ];
+  const lines: ConsoleLine[] = [];
+  // Not run at all: one message, no per-test noise.
+  if (result.status === "busy") {
+    return [{ type: "info", text: result.message || "The code runner is busy. Try again in a moment." }];
+  }
+  if (result.status === "offline") {
+    return [{ type: "error", text: `${CODE_RUNNER_OFFLINE}. Your answer can still be submitted; its tests run when the report is generated.` }];
+  }
+  if (result.status === "compile_error") {
+    lines.push({ type: "error", text: result.message || "Your code could not be compiled." });
+    if (result.stderr.trim()) lines.push({ type: "error", text: result.stderr.trim() });
+    return lines;
+  }
+  if (result.status === "error" && !result.runtime_ms && result.test_results.every((test) => !test.passed)) {
+    const ranNothing = result.test_results.length === 0 || result.test_results.every((test) => test.error === result.message);
+    if (ranNothing) return [{ type: "error", text: result.message }];
+  }
+
+  lines.push({
+    type: result.status === "passed" ? "success" : result.status === "failed" ? "error" : "error",
+    text: `${result.message}${result.runtime_ms ? ` · ${result.runtime_ms} ms` : ""}`,
+  });
 
   for (const test of result.test_results) {
     lines.push({
@@ -384,19 +556,51 @@ function runResultLines(result: RunCodeResponse | null): Array<{ type: "success"
       text: `${test.passed ? "PASS" : "FAIL"} ${test.name}`,
     });
     if (!test.passed) {
-      if (test.expected_output != null) lines.push({ type: "info", text: `Expected: ${test.expected_output}` });
-      if (test.actual_output != null) lines.push({ type: "info", text: `Actual: ${test.actual_output}` });
-      if (test.error) lines.push({ type: "error", text: test.error });
+      if (test.expected_output != null) lines.push({ type: "info", text: `  Expected: ${test.expected_output}` });
+      if (test.actual_output != null) lines.push({ type: "info", text: `  Actual: ${test.actual_output}` });
+      if (test.error) lines.push({ type: "error", text: `  ${test.error}` });
     }
   }
 
-  if (result.stderr && result.test_results.length === 0) {
-    lines.push({ type: "error", text: result.stderr });
+  if (result.stdout.trim()) {
+    lines.push({ type: "info", text: "stdout:" });
+    lines.push({ type: "info", text: result.stdout.replace(/\n$/, "") });
   }
-  if (result.stdout && result.status === "error") {
-    lines.push({ type: "info", text: result.stdout });
+  if (result.stderr.trim() && (result.status === "error" || result.status === "timeout")) {
+    lines.push({ type: "error", text: result.stderr.trim() });
   }
   return lines;
+}
+
+function ExamplesCard({ examples }: { examples: CodeExample[] }) {
+  if (examples.length === 0) return null;
+  return (
+    <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] p-3">
+      <p className="text-[13px] text-[var(--color-text-secondary)]">Examples (Run Code checks these)</p>
+      <ul className="mt-2 space-y-2">
+        {examples.map((example, index) => (
+          <li key={`${example.name ?? index}`} className="rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2">
+            <p className="text-[13px] font-medium text-[var(--color-text-primary)]">{example.name ?? `Example ${index + 1}`}</p>
+            {"args" in example && (
+              <p className="mt-1 whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
+                Input: {formatExampleValue(example.args)}
+              </p>
+            )}
+            {typeof example.seed_sql === "string" && (
+              <pre className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
+                Data: {example.seed_sql}
+              </pre>
+            )}
+            {"expected" in example && (
+              <p className="whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
+                Expected: {formatExampleValue(example.expected)}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -751,6 +955,16 @@ export default function AIInterviewPage() {
   const [backendError, setBackendError] = useState<string | null>(null);
   const [backendNotice, setBackendNotice] = useState<string | null>(null);
   const [sessionMetadata, setSessionMetadata] = useState<Record<string, unknown> | null>(null);
+  // Runnable questions: the picked language and a draft per language (also in localStorage).
+  const [language, setLanguage] = useState<CodeLanguage | null>(null);
+  const [drafts, setDrafts] = useState<Partial<Record<CodeLanguage, string>>>({});
+  const [runnerStatus, setRunnerStatus] = useState<CodeRunnerStatus>("unknown");
+  const [hiddenTests, setHiddenTests] = useState<HiddenTestsSummary | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const pendingSelection = useRef<[number, number] | null>(null);
+  // Escape releases the editor: the next Tab moves focus on instead of indenting.
+  const tabReleased = useRef(false);
   const [questionStartedAt, setQuestionStartedAt] = useState(() => Date.now());
   const [requestSearch, setRequestSearch] = useState<InterviewSearchState>({
     ready: false,
@@ -770,10 +984,16 @@ export default function AIInterviewPage() {
   const isObjective = isObjectiveQuestion(displayQuestion);
   const isCodeFocused =
     questionPresentation.mode === "coding" || questionPresentation.mode === "debugging_code";
-  const executionSupported = Boolean(displayQuestion?.execution_supported);
-  const executionReason =
-    displayQuestion?.execution_reason || "This task is evaluated by rubric, not executable tests.";
-  const currentQuestionId = currentQuestion?.id ?? null;
+  const languages = runnableLanguages(displayQuestion);
+  const isRunnable = languages.length > 0;
+  const activeLanguage: CodeLanguage | null = isRunnable
+    ? language && languages.includes(language)
+      ? language
+      : languages[0]
+    : null;
+  const editorFileName = activeLanguage ? LANGUAGE_FILES[activeLanguage] : AI_GRADED_FILE;
+  const runnerOffline = runnerStatus === "offline";
+  const currentQuestionRunnable = runnableLanguages(currentQuestion).length > 0;
   const answeredCount = progress?.answered ?? 0;
   const totalQuestions = progress?.total ?? (displayQuestion ? 1 : 0);
   const currentQuestionNumber = displayQuestion
@@ -789,14 +1009,61 @@ export default function AIInterviewPage() {
     "Synthesizing final HirdUp score...",
     "Verification complete. Redirecting..."
   ];
+  // A new question loads its code: the remembered language's saved draft, else its starter.
   useEffect(() => {
     if (currentQuestion && shouldSubmitCodeText(currentQuestion)) {
-      setCodeText(initialCodeForQuestion(currentQuestion));
+      const questionLanguages = runnableLanguages(currentQuestion);
+      if (questionLanguages.length > 0) {
+        const remembered = backendSessionId
+          ? readStorage(draftLanguageKey(backendSessionId, currentQuestion.id))
+          : null;
+        const first =
+          isCodeLanguage(remembered) && questionLanguages.includes(remembered) ? remembered : questionLanguages[0];
+        const saved = backendSessionId ? readStorage(draftKey(backendSessionId, currentQuestion.id, first)) : null;
+        const text = saved ?? starterFor(currentQuestion, first);
+        setLanguage(first);
+        setDrafts({ [first]: text });
+        setCodeText(text);
+      } else {
+        setLanguage(null);
+        setDrafts({});
+        setCodeText(initialCodeForQuestion(currentQuestion));
+      }
     }
     setInputValue("");
     setSelectedOptionId(null);
     setRunResult(null);
-  }, [currentQuestion, currentQuestionId]);
+  }, [currentQuestion, backendSessionId]);
+
+  // Tab and Shift+Tab put the caret back where it belongs after the edit renders.
+  useLayoutEffect(() => {
+    const selection = pendingSelection.current;
+    if (!selection || !editorRef.current) return;
+    pendingSelection.current = null;
+    editorRef.current.setSelectionRange(selection[0], selection[1]);
+  }, [codeText]);
+
+  // Runner state from /health. A slow check is "unknown" (Run Code stays on) and is
+  // retried; "offline" disables Run Code and is re-checked so the button comes back.
+  useEffect(() => {
+    if (interviewMode !== "backend" || !currentQuestionRunnable) return;
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      const status = await getCodeRunnerStatus();
+      if (cancelled) return;
+      attempts += 1;
+      setRunnerStatus((previous) => (status === "unknown" ? previous : status));
+      const delay = status === "offline" ? 30_000 : status === "unknown" && attempts < 4 ? 10_000 : null;
+      if (delay) timer = setTimeout(() => void check(), delay);
+    };
+    void check();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [interviewMode, currentQuestionRunnable]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -894,6 +1161,8 @@ export default function AIInterviewPage() {
     const shouldSendCode = shouldSubmitCodeText(currentQuestion);
     const isCurrentObjective = isObjectiveQuestion(currentQuestion);
     const submittedCode = shouldSendCode ? codeText.trim() : "";
+    const submittedLanguage = runnableLanguages(currentQuestion).length > 0 ? activeLanguage : null;
+    const questionLanguages = runnableLanguages(currentQuestion);
     if (isCurrentObjective && !selectedOptionId) {
       setBackendError("Select an option before submitting this question.");
       return;
@@ -919,6 +1188,8 @@ export default function AIInterviewPage() {
         answer_text: submittedText || selectedOptionText || (submittedCode ? "Code solution submitted." : null),
         code_text: submittedCode || null,
         selected_option_id: isCurrentObjective ? selectedOptionId : null,
+        // Always sent on runnable questions: the API defaults to Python otherwise.
+        language: submittedLanguage,
         duration_seconds: durationSeconds,
         metadata: {
           source: "frontend",
@@ -950,9 +1221,12 @@ export default function AIInterviewPage() {
 
       setInputValue("");
       setSelectedOptionId(null);
-      if (shouldSendCode) {
-        setCodeText("");
+      setHiddenTests(hiddenTestsFromMetadata(response.answer?.metadata));
+      // The answer is saved: its drafts are no longer needed.
+      for (const draftLanguage of questionLanguages) {
+        removeStorage(draftKey(backendSessionId, currentQuestion.id, draftLanguage));
       }
+      if (questionLanguages.length > 0) removeStorage(draftLanguageKey(backendSessionId, currentQuestion.id));
       setProgress(response.progress);
       setCurrentQuestion(response.next_question);
       setQuestionStartedAt(Date.now());
@@ -971,11 +1245,13 @@ export default function AIInterviewPage() {
         }
         return next;
       });
-      if (response.next_question && shouldSubmitCodeText(response.next_question)) {
-        setCodeText(initialCodeForQuestion(response.next_question));
-      }
     } catch (error) {
-      if (canUseAssessmentDemoFallback(error)) {
+      if (error instanceof ApiError && error.code === "request_timeout") {
+        // Not a dead backend: a slow save. Never drop to demo data here.
+        setBackendError(
+          "The server took too long to answer. Your answer may already be saved: reload the page to check before submitting again."
+        );
+      } else if (canUseAssessmentDemoFallback(error)) {
         setBackendNotice("Assessment backend unavailable. Switching to local demo mode.");
         setInterviewMode("demo");
       } else {
@@ -987,18 +1263,23 @@ export default function AIInterviewPage() {
   };
 
   const handleRun = () => {
-    if (!backendSessionId || !currentQuestion || !executionSupported || isRunning) return;
+    if (!backendSessionId || !currentQuestion || !activeLanguage || runnerOffline || isRunning) return;
     setIsRunning(true);
     setConsoleOpen(true);
     setBackendError(null);
     runAssessmentCode(backendSessionId, currentQuestion.id, {
-      language: "python",
+      language: activeLanguage,
       code: codeText,
     })
       .then((result) => {
         setRunResult(result);
+        setRunnerStatus(result.status === "offline" ? "offline" : "ready");
       })
       .catch((error) => {
+        const message =
+          error instanceof ApiError && error.code === "request_timeout"
+            ? "The code runner did not answer in time. Try again in a moment."
+            : assessmentErrorMessage(error);
         setRunResult({
           status: "error",
           passed_count: 0,
@@ -1007,14 +1288,92 @@ export default function AIInterviewPage() {
           runtime_ms: 0,
           test_results: [],
           stdout: "",
-          stderr: assessmentErrorMessage(error),
-          message: assessmentErrorMessage(error),
+          stderr: "",
+          message,
         });
       })
       .finally(() => setIsRunning(false));
   };
 
+  /** Every edit is kept per language, in state and in localStorage. */
+  const updateCode = (value: string) => {
+    setCodeText(value);
+    setDraftSaved(false);
+    if (!activeLanguage) return;
+    setDrafts((current) => ({ ...current, [activeLanguage]: value }));
+    if (backendSessionId && currentQuestion) {
+      writeStorage(draftKey(backendSessionId, currentQuestion.id, activeLanguage), value);
+    }
+  };
+
+  /** Switching keeps the current language's text and loads the other's draft, else its starter. */
+  const handleLanguageChange = (next: CodeLanguage) => {
+    if (!displayQuestion || !activeLanguage || next === activeLanguage || isRunning) return;
+    const kept = { ...drafts, [activeLanguage]: codeText };
+    const stored =
+      backendSessionId && currentQuestion ? readStorage(draftKey(backendSessionId, currentQuestion.id, next)) : null;
+    const nextText = kept[next] ?? stored ?? starterFor(displayQuestion, next);
+    setDrafts({ ...kept, [next]: nextText });
+    setLanguage(next);
+    setCodeText(nextText);
+    setRunResult(null);
+    if (backendSessionId && currentQuestion) {
+      writeStorage(draftKey(backendSessionId, currentQuestion.id, activeLanguage), codeText);
+      writeStorage(draftLanguageKey(backendSessionId, currentQuestion.id), next);
+    }
+  };
+
+  /** Tab indents (two spaces) and Shift+Tab outdents inside the editor; Escape then Tab leaves it. */
+  const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Escape") {
+      tabReleased.current = true;
+      return;
+    }
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) {
+      if (event.key !== "Shift") tabReleased.current = false;
+      return;
+    }
+    if (tabReleased.current) {
+      tabReleased.current = false;
+      return;
+    }
+    event.preventDefault();
+    const { selectionStart: start, selectionEnd: end, value } = event.currentTarget;
+    if (!event.shiftKey && start === end) {
+      pendingSelection.current = [start + EDITOR_INDENT.length, start + EDITOR_INDENT.length];
+      updateCode(value.slice(0, start) + EDITOR_INDENT + value.slice(end));
+      return;
+    }
+    // Indent or outdent every line the selection (or caret) touches.
+    const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+    const lastChar = end > start && value[end - 1] === "\n" ? end - 1 : end;
+    const newline = value.indexOf("\n", lastChar);
+    const blockEnd = newline === -1 ? value.length : newline;
+    const lines = value.slice(lineStart, blockEnd).split("\n");
+    let firstShift = 0;
+    let totalShift = 0;
+    const nextLines = lines.map((line, index) => {
+      if (!event.shiftKey) {
+        if (index === 0) firstShift = EDITOR_INDENT.length;
+        totalShift += EDITOR_INDENT.length;
+        return EDITOR_INDENT + line;
+      }
+      const remove = line.startsWith(EDITOR_INDENT) ? EDITOR_INDENT.length : /^[ \t]/.test(line) ? 1 : 0;
+      if (index === 0) firstShift = -remove;
+      totalShift -= remove;
+      return line.slice(remove);
+    });
+    if (totalShift === 0) return;
+    const nextStart = Math.max(lineStart, start + firstShift);
+    const nextEnd = Math.max(nextStart, end + totalShift);
+    pendingSelection.current = [nextStart, nextEnd];
+    updateCode(value.slice(0, lineStart) + nextLines.join("\n") + value.slice(blockEnd));
+  };
+
   const handleSaveDraft = () => {
+    if (activeLanguage && backendSessionId && currentQuestion) {
+      writeStorage(draftKey(backendSessionId, currentQuestion.id, activeLanguage), codeText);
+    }
     setDraftSaved(true);
     setTimeout(() => setDraftSaved(false), 2200);
   };
@@ -1178,9 +1537,21 @@ export default function AIInterviewPage() {
       </div>
 
       {/* ── Workspace ──────────────────────────────────────────────────── */}
-      {(backendError || backendNotice || interviewMode === "loading") && (
+      {(backendError || backendNotice || interviewMode === "loading" || hiddenTests || (isAnswerSubmitting && isRunnable)) && (
         <div className="border-b border-[var(--color-border)] bg-[var(--color-card)] px-6 py-3 text-[13px] text-[var(--color-text-secondary)]">
-          <div className="mx-auto max-w-[1200px]">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-1">
+            {isAnswerSubmitting && isRunnable && (
+              <span role="status" className="flex items-center gap-2 text-[var(--color-text-secondary)]">
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-text-secondary)]" aria-hidden />
+                Saving your answer and running the hidden tests. This can take up to 15 seconds.
+              </span>
+            )}
+            {hiddenTests && !isAnswerSubmitting && (
+              <p role="status" className="flex flex-wrap items-center gap-x-2">
+                <span className="font-medium text-[var(--color-text-primary)]">{hiddenTestsText(hiddenTests)}</span>
+                <span className="text-[var(--color-text-secondary)]">{hiddenTestsDetail(hiddenTests)}</span>
+              </p>
+            )}
             {interviewMode === "loading" && (
               <span className="text-[var(--color-text-secondary)]">Loading backend assessment session...</span>
             )}
@@ -1219,6 +1590,7 @@ export default function AIInterviewPage() {
           <div className="flex-1 overflow-y-auto p-5">
             <div className="space-y-4">
               <QuestionDetailCard question={displayQuestion} presentation={questionPresentation} compact />
+              {isRunnable && <ExamplesCard examples={displayQuestion?.examples ?? []} />}
               {questionPresentation.codeSnippet && (
                 <div className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-dark)]">
                   <div className="border-b border-white/10 px-3 py-2 text-[12px] text-slate-400">
@@ -1272,47 +1644,60 @@ export default function AIInterviewPage() {
           <div
             className={`px-5 py-2.5 border-b justify-between items-center shrink-0 ${
               isCodeFocused
-                ? "flex border-[#333] bg-[#252526]"
+                ? "flex flex-wrap gap-2 border-[#333] bg-[#252526]"
                 : "hidden border-[var(--color-border)] bg-[var(--color-card)]"
             }`}
           >
             {isCodeFocused ? (
               <>
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
                   <div className="flex items-center gap-2 px-3 py-1.5 bg-[#1E1E1E] rounded-t border-t-2 border-t-[var(--color-accent)]">
-                    <FileCode2 className="w-3.5 h-3.5 text-[#E3B341]" strokeWidth={1.5} />
-                    <span className="text-[13px] text-[#CCCCCC] font-mono">solution.py</span>
+                    <FileCode2 className="w-3.5 h-3.5 text-[#E3B341]" strokeWidth={1.5} aria-hidden />
+                    <span className="text-[13px] text-[#CCCCCC] font-mono">{editorFileName}</span>
                   </div>
-                  <div className="h-4 w-px bg-[#444]"></div>
-                  <button
-                    type="button"
-                    className="flex items-center gap-1 text-[12px] text-[#858585] transition-colors hover:text-[#CCCCCC] font-mono"
-                  >
-                    Python 3 <LangDown className="w-3 h-3" />
-                  </button>
-                </div>
-                {executionSupported ? (
-                  <motion.button
-                    onClick={handleRun}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    disabled={isRunning || !backendSessionId || !currentQuestion}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#CCCCCC] bg-[#333] hover:bg-[#3c3c3c] border border-[#444] rounded-[6px] transition-colors disabled:opacity-50 font-mono"
-                  >
-                    {isRunning ? (
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                        className="w-3 h-3 border-2 border-[#CCCCCC] border-t-transparent rounded-full"
+                  {activeLanguage && languages.length > 1 && (
+                    // The editor chrome is dark in both themes, so the kit's pill group takes dark tokens here.
+                    <div className="dark min-w-0 max-w-full">
+                      <SegmentedControl
+                        ariaLabel="Language"
+                        options={languages.map((value) => ({ value, label: LANGUAGE_LABELS[value] }))}
+                        value={activeLanguage}
+                        onChange={handleLanguageChange}
+                        className="bg-[#1E1E1E]"
                       />
-                    ) : (
-                      <Play className="w-3 h-3 fill-current" />
+                    </div>
+                  )}
+                </div>
+                {isRunnable ? (
+                  <div className="flex shrink-0 items-center gap-3">
+                    {runnerOffline && (
+                      <span className="text-[12px] text-[#F48771]">{CODE_RUNNER_OFFLINE}</span>
                     )}
-                    {isRunning ? "Running tests..." : "Run Code"}
-                  </motion.button>
+                    <motion.button
+                      type="button"
+                      onClick={handleRun}
+                      whileHover={runnerOffline ? undefined : { scale: 1.02 }}
+                      whileTap={runnerOffline ? undefined : { scale: 0.97 }}
+                      disabled={isRunning || isAnswerSubmitting || runnerOffline || !backendSessionId || !currentQuestion}
+                      aria-busy={isRunning}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#CCCCCC] bg-[#333] hover:bg-[#3c3c3c] border border-[#444] rounded-[6px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 font-mono"
+                    >
+                      {isRunning ? (
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+                          className="w-3 h-3 border-2 border-[#CCCCCC] border-t-transparent rounded-full"
+                          aria-hidden
+                        />
+                      ) : (
+                        <Play className="w-3 h-3 fill-current" aria-hidden />
+                      )}
+                      {isRunning ? "Running tests..." : "Run Code"}
+                    </motion.button>
+                  </div>
                 ) : (
-                  <span className="hidden max-w-[280px] text-right text-[11px] leading-snug text-[#858585] sm:block">
-                    {executionReason}
+                  <span className="max-w-[280px] text-right text-[12px] leading-snug text-[#A0A0A0]">
+                    {AI_GRADED_NOTE}
                   </span>
                 )}
               </>
@@ -1351,19 +1736,42 @@ export default function AIInterviewPage() {
               </div>
             ) : isCodeFocused ? (
               <>
-                <div className="w-12 bg-[#1E1E1E] py-5 flex flex-col items-end pr-3 text-[#858585] font-mono text-[13px] select-none leading-[22px] border-r border-[#2d2d2d] shrink-0">
+                {/* Line numbers: decoration only, scrolled in step with the textarea. */}
+                <div
+                  ref={gutterRef}
+                  data-testid="editor-gutter"
+                  aria-hidden="true"
+                  className="w-12 shrink-0 overflow-hidden border-r border-[#2d2d2d] bg-[#1E1E1E] pr-3 pt-5 pb-10 text-right font-mono text-[13px] leading-[22px] text-[#858585] select-none"
+                >
                   {Array.from({ length: Math.max(14, codeText.split("\n").length) }).map((_, i) => (
-                    <span key={i}>{i + 1}</span>
+                    <div key={i}>{i + 1}</div>
                   ))}
+                  <div className="h-10" />
                 </div>
                 <textarea
+                  ref={editorRef}
                   value={codeText}
-                  onChange={(event) => setCodeText(event.target.value)}
+                  onChange={(event) => updateCode(event.target.value)}
+                  onKeyDown={handleEditorKeyDown}
+                  onScroll={(event) => {
+                    if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+                  }}
                   spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  wrap="off"
                   aria-label="Code answer editor"
-                  placeholder="# Write the implementation or patch for this question here."
-                  className="h-full flex-1 resize-none overflow-auto border-0 bg-[#1E1E1E] p-5 font-mono text-[13px] leading-[22px] text-[#D4D4D4] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent)]"
+                  aria-describedby="code-editor-keys"
+                  placeholder={
+                    isRunnable
+                      ? `${commentPrefix(activeLanguage)} Write your ${activeLanguage ? LANGUAGE_LABELS[activeLanguage] : ""} solution here.`
+                      : "Write the implementation, patch or pseudocode for this question here."
+                  }
+                  className="h-full min-w-0 flex-1 resize-none overflow-auto whitespace-pre border-0 bg-[#1E1E1E] p-5 font-mono text-[13px] leading-[22px] text-[#D4D4D4] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent)]"
                 />
+                <span id="code-editor-keys" className="sr-only">
+                  Tab inserts two spaces and Shift+Tab removes them. Press Escape, then Tab, to leave the editor.
+                </span>
               </>
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
@@ -1438,19 +1846,24 @@ export default function AIInterviewPage() {
                 {consoleOpen && (
                   <motion.div
                     initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 132, opacity: 1 }}
+                    animate={{ height: 180, opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden bg-[#1A1A1A]"
                   >
-                    <div className="p-4 space-y-2 overflow-y-auto h-full">
-                      {runResultLines(runResult).map((line, i) => (
+                    <div role="log" aria-label="Console output" className="p-4 space-y-1.5 overflow-y-auto h-full">
+                      {runResultLines(runResult, {
+                        runnable: isRunnable,
+                        isRunning,
+                        runnerOffline,
+                        exampleCount: displayQuestion?.examples?.length ?? 0,
+                      }).map((line, i) => (
                         <motion.div
                           key={i}
                           initial={{ opacity: 0, x: -8 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: i * 0.05 }}
-                          className={`font-mono text-[12px] flex items-start gap-2 ${
+                          className={`whitespace-pre-wrap break-words font-mono text-[12px] ${
                             line.type === "success" ? "text-[#4EC9B0]" :
                             line.type === "info" ? "text-[#858585]" : "text-[#F48771]"
                           }`}
@@ -1464,9 +1877,11 @@ export default function AIInterviewPage() {
               </AnimatePresence>
               <div className="flex items-center justify-between gap-3 bg-[#252526] px-5 py-3">
                 <span className="hidden text-[12px] text-[#858585] md:block">
-                  {executionSupported
-                    ? "Run Code checks backend Python test cases. Submit Answer remains separate."
-                    : "This coding task is evaluated by rubric, not executable tests."}
+                  {isRunnable
+                    ? runnerOffline
+                      ? `${CODE_RUNNER_OFFLINE}. Submit Answer still saves your code; its tests run when the report is generated.`
+                      : "Run Code runs the examples only. Submit Answer also runs the hidden tests."
+                    : `${AI_GRADED_NOTE}. No code is run for this question.`}
                 </span>
               </div>
             </div>

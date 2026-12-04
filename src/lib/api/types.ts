@@ -108,7 +108,16 @@ export interface AssessmentQuestion {
   expected_concepts: string[];
   scoring_rubric: Record<string, unknown>;
   execution_supported?: boolean;
+  /** "Graded by the AI against the rubric" when the question is not runnable. */
   execution_reason?: string | null;
+  /** "function" | "class" | "sql" on runnable questions; null when graded by the AI. */
+  execution_kind?: string | null;
+  /** The languages the candidate may pick, in order (sql questions: ["sql"]). */
+  languages?: CodeLanguage[];
+  starter_by_language?: Partial<Record<CodeLanguage, string>>;
+  /** The visible examples Run Code runs; hidden tests never reach the browser. */
+  examples?: CodeExample[];
+  /** Compatibility: the first language and its starter code. */
   language?: string | null;
   function_name?: string | null;
   starter_code?: string | null;
@@ -117,6 +126,25 @@ export interface AssessmentQuestion {
   /** "follow_up" questions are inserted by the adaptive interviewer after an answer. */
   kind?: "planned" | "follow_up";
   parent_question_id?: string | null;
+}
+
+export type CodeLanguage = "python" | "javascript" | "typescript" | "java" | "cpp" | "sql";
+
+export interface CodeExample {
+  name?: string;
+  args?: unknown[];
+  expected?: unknown;
+  [key: string]: unknown;
+}
+
+/** What a submit stores in answer.metadata.hidden_tests: counts and per-test pass/fail only. */
+export interface HiddenTestsSummary {
+  status: "passed" | "failed" | "compile_error" | "not_run";
+  passed: number;
+  total: number;
+  language: string;
+  runtime_ms: number;
+  tests: Array<{ index: number; passed: boolean }>;
 }
 
 export interface AssessmentAnswer {
@@ -188,6 +216,8 @@ export interface SubmitAssessmentAnswerRequest {
   answer_text?: string | null;
   code_text?: string | null;
   selected_option_id?: string | null;
+  /** The language of code_text; required on runnable coding questions. */
+  language?: CodeLanguage | null;
   duration_seconds: number;
   metadata?: Record<string, unknown>;
 }
@@ -200,7 +230,7 @@ export interface SubmitAssessmentAnswerResponse {
 }
 
 export interface RunCodeRequest {
-  language: "python";
+  language: CodeLanguage;
   code: string;
 }
 
@@ -213,7 +243,7 @@ export interface CodeTestResult {
 }
 
 export interface RunCodeResponse {
-  status: "passed" | "failed" | "error" | "timeout" | "rejected";
+  status: "passed" | "failed" | "error" | "timeout" | "compile_error" | "busy" | "offline" | "rejected";
   passed_count: number;
   failed_count: number;
   total_count: number;
@@ -792,6 +822,7 @@ export interface IntegritySummary {
 export interface BackendHealth {
   status: string;
   database: string;
+  code_runner?: "ready" | "offline";
 }
 
 export interface BackendHealthResult {

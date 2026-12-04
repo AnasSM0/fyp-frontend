@@ -10,6 +10,10 @@ import {
 
 const reportGenerationInFlight = new Map<string, Promise<EvaluationReportDetail>>();
 
+// Synchronous generation retries not-run hidden tests (about 42 s per coding answer)
+// on top of the AI calls, so it gets far more than the client's 30 s default.
+export const GENERATE_REPORT_TIMEOUT_MS = 120_000;
+
 export async function generateEvaluationReport(
   sessionId: string,
   forceRegenerate = false,
@@ -22,9 +26,11 @@ export async function generateEvaluationReport(
     return existing;
   }
   logReportGenerateCall(source, sessionId, false, false);
-  const request = apiPost<unknown>(`/evaluations/sessions/${sessionId}/generate`, {
-    force_regenerate: forceRegenerate,
-  })
+  const request = apiPost<unknown>(
+    `/evaluations/sessions/${sessionId}/generate`,
+    { force_regenerate: forceRegenerate },
+    { timeoutMs: GENERATE_REPORT_TIMEOUT_MS }
+  )
     .then((response) => {
       if (isEvaluationReportDetail(response)) return response;
       if (isGenerationInProgressPayload(response)) {

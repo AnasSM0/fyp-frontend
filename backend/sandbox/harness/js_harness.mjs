@@ -1,10 +1,10 @@
 // HirdUp JavaScript/TypeScript harness: node js_harness.mjs /src/solution.mjs
 // (TypeScript: node --experimental-strip-types js_harness.mjs /src/solution.mts)
 //
-// Reads {"function", "signature", "tests": [{"name", "args": [...]}]} from
+// Reads {"function", "signature", "tests": [{"index", "name", "args": [...]}]} from
 // /src/tests.json and prints one line per test on the real stdout:
-//   @@RESULT@@ {"name": ..., "ok": true, "value": ..., "stdout": ...}
-//   @@RESULT@@ {"name": ..., "ok": false, "error": ..., "stdout": ...}
+//   @@RESULT@@ {"index": ..., "name": ..., "ok": true, "value": ..., "stdout": ...}
+//   @@RESULT@@ {"index": ..., "name": ..., "ok": false, "error": ..., "stdout": ...}
 // or, when the solution does not load (syntax error, error at import, function
 // missing), one line @@COMPILE_ERROR@@ {"error": ...}.
 // "ok" means the call returned; pass or fail is decided on the server. The
@@ -21,8 +21,13 @@ let budget = 16 * 1024; // candidate output kept across the whole run
 
 const realStdoutWrite = process.stdout.write.bind(process.stdout);
 const realStderrWrite = process.stderr.write.bind(process.stderr);
-function emit(prefix, payload) {
-  realStdoutWrite(prefix + JSON.stringify(payload) + "\n");
+
+// encodedValue is spliced in as "value" without re-parsing it, so a deep but
+// serialisable return value cannot crash the harness.
+function emit(prefix, payload, encodedValue) {
+  let line = JSON.stringify(payload);
+  if (encodedValue !== undefined) line = line.slice(0, -1) + ',"value":' + encodedValue + "}";
+  realStdoutWrite(prefix + line + "\n");
 }
 
 function replacer(_key, value) {
@@ -94,21 +99,22 @@ async function main() {
     const call = await captured(() => entry(...test.args));
     const stdout = test.stdout + call.stdout;
     if (call.error) {
-      emit(RESULT, { name: test.name, ok: false, error: describe(call.error), stdout });
+      emit(RESULT, { index: test.index, name: test.name, ok: false, error: describe(call.error), stdout });
       continue;
     }
     let encoded;
     try {
-      encoded = JSON.stringify(call.value === undefined ? null : call.value, replacer);
+      // A function or symbol stringifies to undefined: report it as null.
+      encoded = JSON.stringify(call.value === undefined ? null : call.value, replacer) ?? "null";
     } catch (error) {
-      emit(RESULT, { name: test.name, ok: false, error: describe(error), stdout });
+      emit(RESULT, { index: test.index, name: test.name, ok: false, error: describe(error), stdout });
       continue;
     }
     if (encoded.length > VALUE_LIMIT) {
-      emit(RESULT, { name: test.name, ok: false, error: `return value is too large (over ${VALUE_LIMIT / 1024} KB)`, stdout });
+      emit(RESULT, { index: test.index, name: test.name, ok: false, error: `return value is too large (over ${VALUE_LIMIT / 1024} KB)`, stdout });
       continue;
     }
-    emit(RESULT, { name: test.name, ok: true, value: JSON.parse(encoded), stdout });
+    emit(RESULT, { index: test.index, name: test.name, ok: true, stdout }, encoded);
   }
 }
 

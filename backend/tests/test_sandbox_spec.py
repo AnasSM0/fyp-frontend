@@ -150,3 +150,19 @@ def test_topological_checker_never_raises_on_garbage():
     assert check(args, [{"a": 1}, 1, 2]) is False
     assert check(args, "012") is False
     assert check({"n": 2, "edges": [[0, 5]]}, [0, 1]) is False
+
+
+@pytest.mark.parametrize(
+    "examples,hidden,needle",
+    [
+        ([{"args": {}, "expected": 1}], [], "name"),
+        ([{"name": "", "args": {}, "expected": 1}], [], "name"),
+        ([{"name": 7, "args": {}, "expected": 1}], [], "name"),
+        ([{"name": "a", "args": {}, "expected": 1}], [{"name": "a", "args": {}, "expected": 2}], "'a'"),
+        ([{"name": "a", "args": {}, "expected": 1}, {"name": "a", "args": {}, "expected": 2}], [], "'a'"),
+    ],
+    ids=["missing", "empty", "not-a-string", "duplicate-across-hidden", "duplicate-in-examples"],
+)
+def test_parse_rejects_missing_or_duplicate_test_names(examples, hidden, needle):
+    with pytest.raises(SpecError, match=needle):
+        parse_execution_spec({**PAGINATE, "examples": examples, "hidden": hidden})

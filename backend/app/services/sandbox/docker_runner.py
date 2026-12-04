@@ -14,6 +14,7 @@ to a background ``docker rm -f``. No host paths are mounted.
 from __future__ import annotations
 
 import atexit
+import copy
 import io
 import subprocess
 import tarfile
@@ -117,6 +118,18 @@ def _read_capped(stream, sink: list[bytes]) -> None:
             sink.append(chunk[: OUTPUT_CAP - kept])
             kept += len(sink[-1])
     stream.close()
+
+
+def _feed(stdin, data: bytes) -> None:
+    try:
+        stdin.write(data)
+    except (OSError, ValueError):
+        pass  # the exec died or was killed; its exit code and stderr say why
+    finally:
+        try:
+            stdin.close()
+        except OSError:
+            pass
 
 
 def _decode(parts: list[bytes]) -> str:
@@ -258,8 +271,11 @@ _POOL = _Pool(POOL_SIZE)
 
 
 def warm_pool(languages: list[str] | None = None, *, wait: bool = False, timeout: float = 90.0) -> None:
-    """Start idle containers for ``languages`` (default: all); optionally wait for one each."""
-    images = {IMAGES[lang] for lang in (languages or IMAGES)}  # type: ignore[index]
+    """Start idle containers for ``languages`` (default: those whose image is built);
+    optionally wait for one each."""
+    if languages is None:
+        languages = runner_status()["languages"]
+    images = {IMAGES[lang] for lang in languages}  # type: ignore[index]
     for image in images:
         _POOL.refill(image)
     if wait:
@@ -294,17 +310,11 @@ def _exec(container_id: str, files: dict[str, str], command: list[str], timeout_
         threading.Thread(target=_read_capped, args=(process.stdout, out), daemon=True),
         threading.Thread(target=_read_capped, args=(process.stderr, err), daemon=True),
     ]
-    for reader in readers:
-        reader.start()
-    try:
-        process.stdin.write(_tar(files))
-    except OSError:
-        pass  # the exec died early; its exit code and stderr say why
-    finally:
-        try:
-            process.stdin.close()
-        except OSError:
-            pass
+    # The tar is written from a thread: if the CLI or daemon stalls before reading
+    # stdin, the write blocks, and only the deadline below (which kills the CLI) ends it.
+    writer = threading.Thread(target=_feed, args=(process.stdin, _tar(files)), daemon=True)
+    for thread in (*readers, writer):
+        thread.start()
     timed_out = False
     try:
         exit_code = process.wait(timeout_s + KILL_GRACE_S + EXEC_OVERHEAD_S)
@@ -313,8 +323,8 @@ def _exec(container_id: str, files: dict[str, str], command: list[str], timeout_
         timed_out = True
         process.kill()
         exit_code = process.wait()
-    for reader in readers:
-        reader.join(5)
+    for thread in (*readers, writer):
+        thread.join(5)
     duration_ms = int((time.monotonic() - started) * 1000)
     # timeout(1) exits 124 after TERM; 137 is KILL, which is a timeout only if the clock ran out
     # (otherwise the memory cap killed it).
@@ -371,10 +381,10 @@ def runner_status() -> dict:
     global _status_cache
     with _status_lock:
         if _status_cache and time.monotonic() - _status_cache[0] < STATUS_TTL_S:
-            return dict(_status_cache[1])
+            return copy.deepcopy(_status_cache[1])
         status = _probe_status()
         _status_cache = (time.monotonic(), status)
-        return dict(status)
+        return copy.deepcopy(status)
 
 
 def _probe_status() -> dict:

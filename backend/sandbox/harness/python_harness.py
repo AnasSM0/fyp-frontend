@@ -1,10 +1,10 @@
 """HirdUp Python harness: python python_harness.py /src/solution.py
 
-Reads {"function", "signature", "tests": [{"name", "args": [...]}]} from
+Reads {"function", "signature", "tests": [{"index", "name", "args": [...]}]} from
 /src/tests.json and prints one line per test on the real stdout:
 
-    @@RESULT@@ {"name": ..., "ok": true, "value": ..., "stdout": ...}
-    @@RESULT@@ {"name": ..., "ok": false, "error": ..., "stdout": ...}
+    @@RESULT@@ {"index": ..., "name": ..., "ok": true, "value": ..., "stdout": ...}
+    @@RESULT@@ {"index": ..., "name": ..., "ok": false, "error": ..., "stdout": ...}
 
 or, when the solution does not load (syntax error, error at import, function
 missing), a single line
@@ -28,8 +28,13 @@ _out_fd = os.dup(1)  # results go here even if the candidate closes stdout
 _parent_pid = os.getpid()
 
 
-def _emit(prefix, payload):
-    data = (prefix + json.dumps(payload, default=_jsonable) + "\n").encode("utf-8", "replace")
+def _emit(prefix, payload, encoded_value=None):
+    """Write one marker line. ``encoded_value`` is spliced in as "value" without
+    re-parsing it, so a deep but serialisable return value cannot crash the harness."""
+    line = json.dumps(payload, default=_jsonable)
+    if encoded_value is not None:
+        line = line[:-1] + ', "value": ' + encoded_value + "}"
+    data = (prefix + line + "\n").encode("utf-8", "replace")
     while data:
         data = data[os.write(_out_fd, data):]
 
@@ -117,18 +122,18 @@ def main():
         value, error, call_stdout = _captured(lambda: entry(*test["args"]))
         stdout += call_stdout
         if error is not None:
-            _emit(RESULT, {"name": test["name"], "ok": False, "error": _describe(error), "stdout": stdout})
+            _emit(RESULT, {"index": test["index"], "name": test["name"], "ok": False, "error": _describe(error), "stdout": stdout})
             continue
         try:
             encoded = json.dumps(value, default=_jsonable)
         except (TypeError, ValueError) as exc:
-            _emit(RESULT, {"name": test["name"], "ok": False, "error": str(exc), "stdout": stdout})
+            _emit(RESULT, {"index": test["index"], "name": test["name"], "ok": False, "error": str(exc), "stdout": stdout})
             continue
         if len(encoded) > VALUE_LIMIT:
-            _emit(RESULT, {"name": test["name"], "ok": False,
+            _emit(RESULT, {"index": test["index"], "name": test["name"], "ok": False,
                            "error": f"return value is too large (over {VALUE_LIMIT // 1024} KB)", "stdout": stdout})
             continue
-        _emit(RESULT, {"name": test["name"], "ok": True, "value": json.loads(encoded), "stdout": stdout})
+        _emit(RESULT, {"index": test["index"], "name": test["name"], "ok": True, "stdout": stdout}, encoded)
 
 
 if __name__ == "__main__":

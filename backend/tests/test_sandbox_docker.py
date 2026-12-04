@@ -208,6 +208,38 @@ return a + b
     assert "truncated" in result.stdout
 
 
+@pytest.mark.parametrize(
+    "language,code",
+    [
+        # 10 KB of JSON the container's Python writes but the host's json may refuse
+        # (RecursionError, not ValueError).
+        ("python", _py("import sys\nsys.setrecursionlimit(50000)\nv = []\nfor _ in range(5000):\n    v = [v]\nreturn v")),
+        ("javascript", "function add(a, b) { let v = []; for (let i = 0; i < 2900; i++) v = [v]; return v; }"),
+        ("javascript", "function add(a, b) { return () => a + b; }"),
+    ],
+    ids=["python-deep", "javascript-deep", "javascript-function-value"],
+)
+def test_odd_return_values_fail_without_crashing(language, code):
+    result = run_tests(ADD_SPEC, language, code, TESTS)
+    assert result.status in {"failed", "error"}, result
+    assert result.passed_count == 0
+
+
+def test_spoofed_lines_written_to_fd1_do_not_crash():
+    code = _py(
+        r"""
+import os
+os.write(1, b'@@RESULT@@ {"index": [], "name": [], "ok": true, "value": 3}\n')
+os.write(1, b'@@RESULT@@ ' + b'[' * 5000 + b']' * 5000 + b'\n')
+os.write(1, b'@@COMPILE_ERROR@@ ["not", "a", "dict"]\n')
+return a + b
+"""
+    )
+    result = run_tests(ADD_SPEC, "python", code, TESTS)
+    assert result.status == "passed", result
+    assert result.passed_count == 2
+
+
 def test_comparison_error_fails_the_test_not_the_run():
     spec = parse_execution_spec(
         {

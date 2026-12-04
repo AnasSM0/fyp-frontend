@@ -128,6 +128,18 @@ def _validate_signature(sig: Any) -> dict[str, Any]:
     return sig
 
 
+def _require_unique_test_names(tests: list[dict[str, Any]]) -> None:
+    """Every example and hidden test needs its own non-empty name (results report by name)."""
+    seen: set[str] = set()
+    for position, test in enumerate(tests):
+        name = test.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise SpecError(f"test #{position + 1} needs a non-empty string name, got {name!r}")
+        if name in seen:
+            raise SpecError(f"duplicate test name {name!r} across examples and hidden tests")
+        seen.add(name)
+
+
 def parse_execution_spec(data: dict) -> ExecutionSpec:
     if not isinstance(data, dict):
         raise SpecError("execution spec must be an object")
@@ -152,6 +164,7 @@ def parse_execution_spec(data: dict) -> ExecutionSpec:
         class_name=data.get("class_name"),
         methods=_require_list_of_dicts(data, "methods"),
     )
+    _require_unique_test_names(spec.examples + spec.hidden)
 
     if kind == "sql":
         if languages != ["sql"]:

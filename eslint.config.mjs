@@ -22,6 +22,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "backend/**",
+    "public/mediapipe/wasm/**",
     "next-env.d.ts",
     "convertStudentDashboard.js",
     "convertToReact.js",

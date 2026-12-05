@@ -306,12 +306,12 @@
       "question_id": "full_stack-paginated-product-list-beginner",
       "kind": "confident_wrong",
       "split": "holdout",
-      "answer_text": "With only a few thousand products the smoothest approach is to load the whole catalog once: the API runs SELECT * FROM products and returns everything, and React stores it in state and slices it with products.slice((page - 1) * 20, page * 20). Because the data is already in memory, changing pages is instant and there is no network latency at all. Server-side LIMIT and OFFSET is actually slower for the user, since every page click becomes a new round trip to the database, so it only makes sense once you have millions of rows.",
+      "answer_text": "Server-side LIMIT and OFFSET don't actually reduce how much data moves: PostgreSQL still sends every row of the products table to the API, and the database driver just throws away the rows outside the page, so the query costs the same as SELECT * FROM products. LIMIT also can't be combined with ORDER BY in SQL, so each page comes back in an unpredictable order anyway. So the smoothest design is to load the whole catalog once: the API returns all the products, React stores them in state and slices them with products.slice((page - 1) * 20, page * 20), and changing pages is instant because the data is already in memory.",
       "code_text": "",
       "hidden_tests": null,
       "min_score": 0,
       "max_score": 35,
-      "why": "False core claim: says loading the whole catalog and slicing it in React is smoother than server-side LIMIT/OFFSET for thousands of items (the rubric's 'poor' answer)."
+      "why": "False core claims, both checkable: (1) LIMIT/OFFSET still makes the database send every row and the driver discards the extras (wrong: the database returns only the limited rows); (2) LIMIT cannot be combined with ORDER BY (wrong: ORDER BY ... LIMIT ... OFFSET is standard SQL and the rubric's expected pattern). On that false basis it concludes with the rubric's 'poor' design: fetch everything and slice it in React."
     },
     {
       "id": "catalog-idk",

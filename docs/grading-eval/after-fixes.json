@@ -1,0 +1,217 @@
+{
+  "label": "after-fixes",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "timestamp": "2026-12-05T12:37:54+00:00",
+  "scores": {
+    "bearer-idk": [
+      5,
+      5,
+      5
+    ],
+    "nplus1-short": [
+      88,
+      88,
+      88
+    ],
+    "paginate-strong": [
+      92,
+      92,
+      92
+    ],
+    "notes-strong": [
+      90,
+      90,
+      90
+    ],
+    "props-idk": [
+      8,
+      8,
+      8
+    ],
+    "mutation-short": [
+      85,
+      85,
+      85
+    ],
+    "cors-wrong": [
+      18,
+      15,
+      18
+    ],
+    "bearer-padded": [
+      18,
+      18,
+      18
+    ],
+    "nplus1-strong": [
+      92,
+      92,
+      92
+    ],
+    "paginate-wrong": [
+      22,
+      22,
+      22
+    ],
+    "auth401-idk": [
+      12,
+      12,
+      12
+    ],
+    "props-offtopic": [
+      8,
+      8,
+      8
+    ],
+    "mutation-wrong": [
+      12,
+      12,
+      12
+    ],
+    "catalog-idk": [
+      12,
+      12,
+      12
+    ],
+    "bearer-strong": [
+      92,
+      92,
+      92
+    ],
+    "nplus1-wrong": [
+      18,
+      18,
+      18
+    ],
+    "notes-offtopic": [
+      12,
+      12,
+      12
+    ],
+    "auth401-padded": [
+      20,
+      20,
+      20
+    ],
+    "props-partial": [
+      35,
+      35,
+      35
+    ],
+    "cors-idk": [
+      10,
+      8,
+      10
+    ],
+    "catalog-partial": [
+      58,
+      52,
+      58
+    ],
+    "bearer-wrong": [
+      22,
+      30,
+      30
+    ],
+    "paginate-idk": [
+      5,
+      5,
+      5
+    ],
+    "notes-padded": [
+      20,
+      20,
+      20
+    ],
+    "auth401-short": [
+      82,
+      85,
+      85
+    ],
+    "props-strong": [
+      88,
+      88,
+      88
+    ],
+    "cors-offtopic": [
+      10,
+      10,
+      10
+    ],
+    "catalog-short": [
+      78,
+      78,
+      78
+    ],
+    "nplus1-offtopic": [
+      18,
+      12,
+      12
+    ],
+    "paginate-offtopic": [
+      12,
+      8,
+      8
+    ],
+    "notes-partial": [
+      48,
+      42,
+      42
+    ],
+    "auth401-strong": [
+      88,
+      90,
+      92
+    ],
+    "mutation-padded": [
+      20,
+      20,
+      20
+    ],
+    "cors-padded": [
+      20,
+      20,
+      20
+    ],
+    "catalog-wrong": [
+      15,
+      10,
+      10
+    ],
+    "nplus1-partial": [
+      62,
+      62,
+      62
+    ],
+    "paginate-partial": [
+      48,
+      48,
+      48
+    ],
+    "notes-short": [
+      80,
+      80,
+      80
+    ],
+    "auth401-wrong": [
+      12,
+      18,
+      18
+    ],
+    "mutation-partial": [
+      35,
+      35,
+      35
+    ],
+    "cors-short": [
+      85,
+      85,
+      85
+    ]
+  },
+  "repeats": 3,
+  "complete": true,
+  "error": null,
+  "notes": []
+}

@@ -1506,7 +1506,7 @@ def strongly_compress_batch_payload(payload: dict) -> dict:
         question["question_text"] = trim_text(question.get("question_text"), QUESTION_PROMPT_MAX_CHARS)
         question["expected_concepts"] = compact_string_list(question.get("expected_concepts") or [], limit=4, item_max_chars=45)
         question["must_have_concepts"] = compact_string_list(question.get("must_have_concepts") or [], limit=4, item_max_chars=45)
-        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=1, item_max_chars=90)
+        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=1, item_max_chars=70)
         if isinstance(question.get("grade_guide"), dict):
             question["grade_guide"] = grade_guide_from_rubric(question["grade_guide"], GRADE_GUIDE_COMPRESSED_MAX_CHARS)
         question["rubric_context"] = compact_rubric_context_items(question.get("rubric_context") or [])[:1]

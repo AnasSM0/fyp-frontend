@@ -510,11 +510,12 @@ Rules:
 - Use "skipped" only when no candidate answer/code exists.
 - Score caps: blank/idk/skipped <=25; very short with no technical detail <=45; generic but somewhat relevant <=65; missing required concrete example <=75; system/design answer missing tradeoffs <=80; answer does not directly answer the question <=60.
 - Scale: 0-15 blank/no relevant content; 16-35 core claim wrong or off the question; 36-55 partly right, major gaps or errors; 56-75 correct core with gaps; 76-90 correct, specific, well reasoned; 91-100 excellent and complete.
-- Correctness first: a wrong central claim scores at most 35 however long, confident or keyword-rich. Length and keywords are not evidence.
-- Use grade_guide (excellent/adequate/poor) when present.
-- If code_run_summary.hidden_tests.status is "not_run", do not guess test results; grade the code by reading it and say the tests could not be run.
-- Grade each question on its own, uninfluenced by other answers.
-- Add "wrong_core_claim" to generic_answer_flags when the central claim is wrong.
+- Correctness first: a wrong central claim scores at most 35 whatever its length, confidence or vocabulary; length and keywords are not evidence.
+- Use grade_guide when present.
+- If code_run_summary.hidden_tests.status is "not_run", do not guess results; grade the code by reading it and say tests could not be run.
+- Grade each question independently of other answers.
+- Flag "wrong_core_claim" in generic_answer_flags when the central claim is wrong.
+- Flag "off_topic" in generic_answer_flags when the answer addresses a different question or topic than the one asked, even if correct and sharing the question's vocabulary (e.g. CSRF explained for a CORS question).
 - Populate evidence_found with short quotes or paraphrases from the candidate answer only.
 - Populate generic_answer_flags with flags such as "too_short", "generic", "missing_example", "missing_tradeoffs", or "off_topic".
 - Populate applied_score_caps when any cap appears applicable.

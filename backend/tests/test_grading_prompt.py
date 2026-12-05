@@ -69,3 +69,9 @@ def test_prompt_has_scale_and_rules() -> None:
     prompt = batch_evaluation_user_prompt({"questions": []})
     for needle in ("0-15", "16-35", "36-55", "56-75", "76-90", "91-100", "35", "grade_guide", "not_run", "wrong_core_claim", "off_topic"):
         assert needle in prompt
+
+
+def test_prompt_tells_model_when_to_flag_off_topic() -> None:
+    prompt = batch_evaluation_user_prompt({"questions": []})
+    assert "addresses a different question or topic than the one asked" in prompt
+    assert "CSRF" in prompt

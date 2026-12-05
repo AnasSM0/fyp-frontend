@@ -84,6 +84,7 @@ class OpenRouterProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         payload = {
             "model": model,
@@ -97,7 +98,7 @@ class OpenRouterProvider:
                 },
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.15,
+            "temperature": 0.15 if temperature is None else temperature,
             "top_p": 0.9,
             "max_tokens": max_tokens,
             "reasoning": {"effort": "none", "exclude": True},
@@ -198,6 +199,7 @@ class OpenRouterProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         prompt_with_schema_guard = (
             f"{prompt}\n\n"
@@ -211,6 +213,8 @@ class OpenRouterProvider:
             started_at = time.perf_counter()
             try:
                 kwargs = {"system_prompt": system_prompt} if system_prompt else {}
+                if temperature is not None:
+                    kwargs["temperature"] = temperature
                 try:
                     raw = self._chat_completion(
                         model=model,
@@ -465,4 +469,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

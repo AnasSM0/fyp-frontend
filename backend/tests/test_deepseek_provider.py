@@ -119,7 +119,7 @@ def test_deepseek_request_uses_openai_compatible_endpoint_and_headers(monkeypatc
     assert seen["authorization"] == "Bearer test-deepseek-key"
     assert seen["content_type"] == "application/json"
     assert seen["body"]["model"] == "deepseek-chat"
-    assert seen["body"]["temperature"] == 0.15
+    assert seen["body"]["temperature"] == 0  # batch grading is deterministic
 
 
 def test_deepseek_batch_records_one_audit_call(monkeypatch):

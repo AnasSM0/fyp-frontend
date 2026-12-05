@@ -84,6 +84,7 @@ class GeminiProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
@@ -91,7 +92,7 @@ class GeminiProvider:
         )
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2 if temperature is None else temperature},
         }
         request = urllib.request.Request(
             url,
@@ -185,6 +186,7 @@ class GeminiProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         prompt_with_json_guard = (
             f"{prompt}\n\n"
@@ -192,12 +194,14 @@ class GeminiProvider:
             "No markdown. No prose. No code fences. No chain-of-thought. "
             "If optional evidence is missing, use safe default values inside the JSON."
         )
+        extra = {} if temperature is None else {"temperature": temperature}
         return parse_structured_output(
             self._generate_json(
                 prompt_with_json_guard,
                 purpose=purpose,
                 question_count=question_count,
                 answer_count=answer_count,
+                **extra,
             ),
             schema_type,
         )
@@ -333,6 +337,7 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )
 
 

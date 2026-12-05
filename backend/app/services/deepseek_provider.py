@@ -83,6 +83,7 @@ class DeepSeekProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         if not self.api_key:
             raise ProviderOutputError("DeepSeek missing_api_key; DEEPSEEK_API_KEY is not configured")
@@ -100,7 +101,7 @@ class DeepSeekProvider:
                 },
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.15,
+            "temperature": 0.15 if temperature is None else temperature,
             "top_p": 0.9,
             "max_tokens": max_tokens,
         }
@@ -203,6 +204,7 @@ class DeepSeekProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         model = self.default_model
         started_at = time.perf_counter()
@@ -212,6 +214,8 @@ class DeepSeekProvider:
             "No markdown. No prose. No code fences. No chain-of-thought. "
             "If evidence is missing, use conservative scores and explain briefly in allowed JSON fields."
         )
+        # Only pass temperature when overridden so default calls are unchanged.
+        extra = {} if temperature is None else {"temperature": temperature}
         try:
             raw = self._chat_completion(
                 model=model,
@@ -221,6 +225,7 @@ class DeepSeekProvider:
                 purpose=purpose,
                 question_count=question_count,
                 answer_count=answer_count,
+                **extra,
             )
             parsed = parse_structured_output(raw, schema_type)
             self.state.model = model
@@ -447,4 +452,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

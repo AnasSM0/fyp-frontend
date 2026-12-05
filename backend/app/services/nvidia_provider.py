@@ -57,6 +57,7 @@ class NVIDIAProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         record, started_perf = start_ai_call(
             purpose=purpose,
@@ -73,7 +74,7 @@ class NVIDIAProvider:
                 completion = self.client.chat.completions.create(
                     model=self.state.model,
                     messages=[{"role": "user", "content": prompt}],
-                    temperature=0.2,
+                    temperature=0.2 if temperature is None else temperature,
                     top_p=0.95,
                     max_tokens=max_tokens,
                     extra_body={
@@ -130,12 +131,14 @@ class NVIDIAProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         prompt_with_json = (
             f"{prompt}\n\n"
             "Return ONLY one valid JSON object matching the requested schema. "
             "Do not include markdown, code fences, explanations, prose, or hidden reasoning."
         )
+        extra = {} if temperature is None else {"temperature": temperature}
         raw = self._generate_json(
             prompt_with_json,
             enable_thinking=enable_thinking,
@@ -144,6 +147,7 @@ class NVIDIAProvider:
             purpose=purpose,
             question_count=question_count,
             answer_count=answer_count,
+            **extra,
         )
         return parse_structured_output(raw, schema_type)
 
@@ -327,4 +331,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

@@ -1597,6 +1597,33 @@ def fallback_batch_evaluation(answer, status_label: str) -> AIAnswerEvaluation:
     )
 
 
+def grade_answer_from_batch(
+    answer,
+    compact_evaluation: AICompactQuestionEvaluation | None,
+) -> tuple[str, AIAnswerEvaluation, dict]:
+    """Grade one answer exactly as the live batch report does.
+
+    Returns (status_label, capped_evaluation, cap_metadata). Shared with the
+    measuring harness so both score through the same code path.
+    """
+    original_status = answer_status_for(answer)
+    objective_result = objective_result_for(answer)
+    if objective_result is not None:
+        status_label = "answered"
+        evaluation = objective_answer_evaluation(answer, objective_result)
+    elif original_status in {"skipped", "insufficient_response"}:
+        status_label = original_status
+        evaluation = insufficient_answer_evaluation(answer, status_label)
+    elif compact_evaluation is None:
+        status_label = "insufficient_response"
+        evaluation = fallback_batch_evaluation(answer, status_label)
+    else:
+        status_label = compact_status_to_report_status(compact_evaluation.answer_status)
+        evaluation = compact_question_to_answer_evaluation(compact_evaluation)
+    evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, compact_evaluation)
+    return status_label, evaluation, cap_metadata
+
+
 def project_quality_from_batch(profile: CandidateProfile, draft: AIBatchEvaluationDraft) -> AIProjectQualityEvaluation:
     scores = draft.category_scores
     technical_average = int(
@@ -1806,22 +1833,8 @@ def generate_batched_evaluation_report(
     ]
     missing_batch_question_ids = list(dict.fromkeys([*missing_batch_question_ids, *validated_missing_question_ids]))
     for answer in answers:
-        original_status = answer_status_for(answer)
         compact_evaluation = batch_evaluations.get(answer.assessment_question_id)
-        objective_result = objective_result_for(answer)
-        if objective_result is not None:
-            status_label = "answered"
-            evaluation = objective_answer_evaluation(answer, objective_result)
-        elif original_status in {"skipped", "insufficient_response"}:
-            status_label = original_status
-            evaluation = insufficient_answer_evaluation(answer, status_label)
-        elif compact_evaluation is None:
-            status_label = "insufficient_response"
-            evaluation = fallback_batch_evaluation(answer, status_label)
-        else:
-            status_label = compact_status_to_report_status(compact_evaluation.answer_status)
-            evaluation = compact_question_to_answer_evaluation(compact_evaluation)
-        evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, compact_evaluation)
+        status_label, evaluation, cap_metadata = grade_answer_from_batch(answer, compact_evaluation)
         rubric_context = rubric_contexts[len(answer_evaluations)]
         answer.ai_evaluation = {
             **(answer.ai_evaluation or {}),

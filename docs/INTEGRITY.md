@@ -137,6 +137,7 @@ Run on the demo laptop's real camera before the demo. Tick each one.
 - [ ] Lean out of frame for 5 s: "No face" and a notice; the report lists "No face visible".
 - [ ] A second person in frame for 3 s: "More than one face" and a notice; the report lists "More than one face".
 - [ ] Turn the head away for 4 s: "Facing away" and a notice; the report lists "Facing away from screen".
+- [ ] Point the camera at an empty frame with a busy background (shelves, posters) for 5 s: "No face" and a notice. If it reads "Face detected", the detector is seeing a face in the background; move or plain the background before the demo.
 - [ ] Glance down for 1 to 2 s: no notice and no event. The status line may flicker; that is expected.
 - [ ] Paste into each answer field: blocked, notice shown, report lists "Paste attempt".
 - [ ] Copy the question text: blocked, notice shown, report lists "Copy attempt".

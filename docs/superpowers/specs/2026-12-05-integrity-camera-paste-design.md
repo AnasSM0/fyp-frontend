@@ -284,8 +284,9 @@ Owner picked MediaPipe.
 - Frontend: the detection state machine and yaw estimate are pure functions,
   tested without a camera. Playwright covers the consent panel, "Continue
   without camera" recording `CAMERA_DENIED`, paste blocking and copy blocking,
-  and the report flag list. Chromium's fake camera (a test pattern, no face) can
-  check the "No face" path end to end.
+  and the report flag list. A plain grey canvas stream stands in for the camera
+  to check the "No face" path end to end; Chromium's fake camera shows a face in
+  its test pattern about half the time.
 - Builder's call: the multi-face and facing-away paths are covered by the
   unit-tested state machine plus the owner's hand check; Chromium's fake camera
   cannot produce them.

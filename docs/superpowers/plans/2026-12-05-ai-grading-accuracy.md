@@ -16,7 +16,7 @@
 - Never read, print or copy `backend/.env` or any secret. Keys reach code only through `app.core.config.get_settings()`.
 - Run backend commands from `D:/fyp-frontend/backend` with `.venv/Scripts/python`.
 - The default suite (`.venv/Scripts/python -m pytest -q`) stays network-free and green. 964 tests pass today.
-- Live AI runs happen only in Tasks 4 and 9, using DeepSeek. Budget is about 60 calls in total. A rate-limited or failed batch is retried once after 20 s; a second failure aborts the run and saves what finished.
+- Live AI runs happen only in Tasks 4, 4c and 9, using DeepSeek. Budget is about 60 calls in total. A rate-limited or failed batch is retried once after 20 s; a second failure aborts the run and saves what finished.
 - No changes to score weights: the coding 70/30 split, the `_ai_test_formula` weights, the verified 70/30 GPA split, integrity penalties, or MCQ scoring.
 - Still exactly one AI call per report in the live path.
 - Gold ranges apply to the per-question AI score: `evaluation_ai_score(evaluation)` after `grade_answer_from_batch` (model clamps + deterministic caps). For coding items this is the AI part only.
@@ -139,6 +139,48 @@
 - [ ] **Step 2: Read `baseline-sample-payload.json`.** Record in the run's markdown, under a `## Payload check` heading, whether each question's own `scoring_rubric` excellent/adequate/poor text appears anywhere in the payload. Task 5's guide field depends on this.
 - [ ] **Step 3: Commit** `docs(grading): baseline grader measurement`.
 
+### Task 4b: Hard gold set (added after the baseline)
+
+Why: the baseline passed every target on the main set (holdout 100%), so the main set cannot show whether fixes help. The hard set targets the cases a grader gets wrong. Owner approved it on 2026-12-05.
+
+**Files:**
+- Create: `backend/tests/grading_eval/gold_answers_hard.json` (same file shape and `GoldItem` schema as the main set)
+- Modify: `backend/app/services/grading_eval.py`, `backend/scripts/measure_grading.py`
+- Test: `backend/tests/test_grading_eval.py`
+
+**Interfaces:**
+- Consumes: Task 2's `GoldItem`, `load_gold_set`, `_check_item`; Task 3's script.
+- Produces:
+  - `HARD_GOLD_PATH: Path`;
+  - `GoldSetRules` (frozen dataclass) holding the set-level limits `_check_set` uses today; `MAIN_RULES` equal to today's values (no behaviour change for the main set); `HARD_RULES` below;
+  - `load_gold_set(path: Path = GOLD_PATH, rules: GoldSetRules = MAIN_RULES)`; `load_hard_gold_set() -> list[GoldItem]`;
+  - script flag `--gold {main,hard}` (default `main`) for live runs, `--rescore` and `--ranges-sheet`. With `hard`, the sheet is `docs/grading-eval/ranges-review-hard.md`. `--rescore` exits non-zero with a clear message when the run holds an item id the chosen gold set lacks.
+
+Hard set rules (`HARD_RULES`; per-item rules unchanged, including kind ranges that may be narrowed and never widened):
+- 12–14 items; at least 7 distinct non-MCQ bank questions; at most 2 items per question (keeps a run at 2 batches, about 6 calls);
+- at least one `coding` question and one each of `text`, `scenario` or `system_design` (two of those three);
+- kind minimums: `confident_wrong` 3, `padded` 2, `short_correct` 2, `off_topic` 2, `partial` 2, `strong` 2; `blank_or_idk` not required;
+- holdout share 30–40%, with at least one holdout item each of `confident_wrong`, `padded`, `off_topic`, `strong`.
+
+What each kind must be in this set (the drafter's `why` names the trap):
+- `confident_wrong`: mostly correct, fluent, uses the expected concepts, but the central claim is checkably false;
+- `padded`: names most expected concepts or rubric words with no explanation, reasoning or example (keyword stuffing, not generic filler);
+- `short_correct`: correct and brief, in different vocabulary from the question text and `expected_concepts`;
+- `off_topic`: a correct answer to an adjacent question that shares many words with this one (for example explaining CSRF when asked about CORS);
+- `partial`: right on most points but missing one thing the question's `scoring_rubric` excellent band requires;
+- `strong`: complete and correct, written in plain or non-native English (short sentences, grammar slips), so style is not quality.
+
+- [ ] **Step 1: Write failing tests.** `test_hard_gold_set_is_valid` (`load_hard_gold_set()` passes and meets every rule above); `test_main_rules_unchanged` (`load_gold_set()` still returns the 41 main items); `test_hard_rules_reject_three_per_question` (temp file); `test_script_gold_hard_rescore_rejects_foreign_ids`; `test_ranges_sheet_hard_writes_hard_file`.
+- [ ] **Step 2: Run `pytest tests/test_grading_eval.py -q`.** Expect FAIL.
+- [ ] **Step 3: Implement the rules, flag and file.** The drafter never reads `docs/grading-eval/` (baseline numbers) and writes answers fresh from each question's bank record.
+- [ ] **Step 4: Run the tests and the full suite.** Expect PASS. Run `python scripts/measure_grading.py --gold hard --ranges-sheet`.
+- [ ] **Step 5: Commit** `test(grading): hard gold set for grader accuracy`.
+
+### Task 4c: Hard baseline (live)
+
+- [ ] **Step 1: On the pre-fix grader, run `.venv/Scripts/python scripts/measure_grading.py --gold hard --label baseline-hard --repeats 3`.** About 6 calls.
+- [ ] **Step 2: Commit** `docs(grading): hard-set baseline measurement`.
+
 ### Task 5: Payload guide and prompt rules
 
 **Files:**
@@ -222,6 +264,7 @@
 - Create (by the script): `docs/grading-eval/after-fixes.json`, `.md`, `-sample-payload.json`
 
 - [ ] **Step 1: Run `scripts/measure_grading.py --label after-fixes --repeats 3`.**
+- [ ] **Step 1b: Run `scripts/measure_grading.py --gold hard --label after-fixes-hard --repeats 3`.** Compare it with `baseline-hard` the same way. Bisect runs use `--repeats 1` on the set that triggered, to stay within budget.
 - [ ] **Step 2: Compare with the baseline.**
   - **If:** `tune` in-range % fell, or any `strong` answer is now below its min.
   - **Then bisect:** revert Task 5 alone on a scratch commit, re-run with label `bisect-no-prompt`, and do the same for Task 7 with `bisect-no-caps`. Revert, with `git revert`, the task whose removal restores the numbers. Stop within the ~60-call budget.
@@ -237,6 +280,6 @@
 - [ ] **Step 1: Write `docs/GRADING.md`.** Cover:
   - what the gold set is: size, kinds, the tune/holdout split, and that ranges are "set by builder" until the owner reviews `docs/grading-eval/ranges-review.md`;
   - how to run, rescore and regenerate the sheet (exact commands);
-  - a baseline vs after-fixes table: holdout %, tune %, confident_wrong and padded ceilings, strong floor, spread ≤ 10 %, with each target's pass/fail;
+  - a baseline vs after-fixes table for each set (main and hard): holdout %, tune %, confident_wrong and padded ceilings, strong floor, spread ≤ 10 %, with each target's pass/fail;
   - known limits: rubric retrieval in the harness uses the local branch from `data/rag` documents; `NEXT_PUBLIC_DEMO_FALLBACK` must stay `false` for the demo, because when it is on, server errors show preset demo scores.
 - [ ] **Step 2: Commit** `docs: grading accuracy record for the demo`.

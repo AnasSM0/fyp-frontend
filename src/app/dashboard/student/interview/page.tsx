@@ -1078,7 +1078,8 @@ export default function AIInterviewPage() {
     },
     [recordIntegrityEvent, showIntegrityNotice]
   );
-  // Copying or cutting the question is blocked; the answer fields and the runner output stay copyable.
+  // Copying or cutting anything on the page is blocked (a select-all copy starts outside the question);
+  // the answer fields and the runner output, marked data-integrity-allow-copy, stay copyable.
   const blockQuestionCopy = useCallback(
     (event: ReactClipboardEvent<HTMLElement>) => {
       if ((event.target as Element | null)?.closest?.("[data-integrity-allow-copy]")) return;
@@ -1656,6 +1657,8 @@ export default function AIInterviewPage() {
   return (
     <div
       data-interview-mode={interviewMode}
+      onCopy={blockQuestionCopy}
+      onCut={blockQuestionCopy}
       className="flex h-dvh flex-col overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]"
     >
       {/* ── TopNav ─────────────────────────────────────────────────────── */}
@@ -1781,7 +1784,7 @@ export default function AIInterviewPage() {
           </div>
 
           {/* Thread / details area */}
-          <div className="flex-1 overflow-y-auto p-5" onCopy={blockQuestionCopy} onCut={blockQuestionCopy}>
+          <div className="flex-1 overflow-y-auto p-5">
             <div className="space-y-4">
               <QuestionDetailCard question={displayQuestion} presentation={questionPresentation} compact />
               {isRunnable && <ExamplesCard examples={displayQuestion?.examples ?? []} />}
@@ -1976,7 +1979,7 @@ export default function AIInterviewPage() {
                 </span>
               </>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4" onCopy={blockQuestionCopy} onCut={blockQuestionCopy}>
+              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
                 <SimpleQuestionCard
                   question={displayQuestion}
                   presentation={questionPresentation}

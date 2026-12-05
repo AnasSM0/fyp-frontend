@@ -344,6 +344,34 @@ test.describe("paste, drop and copy", () => {
       .toBe(1);
   });
 
+  test("select-all copy of the whole page is blocked", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "text");
+    await passCameraConsent(page, "without");
+    const detail = await apiCall<SessionDetail & { current_question: { question_text: string } }>(
+      request, token, "GET", `/assessments/sessions/${sessionId}`
+    );
+    const question = page.getByText(detail.current_question.question_text, { exact: true }).filter({ visible: true }).first();
+    await expect(question).toBeVisible({ timeout: 60_000 });
+    await setClipboard(page, SENTINEL);
+    // Click the page, not a field, so Ctrl+A selects the whole page from the header down.
+    await question.click();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+    await page.keyboard.press("Control+A");
+    const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+    expect(selected, "the selection covers the question").toContain(detail.current_question.question_text.slice(0, 40));
+    await page.keyboard.press("Control+C");
+    await expect(page.getByRole("status").filter({ hasText: COPY_NOTICE })).toBeVisible();
+    expect(await readClipboard(page)).toBe(SENTINEL);
+    await expect
+      .poll(
+        async () =>
+          (await integrityEvents(request, token, sessionId)).filter((e) => e.event_type === "COPY_ATTEMPT").map((e) => e.details_json.blocked),
+        { timeout: 20_000 }
+      )
+      .toEqual([true]);
+  });
+
   test("copying own answer is allowed", async ({ page, request }) => {
     const { sessionId, token } = await startInterview(page, request, "text");
     await passCameraConsent(page, "without");

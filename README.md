@@ -86,6 +86,7 @@ npm run test:e2e                                               # Playwright, nee
 ## Documentation
 
 - `docs/DEPLOYMENT.md`: Vercel + Neon deployment runbook
+- `docs/GRADING.md`: AI grading accuracy record (gold sets, results, known limits, how to rerun)
 - `docs/fyp/`: SRS, architecture and ER diagrams, requirements traceability, test report, thesis draft, defense deck outline
 - `docs/archive/`: earlier planning notes and handoffs (historical)
 

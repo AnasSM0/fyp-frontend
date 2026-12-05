@@ -40,6 +40,7 @@ import {
   getAssessmentReportStatus,
   retryAssessmentReport,
 } from "@/lib/api/assessment-service";
+import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
 import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import {
@@ -800,6 +801,18 @@ export default function ResultsPage() {
             ))}
           </div>
         </section>
+
+        {backendReport && (
+          <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+            <div className="mb-2">
+              <h2 className="text-title">Integrity flags</h2>
+            </div>
+            <p className="mb-4 text-sm leading-6 text-[var(--color-text-secondary)]">
+              Browser and camera events recorded during the assessment. They are for review, not proof.
+            </p>
+            <IntegrityFlagList eventsByType={backendReport.report_json.integrity_summary?.events_by_type} />
+          </section>
+        )}
 
         <section className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
           <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">

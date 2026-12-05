@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 function Meter({ label, value }: { label: string; value: number | null | undefined }) {
   return (
     <div className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+      <div className="text-[10px] font-bold text-[var(--color-text-muted)]">{label}</div>
       <div className="mt-1 text-[18px] font-bold text-[var(--color-text-primary)]">{value == null ? "-" : Math.round(value)}</div>
     </div>
   );
@@ -45,7 +45,7 @@ function TranscriptEntry({ item }: { item: TranscriptItem }) {
   const coding = codingSplit(item);
   return (
     <article className={cn("rounded-[14px] border border-[var(--color-border)] p-4", item.kind === "follow_up" && "ml-6 border-dashed")}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[var(--color-text-muted)]">
         {item.kind === "follow_up" ? (
           <span className="inline-flex items-center gap-1 text-[var(--color-accent)]">
             <CornerDownRight className="h-3.5 w-3.5" /> Follow-up

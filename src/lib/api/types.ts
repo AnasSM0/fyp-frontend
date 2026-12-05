@@ -609,6 +609,8 @@ export interface RecruiterReportPreview {
   question_feedback_preview: Array<Record<string, unknown>>;
   verified_skills?: VerifiedSkill[];
   integrity_evidence?: IntegrityEvidence[];
+  /** Browser and camera event counts by type (server-only types removed). Absent on older reports. */
+  integrity_flags?: Record<string, number>;
 }
 
 export interface RecruiterCandidateProfile {

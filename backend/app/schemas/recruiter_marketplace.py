@@ -66,6 +66,7 @@ class RecruiterReportPreview(BaseModel):
     question_feedback_preview: list[dict]
     verified_skills: list[dict] = Field(default_factory=list)
     integrity_evidence: list[dict] = Field(default_factory=list)
+    integrity_flags: dict[str, int] = Field(default_factory=dict)
 
 
 class RecruiterCandidateProfileResponse(BaseModel):

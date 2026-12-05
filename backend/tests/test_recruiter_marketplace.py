@@ -206,7 +206,26 @@ def test_recruiter_can_open_published_profile_but_not_unpublished(
     assert body["latest_report"]["overall_score"] == 88
     assert body["latest_report"]["question_feedback_preview"]
     assert "do-not-leak" not in str(body)
+    assert body["latest_report"]["integrity_flags"] == {}
     assert hidden_response.status_code == 404
+
+
+def test_recruiter_profile_lists_browser_integrity_flags(client: TestClient, db_session: Session) -> None:
+    _, profile = create_published_candidate(client, db_session, "flags-candidate@example.com")
+    report = db_session.scalars(select(EvaluationReport).where(EvaluationReport.candidate_id == profile["id"])).one()
+    report.report_json = {
+        **(report.report_json or {}),
+        "integrity_summary": {
+            "events_by_type": {"CAMERA_DENIED": 1, "PASTE_ATTEMPT": 3, "CODE_SIMILARITY": 2, "TAB_SWITCH": 0}
+        },
+    }
+    db_session.commit()
+    recruiter = signup(client, "flags-recruiter@example.com", "recruiter")
+
+    response = client.get(f"/api/v1/recruiter/candidates/{profile['id']}", headers=auth_header(recruiter["access_token"]))
+
+    assert response.status_code == 200
+    assert response.json()["latest_report"]["integrity_flags"] == {"CAMERA_DENIED": 1, "PASTE_ATTEMPT": 3}
 
 
 def test_shortlist_is_recruiter_specific_and_duplicate_safe(client: TestClient, db_session: Session) -> None:

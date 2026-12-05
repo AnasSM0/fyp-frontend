@@ -18,6 +18,7 @@ from app.models.evaluation import EvaluationReport
 from app.models.marketplace import ActivityEvent, Invite, SavedCandidate
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
+from app.schemas.integrity import SERVER_ONLY_EVENT_TYPES
 from app.schemas.recruiter_marketplace import (
     CandidateRequestCompany,
     CandidateRequestItem,
@@ -384,6 +385,22 @@ def get_discoverable_profile_or_404(db: Session, candidate_id: str) -> tuple[Can
     return profile, report
 
 
+def browser_integrity_flags(report_json: dict) -> dict[str, int]:
+    """Counts of browser/camera integrity events by type; server-only types and details stay private."""
+    summary = (report_json or {}).get("integrity_summary")
+    events = summary.get("events_by_type") if isinstance(summary, dict) else None
+    if not isinstance(events, dict):
+        return {}
+    return {
+        str(kind): count
+        for kind, count in events.items()
+        if kind not in SERVER_ONLY_EVENT_TYPES
+        and isinstance(count, int)
+        and not isinstance(count, bool)
+        and count > 0
+    }
+
+
 def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateProfileResponse:
     revealed_ids = bid_candidate_ids(db, recruiter.id)
     profile, report = get_discoverable_profile_or_404(db, candidate_id)
@@ -401,6 +418,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         question_feedback_preview=question_feedback_preview(report),
         verified_skills=report_json.get("verified_skills") or [],
         integrity_evidence=report_json.get("integrity_evidence") or [],
+        integrity_flags=browser_integrity_flags(report_json),
     )
     return RecruiterCandidateProfileResponse(
         candidate_id=profile.id,

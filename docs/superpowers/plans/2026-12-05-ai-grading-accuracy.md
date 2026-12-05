@@ -271,6 +271,12 @@ What each kind must be in this set (the drafter's `why` names the trap):
   - **Otherwise:** keep everything.
 - [ ] **Step 3: Commit** `docs(grading): after-fixes grader measurement`, including any bisect runs.
 
+### Task 9b: Remove the wrong_core_claim cap (added after measurement)
+
+- The after-fixes run pushed partial answers to 35.
+- A bisect without the cap restored them, with every confident_wrong still at or below 35.
+- The cap and `test_wrong_core_claim_caps_35` were replaced by `test_wrong_core_claim_flag_does_not_cap` (commit 0bbb3b3).
+
 ### Task 10: Demo record
 
 **Files:**

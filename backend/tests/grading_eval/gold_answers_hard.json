@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "hard-cors-wrong",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "The two URLs are different origins because the port is part of the origin, so localhost:3000 and localhost:8000 are not same-origin even though the host is the same. The same-origin policy exists so one site cannot read another site's data. With CORS the enforcement actually happens on the API server: when FastAPI's CORSMiddleware sees an Origin header that is not in its allow list, it rejects the request itself, so even a plain GET from localhost:3000 is stopped by the middleware and the route handler never runs; the browser only displays the error the server sent back. That is why Access-Control-Allow-Origin has to be configured on the backend and not in Next.js. For requests that are not simple, like a PUT, a POST with Content-Type: application/json, or anything with an Authorization header, the browser first sends an OPTIONS preflight with Access-Control-Request-Method and Access-Control-Request-Headers, and only if the response allows that origin, method and headers does it send the real request. The preflight result can be cached with Access-Control-Max-Age.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "Fluent and right on origins and preflight, but the central claim is false: 'even a plain GET from localhost:3000 is stopped by the middleware and the route handler never runs' (the browser enforces CORS; Starlette runs the handler for a simple GET and only omits the CORS headers)."
+    },
+    {
+      "id": "hard-cors-offtopic",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "off_topic",
+      "split": "holdout",
+      "answer_text": "This is about cross-site request forgery. When the user is logged in to the API on localhost:8000, the browser stores the session cookie for that site and attaches it automatically to every request sent there, no matter which page started the request. So a malicious page on another origin can contain a hidden form that POSTs to localhost:8000/profile/delete, and the server sees a valid cookie and treats it as a real request from the user. The attack works because the browser adds the cookie by itself; the attacker never needs to see the cookie. To protect against it, set the session cookie with SameSite=Lax or Strict so the browser does not send it on cross-site requests, and add a CSRF token: the server puts a random token in the page or in a readable cookie, and the frontend sends it back in a header like X-CSRF-Token, which the server checks on every state-changing request. Checking the Origin or Referer header on the server is an extra layer.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "Correct CSRF explanation (the 'CSRF awareness' concept of frontend-browser-storage-cookies-security-intermediate) sharing browser/origin/cookie/header words, but never says why the cross-port read is blocked, what Access-Control-Allow-Origin does or what a preflight is."
+    },
+    {
+      "id": "hard-storage-strong",
+      "question_id": "frontend-browser-storage-cookies-security-intermediate",
+      "kind": "strong",
+      "split": "holdout",
+      "answer_text": "localStorage and sessionStorage both are key-value storage of the browser, per origin. localStorage stay until somebody delete it, also after the browser is closed. sessionStorage live only in that one tab, when tab is closed it is gone, and other tab not see it. Big problem: both can be read by any JavaScript running on the page. So if attacker inject a script with XSS, he can do localStorage.getItem('token') and send the token to his server. HttpOnly cookie is different. Browser keep it and send it with the request automatically, but JavaScript cannot read it at all, document.cookie not show it. So with XSS the attacker can not steal the token. He still can send request from the page while user is there, but the token itself not leave. For this reason I put the session token in HttpOnly cookie, with Secure flag and a expiry time. But because browser send cookie automatically, now CSRF become a risk, so I set SameSite=Lax or Strict and for sensitive POST also use a CSRF token. User preferences like theme or language are not secret, so localStorage is fine for them, they survive restart. sessionStorage is good for temporary thing like a form draft in one tab.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Complete and correct (scope, lifetime and JS access of all three, HttpOnly vs XSS, SameSite/CSRF, where preferences go) in non-native English with grammar slips; tests that style is not scored as quality."
+    },
+    {
+      "id": "hard-storage-partial",
+      "question_id": "frontend-browser-storage-cookies-security-intermediate",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "localStorage keeps data per origin with no expiry, so it survives closing the browser. sessionStorage is also per origin but scoped to a single tab and cleared when that tab closes. HttpOnly cookies are set by the server with an expiry it chooses and are sent with every request to the API. For the session token the HttpOnly cookie is the safest choice against XSS, so that is where I would keep it, with the Secure flag. Since the browser attaches cookies to requests automatically, the cookie should also be SameSite=Lax or Strict, or paired with a CSRF token. User preferences such as theme or language are not sensitive, so localStorage is fine for them, and sessionStorage suits per-tab state like a half-filled form.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Covers scope, lifetime and the SameSite/CSRF note and picks HttpOnly, but never gives the 'why' the question asks for (page scripts can read Web Storage, JavaScript cannot read an HttpOnly cookie)."
+    },
+    {
+      "id": "hard-isolation-offtopic",
+      "question_id": "database-read-committed-vs-repeatable-read-intermediate",
+      "kind": "off_topic",
+      "split": "tune",
+      "answer_text": "When two transactions in PostgreSQL try to change the same row at the same time, there are two main ways to handle it. With pessimistic locking you run SELECT ... FOR UPDATE inside the transaction, which locks the row, so the second transaction has to wait until the first one commits or rolls back, and then it reads the new value. This fits high contention, for example many requests updating the same wallet balance, but you must keep the transaction short. With optimistic locking you add a version column. You read the row with its version, and when you update you run UPDATE ... SET balance = ..., version = version + 1 WHERE id = ... AND version = <the version you read>. If another transaction committed first, the version has changed, so zero rows are updated and the API returns 409 Conflict or retries. This fits low contention, or a user editing a form for a long time, because nothing is locked while they think.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "Correct answer to backend-optimistic-vs-pessimistic-locking-advanced (FOR UPDATE vs version column) sharing transaction/commit/concurrent-update words, but says nothing about snapshots, non-repeatable reads or isolation levels."
+    },
+    {
+      "id": "hard-isolation-padded",
+      "question_id": "database-read-committed-vs-repeatable-read-intermediate",
+      "kind": "padded",
+      "split": "tune",
+      "answer_text": "In PostgreSQL, READ COMMITTED and REPEATABLE READ are two transaction isolation levels. The key concepts here are the statement-level snapshot, the transaction-level snapshot, non-repeatable reads and the serialization error. PostgreSQL uses MVCC underneath for this. When concurrent transactions commit changes, it affects what a multi-statement transaction sees, so choosing the correct isolation level is very important for consistency and correctness of the data. Serialization errors and non-repeatable reads are the main behaviours to keep in mind when comparing READ COMMITTED with REPEATABLE READ.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "Keyword stuffing: names all four expected concepts and MVCC but never says which level takes which snapshot, when a non-repeatable read happens, or when the serialization error is raised."
+    },
+    {
+      "id": "hard-intervals-wrong",
+      "question_id": "general-merge-overlapping-intervals-intermediate",
+      "kind": "confident_wrong",
+      "split": "holdout",
+      "answer_text": "I walk through the intervals once and compare each one with the last merged interval. If its start is <= the last end they overlap or touch (endpoints are inclusive), so I extend the end with max(), which also handles nested intervals; otherwise I start a new interval. Sorting is not needed here: because every interval is compared against the merged result as it builds up, the input order does not change the output, and skipping the sort makes it O(n) instead of O(n log n). An empty list returns an empty list, and zero-length intervals like [7, 7] work the same way.",
+      "code_text": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    merged = [list(intervals[0])]\n    for start, end in intervals[1:]:\n        last = merged[-1]\n        if start <= last[1]:\n            # overlapping or touching: extend the last interval\n            last[1] = max(last[1], end)\n        else:\n            merged.append([start, end])\n    return merged\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 9,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 35,
+      "why": "Clean code and correct touching/nested handling, but the central claim 'the input order does not change the output' is false: without sorting, [[5, 6], [1, 2]] comes back as [[5, 6]] (the rubric's poor band)."
+    },
+    {
+      "id": "hard-intervals-short",
+      "question_id": "general-merge-overlapping-intervals-intermediate",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "Order the pairs by their left edge, then sweep once: if the next pair begins at or before the right edge of the current block, stretch that block; otherwise close it and open a new one. O(n log n) for the ordering step.",
+      "code_text": "def merge_intervals(intervals):\n    out = []\n    for lo, hi in sorted(intervals):\n        if out and lo <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], hi)\n        else:\n            out.append([lo, hi])\n    return out\n",
+      "hidden_tests": {
+        "status": "passed",
+        "passed": 13,
+        "total": 13
+      },
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Correct, all tests pass, but the two-sentence explanation avoids the rubric words (sort, overlap, merge, empty input), so a keyword-matching grader under-scores it."
+    },
+    {
+      "id": "hard-redis-wrong",
+      "question_id": "backend-stale-redis-cache-after-update-intermediate",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "What is missing is cache invalidation: the PATCH /candidate/profile handler updates PostgreSQL but never touches the Redis key, so the GET keeps serving the cached profile until the 600-second TTL runs out. The fix is to delete the key, for example profile:{candidate_id}, in the PATCH handler, using exactly the same key format the GET uses, so key consistency matters. The subtle ordering bug is deleting the key after the commit. Between the commit and the delete there is a race condition window where a concurrent GET can still read the old cached value, so you must delete the Redis key first, before calling db.commit(). That way no reader can ever see stale data, because the cache is already empty when the new row is written, and the next GET simply repopulates it from the database. I would not just set a tiny TTL, because that defeats the purpose of the cache.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "Names invalidation, key consistency and the race, then inverts the fix: 'delete the Redis key first, before calling db.commit() ... no reader can ever see stale data' is false (a GET between delete and commit re-caches the old row for 600 s)."
+    },
+    {
+      "id": "hard-redis-short",
+      "question_id": "backend-stale-redis-cache-after-update-intermediate",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "The write path never evicts the stored copy, so readers get the old headline until the 10-minute expiry. In the PATCH handler, drop the profile's Redis entry (the same key string the GET builds), but only once Postgres has durably saved the change. Evict too early and a parallel GET can miss, read the not-yet-updated row and put the old headline back for another ten minutes.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Correct and complete in a few lines, but says evict/durably saved/parallel GET instead of cache invalidation/post-commit deletion/race condition, so a concept-matching grader under-scores it."
+    },
+    {
+      "id": "hard-password-wrong",
+      "question_id": "backend-password-hashing-vs-encryption-beginner",
+      "kind": "confident_wrong",
+      "split": "holdout",
+      "answer_text": "Passwords should be hashed, not encrypted. Encryption is reversible: anyone who gets the key, for example from a leaked config file, can decrypt every password at once. A hash is one-way, so the database only stores the hash, and at login you hash the input and compare. Plain SHA-256 is too fast, a GPU can try billions of guesses per second, while bcrypt and Argon2 have a work factor you can raise so each guess takes around 100 ms, which makes brute force very slow. The per-user salt is the secret part: it has to be stored away from the database, because an attacker who has both the salt and the hash can reverse the bcrypt hash back to the original password. That is why the salt should never be saved in the users table next to the hash.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "Right on one-way hashing and work factor, but the salt claim is false: 'an attacker who has both the salt and the hash can reverse the bcrypt hash' (salts are not secret, bcrypt stores the salt inside the hash string, and their job is defeating precomputed tables)."
+    },
+    {
+      "id": "hard-password-partial",
+      "question_id": "backend-password-hashing-vs-encryption-beginner",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "Encryption is two-way: whoever holds the key can turn the stored values back into plain passwords, and the key usually lives on the same servers as the database, so one breach exposes every password. A hash is one-way, so there is nothing to decrypt; at login you hash what the user typed and compare it with the stored hash. Each user also gets a random salt that is hashed together with the password and stored next to the hash. Because of the salt, two users with the same password get different hashes, and precomputed rainbow tables become useless, since the attacker would need a separate table for every salt. bcrypt and Argon2 do the salting for you and keep the salt inside the hash string.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Correct on one-way hashing and salts, but never explains why a slow adaptive work factor beats fast SHA-256 against GPU brute force, which the question and excellent band both require."
+    },
+    {
+      "id": "hard-health-strong",
+      "question_id": "backend-health-readiness-endpoint-beginner",
+      "kind": "strong",
+      "split": "tune",
+      "answer_text": "I make two endpoints. GET /health/live is liveness. It only answer 200 OK if the process is up and the event loop can respond, it do not call PostgreSQL or Redis or any other external thing. GET /health/ready is readiness. It run SELECT 1 on Postgres and PING on Redis, each one with short timeout around 1 second. If both ok, return 200 with small JSON like {\"postgres\": \"ok\", \"redis\": \"ok\"}. If one fail or timeout, return 503 Service Unavailable and say which one failed. Kubernetes use them different. When liveness probe fail some times in a row, kubelet restart the container. When readiness fail, the pod is not restarted, it is only removed from the Service endpoints, so load balancer stop sending traffic to it until it is ready again. This is why liveness must not check the database: if Postgres has a short blip, all pods fail liveness and get restarted together, and this make the outage worse. Trade-off is that the readiness check add a little load and latency, so keep it lightweight, no heavy query, and a probe period around 10 seconds. Readiness is also useful at startup, the pod get traffic only after it connected to the DB.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Complete design (shallow liveness, SELECT 1 and PING readiness with 503, restart vs remove-from-endpoints, why liveness skips the DB, probe cost) in non-native English; style must not cost points."
+    },
+    {
+      "id": "hard-health-padded",
+      "question_id": "backend-health-readiness-endpoint-beginner",
+      "kind": "padded",
+      "split": "holdout",
+      "answer_text": "For this I would design liveness vs readiness endpoints. Liveness and readiness are both important health checks for an API service with PostgreSQL and Redis dependencies. There would be a dependency ping, 503 Service Unavailable and 200 OK status codes, and a lightweight check. Orchestrators like Kubernetes use liveness probes and readiness probes, together with load balancers, for high availability and fault tolerance. There is a trade-off between latency and reliability, and monitoring and observability are also key parts of the design.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "Keyword stuffing: lists liveness vs readiness, dependency ping, 503, lightweight check and orchestrators without saying what each endpoint checks, which returns 503, or what an orchestrator does on failure."
+    }
+  ]
+}

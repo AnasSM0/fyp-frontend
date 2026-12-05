@@ -7,6 +7,9 @@ per-question AI score with each answer's labelled range.
     .venv/Scripts/python scripts/measure_grading.py --rescore ../docs/grading-eval/baseline.json   (no AI)
     .venv/Scripts/python scripts/measure_grading.py --ranges-sheet   (no AI)
 
+--gold hard (default main) uses the hard gold set instead, for every mode; its ranges
+sheet is ranges-review-hard.md.
+
 A live run writes <label>.json (the run), <label>.md (the summary) and
 <label>-sample-payload.json (the first batch's payload, exactly as sent) to the
 output folder (default docs/grading-eval). A rescore writes <label>-rescore.md.
@@ -27,6 +30,11 @@ from app.core.config import get_settings  # noqa: E402
 from app.services import ai_provider_factory  # noqa: E402
 from app.services.ai_provider import StubAIProvider  # noqa: E402
 from app.services.grading_eval import (  # noqa: E402
+    GOLD_PATH,
+    HARD_GOLD_PATH,
+    HARD_RULES,
+    MAIN_RULES,
+    GoldItem,
     RunResult,
     bank_by_id,
     load_gold_set,
@@ -39,6 +47,12 @@ from app.services.grading_eval import (  # noqa: E402
 DEFAULT_OUT_DIR = BACKEND_ROOT.parent / "docs" / "grading-eval"
 PROVIDER_NAME = "deepseek"
 
+# gold set name -> (file, set rules, ranges sheet file name)
+GOLD_SETS = {
+    "main": (GOLD_PATH, MAIN_RULES, "ranges-review.md"),
+    "hard": (HARD_GOLD_PATH, HARD_RULES, "ranges-review-hard.md"),
+}
+
 
 def fail(message: str, code: int = 2) -> None:
     print(f"measure_grading: {message}", file=sys.stderr)
@@ -50,7 +64,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--label", help="name of the run and its output files (required for a live run)")
     parser.add_argument("--repeats", type=int, default=3, help="grading passes over the gold set (default 3)")
     parser.add_argument("--rescore", metavar="RUN_JSON", help="re-summarize a stored run against the current gold ranges; no AI calls")
-    parser.add_argument("--ranges-sheet", action="store_true", help="write ranges-review.md for the owner and exit; no AI calls")
+    parser.add_argument("--ranges-sheet", action="store_true", help="write the ranges review sheet for the owner and exit; no AI calls")
+    parser.add_argument("--gold", choices=sorted(GOLD_SETS), default="main", help="gold set to use (default main)")
     parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if not args.ranges_sheet and not args.rescore and not args.label:
@@ -74,16 +89,29 @@ def print_targets(summary: dict) -> None:
         print(f"  {'PASS' if target['pass'] else 'FAIL'}  {target['rule']}")
 
 
-def ranges_sheet(out_dir: Path) -> None:
-    write_text(out_dir / "ranges-review.md", ranges_review_sheet(load_gold_set()))
+def load_gold(gold: str) -> list[GoldItem]:
+    path, rules, _sheet = GOLD_SETS[gold]
+    return load_gold_set(path, rules)
 
 
-def rescore(run_path: Path, out_dir: Path, label: str | None) -> None:
+def ranges_sheet(out_dir: Path, gold: str) -> None:
+    path, _rules, sheet_name = GOLD_SETS[gold]
+    write_text(out_dir / sheet_name, ranges_review_sheet(load_gold(gold), path))
+
+
+def rescore(run_path: Path, out_dir: Path, label: str | None, gold: str) -> None:
     try:
         run = RunResult.model_validate_json(run_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         fail(f"cannot read run {run_path}: {exc}")
-    items = load_gold_set()
+    items = load_gold(gold)
+    foreign = sorted(set(run.scores) - {item.id for item in items})
+    if foreign:
+        shown = ", ".join(foreign[:10]) + (f" and {len(foreign) - 10} more" if len(foreign) > 10 else "")
+        fail(
+            f"run {run_path} holds {len(foreign)} item id(s) the {gold} gold set lacks ({shown}); "
+            "pick the gold set the run was made with (--gold)"
+        )
     summary = summarize(items, run)
     write_text(out_dir / f"{label or run.label + '-rescore'}.md", render_markdown(items, run, summary))
     print_targets(summary)
@@ -114,10 +142,12 @@ def grading_settings(settings) -> tuple[object, list[str]]:
     return settings, notes
 
 
-def live_run(label: str, repeats: int, out_dir: Path) -> None:
+def live_run(label: str, repeats: int, out_dir: Path, gold: str) -> None:
     provider, settings = real_provider()
     settings, notes = grading_settings(settings)
-    items = load_gold_set()
+    items = load_gold(gold)
+    if gold != "main":
+        notes.append(f"gold set: {gold} ({GOLD_SETS[gold][0].name})")
     run, sample_payload = run_measurement(
         provider, items, bank_by_id(), settings, label=label, repeats=repeats, log=print
     )
@@ -136,12 +166,12 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     out_dir = Path(args.out_dir)
     if args.ranges_sheet:
-        ranges_sheet(out_dir)
+        ranges_sheet(out_dir, args.gold)
         return
     if args.rescore:
-        rescore(Path(args.rescore), out_dir, args.label)
+        rescore(Path(args.rescore), out_dir, args.label, args.gold)
         return
-    live_run(args.label, args.repeats, out_dir)
+    live_run(args.label, args.repeats, out_dir, args.gold)
 
 
 if __name__ == "__main__":

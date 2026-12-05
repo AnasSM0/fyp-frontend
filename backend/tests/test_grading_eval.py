@@ -10,12 +10,16 @@ from app.schemas.evaluation import AIBatchEvaluationDraft
 from app.services.ai_provider import ProviderState, StubAIProvider
 from app.services.grading_eval import (
     GOLD_PATH,
+    HARD_GOLD_PATH,
+    HARD_RULES,
+    MAIN_RULES,
     GoldItem,
     RunResult,
     bank_by_id,
     build_mock_batches,
     grade_mock_batch,
     load_gold_set,
+    load_hard_gold_set,
     rubric_documents,
     run_measurement,
     summarize,
@@ -96,6 +100,106 @@ def test_loader_rejects_range_outside_kind_default(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match=target["id"]):
         load_gold_set(bad)
+
+
+# --- Hard gold set ---------------------------------------------------------------------
+
+HARD_KIND_MINIMUMS = {
+    "confident_wrong": 3,
+    "padded": 2,
+    "short_correct": 2,
+    "off_topic": 2,
+    "partial": 2,
+    "strong": 2,
+}
+
+
+def test_hard_gold_set_is_valid() -> None:
+    items = load_hard_gold_set()
+    assert 12 <= len(items) <= 14
+
+    ids = [item.id for item in items]
+    assert len(ids) == len(set(ids))
+    main_ids = {item.id for item in load_gold_set()}
+    assert not main_ids.intersection(ids), "hard ids must not collide with main ids"
+
+    bank = bank_by_id()
+    for item in items:
+        assert item.question_id in bank, item.id
+        assert bank[item.question_id]["question_type"] != "mcq", item.id
+
+    per_question = Counter(item.question_id for item in items)
+    assert len(per_question) >= 7
+    assert max(per_question.values()) <= 2, per_question
+    types = Counter(bank[question_id]["question_type"] for question_id in per_question)
+    assert types["coding"] >= 1
+    assert sum(1 for required in ("text", "scenario", "system_design") if types[required] >= 1) >= 2
+
+    kinds = Counter(item.kind for item in items)
+    for kind, minimum in HARD_KIND_MINIMUMS.items():
+        assert kinds[kind] >= minimum, (kind, kinds)
+
+    for item in items:
+        low, high = DEFAULT_RANGES[item.kind]
+        assert 0 <= item.min_score < item.max_score <= 100, item.id
+        assert low <= item.min_score and item.max_score <= high, item.id
+        assert item.why.strip(), item.id
+
+    holdout = [item for item in items if item.split == "holdout"]
+    assert 0.30 <= len(holdout) / len(items) <= 0.40
+    assert {"confident_wrong", "padded", "off_topic", "strong"} <= {item.kind for item in holdout}
+
+    for item in items:
+        if bank[item.question_id]["question_type"] == "coding":
+            assert item.code_text.strip(), item.id
+            hidden = item.hidden_tests
+            assert isinstance(hidden, dict) and set(hidden) == {"status", "passed", "total"}, item.id
+            assert 0 <= hidden["passed"] <= hidden["total"], item.id
+        else:
+            assert not item.code_text.strip() and item.hidden_tests is None, item.id
+
+    # At most 2 answers per question keeps a run at 2 batches of the live size.
+    assert len(build_mock_batches(items, bank)) == 2
+
+
+def test_main_rules_unchanged() -> None:
+    assert len(load_gold_set()) == 41
+    assert len(load_gold_set(GOLD_PATH, MAIN_RULES)) == 41
+    assert (MAIN_RULES.min_items, MAIN_RULES.max_items) == (36, 42)
+    assert (MAIN_RULES.min_questions, MAIN_RULES.max_questions) == (8, 10)
+    assert MAIN_RULES.max_items_per_question is None
+    assert MAIN_RULES.min_coding_questions == 2
+    assert MAIN_RULES.required_types == ("text", "scenario", "system_design")
+    assert MAIN_RULES.min_required_types == 3
+    assert dict(MAIN_RULES.min_per_kind) == {kind: 3 for kind in DEFAULT_RANGES}
+    assert MAIN_RULES.holdout_share == (0.30, 0.40)
+    assert set(MAIN_RULES.holdout_kinds) == set(DEFAULT_RANGES)
+
+    # The hard set is far too small for the main rules, and the main set too big for the hard ones.
+    with pytest.raises(ValueError, match="items"):
+        load_gold_set(HARD_GOLD_PATH)
+    with pytest.raises(ValueError, match="items"):
+        load_gold_set(GOLD_PATH, HARD_RULES)
+
+
+def test_hard_rules_reject_three_per_question(tmp_path: Path) -> None:
+    data = json.loads(HARD_GOLD_PATH.read_text(encoding="utf-8"))
+    bank = bank_by_id()
+    per_question = Counter(item["question_id"] for item in data["items"])
+    # Retarget one text item onto another text question that already has 2 answers, so
+    # only the per-question rule breaks (item count, question types and kinds still hold).
+    text_items = [item for item in data["items"] if bank[item["question_id"]]["question_type"] == "text"]
+    target_question = next(
+        question_id for question_id, count in per_question.items()
+        if count == 2 and bank[question_id]["question_type"] == "text"
+    )
+    mover = next(item for item in text_items if item["question_id"] != target_question)
+    mover["question_id"] = target_question
+    bad = tmp_path / "hard.json"
+    bad.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="at most 2 items per question"):
+        load_gold_set(bad, HARD_RULES)
 
 
 # --- Measuring harness ---------------------------------------------------------------
@@ -318,6 +422,66 @@ def test_rescore_needs_no_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     written = (tmp_path / "old-rescore.md").read_text(encoding="utf-8")
     assert "old" in written
     assert "holdout" in written
+
+
+def test_script_gold_hard_rescore_rejects_foreign_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    script = load_script()
+    monkeypatch.setattr(script.ai_provider_factory, "build_real_provider", lambda *_a, **_k: pytest.fail("no provider"))
+    main_items = load_gold_set()
+    main_run = RunResult(
+        label="main-run", provider="deepseek", model="deepseek-chat", timestamp="2026-12-05T00:00:00+00:00",
+        scores={item.id: [item.min_score] for item in main_items},
+    )
+    stored = tmp_path / "main-run.json"
+    stored.write_text(main_run.model_dump_json(), encoding="utf-8")
+
+    with pytest.raises(SystemExit) as raised:
+        script.main(["--gold", "hard", "--rescore", str(stored), "--out-dir", str(tmp_path)])
+
+    assert raised.value.code not in (0, None)
+    err = capsys.readouterr().err
+    assert "hard" in err and main_items[0].id in err
+    assert not (tmp_path / "main-run-rescore.md").exists()
+
+    hard_items = load_hard_gold_set()
+    hard_run = RunResult(
+        label="hard-run", provider="deepseek", model="deepseek-chat", timestamp="2026-12-05T00:00:00+00:00",
+        scores={item.id: [item.max_score] for item in hard_items},
+    )
+    stored_hard = tmp_path / "hard-run.json"
+    stored_hard.write_text(hard_run.model_dump_json(), encoding="utf-8")
+
+    script.main(["--gold", "hard", "--rescore", str(stored_hard), "--out-dir", str(tmp_path)])
+
+    written = (tmp_path / "hard-run-rescore.md").read_text(encoding="utf-8")
+    assert f"Gold items: {len(hard_items)}" in written
+
+    # The same hard run against the default (main) gold set is refused too.
+    with pytest.raises(SystemExit) as raised_main:
+        script.main(["--rescore", str(stored_hard), "--label", "again", "--out-dir", str(tmp_path)])
+    assert raised_main.value.code not in (0, None)
+    assert not (tmp_path / "again.md").exists()
+
+
+def test_ranges_sheet_hard_writes_hard_file(tmp_path: Path) -> None:
+    script = load_script()
+
+    script.main(["--gold", "hard", "--ranges-sheet", "--out-dir", str(tmp_path)])
+
+    assert not (tmp_path / "ranges-review.md").exists()
+    sheet = (tmp_path / "ranges-review-hard.md").read_text(encoding="utf-8")
+    assert "gold_answers_hard.json" in sheet
+    for item in load_hard_gold_set():
+        assert f"| {item.id} |" in sheet
+    assert "auth401-strong" not in sheet
+
+    script.main(["--ranges-sheet", "--out-dir", str(tmp_path)])
+
+    main_sheet = (tmp_path / "ranges-review.md").read_text(encoding="utf-8")
+    assert "`backend/tests/grading_eval/gold_answers.json`" in main_sheet
+    assert "auth401-strong" in main_sheet
 
 
 def test_script_refuses_stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:

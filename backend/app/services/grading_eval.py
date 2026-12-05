@@ -23,7 +23,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Literal
+from types import MappingProxyType
+from typing import Any, Callable, Literal, Mapping
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -49,7 +50,9 @@ from app.services.rag_ingestion_service import _assign_record, rag_content_hash
 from app.services.scoring_service import evaluation_ai_score
 
 
-GOLD_PATH = Path(__file__).resolve().parents[2] / "tests" / "grading_eval" / "gold_answers.json"
+GOLD_DIR = Path(__file__).resolve().parents[2] / "tests" / "grading_eval"
+GOLD_PATH = GOLD_DIR / "gold_answers.json"
+HARD_GOLD_PATH = GOLD_DIR / "gold_answers_hard.json"
 
 Kind = Literal["strong", "short_correct", "partial", "padded", "confident_wrong", "off_topic", "blank_or_idk"]
 
@@ -63,13 +66,63 @@ KIND_RANGES: dict[str, tuple[int, int]] = {
     "blank_or_idk": (0, 15),
 }
 
-MIN_ITEMS, MAX_ITEMS = 36, 42
-MIN_QUESTIONS, MAX_QUESTIONS = 8, 10
-MIN_PER_KIND = 3
-MIN_CODING_QUESTIONS = 2
-REQUIRED_TYPES = ("text", "scenario", "system_design")
-HOLDOUT_SHARE = (0.30, 0.40)
 HIDDEN_TEST_STATUSES = {"passed", "failed", "not_run"}
+
+
+@dataclass(frozen=True)
+class GoldSetRules:
+    """Set-level limits a gold set must meet (per-item rules are shared by every set)."""
+
+    min_items: int
+    max_items: int
+    min_questions: int
+    max_questions: int | None  # None: no upper bound
+    max_items_per_question: int | None  # None: no cap
+    min_coding_questions: int
+    required_types: tuple[str, ...]
+    min_required_types: int  # how many of required_types the set must cover
+    min_per_kind: Mapping[str, int]  # read-only; kinds not listed have no minimum
+    holdout_share: tuple[float, float]
+    holdout_kinds: tuple[str, ...]  # kinds the holdout split must contain
+
+
+MAIN_RULES = GoldSetRules(
+    min_items=36,
+    max_items=42,
+    min_questions=8,
+    max_questions=10,
+    max_items_per_question=None,
+    min_coding_questions=2,
+    required_types=("text", "scenario", "system_design"),
+    min_required_types=3,
+    min_per_kind=MappingProxyType({kind: 3 for kind in KIND_RANGES}),
+    holdout_share=(0.30, 0.40),
+    holdout_kinds=tuple(KIND_RANGES),
+)
+
+HARD_RULES = GoldSetRules(
+    min_items=12,
+    max_items=14,
+    min_questions=7,
+    max_questions=None,
+    max_items_per_question=2,  # keeps a run at 2 batches
+    min_coding_questions=1,
+    required_types=("text", "scenario", "system_design"),
+    min_required_types=2,
+    min_per_kind=MappingProxyType(
+        {
+            "confident_wrong": 3,
+            "padded": 2,
+            "short_correct": 2,
+            "off_topic": 2,
+            "partial": 2,
+            "strong": 2,
+            "blank_or_idk": 0,
+        }
+    ),
+    holdout_share=(0.30, 0.40),
+    holdout_kinds=("confident_wrong", "padded", "off_topic", "strong"),
+)
 
 
 class GoldItem(BaseModel):
@@ -130,39 +183,63 @@ def _check_item(item: GoldItem, bank: dict[str, dict]) -> None:
         raise ValueError(f"{where}: only coding items carry code_text or hidden_tests")
 
 
-def _check_set(items: list[GoldItem], bank: dict[str, dict]) -> None:
-    if not MIN_ITEMS <= len(items) <= MAX_ITEMS:
-        raise ValueError(f"gold set has {len(items)} items, needs {MIN_ITEMS}-{MAX_ITEMS}")
+def _check_set(items: list[GoldItem], bank: dict[str, dict], rules: GoldSetRules = MAIN_RULES) -> None:
+    if not rules.min_items <= len(items) <= rules.max_items:
+        raise ValueError(f"gold set has {len(items)} items, needs {rules.min_items}-{rules.max_items}")
     duplicates = [item_id for item_id, count in Counter(item.id for item in items).items() if count > 1]
     if duplicates:
         raise ValueError(f"gold set has duplicate ids: {sorted(duplicates)}")
 
-    question_ids = {item.question_id for item in items}
-    if not MIN_QUESTIONS <= len(question_ids) <= MAX_QUESTIONS:
-        raise ValueError(f"gold set covers {len(question_ids)} questions, needs {MIN_QUESTIONS}-{MAX_QUESTIONS}")
+    per_question = Counter(item.question_id for item in items)
+    cap = rules.max_items_per_question
+    if cap is not None:
+        crowded = sorted(question_id for question_id, count in per_question.items() if count > cap)
+        if crowded:
+            raise ValueError(f"gold set has more than {cap} items for questions {crowded}; needs at most {cap} items per question")
+
+    question_ids = set(per_question)
+    if rules.max_questions is None:
+        if len(question_ids) < rules.min_questions:
+            raise ValueError(f"gold set covers {len(question_ids)} questions, needs at least {rules.min_questions}")
+    elif not rules.min_questions <= len(question_ids) <= rules.max_questions:
+        raise ValueError(
+            f"gold set covers {len(question_ids)} questions, needs {rules.min_questions}-{rules.max_questions}"
+        )
     types = Counter(bank[question_id]["question_type"] for question_id in question_ids)
-    if types["coding"] < MIN_CODING_QUESTIONS:
-        raise ValueError(f"gold set covers {types['coding']} coding questions, needs {MIN_CODING_QUESTIONS}")
-    for required in REQUIRED_TYPES:
-        if types[required] < 1:
-            raise ValueError(f"gold set covers no {required} question")
+    if types["coding"] < rules.min_coding_questions:
+        raise ValueError(f"gold set covers {types['coding']} coding questions, needs {rules.min_coding_questions}")
+    if rules.min_required_types >= len(rules.required_types):
+        for required in rules.required_types:
+            if types[required] < 1:
+                raise ValueError(f"gold set covers no {required} question")
+    else:
+        covered = [required for required in rules.required_types if types[required] >= 1]
+        if len(covered) < rules.min_required_types:
+            raise ValueError(
+                f"gold set covers question types {covered}, needs {rules.min_required_types} of {list(rules.required_types)}"
+            )
 
     kinds = Counter(item.kind for item in items)
-    thin = sorted(kind for kind in KIND_RANGES if kinds[kind] < MIN_PER_KIND)
+    thin = sorted(kind for kind, minimum in rules.min_per_kind.items() if kinds[kind] < minimum)
     if thin:
-        raise ValueError(f"gold set has fewer than {MIN_PER_KIND} items of kinds {thin}")
+        minimums = {rules.min_per_kind[kind] for kind in thin}
+        if len(minimums) == 1:
+            raise ValueError(f"gold set has fewer than {minimums.pop()} items of kinds {thin}")
+        needs = ", ".join(f"{kind} {rules.min_per_kind[kind]}" for kind in thin)
+        raise ValueError(f"gold set has too few items of kinds {thin} (needs {needs})")
 
     holdout = [item for item in items if item.split == "holdout"]
     share = len(holdout) / len(items)
-    if not HOLDOUT_SHARE[0] <= share <= HOLDOUT_SHARE[1]:
-        raise ValueError(f"gold set holdout share is {share:.0%}, needs 30-40%")
-    missing = sorted(set(KIND_RANGES) - {item.kind for item in holdout})
+    low, high = rules.holdout_share
+    if not low <= share <= high:
+        raise ValueError(f"gold set holdout share is {share:.0%}, needs {round(low * 100)}-{round(high * 100)}%")
+    missing = sorted(set(rules.holdout_kinds) - {item.kind for item in holdout})
     if missing:
         raise ValueError(f"gold set holdout lacks kinds {missing}")
 
 
-def load_gold_set(path: Path = GOLD_PATH) -> list[GoldItem]:
-    """Load and validate the gold set. Any broken rule raises ValueError."""
+def load_gold_set(path: Path = GOLD_PATH, rules: GoldSetRules = MAIN_RULES) -> list[GoldItem]:
+    """Load and validate a gold set against ``rules``. Any broken rule raises ValueError."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -180,8 +257,13 @@ def load_gold_set(path: Path = GOLD_PATH) -> list[GoldItem]:
             raise ValueError(f"gold item {label!r}: {exc}") from exc
         _check_item(item, bank)
         items.append(item)
-    _check_set(items, bank)
+    _check_set(items, bank, rules)
     return items
+
+
+def load_hard_gold_set() -> list[GoldItem]:
+    """The hard gold set (answers aimed at known grader traps), validated by HARD_RULES."""
+    return load_gold_set(HARD_GOLD_PATH, HARD_RULES)
 
 
 # --- Measuring harness --------------------------------------------------------------------
@@ -744,15 +826,16 @@ def _excerpt(text: str, limit: int = 110) -> str:
     return flat if len(flat) <= limit else flat[: limit - 3].rstrip() + "..."
 
 
-def ranges_review_sheet(items: list[GoldItem]) -> str:
+def ranges_review_sheet(items: list[GoldItem], source: Path = GOLD_PATH) -> str:
     """A table of every gold item's question, kind, answer excerpt and range, for the owner to check."""
     bank = bank_by_id()
+    source_name = f"backend/tests/grading_eval/{Path(source).name}"
     lines = [
         "# Gold answer ranges: review sheet",
         "",
         "Each row is one labelled answer and the range its per-question AI score should land in. "
         "Ranges sit inside the kind defaults and are never widened to make a run pass. "
-        "Source: `backend/tests/grading_eval/gold_answers.json`.",
+        f"Source: `{source_name}`.",
         "",
         "| Question | Item | Kind | Split | Answer excerpt | Range |",
         "|---|---|---|---|---|---|",

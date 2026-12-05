@@ -1,5 +1,5 @@
 from app.schemas.evaluation import AICompactQuestionEvaluation
-from app.services.evaluation_service import apply_deterministic_score_caps
+from app.services.evaluation_service import apply_deterministic_score_caps, grade_answer_from_batch
 from tests.test_evaluations import cap_test_answer, cap_test_evaluation
 
 QUESTION = "Explain how database indexing speeds up query lookups on large tables."
@@ -22,6 +22,34 @@ def caps(metadata):
 def test_model_off_topic_flag_caps() -> None:
     compact = AICompactQuestionEvaluation(generic_answer_flags=["off_topic"])
     evaluation, metadata = apply_deterministic_score_caps(answer_for(ONE_SHARED), cap_test_evaluation(), compact)
+
+    assert evaluation.technical_accuracy <= 60
+    assert caps(metadata)["answer_does_not_directly_address_question"] == 60
+
+
+def test_off_topic_flag_ignored_for_mcq() -> None:
+    answer = answer_for(
+        "A B-tree index lets the database engine locate matching rows without scanning the whole table."
+    )
+    answer.ai_evaluation = {
+        "objective_result": {
+            "objective_question": True,
+            "score": 100,
+            "is_correct": True,
+            "selected_option_text": "B-tree index",
+        }
+    }
+    compact = AICompactQuestionEvaluation(score=100, generic_answer_flags=["off_topic"])
+    _, evaluation, metadata = grade_answer_from_batch(answer, compact)
+
+    assert evaluation.technical_accuracy == 100
+    assert "answer_does_not_directly_address_question" not in caps(metadata)
+
+
+def test_off_topic_flag_matches_case_insensitively() -> None:
+    compact = AICompactQuestionEvaluation(generic_answer_flags=[" Off_Topic "])
+    answer = answer_for(LONG_UNRELATED + " We tuned database lookups on one table.")
+    evaluation, metadata = apply_deterministic_score_caps(answer, cap_test_evaluation(), compact)
 
     assert evaluation.technical_accuracy <= 60
     assert caps(metadata)["answer_does_not_directly_address_question"] == 60

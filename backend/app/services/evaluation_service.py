@@ -542,7 +542,11 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
     word_count = len(answer_tokens(answer_text))
     applied: list[dict] = []
     flags: list[str] = list((compact.generic_answer_flags if compact is not None else None) or [])
-    model_flags = set(flags)
+    # Normalise so a casing/whitespace slip still matches; the model's off_topic flag never caps an
+    # objective (MCQ) answer, whose score comes from the option checked, not from the text.
+    model_flags = {str(flag).strip().lower() for flag in flags}
+    if objective_result_for(answer) is not None:
+        model_flags.discard("off_topic")
     evidence_found: list[str] = list((compact.evidence_found if compact is not None else None) or [])
     is_coding_question = str(getattr(answer.assessment_question, "question_type", "") or "").lower() == "coding"
 

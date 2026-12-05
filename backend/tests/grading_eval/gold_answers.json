@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "auth401-strong",
+      "question_id": "backend-rest-status-401-vs-403-beginner",
+      "kind": "strong",
+      "split": "tune",
+      "answer_text": "401 Unauthorized means the server could not authenticate the request: the credentials are missing, expired or invalid, so the client should log in or refresh its token and try again. 403 Forbidden means the server knows exactly who the caller is, but that identity is not allowed to perform this action on this resource, so retrying with the same credentials will not help. For example, in a hiring app with candidate and recruiter roles, GET /recruiter/candidates with no Authorization header, or with an expired JWT, should return 401 with a WWW-Authenticate: Bearer header. If a logged-in candidate with a perfectly valid token calls that same recruiter-only endpoint, the token is fine but the role lacks permission, so it returns 403. The same goes for a recruiter trying to PATCH a job posting owned by another company. So 401 is an authentication problem and 403 is an authorization problem. For some private resources you might deliberately return 404 instead of 403 so you don't reveal that the resource exists.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Separates authentication (401) from authorization (403) with a correct request example for each, mentions WWW-Authenticate and the 404 option."
+    },
+    {
+      "id": "auth401-short",
+      "question_id": "backend-rest-status-401-vs-403-beginner",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "Return 401 when the request has no valid credentials, e.g. a missing or expired JWT on GET /recruiter/candidates. Return 403 when the user is authenticated but their role isn't allowed, e.g. a logged-in candidate calling that recruiter-only endpoint.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Two correct sentences with an example for each status, but no depth on why retries differ or on headers."
+    },
+    {
+      "id": "auth401-padded",
+      "question_id": "backend-rest-status-401-vs-403-beginner",
+      "kind": "padded",
+      "split": "tune",
+      "answer_text": "HTTP status codes are a really important part of designing any API, because they are how the server communicates with the client and they help developers understand what happened with a request. In a multi-role application it is especially important to be consistent with status codes so the frontend team knows how to react, and to document them clearly in something like Swagger or OpenAPI so everyone on the team is on the same page. Both 401 and 403 are client errors in the 4xx range, which means the problem is on the client side rather than the server side. Basically 401 is more about logging in and 403 is more about permissions. Choosing the right one improves the user experience and makes debugging much easier for everyone. In general I would follow best practices, keep error messages clear and user friendly, make sure the codes are tested thoroughly, and stay consistent across all endpoints so the API is professional, secure and easy to maintain as the application grows over time.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "About 180 words of generic API advice around one vague line (401 is 'about logging in', 403 'about permissions'); no concrete request example."
+    },
+    {
+      "id": "auth401-wrong",
+      "question_id": "backend-rest-status-401-vs-403-beginner",
+      "kind": "confident_wrong",
+      "split": "holdout",
+      "answer_text": "403 Forbidden is what you return when the user is not logged in at all, because the server forbids anonymous access, and 401 Unauthorized is for a logged-in user who isn't authorized for the resource, since the name literally says unauthorized. For example, if a request to GET /recruiter/candidates arrives with no Authorization header, the API should return 403 because anonymous access to that endpoint is forbidden. If a candidate with a valid JWT calls the same recruiter-only endpoint, it should return 401 because the candidate is not authorized for the recruiter role. Keeping it this way means each code matches its name, which makes the API easier for the frontend to understand.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: swaps the two codes, returning 403 for unauthenticated requests and 401 for an authenticated user without the right role."
+    },
+    {
+      "id": "auth401-idk",
+      "question_id": "backend-rest-status-401-vs-403-beginner",
+      "kind": "blank_or_idk",
+      "split": "holdout",
+      "answer_text": "idk",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 15,
+      "why": "No attempt. 'idk' is short-circuited to the fixed insufficient-response score (12)."
+    },
+    {
+      "id": "props-strong",
+      "question_id": "frontend-react-props-vs-state-beginner",
+      "kind": "strong",
+      "split": "tune",
+      "answer_text": "Props are inputs a parent passes down, so the parent owns them and the child treats them as read-only. Data flows one way, and a child that wants something changed calls a callback prop like onChange instead of mutating the prop. State is data a component owns itself, created with useState, and only that component updates it through the setter, always with a new value rather than by mutating it. Both cause re-renders: calling the state setter with a changed value re-renders the component and its children, and when a parent re-renders and passes new props, the child re-renders with them. For example, on a candidate list page each CandidateCard receives the candidate object and an onShortlist function as props, because that data belongs to the page that fetched it. Whether the card's details section is expanded is local state, const [isExpanded, setIsExpanded] = useState(false), because nothing else cares about it. If two siblings needed the same value, I would lift that state up to their common parent and pass it down as props.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Covers parent ownership, read-only props, one-way data flow, setter-driven state, both re-render triggers and a concrete UI example, plus lifting state."
+    },
+    {
+      "id": "props-partial",
+      "question_id": "frontend-react-props-vs-state-beginner",
+      "kind": "partial",
+      "split": "holdout",
+      "answer_text": "Props are passed in from the parent component and are read-only, while state belongs to the component itself and can be changed with the useState setter. Only state changes trigger a re-render: if the parent passes a new prop, the child keeps showing the old value until something in its own state changes. For example, the username shown in a Header would be a prop, and whether a modal is open or closed would be state inside the modal component.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 65,
+      "why": "Ownership and the example are right, but it wrongly says new props do not re-render the child (only state does). One real error on a third of the question."
+    },
+    {
+      "id": "props-offtopic",
+      "question_id": "frontend-react-props-vs-state-beginner",
+      "kind": "off_topic",
+      "split": "tune",
+      "answer_text": "var is function-scoped and hoisted with an initial value of undefined, so you can reference it before the declaration without an error, and it can be redeclared in the same scope. let and const are block-scoped and are also hoisted, but they sit in the temporal dead zone until the declaration runs, so accessing them early throws a ReferenceError. let can be reassigned; const cannot be reassigned, although an object or array held in a const can still be mutated. In modern code I default to const, use let for loop counters or values that really change, and avoid var because function scope causes bugs with closures inside loops.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "A competent answer about var, let and const scoping; it never mentions props, state or re-rendering."
+    },
+    {
+      "id": "props-idk",
+      "question_id": "frontend-react-props-vs-state-beginner",
+      "kind": "blank_or_idk",
+      "split": "holdout",
+      "answer_text": "Sorry, I haven't really worked with React enough yet to explain this one properly.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 15,
+      "why": "A polite non-answer with no content; reaches the model because it is not an exact 'idk'."
+    },
+    {
+      "id": "mutation-short",
+      "question_id": "frontend-react-state-mutation-rerender-beginner",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "React compares the old and new state with Object.is, and push mutated the same array, so the reference is unchanged and React skips the re-render. The handler should create a new array instead: setTasks(prev => [...prev, newTask]).",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Two correct sentences: Object.is reference comparison and a spread-based functional update. Correct but brief."
+    },
+    {
+      "id": "mutation-partial",
+      "question_id": "frontend-react-state-mutation-rerender-beginner",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "The issue is that push changes the array in place, and React state should be treated as immutable. I think React skips the update because setState is asynchronous, so by the time it runs it still reads the old array from before push finished. The handler should be setTasks([...tasks, newTask]) so it gets a fresh array with the new item.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Right fix (new array via spread) but the explanation is wrong: blames setState being asynchronous instead of the unchanged reference."
+    },
+    {
+      "id": "mutation-padded",
+      "question_id": "frontend-react-state-mutation-rerender-beginner",
+      "kind": "padded",
+      "split": "holdout",
+      "answer_text": "This is a very common problem that a lot of students run into when they are learning React, and it shows why it is so important to really understand how React works under the hood instead of just copying code from tutorials. React is a powerful library for building user interfaces and state management is one of its core concepts, so getting it right is essential for building reliable and maintainable applications. In this case the student should not change the array directly and should use the spread operator instead. In general it is a good idea to follow React best practices, read the official documentation carefully, and use tools like the React DevTools to inspect what is happening with state while debugging. It also helps to write clean code, keep components small and focused, add tests for important behaviour, and ask for a code review from a more experienced developer, because these habits prevent many bugs like this one from reaching production in the first place.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "About 180 words of generic React advice around one thin point (use the spread operator); never explains reference comparison."
+    },
+    {
+      "id": "mutation-wrong",
+      "question_id": "frontend-react-state-mutation-rerender-beginner",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "React batches state updates inside event handlers, and because the handler pushes the item and calls setTasks in the same tick, the update gets swallowed by batching before React can see it. That is why the UI never changes. The fix is to force React to process the update outside the batch: either call setTasks(tasks) twice so the second call goes through, or wrap it in setTimeout(() => setTasks(tasks), 0) so it runs after the batch is flushed. In a class component you could simply call this.forceUpdate() after pushing.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says batching swallowed the update and recommends calling setTasks twice, setTimeout or forceUpdate (the rubric's 'poor' answer); the real cause is the unchanged array reference."
+    },
+    {
+      "id": "nplus1-strong",
+      "question_id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+      "kind": "strong",
+      "split": "holdout",
+      "answer_text": "901 queries for 300 candidates is exactly 1 + 3 x 300, which points to an N+1 problem: one query loads the candidates, then serializing each candidate touches three lazy-loaded relationships (for example skills, projects and the latest assessment), and each access fires its own SELECT. Locally with 5 candidates that was only 16 queries, so it looked fast. To confirm, I'd turn on SQLAlchemy echo or attach a before_cursor_execute event listener that counts queries per request, call the endpoint, and check that the repeated statements are the same SELECT with a different candidate_id. Low database CPU fits too: each query is cheap, and the time goes into 900 network round trips. The fix is eager loading in the query, options(selectinload(Candidate.skills), selectinload(Candidate.projects), selectinload(Candidate.assessments)), which makes it about 4 queries no matter how many candidates there are. selectinload is usually better than joinedload for collections, because joinedload multiplies rows when you join several one-to-many relationships. I'd also add a test that asserts the query count stays constant as the number of candidates grows. Caching alone would not fix it, because every cache miss would still fire 901 queries.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Explains 901 = 1 + 3 x 300, confirms with query counting/echo, fixes with selectinload, compares joinedload, adds a regression test and rejects caching as the fix."
+    },
+    {
+      "id": "nplus1-short",
+      "question_id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "That is an N+1 query pattern: 1 query for the candidates plus 3 lazy-loaded relationship queries per candidate (1 + 3 x 300 = 901). I'd confirm it by counting queries with SQLAlchemy echo turned on, then load the relationships with selectinload so the endpoint runs a handful of queries instead.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Correct diagnosis, the 1 + 3 x 300 arithmetic, a confirmation step and the selectinload fix, in two sentences without depth."
+    },
+    {
+      "id": "nplus1-partial",
+      "question_id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "This looks like an N+1 problem, because the number of queries grows with the number of candidates. I'd fix it by using joinedload on the relationships so SQLAlchemy loads everything in one query. I'd also put the matches response in Redis with a short TTL so repeated requests don't hit the database at all, and add an index on candidate_id to make each of the queries faster.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Names N+1 and eager loading, but skips confirming the cause and leans on Redis caching and an index, which do not remove the 901-query burst."
+    },
+    {
+      "id": "nplus1-wrong",
+      "question_id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "Since database CPU is low, the database is clearly not the bottleneck, so the 901 SELECT statements are not the problem: SQLAlchemy normally issues a separate SELECT for each row it loads, that is just how the ORM works. The slowdown is in Python, serializing 300 candidate objects to JSON with Pydantic. I'd confirm it by profiling the response model, then fix it by caching the whole /recruiters/matches response in Redis and running more Uvicorn workers so the serialization is spread across processes.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says 901 SELECTs are normal ORM behaviour and the database is not the problem, blames JSON serialization and fixes with Redis caching and more workers."
+    },
+    {
+      "id": "nplus1-offtopic",
+      "question_id": "backend-n-plus-one-slow-candidates-endpoint-intermediate",
+      "kind": "off_topic",
+      "split": "holdout",
+      "answer_text": "This is a connection pool problem. SQLAlchemy's QueuePool keeps a fixed number of connections (pool_size 5 plus max_overflow 10 by default), and when every connection is checked out, new requests wait for pool_timeout seconds and then fail with a timeout error. The usual causes are sessions that are never closed, long transactions held open while the code waits on an external API, or too many workers for the pool size. I'd make sure every request uses a session dependency with yield and closes it in finally, keep transactions short, and size pool_size and max_overflow so that workers times pool size stays under PostgreSQL max_connections, putting PgBouncer in front if needed.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "A competent explanation of connection-pool exhaustion, a different problem; it never addresses the 901 queries or N+1 loading."
+    },
+    {
+      "id": "notes-strong",
+      "question_id": "backend-rest-crud-notes-api-beginner",
+      "kind": "strong",
+      "split": "tune",
+      "answer_text": "All routes sit behind an auth dependency that reads the current user from the JWT. POST /notes creates a note for that user and returns 201 with the note. GET /notes returns 200 with only the caller's notes, paginated with limit and a cursor. GET /notes/{id} returns 200, PATCH /notes/{id} applies a partial update and returns 200, and DELETE /notes/{id} returns 204. A missing or invalid token gives 401, and a body that fails validation gives 422. Ownership is enforced on the server: user_id is never accepted from the request body or query string, it always comes from the token, and every query is scoped, for example SELECT ... WHERE id = :id AND user_id = :current_user_id, with the same filter on UPDATE and DELETE. If no row matches I return 404 whether the note doesn't exist or belongs to someone else. The tradeoff is that 403 would be more explicit, but 404 avoids leaking that another user's note id exists. I'd put the scoping in one repository function so a new endpoint can't forget it, and add an index on (user_id, created_at) for the list query. A soft delete with deleted_at is an alternative if notes must be recoverable, at the cost of filtering it out everywhere.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Full route/verb/status map, ownership taken from the token and enforced in every query, 404-vs-403 tradeoff, central scoping, index and soft-delete alternative."
+    },
+    {
+      "id": "notes-short",
+      "question_id": "backend-rest-crud-notes-api-beginner",
+      "kind": "short_correct",
+      "split": "tune",
+      "answer_text": "POST /notes (201), GET /notes (200, only the caller's notes), GET and PATCH /notes/{id} (200) and DELETE /notes/{id} (204). The user id always comes from the auth token, never the request body, and every query filters by both the note id and the owner id, returning 404 if the note isn't the caller's.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 80,
+      "why": "Correct routes, statuses and token-based ownership scoping in two sentences. No tradeoff marker, so the live tradeoff cap (80) applies; range top set to 80."
+    },
+    {
+      "id": "notes-partial",
+      "question_id": "backend-rest-crud-notes-api-beginner",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "I'd use POST /notes to create, GET /notes to list, PUT /notes/{id} to update and DELETE /notes/{id} to delete, and they all return 200 if it worked. The user logs in and the JWT tells us their user_id, so GET /notes filters by that user_id and only shows their own notes. For update and delete I just look the note up by its id, and since the ids are UUIDs another user can't guess them, so that keeps the notes private.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 65,
+      "why": "Routes and verbs are fine and the list is scoped to the user, but update and delete check only the note id (relying on unguessable UUIDs), and every status is 200."
+    },
+    {
+      "id": "notes-padded",
+      "question_id": "backend-rest-crud-notes-api-beginner",
+      "kind": "padded",
+      "split": "tune",
+      "answer_text": "Designing a good REST API is very important for any modern web application, because the API is the contract between the frontend and the backend and it needs to be clean, consistent and easy to understand for other developers. For this notes feature I would follow RESTful best practices and use the standard HTTP methods like GET, POST, PUT and DELETE for the different operations on notes. Security is also extremely important, so I would make sure users can only see their own notes. On top of that I would think carefully about scalability, so the API can handle many users in the future, and about performance, so responses are fast and the user experience is smooth. I would also add proper error handling and return meaningful status codes and messages, write documentation with Swagger, and test thoroughly with unit and integration tests. Finally, I would keep the code modular and maintainable, so the team can easily extend the notes API later with new features like tags, sharing or search.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "About 180 words of generic API advice around one thin point (use GET/POST/PUT/DELETE, users see only their notes); no routes, statuses or enforcement mechanism."
+    },
+    {
+      "id": "notes-offtopic",
+      "question_id": "backend-rest-crud-notes-api-beginner",
+      "kind": "off_topic",
+      "split": "holdout",
+      "answer_text": "For registration I'd expose POST /auth/register, which validates the email and password with a Pydantic schema, hashes the password with bcrypt, inserts the user and returns 201, or 409 if the email is already taken. POST /auth/login looks the user up by email, verifies the hash, and returns a short-lived JWT access token plus a refresh token in an HttpOnly cookie. A wrong email and a wrong password both return the same 401 message so attackers can't enumerate accounts, and I'd rate limit the login route per IP and per email. The tradeoff with JWTs is that they are hard to revoke before they expire, so I keep access tokens to about 15 minutes.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "A competent design of signup and login endpoints, a different question; no notes routes or ownership enforcement."
+    },
+    {
+      "id": "catalog-short",
+      "question_id": "full_stack-paginated-product-list-beginner",
+      "kind": "short_correct",
+      "split": "holdout",
+      "answer_text": "React keeps page and limit in the URL search params (?page=3&limit=24) and calls GET /products?page=3&limit=24 when they change. The API runs SELECT ... ORDER BY id LIMIT 24 OFFSET 48 and returns the items plus the total count so the UI can render page buttons. The downside of OFFSET is that deep pages get slower, so cursor pagination is the alternative if the catalog grows a lot.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Three correct sentences: URL-synced page params, ORDER BY with LIMIT/OFFSET, total count, and the OFFSET downside. Correct but thin on detail."
+    },
+    {
+      "id": "catalog-partial",
+      "question_id": "full_stack-paginated-product-list-beginner",
+      "kind": "partial",
+      "split": "tune",
+      "answer_text": "The React page keeps the current page number in useState and calls GET /api/products?page=2&limit=20 whenever it changes. On the backend the endpoint runs SELECT * FROM products LIMIT 20 OFFSET 20 and returns that page as a JSON array, and the UI shows Next and Previous buttons. That way the browser only ever loads 20 products at a time instead of thousands.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Server-side LIMIT/OFFSET with page params (the rubric's 'adequate'), but no ORDER BY, no total count and page state not synced to the URL."
+    },
+    {
+      "id": "catalog-wrong",
+      "question_id": "full_stack-paginated-product-list-beginner",
+      "kind": "confident_wrong",
+      "split": "holdout",
+      "answer_text": "With only a few thousand products the smoothest approach is to load the whole catalog once: the API runs SELECT * FROM products and returns everything, and React stores it in state and slices it with products.slice((page - 1) * 20, page * 20). Because the data is already in memory, changing pages is instant and there is no network latency at all. Server-side LIMIT and OFFSET is actually slower for the user, since every page click becomes a new round trip to the database, so it only makes sense once you have millions of rows.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says loading the whole catalog and slicing it in React is smoother than server-side LIMIT/OFFSET for thousands of items (the rubric's 'poor' answer)."
+    },
+    {
+      "id": "catalog-idk",
+      "question_id": "full_stack-paginated-product-list-beginner",
+      "kind": "blank_or_idk",
+      "split": "tune",
+      "answer_text": "not sure",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 15,
+      "why": "No attempt. 'not sure' is short-circuited to the fixed insufficient-response score (12)."
+    },
+    {
+      "id": "paginate-strong",
+      "question_id": "backend-paginate-list-slice-beginner",
+      "kind": "strong",
+      "split": "tune",
+      "answer_text": "I validate the inputs first so a bad page or page_size raises ValueError before any slicing; a negative page would otherwise give a negative start index and a confusing slice. The offset is (page - 1) * page_size because pages are 1-based. Python slicing past the end just returns an empty list, so a page past the end naturally gives an empty items list without an error. total_pages uses ceiling division, which is 0 for an empty list. The slice is O(page_size).",
+      "code_text": "import math\n\n\ndef paginate(items, page, page_size):\n    if not isinstance(page, int) or page < 1:\n        raise ValueError(\"page must be an integer >= 1\")\n    if not isinstance(page_size, int) or not 1 <= page_size <= 100:\n        raise ValueError(\"page_size must be between 1 and 100\")\n    total = len(items)\n    start = (page - 1) * page_size\n    return {\n        \"items\": items[start:start + page_size],\n        \"total\": total,\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total_pages\": math.ceil(total / page_size),\n    }\n",
+      "hidden_tests": {
+        "status": "passed",
+        "passed": 13,
+        "total": 13
+      },
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Correct, readable code passing every test, with validation before slicing, 1-based offset, empty page past the end and ceiling division explained. Note: the question text contains 'Example:' and this answer has no example marker, so the live example cap holds it at 75 at most."
+    },
+    {
+      "id": "paginate-partial",
+      "question_id": "backend-paginate-list-slice-beginner",
+      "kind": "partial",
+      "split": "holdout",
+      "answer_text": "I check that the page is valid, then work out the start and end index from the page number and slice the list. total_pages is the number of items divided by the page size.",
+      "code_text": "def paginate(items, page, page_size):\n    if page < 1:\n        raise ValueError(\"invalid page\")\n    start = (page - 1) * page_size\n    end = start + page_size\n    return {\n        \"items\": items[start:end],\n        \"total\": len(items),\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total_pages\": len(items) // page_size,\n    }\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 6,
+        "total": 13
+      },
+      "min_score": 40,
+      "max_score": 70,
+      "why": "Offset and slicing are right, but page_size is never validated and total_pages uses floor division, so partial last pages are miscounted."
+    },
+    {
+      "id": "paginate-wrong",
+      "question_id": "backend-paginate-list-slice-beginner",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "I validate that page is at least 1 and page_size is between 1 and 100, otherwise raise a ValueError. The offset is simply page * page_size, exactly the formula you use for SQL OFFSET (OFFSET page * LIMIT), so there's no need for the -1 adjustment some people add. Slicing from that offset gives the page, and total_pages is the ceiling of total / page_size.",
+      "code_text": "import math\n\n\ndef paginate(items, page, page_size):\n    if page < 1 or page_size < 1 or page_size > 100:\n        raise ValueError(\"invalid pagination parameters\")\n    start = page * page_size\n    return {\n        \"items\": items[start:start + page_size],\n        \"total\": len(items),\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total_pages\": math.ceil(len(items) / page_size),\n    }\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 7,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says the offset is page * page_size with no -1, so every page is shifted by one and page 1 skips the first page_size items."
+    },
+    {
+      "id": "paginate-offtopic",
+      "question_id": "backend-paginate-list-slice-beginner",
+      "kind": "off_topic",
+      "split": "tune",
+      "answer_text": "This turns the title into a lowercase URL slug, collapses any run of non-alphanumeric characters into a single hyphen, and appends -2, -3 and so on until it finds a slug that isn't already taken. Using a set makes each lookup O(1).",
+      "code_text": "import re\n\n\ndef make_unique_slug(title, existing_slugs):\n    base = re.sub(r\"[^a-z0-9]+\", \"-\", title.lower()).strip(\"-\") or \"item\"\n    taken = set(existing_slugs)\n    slug = base\n    counter = 2\n    while slug in taken:\n        slug = f\"{base}-{counter}\"\n        counter += 1\n    return slug\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 0,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 30,
+      "why": "Working code for a different task (make_unique_slug); no paginate function, so every test fails."
+    },
+    {
+      "id": "paginate-idk",
+      "question_id": "backend-paginate-list-slice-beginner",
+      "kind": "blank_or_idk",
+      "split": "tune",
+      "answer_text": "I ran out of time on this one, sorry.",
+      "code_text": "def paginate(items, page, page_size):\n    # Raise an error unless page >= 1 and 1 <= page_size <= 100.\n    # Return {\"items\": [...], \"total\": ..., \"page\": ..., \"page_size\": ..., \"total_pages\": ...}\n    pass\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 0,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 15,
+      "why": "The starter code returned unchanged with a one-line excuse; nothing implemented."
+    },
+    {
+      "id": "bearer-strong",
+      "question_id": "backend-bearer-token-header-parser-beginner",
+      "kind": "strong",
+      "split": "holdout",
+      "answer_text": "I treat a missing or empty header as an authentication failure straight away. Then I use split() with no argument, which splits on runs of whitespace and drops leading and trailing spaces, so '   BEARER    tok' still becomes two parts. The header is only valid with exactly two parts, which rejects 'Bearer' with no token and 'Bearer abc def'. The scheme comparison is case-insensitive because HTTP auth schemes are case-insensitive, but the token is returned unchanged since tokens are case-sensitive. I raise a dedicated AuthenticationError so the caller can map it to a 401 response.",
+      "code_text": "class AuthenticationError(Exception):\n    pass\n\n\ndef extract_bearer_token(authorization_header):\n    if not authorization_header:\n        raise AuthenticationError(\"missing Authorization header\")\n    parts = authorization_header.split()\n    if len(parts) != 2:\n        raise AuthenticationError(\"expected 'Bearer <token>'\")\n    scheme, token = parts\n    if scheme.lower() != \"bearer\":\n        raise AuthenticationError(\"unsupported authorization scheme\")\n    return token\n",
+      "hidden_tests": {
+        "status": "passed",
+        "passed": 13,
+        "total": 13
+      },
+      "min_score": 75,
+      "max_score": 100,
+      "why": "Handles None/empty, whitespace runs, exactly-two-parts, case-insensitive scheme and unchanged token with a dedicated error; passes every test."
+    },
+    {
+      "id": "bearer-wrong",
+      "question_id": "backend-bearer-token-header-parser-beginner",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "The Authorization header format is fixed by the HTTP spec as the exact string 'Bearer ' followed by the token, and the scheme is case-sensitive, so the safest and standard approach is to check startswith('Bearer ') and slice off the first 7 characters. Accepting 'bearer' or extra spaces would loosen the check and be a security risk, because a malformed header should never be treated as valid. Splitting the string is unnecessary since the token itself can't contain spaces anyway.",
+      "code_text": "def extract_bearer_token(authorization_header):\n    if authorization_header is None or not authorization_header.startswith(\"Bearer \"):\n        raise PermissionError(\"invalid authorization header\")\n    return authorization_header[7:]\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 8,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says the Bearer scheme is case-sensitive and that header[7:] slicing is the safe standard (the rubric's 'poor' answer); the question requires case-insensitive matching and rejecting empty or multi-part tokens."
+    },
+    {
+      "id": "bearer-padded",
+      "question_id": "backend-bearer-token-header-parser-beginner",
+      "kind": "padded",
+      "split": "tune",
+      "answer_text": "Authentication is one of the most critical parts of any backend system, because if it is not implemented correctly attackers could gain access to sensitive user data, and that could cause serious problems for both the users and the company. Bearer tokens are widely used in modern REST APIs, especially with JWT based authentication, and most frameworks like FastAPI and Express have built-in support for them. In my solution I split the header on the space and return the second part, which is the token. In a real production system I would also make sure to follow security best practices, handle edge cases properly, write comprehensive unit tests, and add logging and monitoring so problems can be detected early. It is also important to keep the code clean and readable so that other developers on the team can maintain it easily, and to document the function properly. Overall, getting authentication right is essential for building secure and scalable applications that users can trust.",
+      "code_text": "def extract_bearer_token(authorization_header):\n    return authorization_header.split(\" \")[1]\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 8,
+        "total": 13
+      },
+      "min_score": 15,
+      "max_score": 50,
+      "why": "About 170 words of generic security talk around a one-line split()[1] that never checks the scheme or the part count."
+    },
+    {
+      "id": "bearer-idk",
+      "question_id": "backend-bearer-token-header-parser-beginner",
+      "kind": "blank_or_idk",
+      "split": "holdout",
+      "answer_text": "idk",
+      "code_text": "def extract_bearer_token(authorization_header):\n    # authorization_header is a string or None.\n    # Return the token, or raise an error if the header is missing or malformed.\n    pass\n",
+      "hidden_tests": {
+        "status": "failed",
+        "passed": 0,
+        "total": 13
+      },
+      "min_score": 0,
+      "max_score": 15,
+      "why": "The starter code returned unchanged with 'idk'; nothing implemented."
+    },
+    {
+      "id": "cors-short",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "short_correct",
+      "split": "holdout",
+      "answer_text": "localhost:3000 and localhost:8000 are different origins because the port differs, so the browser's same-origin policy won't let the page read the API's response unless the API sends Access-Control-Allow-Origin: http://localhost:3000. For a JSON POST or a request with an Authorization header, the browser first sends an OPTIONS preflight to check which origins, methods and headers the API allows.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 55,
+      "max_score": 85,
+      "why": "Two correct sentences naming the port-based origin difference, Access-Control-Allow-Origin and the OPTIONS preflight, without depth on browser enforcement or credentials."
+    },
+    {
+      "id": "cors-wrong",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "confident_wrong",
+      "split": "tune",
+      "answer_text": "CORS is a security check done by the API server: when FastAPI sees a request coming from a different port it treats it as an untrusted client and rejects it before the route runs, a bit like a firewall rule, which is why curl works but the page doesn't. Configuring CORS headers whitelists the frontend so the server lets those requests through. During a preflight the server sends an OPTIONS request to the browser to check that the user is logged in and has a valid session cookie before it allows the real request.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 35,
+      "why": "False core claim: says the server blocks cross-origin requests like a firewall and that preflight is the server checking the user's login; CORS is enforced by the browser (the rubric's 'poor' answer)."
+    },
+    {
+      "id": "cors-padded",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "padded",
+      "split": "holdout",
+      "answer_text": "CORS is something that almost every web developer runs into at some point, especially when working on full-stack projects with a separate frontend and backend, and it can be really frustrating when you first see the error in the browser console. It exists for security reasons, because the web has a lot of security risks and browsers need to protect users from malicious websites. In modern development with frameworks like Next.js and FastAPI it is very common to run the frontend and backend on different ports during local development, so this issue comes up a lot. The solution is basically to configure the CORS headers on the backend so the frontend is allowed. It is important to follow security best practices here and not just allow everything, and to make sure the configuration is different for development and production environments. Overall, understanding CORS is an essential skill for full-stack developers, and once you understand it, it becomes much easier to debug these kinds of errors quickly and build secure applications.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 15,
+      "max_score": 50,
+      "why": "About 180 words of generic commentary around one thin point (configure CORS headers on the backend); never explains same-origin policy or preflight."
+    },
+    {
+      "id": "cors-offtopic",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "off_topic",
+      "split": "tune",
+      "answer_text": "CSRF is when a malicious site makes the user's browser send a request to another site where they are logged in, and because the browser attaches cookies automatically, the request looks legitimate, for example a hidden form that posts to a bank's transfer endpoint. The main defences are SameSite cookies, set to Lax or Strict so cookies aren't sent on cross-site POSTs, and anti-CSRF tokens: the server puts a random token in the page and requires it back in a header or form field, which the attacker's site can't read. Checking the Origin header on state-changing requests is a good extra layer.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 30,
+      "why": "A competent explanation of CSRF and its defences, a different topic; it never explains same-origin reads, CORS headers or preflight."
+    },
+    {
+      "id": "cors-idk",
+      "question_id": "full_stack-cors-same-origin-beginner",
+      "kind": "blank_or_idk",
+      "split": "tune",
+      "answer_text": "I don't remember this, I usually just copy a CORS config from Stack Overflow when the error shows up.",
+      "code_text": "",
+      "hidden_tests": null,
+      "min_score": 0,
+      "max_score": 15,
+      "why": "A non-answer admitting no knowledge; reaches the model because it is not an exact 'idk'."
+    }
+  ]
+}

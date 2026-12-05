@@ -1610,8 +1610,9 @@ export default function AIInterviewPage() {
     setIsSubmitting(true);
 
     try {
-      // Open no-face / multi-face / facing-away spells go into the queue before the last flush.
-      faceCheck.closeOpenSpells();
+      // Open no-face / multi-face / facing-away spells go into the queue before the last flush,
+      // and detection stops while the report is graded: the server takes no events after submit.
+      faceCheck.pause();
       await flushIntegrityEvents();
       await submitAssessmentForReport(backendSessionId);
       completeAssessment();
@@ -1623,6 +1624,8 @@ export default function AIInterviewPage() {
       if (canUseAssessmentDemoFallback(error)) {
         completeMockAssessment();
       } else {
+        // The candidate stays on the page: detection starts again with a new tracker.
+        faceCheck.resume();
         setBackendError(assessmentErrorMessage(error));
       }
     }

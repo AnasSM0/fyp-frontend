@@ -46,12 +46,13 @@ test.beforeEach(async () => {
 /**
  * Opens a new session in the interview page. `want` picks the first question shown:
  * "text" answers multiple-choice questions over the API until one with a text box
- * comes up; "coding" until a coding question that runs code (the split layout).
+ * comes up; "coding" until a coding question that runs code (the split layout);
+ * "none" answers every question, so the page offers "Finish Assessment".
  */
 async function startInterview(
   page: Page,
   request: APIRequestContext,
-  want: "any" | "text" | "coding" = "text"
+  want: "any" | "text" | "coding" | "none" = "text"
 ): Promise<{ sessionId: string; token: string }> {
   await demoLogin(page, "candidate");
   const token = await signInFreshCandidate(page, request, "integrity-e2e");
@@ -59,10 +60,10 @@ async function startInterview(
   const sessionId = detail.session.id;
   const done = (question: Question | null) =>
     !question ||
-    want === "any" ||
+    (want === "none" ? false : want === "any") ||
     (want === "text" && !question.objective_options?.length) ||
     (want === "coding" && question.execution_supported);
-  for (let step = 0; step < 15 && !done(detail.current_question); step++) {
+  for (let step = 0; step < 30 && !done(detail.current_question); step++) {
     const question = detail.current_question as Question;
     const option = question.objective_options?.[0];
     await apiCall(request, token, "POST", `/assessments/sessions/${sessionId}/answers`, {
@@ -74,7 +75,8 @@ async function startInterview(
     });
     detail = await apiCall<SessionDetail>(request, token, "GET", `/assessments/sessions/${sessionId}`);
   }
-  expect(done(detail.current_question) && detail.current_question, `no ${want} question came up`).toBeTruthy();
+  if (want === "none") expect(detail.current_question, "every question answered").toBeNull();
+  else expect(done(detail.current_question) && detail.current_question, `no ${want} question came up`).toBeTruthy();
   await page.goto(`/dashboard/student/interview?sessionId=${encodeURIComponent(sessionId)}`);
   return { sessionId, token };
 }
@@ -214,6 +216,7 @@ test("a camera that never answers does not block the interview", async ({ page, 
   expect(await cameraDenied(request, token, sessionId)).toEqual(["declined"]);
 });
 
+const FACE_NOTICE = "No face detected for a few seconds. This has been recorded.";
 const PASTE_NOTICE = "Pasting is disabled during the assessment.";
 const COPY_NOTICE = "Copying the question is disabled during the assessment.";
 const SENTINEL = "SENTINEL-clipboard-text-4711";
@@ -428,6 +431,112 @@ test.describe("with a fake camera", () => {
         await expect(consentDialog(page)).toHaveCount(0);
       }));
   }
+
+  test("detection pauses while the report is graded and resumes if the finish fails", ({ request }) =>
+    withFakeCamera(["camera"], async (page) => {
+      test.setTimeout(300_000);
+      // A live camera that shows no face: Chromium's fake device ends its track about 0.5 s after
+      // it starts, so a canvas stream stands in for it. Track stops are counted, to prove the
+      // camera is released once the finish succeeds.
+      await page.addInitScript(() => {
+        const state = window as Window & { __trackStops?: number };
+        state.__trackStops = 0;
+        navigator.mediaDevices.getUserMedia = async () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 320;
+          canvas.height = 240;
+          const context = canvas.getContext("2d")!;
+          const paint = () => {
+            context.fillStyle = "#808080";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+          };
+          paint();
+          const painter = window.setInterval(paint, 100);
+          const stream = canvas.captureStream(10);
+          for (const track of stream.getTracks()) {
+            const stop = track.stop.bind(track);
+            track.stop = () => {
+              state.__trackStops! += 1;
+              window.clearInterval(painter);
+              stop();
+            };
+          }
+          return stream;
+        };
+      });
+      const faceTypes = ["NO_FACE_DETECTED", "MULTIPLE_FACES_DETECTED", "FACE_AWAY", "CAMERA_DENIED"];
+      const { sessionId, token } = await startInterview(page, request, "none");
+      await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+      await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 60_000 });
+      const noFaceNotice = page.getByText(FACE_NOTICE);
+      await expect(noFaceNotice).toBeVisible({ timeout: 15_000 });
+      await expect(noFaceNotice).toHaveCount(0, { timeout: 10_000 });
+
+      // Hold the report request until the test has watched the page for a while, then fail it.
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      let submitStarted = false;
+      const submitRoute = "**/assessment/sessions/*/submit";
+      await page.route(submitRoute, async (route) => {
+        const req = route.request();
+        if (req.method() !== "POST") return route.continue();
+        submitStarted = true;
+        await held;
+        const origin = (await req.allHeaders())["origin"] ?? UI_BASE;
+        await route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": origin, "access-control-allow-credentials": "true" },
+          body: JSON.stringify({ detail: "held by the test" }),
+        });
+      });
+      // Face events posted once the report request has gone out (the server would refuse them).
+      const lateFaceBatches: string[] = [];
+      page.on("request", (req) => {
+        if (!submitStarted || !req.url().includes("/integrity/events/batch")) return;
+        const body = req.postData() ?? "";
+        if (faceTypes.some((type) => body.includes(type))) lateFaceBatches.push(body);
+      });
+      // Every notice text that shows from now on.
+      await page.evaluate(() => {
+        const state = window as Window & { __notices?: string[] };
+        state.__notices = [];
+        const seen = () => {
+          for (const region of document.querySelectorAll('[role="status"]')) {
+            const text = region.textContent ?? "";
+            if (text.includes("This has been recorded.")) state.__notices!.push(text);
+          }
+        };
+        new MutationObserver(seen).observe(document.body, { subtree: true, childList: true, characterData: true });
+      });
+      const notices = () => page.evaluate(() => (window as Window & { __notices?: string[] }).__notices ?? []);
+
+      await page.getByRole("button", { name: "Finish Assessment" }).click();
+      await expect.poll(() => submitStarted, { timeout: 30_000 }).toBe(true);
+      // The fake camera never shows a face: running detection would raise a notice within about 3 s.
+      await page.waitForTimeout(9_000);
+      expect(await notices(), "no notice while grading").toEqual([]);
+      expect(lateFaceBatches, "no face event while grading").toEqual([]);
+      const pausedNoFace = (await integrityEvents(request, token, sessionId)).filter((e) => e.event_type === "NO_FACE_DETECTED");
+      expect(pausedNoFace, "the open spell was recorded before the report request").toHaveLength(1);
+
+      // The finish fails and the candidate stays: detection starts again.
+      release();
+      await expect(page.getByText("Check your answer and try again.")).toBeVisible({ timeout: 15_000 });
+      await expect(noFaceNotice).toBeVisible({ timeout: 15_000 });
+      expect(await page.evaluate(() => (window as Window & { __trackStops?: number }).__trackStops)).toBe(0);
+
+      // A finish that succeeds leaves the page and releases the camera.
+      await page.unroute(submitRoute);
+      await page.getByRole("button", { name: "Finish Assessment" }).click();
+      await page.waitForURL(/\/dashboard\/student\/results/, { timeout: 120_000 });
+      await expect
+        .poll(() => page.evaluate(() => (window as Window & { __trackStops?: number }).__trackStops ?? 0))
+        .toBeGreaterThan(0);
+      const events = await integrityEvents(request, token, sessionId);
+      expect(events.filter((e) => e.event_type === "NO_FACE_DETECTED"), "one spell before each finish").toHaveLength(2);
+      expect(await cameraDenied(request, token, sessionId)).toEqual([]);
+    }));
 
   test("model failure records model_failed", ({ request }) => withFakeCamera(["camera"], async (page) => {
     await page.route("**/mediapipe/**", (route) => route.abort());

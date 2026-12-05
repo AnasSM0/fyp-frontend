@@ -27,7 +27,14 @@ export interface FaceCheck {
   videoRef: RefObject<HTMLVideoElement | null>;
   turnOn(): Promise<void>;
   decline(): void;
-  closeOpenSpells(): void;
+  /**
+   * Stops detection while the final report is graded: open spells are recorded, the
+   * detection loop and the tracker are dropped, the stream is kept. Nothing is recorded
+   * and no notice shows until `resume()`.
+   */
+  pause(): void;
+  /** Restarts detection with a new tracker (the finish failed and the candidate stays). */
+  resume(): void;
 }
 
 type RecordIntegrityEvent = (type: IntegrityEventType, details?: Record<string, unknown>, durationMs?: number) => void;
@@ -140,6 +147,10 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   // The attempt still waiting on getUserMedia or the model. Busy only while it is the current
   // attempt, so a decline during a start that never settles frees "Turn camera back on".
   const inFlightRef = useRef<number | null>(null);
+  // Set by pause() while the final report is graded: no detection, no event, no notice.
+  const pausedRef = useRef(false);
+  // A camera that went off while paused, recorded by resume() if the candidate stays.
+  const pendingOffRef = useRef<CameraOffReason | null>(null);
   const enabledRef = useRef(enabled);
   const recordRef = useRef(record);
   const flushRef = useRef(flush);
@@ -176,6 +187,11 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
 
   const goOff = useCallback(
     (reason: CameraOffReason) => {
+      // While paused nothing is recorded or shown; resume() records it if the candidate stays.
+      if (pausedRef.current) {
+        pendingOffRef.current = reason;
+        return;
+      }
       closeOpenSpells();
       stopCamera();
       recordRef.current("CAMERA_DENIED", { reason });
@@ -187,6 +203,7 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   );
 
   const detectOnce = useCallback(() => {
+    if (pausedRef.current) return;
     const video = videoRef.current;
     const detector = detectorRef.current;
     const tracker = trackerRef.current;
@@ -213,7 +230,7 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   }, [recordFlags]);
 
   const turnOn = useCallback(async () => {
-    if (!enabledRef.current || inFlightRef.current === attemptRef.current || streamRef.current) return;
+    if (!enabledRef.current || pausedRef.current || inFlightRef.current === attemptRef.current || streamRef.current) return;
     const attempt = ++attemptRef.current;
     inFlightRef.current = attempt;
     const current = () => attempt === attemptRef.current;
@@ -239,7 +256,6 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
           throw new CameraError("model_failed");
         }
       }
-      trackerRef.current = createFaceTracker();
       const track = stream.getVideoTracks()[0];
       track?.addEventListener("ended", () => {
         if (streamRef.current === stream) goOff("stopped");
@@ -248,7 +264,11 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
         videoRef.current.srcObject = stream;
         void videoRef.current.play().catch(() => {});
       }
-      timerRef.current = window.setInterval(detectOnce, DETECT_INTERVAL_MS);
+      // A start that settles while paused leaves the loop to resume().
+      if (!pausedRef.current) {
+        trackerRef.current = createFaceTracker();
+        timerRef.current = window.setInterval(detectOnce, DETECT_INTERVAL_MS);
+      }
       setCameraState("on");
     } catch (error) {
       if (!current()) return;
@@ -269,6 +289,38 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
     setStatus(null);
   }, [stopCamera]);
 
+  const pause = useCallback(() => {
+    if (pausedRef.current) return;
+    closeOpenSpells();
+    pausedRef.current = true;
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    trackerRef.current = null;
+  }, [closeOpenSpells]);
+
+  const resume = useCallback(() => {
+    if (!pausedRef.current) return;
+    pausedRef.current = false;
+    const pendingOff = pendingOffRef.current;
+    pendingOffRef.current = null;
+    if (pendingOff) {
+      goOff(pendingOff);
+      return;
+    }
+    const stream = streamRef.current;
+    if (!stream || !detectorRef.current) return;
+    if (stream.getVideoTracks().some((track) => track.readyState === "ended")) {
+      // The camera stopped during grading; the candidate is still here, so record it now.
+      goOff("stopped");
+      return;
+    }
+    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    trackerRef.current = createFaceTracker();
+    timerRef.current = window.setInterval(detectOnce, DETECT_INTERVAL_MS);
+  }, [detectOnce, goOff]);
+
   // The video element can mount after the stream arrives (or remount): attach it then.
   useEffect(() => {
     const video = videoRef.current;
@@ -282,6 +334,8 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   useEffect(() => {
     if (enabled) return;
     attemptRef.current += 1;
+    pausedRef.current = false;
+    pendingOffRef.current = null;
     stopCamera();
     setCameraState("consent");
     setStatus(null);
@@ -313,5 +367,5 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
     };
   }, [recordFlags, stopCamera]);
 
-  return { cameraState, status, videoRef, turnOn, decline, closeOpenSpells };
+  return { cameraState, status, videoRef, turnOn, decline, pause, resume };
 }

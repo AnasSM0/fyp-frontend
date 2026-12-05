@@ -284,12 +284,12 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   }, [enabled, stopCamera]);
 
   // A full page load (typing a URL, closing the tab) skips React's unmount, so open
-  // spells are closed and sent here, with keepalive so the request outlives the page.
+  // spells are closed and the queue is sent here, with keepalive so the request outlives the page.
   useEffect(() => {
     const onPageHide = () => {
       const tracker = trackerRef.current;
-      if (!tracker) return;
-      recordFlags(tracker.close(Date.now()));
+      if (tracker) recordFlags(tracker.close(Date.now()));
+      // Always flush: a queued "camera off" must not wait for a batch timer the page will not live to see.
       void flushRef.current({ keepalive: true });
     };
     window.addEventListener("pagehide", onPageHide);

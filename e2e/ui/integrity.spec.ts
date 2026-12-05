@@ -206,6 +206,41 @@ test.describe("with a fake camera", () => {
     expect(badBodies, "only JSON, never images, goes to the API").toEqual([]);
   }));
 
+  for (const width of [1440, 375]) {
+    test(`a stopped camera records stopped and can be turned back on at ${width}`, ({ request }) =>
+      withFakeCamera(["camera"], async (page) => {
+        await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
+        // Count camera requests: the fake device cannot be opened twice in one browser
+        // (NotFoundError), so "back on" is proven by a second request, not a second picture.
+        await page.addInitScript(() => {
+          const devices = navigator.mediaDevices;
+          const original = devices.getUserMedia.bind(devices);
+          (window as Window & { __cameraRequests?: number }).__cameraRequests = 0;
+          devices.getUserMedia = (constraints) => {
+            (window as Window & { __cameraRequests?: number }).__cameraRequests! += 1;
+            return original(constraints);
+          };
+        });
+        const cameraRequests = () => page.evaluate(() => (window as Window & { __cameraRequests?: number }).__cameraRequests);
+        const { sessionId, token } = await startInterview(page, request);
+        await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+        await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 60_000 });
+        // The device cannot be unplugged here: fire the track's own "ended" event instead.
+        await page.evaluate(() => {
+          const video = document.querySelector<HTMLVideoElement>('video[aria-label="Camera self-view"]');
+          (video?.srcObject as MediaStream).getVideoTracks()[0].dispatchEvent(new Event("ended"));
+        });
+        await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible();
+        await expect(page.getByText("Camera is off. This has been recorded.")).toBeVisible();
+        await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["stopped"]);
+        expect(await cameraRequests()).toBe(1);
+        // A real click (no force): nothing may sit on top of the button, at any width.
+        await selfView(page).getByRole("button", { name: "Turn camera back on" }).click({ timeout: 10_000 });
+        await expect.poll(cameraRequests).toBe(2);
+        await expect(consentDialog(page)).toHaveCount(0);
+      }));
+  }
+
   test("model failure records model_failed", ({ request }) => withFakeCamera(["camera"], async (page) => {
     await page.route("**/mediapipe/**", (route) => route.abort());
     const { sessionId, token } = await startInterview(page, request);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 const PROVIDERS = [
   { id: "", label: "Default (Backend Config)" },
@@ -16,6 +17,7 @@ const DEV_AI_PROVIDER_EXPLICIT_KEY = "dev_ai_provider_explicit";
 const DEV_AI_PROVIDER_BACKEND_DEFAULT_KEY = "dev_ai_provider_backend_default";
 
 export function ProviderSwitcher() {
+  const pathname = usePathname();
   const [active, setActive] = useState("");
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -33,7 +35,9 @@ export function ProviderSwitcher() {
     setActive(nextProvider);
   }, []);
 
-  if (!mounted) return null;
+  // The interview's bottom-right corner holds the camera self-view and its
+  // "Turn camera back on" button; this fixed chip would sit on top of them.
+  if (!mounted || pathname === "/dashboard/student/interview") return null;
 
   const handleChange = (id: string) => {
     setActive(id);

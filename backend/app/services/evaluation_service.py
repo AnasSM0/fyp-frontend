@@ -1395,6 +1395,22 @@ def compressed_question_rubric(answer) -> dict:
     }
 
 
+GRADE_GUIDE_BANDS = ("excellent", "adequate", "poor")
+GRADE_GUIDE_MAX_CHARS = 160
+GRADE_GUIDE_COMPRESSED_MAX_CHARS = 90
+
+
+def grade_guide_from_rubric(scoring_rubric, max_chars: int) -> dict[str, str]:
+    if not isinstance(scoring_rubric, dict):
+        return {}
+    guide = {}
+    for band in GRADE_GUIDE_BANDS:
+        text = trim_text(scoring_rubric.get(band), max_chars) if isinstance(scoring_rubric.get(band), str) else None
+        if text:
+            guide[band] = text
+    return guide
+
+
 def build_batch_evaluation_payload(
     profile: CandidateProfile,
     session: AssessmentSession,
@@ -1411,40 +1427,44 @@ def build_batch_evaluation_payload(
         objective_result = objective_result_for(answer)
         rubric_context = compact_rubric_context_items(rubrics)
         primary_rubric = (rubric_context[:1] or [generic_compact_rubric(answer)])[0]
+        grade_guide = grade_guide_from_rubric(question.scoring_rubric, GRADE_GUIDE_MAX_CHARS)
+        question_payload = {
+            "question_id": answer.assessment_question_id,
+            "assessment_question_id": answer.assessment_question_id,
+            "display_order": answer.order_index + 1,
+            "order_index": answer.order_index,
+            "question_text": trim_text(question.question_text, QUESTION_PROMPT_MAX_CHARS),
+            "question_type": question.question_type,
+            "question_mode": question.question_type,
+            "category": question.category,
+            "difficulty": question.difficulty,
+            "expected_concepts": compact_string_list(
+                question.expected_concepts or [], limit=5, item_max_chars=70
+            ),
+            "must_have_concepts": compact_string_list(
+                (question.scoring_rubric or {}).get("must_have_concepts", [])
+                if isinstance(question.scoring_rubric, dict)
+                else [],
+                limit=5,
+                item_max_chars=70,
+            ),
+            "compact_rubric": compact_rubric_bullets(rubrics),
+            "rubric_context": rubric_context,
+            "rubric": {
+                "rubric_id": primary_rubric.get("rubric_id"),
+                "category": primary_rubric.get("category"),
+                "expected_concepts": compact_string_list(
+                    primary_rubric.get("expected_concepts") or [],
+                    limit=3,
+                    item_max_chars=45,
+                ),
+            },
+        }
+        if grade_guide:
+            question_payload["grade_guide"] = grade_guide
         questions.append(
             {
-                "question": {
-                    "question_id": answer.assessment_question_id,
-                    "assessment_question_id": answer.assessment_question_id,
-                    "display_order": answer.order_index + 1,
-                    "order_index": answer.order_index,
-                    "question_text": trim_text(question.question_text, QUESTION_PROMPT_MAX_CHARS),
-                    "question_type": question.question_type,
-                    "question_mode": question.question_type,
-                    "category": question.category,
-                    "difficulty": question.difficulty,
-                    "expected_concepts": compact_string_list(
-                        question.expected_concepts or [], limit=5, item_max_chars=70
-                    ),
-                    "must_have_concepts": compact_string_list(
-                        (question.scoring_rubric or {}).get("must_have_concepts", [])
-                        if isinstance(question.scoring_rubric, dict)
-                        else [],
-                        limit=5,
-                        item_max_chars=70,
-                    ),
-                    "compact_rubric": compact_rubric_bullets(rubrics),
-                    "rubric_context": rubric_context,
-                    "rubric": {
-                        "rubric_id": primary_rubric.get("rubric_id"),
-                        "category": primary_rubric.get("category"),
-                        "expected_concepts": compact_string_list(
-                            primary_rubric.get("expected_concepts") or [],
-                            limit=3,
-                            item_max_chars=45,
-                        ),
-                    },
-                },
+                "question": question_payload,
                 "answer": {
                     "answer_status": answer_status_for(answer),
                     "answer_text": trim_text(answer.answer_text, ANSWER_PROMPT_MAX_CHARS),
@@ -1486,7 +1506,9 @@ def strongly_compress_batch_payload(payload: dict) -> dict:
         question["question_text"] = trim_text(question.get("question_text"), QUESTION_PROMPT_MAX_CHARS)
         question["expected_concepts"] = compact_string_list(question.get("expected_concepts") or [], limit=4, item_max_chars=45)
         question["must_have_concepts"] = compact_string_list(question.get("must_have_concepts") or [], limit=4, item_max_chars=45)
-        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=2, item_max_chars=90)
+        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=1, item_max_chars=90)
+        if isinstance(question.get("grade_guide"), dict):
+            question["grade_guide"] = grade_guide_from_rubric(question["grade_guide"], GRADE_GUIDE_COMPRESSED_MAX_CHARS)
         question["rubric_context"] = compact_rubric_context_items(question.get("rubric_context") or [])[:1]
         primary_rubric = (question.get("rubric_context") or [{}])[0]
         question["rubric"] = {

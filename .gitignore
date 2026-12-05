@@ -50,3 +50,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# mediapipe wasm runtime (copied from node_modules by scripts/copy-mediapipe-assets.mjs)
+/public/mediapipe/wasm/

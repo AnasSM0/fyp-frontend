@@ -575,9 +575,6 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, 60, "answer_does_not_directly_address_question")
         flags.append("off_topic")
 
-    if "wrong_core_claim" in model_flags:
-        append_cap(applied, 35, "wrong_core_claim")
-
     if compact is not None and compact.suggested_score_cap is not None:
         append_cap(applied, int(compact.suggested_score_cap), "model_suggested_score_cap")
 

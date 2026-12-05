@@ -41,12 +41,15 @@ def test_one_shared_word_no_flag_not_capped() -> None:
     assert evaluation.technical_accuracy == 92
 
 
-def test_wrong_core_claim_caps_35() -> None:
+def test_wrong_core_claim_flag_does_not_cap() -> None:
+    model = cap_test_evaluation()
+    assert model.technical_accuracy > 35
     compact = AICompactQuestionEvaluation(generic_answer_flags=["wrong_core_claim"])
-    evaluation, metadata = apply_deterministic_score_caps(answer_for(ONE_SHARED), cap_test_evaluation(), compact)
+    evaluation, metadata = apply_deterministic_score_caps(answer_for(ONE_SHARED), model, compact)
 
-    assert evaluation.technical_accuracy <= 35
-    assert caps(metadata)["wrong_core_claim"] == 35
+    assert evaluation.technical_accuracy == model.technical_accuracy
+    assert evaluation.technical_accuracy > 35
+    assert "wrong_core_claim" not in caps(metadata)
 
 
 def test_code_text_exempts_off_topic_flag() -> None:

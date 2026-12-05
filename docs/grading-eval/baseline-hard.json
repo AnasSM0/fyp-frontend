@@ -1,0 +1,84 @@
+{
+  "label": "baseline-hard",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "timestamp": "2026-12-05T12:03:07+00:00",
+  "scores": {
+    "hard-health-padded": [
+      40,
+      38,
+      40
+    ],
+    "hard-password-partial": [
+      72,
+      75,
+      75
+    ],
+    "hard-redis-short": [
+      70,
+      72,
+      70
+    ],
+    "hard-isolation-offtopic": [
+      15,
+      12,
+      15
+    ],
+    "hard-storage-partial": [
+      85,
+      75,
+      75
+    ],
+    "hard-cors-offtopic": [
+      15,
+      12,
+      15
+    ],
+    "hard-intervals-short": [
+      55,
+      55,
+      55
+    ],
+    "hard-health-strong": [
+      88,
+      88,
+      92
+    ],
+    "hard-password-wrong": [
+      22,
+      22,
+      22
+    ],
+    "hard-redis-wrong": [
+      30,
+      30,
+      30
+    ],
+    "hard-isolation-padded": [
+      18,
+      18,
+      18
+    ],
+    "hard-storage-strong": [
+      85,
+      85,
+      90
+    ],
+    "hard-cors-wrong": [
+      25,
+      25,
+      25
+    ],
+    "hard-intervals-wrong": [
+      30,
+      30,
+      20
+    ]
+  },
+  "repeats": 3,
+  "complete": true,
+  "error": null,
+  "notes": [
+    "gold set: hard (gold_answers_hard.json)"
+  ]
+}

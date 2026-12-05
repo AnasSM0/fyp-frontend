@@ -1,5 +1,5 @@
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
-import { backendAvailable, demoLogin, expectRealBackend } from "./helpers";
+import { API_BASE, apiCall, backendAvailable, demoLogin, expectRealBackend, passCameraConsent, signInFreshCandidate } from "./helpers";
 
 /**
  * The interview screen against the real code runner. Needs the HirdUp API and
@@ -7,8 +7,6 @@ import { backendAvailable, demoLogin, expectRealBackend } from "./helpers";
  * skips otherwise. Each test signs up a fresh candidate, starts a session, answers
  * the questions before the runnable coding question over the API, then opens it.
  */
-
-const API_BASE = process.env.E2E_API_URL ?? "http://localhost:8000";
 
 type Example = { name: string };
 type Question = {
@@ -41,60 +39,12 @@ test.beforeEach(async () => {
   test.skip(!(await runnerReady()), "needs the HirdUp API and a ready Docker code runner");
 });
 
-/**
- * Signs up a new candidate with a complete profile and puts its session in the
- * browser. A fresh account each test: the plan never repeats a question for a
- * candidate, so a reused account runs out of runnable coding questions.
- */
-async function signInFreshCandidate(page: Page, request: APIRequestContext): Promise<string> {
-  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const signup = await request.post(`${API_BASE}/auth/signup`, {
-    data: { email: `code-runner-e2e-${id}@example.com`, password: `e2e-${id}-pass`, role: "candidate" },
-  });
-  expect(signup.ok(), `signup -> ${signup.status()}`).toBeTruthy();
-  const { access_token: token, user } = (await signup.json()) as { access_token: string; user: unknown };
-  const profile = await request.put(`${API_BASE}/profiles/candidate/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    data: {
-      full_name: "Code Runner E2E",
-      university: "FAST NUCES",
-      degree: "BS Computer Science",
-      graduation_year: 2026,
-      gpa: 3.5,
-      gpa_scale: 4,
-      target_role: "Full Stack Developer",
-      experience_level: "Student / Early Career",
-      tech_stack: ["React", "TypeScript", "FastAPI"],
-      skills: ["Python", "TypeScript"],
-      profile_complete: true,
-    },
-  });
-  expect(profile.ok(), `profile -> ${profile.status()} ${await profile.text()}`).toBeTruthy();
-  await page.evaluate(
-    ([t, u]) => {
-      window.localStorage.setItem("xlr8_api_token", t);
-      window.localStorage.setItem("xlr8_api_user", u);
-    },
-    [token, JSON.stringify(user)]
-  );
-  return token;
-}
-
-async function api<T>(request: APIRequestContext, token: string, method: "GET" | "POST", path: string, data?: unknown): Promise<T> {
-  const response = await request.fetch(`${API_BASE}${path}`, {
-    method,
-    data,
-    headers: { Authorization: `Bearer ${token}` },
-    timeout: 90_000,
-  });
-  expect(response.ok(), `${method} ${path} -> ${response.status()} ${await response.text()}`).toBeTruthy();
-  return (await response.json()) as T;
-}
+const api = apiCall;
 
 /** A new session whose current question is runnable in Python and Java. */
 async function openRunnableQuestion(page: Page, request: APIRequestContext): Promise<{ sessionId: string; question: Question; token: string }> {
   await demoLogin(page, "candidate");
-  const token = await signInFreshCandidate(page, request);
+  const token = await signInFreshCandidate(page, request, "code-runner-e2e");
   for (let attempt = 0; attempt < 5; attempt++) {
     let detail = await api<SessionDetail>(request, token, "POST", "/assessments/sessions", { force_new: true });
     const sessionId = detail.session.id;
@@ -113,6 +63,7 @@ async function openRunnableQuestion(page: Page, request: APIRequestContext): Pro
     const question = detail.current_question;
     if (question?.execution_supported && question.languages.includes("python") && question.languages.includes("java")) {
       await page.goto(`/dashboard/student/interview?sessionId=${encodeURIComponent(sessionId)}`);
+      await passCameraConsent(page);
       await expectRealBackend(page);
       await expect(editor(page)).toBeVisible({ timeout: 60_000 });
       return { sessionId, question, token };
@@ -168,6 +119,7 @@ test("switching language keeps each draft", async ({ page, request }) => {
   );
   expect(stored).toBe(pythonDraft);
   await page.reload();
+  await passCameraConsent(page);
   await expect(editor(page)).toBeVisible({ timeout: 60_000 });
   await picker(page).getByRole("button", { name: "Python", exact: true }).click();
   await expect(editor(page)).toHaveValue(pythonDraft);
@@ -234,6 +186,7 @@ test("ai graded question shows no run button", async ({ page, request }) => {
     await route.fulfill({ response, json: detail });
   });
   await page.reload();
+  await passCameraConsent(page);
   await expect(editor(page)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Graded by the AI against the rubric").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Run Code" })).toHaveCount(0);
@@ -270,6 +223,7 @@ test("runner offline disables run", async ({ page, request }) => {
     })
   );
   await page.reload();
+  await passCameraConsent(page);
   await expect(editor(page)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Run Code" })).toBeDisabled();
   await expect(page.getByText("Code runner offline", { exact: true })).toBeVisible();

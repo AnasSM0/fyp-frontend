@@ -48,12 +48,12 @@ export function useIntegrityEvents(sessionId: string | null, enabled: boolean) {
     []
   );
 
-  const flushIntegrityEvents = useCallback(async () => {
+  const flushIntegrityEvents = useCallback(async (options: { keepalive?: boolean } = {}) => {
     if (!queueRef.current.length) return;
     const events = queueRef.current.splice(0, queueRef.current.length);
 
     try {
-      await submitIntegrityEventsBatch({ events });
+      await submitIntegrityEventsBatch({ events }, options);
     } catch (error) {
       if (!canUseIntegrityDemoFallback(error)) {
         queueRef.current = [...events, ...queueRef.current].slice(0, 100);

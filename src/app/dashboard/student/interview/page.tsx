@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -41,6 +41,9 @@ import {
   RunCodeResponse,
 } from "@/lib/api/types";
 import { useIntegrityEvents } from "@/lib/use-integrity-events";
+import { useFaceCheck } from "@/lib/face-check/use-face-check";
+import { CameraConsent } from "@/components/interview/camera-consent";
+import { CameraSelfView } from "@/components/interview/camera-self-view";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -178,6 +181,8 @@ const RUN_CODE_MAX_CHARS = 12_000;
 const SUBMIT_CODE_MAX_CHARS = 20_000;
 // While the runner is offline, /health is asked again this often until it is back.
 const RUNNER_OFFLINE_RECHECK_MS = 30_000;
+// How long an integrity notice ("This has been recorded.") stays on screen.
+const INTEGRITY_NOTICE_MS = 4000;
 
 /** The offline recheck interval. e2e tests may shorten it via window.__hirdupRunnerRecheckMs. */
 function runnerRecheckMs(): number {
@@ -1016,10 +1021,47 @@ export default function AIInterviewPage() {
   });
   const router = useRouter();
   const { completeAssessment } = useMarketplaceStore();
-  const { flushIntegrityEvents } = useIntegrityEvents(
+  const { flushIntegrityEvents, recordIntegrityEvent } = useIntegrityEvents(
     backendSessionId,
     interviewMode === "backend"
   );
+  // A short non-blocking notice for integrity flags (camera now, blocked paste and copy next).
+  const [integrityNotice, setIntegrityNotice] = useState<string | null>(null);
+  const integrityNoticeTimer = useRef<number | null>(null);
+  const showIntegrityNotice = useCallback((message: string) => {
+    setIntegrityNotice(message);
+    if (integrityNoticeTimer.current !== null) window.clearTimeout(integrityNoticeTimer.current);
+    integrityNoticeTimer.current = window.setTimeout(() => {
+      integrityNoticeTimer.current = null;
+      setIntegrityNotice(null);
+    }, INTEGRITY_NOTICE_MS);
+  }, []);
+  useEffect(
+    () => () => {
+      if (integrityNoticeTimer.current !== null) window.clearTimeout(integrityNoticeTimer.current);
+    },
+    []
+  );
+  const faceCheck = useFaceCheck({
+    enabled: interviewMode === "backend",
+    record: recordIntegrityEvent,
+    flush: flushIntegrityEvents,
+    onNotice: showIntegrityNotice,
+  });
+  // The camera choice is made once per page load; until then answers cannot be submitted.
+  const [cameraChoiceMade, setCameraChoiceMade] = useState(false);
+  const cameraConsentOpen = interviewMode === "backend" && !cameraChoiceMade;
+  const handleCameraTurnOn = async () => {
+    await faceCheck.turnOn();
+    setCameraChoiceMade(true);
+    // Time spent on the consent dialog does not count toward the answer time.
+    setQuestionStartedAt(Date.now());
+  };
+  const handleCameraDecline = () => {
+    faceCheck.decline();
+    setCameraChoiceMade(true);
+    setQuestionStartedAt(Date.now());
+  };
   const displayQuestion =
     currentQuestion ?? (interviewMode === "demo" ? DEMO_QUESTION : null);
   const questionPresentation = buildQuestionPresentation(displayQuestion);
@@ -1222,7 +1264,7 @@ export default function AIInterviewPage() {
   }, [requestSearch, router, completeAssessment]);
 
   const handleBackendSend = async () => {
-    if (!backendSessionId || !currentQuestion || isAnswerSubmitting) return;
+    if (!backendSessionId || !currentQuestion || isAnswerSubmitting || cameraConsentOpen) return;
 
     const submittedText = inputValue.trim();
     const shouldSendCode = shouldSubmitCodeText(currentQuestion);
@@ -1515,6 +1557,8 @@ export default function AIInterviewPage() {
     setIsSubmitting(true);
 
     try {
+      // Open no-face / multi-face / facing-away spells go into the queue before the last flush.
+      faceCheck.closeOpenSpells();
       await flushIntegrityEvents();
       await submitAssessmentForReport(backendSessionId);
       completeAssessment();
@@ -1537,6 +1581,7 @@ export default function AIInterviewPage() {
     isSubmitting ||
     isAnswerSubmitting ||
     isRunning ||
+    cameraConsentOpen ||
     interviewMode === "loading" ||
     interviewMode === "error" ||
     (interviewMode === "backend" && !currentQuestion && !finishAvailable);
@@ -1553,7 +1598,10 @@ export default function AIInterviewPage() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
+    <div
+      data-interview-mode={interviewMode}
+      className="flex h-dvh flex-col overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]"
+    >
       {/* ── TopNav ─────────────────────────────────────────────────────── */}
       <motion.header
         initial={{ opacity: 0, y: -12 }}
@@ -2004,6 +2052,41 @@ export default function AIInterviewPage() {
         </motion.section>
 
       </main>
+
+      {/* Bottom bar: integrity notices on the left, the camera self-view in the corner. In the
+          layout flow, so neither covers the question, the answer fields or the buttons. */}
+      {(interviewMode === "backend" || integrityNotice) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-3 pb-3 sm:flex-nowrap sm:gap-3 md:px-4 md:pb-4">
+          {/* On a phone a notice takes its own row above the self-view instead of squeezing beside it. */}
+          <div
+            role="status"
+            aria-live="polite"
+            className={`min-w-0 flex-1 ${integrityNotice ? "basis-full sm:basis-auto" : ""}`}
+          >
+            {integrityNotice && (
+              <p className="inline-block rounded-[10px] bg-[var(--color-warning-light)] px-3 py-2 text-[13px] leading-snug text-[var(--color-text-primary)]">
+                {integrityNotice}
+              </p>
+            )}
+          </div>
+          {interviewMode === "backend" && faceCheck.cameraState !== "consent" && (
+            <CameraSelfView
+              cameraState={faceCheck.cameraState}
+              status={faceCheck.status}
+              videoRef={faceCheck.videoRef}
+              onTurnOn={() => void faceCheck.turnOn()}
+            />
+          )}
+        </div>
+      )}
+
+      {cameraConsentOpen && (
+        <CameraConsent
+          starting={faceCheck.cameraState === "starting"}
+          onTurnOn={() => void handleCameraTurnOn()}
+          onDecline={handleCameraDecline}
+        />
+      )}
 
       <InterviewDebugLauncher
         metadata={{

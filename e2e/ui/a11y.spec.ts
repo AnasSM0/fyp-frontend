@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoLogin, setTheme } from "./helpers";
+import { demoLogin, passCameraConsent, setTheme } from "./helpers";
 
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
@@ -100,6 +100,7 @@ test.describe("student shell", () => {
 
   test("interview answer controls have names", async ({ page }) => {
     await page.goto("/dashboard/student/interview");
+    await passCameraConsent(page);
     // The current question decides the control: a code note, a written answer, or one-of-many options.
     const named = page
       .getByRole("textbox", { name: "Approach note" })

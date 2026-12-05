@@ -1,7 +1,7 @@
-import { expect, Page } from "@playwright/test";
+import { APIRequestContext, expect, Page } from "@playwright/test";
 
 export const UI_BASE = process.env.UI_BASE_URL ?? "http://localhost:3101";
-const API_BASE = process.env.E2E_API_URL ?? "http://localhost:8000";
+export const API_BASE = process.env.E2E_API_URL ?? "http://localhost:8000";
 
 /** Logs in through the login page's demo buttons (works offline when demo fallback is on). */
 export async function demoLogin(page: Page, role: "candidate" | "recruiter") {
@@ -112,4 +112,80 @@ export async function backendAvailable(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * The interview opens a "Camera check" dialog in backend mode. Waits for the page to
+ * leave its loading state (a cold dev compile plus the session load can take a while),
+ * then, if the dialog appears within 5 s, picks the given choice.
+ */
+export async function passCameraConsent(page: Page, choice: "without" | "camera" = "without"): Promise<void> {
+  const root = page.locator("[data-interview-mode]");
+  await expect(root).toBeAttached({ timeout: 90_000 });
+  await expect(root).not.toHaveAttribute("data-interview-mode", "loading", { timeout: 90_000 });
+  const dialog = page.getByRole("dialog", { name: "Camera check" });
+  try {
+    await dialog.waitFor({ state: "visible", timeout: 5_000 });
+  } catch {
+    return;
+  }
+  await dialog.getByRole("button", { name: choice === "camera" ? "Turn on camera" : "Continue without camera" }).click();
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+}
+
+/**
+ * Signs up a new candidate with a complete profile and puts its session in the
+ * browser (the page must already be on the app's origin). A fresh account each
+ * time: the plan never repeats a question for a candidate.
+ */
+export async function signInFreshCandidate(page: Page, request: APIRequestContext, prefix = "e2e"): Promise<string> {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const signup = await request.post(`${API_BASE}/auth/signup`, {
+    data: { email: `${prefix}-${id}@example.com`, password: `e2e-${id}-pass`, role: "candidate" },
+  });
+  expect(signup.ok(), `signup -> ${signup.status()}`).toBeTruthy();
+  const { access_token: token, user } = (await signup.json()) as { access_token: string; user: unknown };
+  const profile = await request.put(`${API_BASE}/profiles/candidate/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: {
+      full_name: "Interview E2E",
+      university: "FAST NUCES",
+      degree: "BS Computer Science",
+      graduation_year: 2026,
+      gpa: 3.5,
+      gpa_scale: 4,
+      target_role: "Full Stack Developer",
+      experience_level: "Student / Early Career",
+      tech_stack: ["React", "TypeScript", "FastAPI"],
+      skills: ["Python", "TypeScript"],
+      profile_complete: true,
+    },
+  });
+  expect(profile.ok(), `profile -> ${profile.status()} ${await profile.text()}`).toBeTruthy();
+  await page.evaluate(
+    ([t, u]) => {
+      window.localStorage.setItem("xlr8_api_token", t);
+      window.localStorage.setItem("xlr8_api_user", u);
+    },
+    [token, JSON.stringify(user)]
+  );
+  return token;
+}
+
+/** An authenticated JSON call to the HirdUp API that fails the test on a non-2xx answer. */
+export async function apiCall<T>(
+  request: APIRequestContext,
+  token: string,
+  method: "GET" | "POST",
+  path: string,
+  data?: unknown
+): Promise<T> {
+  const response = await request.fetch(`${API_BASE}${path}`, {
+    method,
+    data,
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 90_000,
+  });
+  expect(response.ok(), `${method} ${path} -> ${response.status()} ${await response.text()}`).toBeTruthy();
+  return (await response.json()) as T;
 }

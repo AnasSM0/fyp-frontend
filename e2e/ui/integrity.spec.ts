@@ -1,0 +1,239 @@
+import { APIRequestContext, chromium, devices, expect, Page, test } from "@playwright/test";
+import {
+  API_BASE,
+  apiCall,
+  backendAvailable,
+  demoLogin,
+  expectCleanScreen,
+  passCameraConsent,
+  signInFreshCandidate,
+  UI_BASE,
+} from "./helpers";
+
+/**
+ * The camera face check in the interview, against the live API. Each test signs up
+ * a fresh candidate, starts a session over the API and opens it in the browser.
+ * Chromium's fake camera shows a test pattern with no face in it, so "No face" is
+ * the expected status; a real face cannot be tested here.
+ */
+
+type Question = { id: string; execution_supported: boolean; objective_options?: Array<{ id: string }> | null };
+type SessionDetail = { session: { id: string }; current_question: Question | null };
+type IntegrityEvent = { event_type: string; details_json: Record<string, unknown>; duration_ms: number };
+type IntegritySummary = { integrity_score: number; risk_level: string };
+
+/**
+ * Runs a camera test in its own browser with Chromium's fake camera. Full Chromium
+ * (new headless): the headless shell Playwright uses by default has no camera at all
+ * (NotSupportedError). A browser per test: a fake camera released by one context
+ * was sometimes "not found" by the next one in the same browser. Without the camera
+ * permission (and without --use-fake-ui-for-media-stream) the browser refuses it.
+ */
+async function withFakeCamera(permissions: string[], run: (page: Page) => Promise<void>) {
+  const browser = await chromium.launch({ channel: "chromium", args: ["--use-fake-device-for-media-stream"] });
+  try {
+    const context = await browser.newContext({ ...devices["Desktop Chrome"], baseURL: UI_BASE, permissions });
+    await run(await context.newPage());
+  } finally {
+    await browser.close();
+  }
+}
+
+test.beforeEach(async () => {
+  test.skip(!(await backendAvailable()), "needs the HirdUp API");
+});
+
+/**
+ * Opens a new session in the interview page. `want` picks the first question shown:
+ * "text" answers multiple-choice questions over the API until one with a text box
+ * comes up; "coding" until a coding question that runs code (the split layout).
+ */
+async function startInterview(
+  page: Page,
+  request: APIRequestContext,
+  want: "any" | "text" | "coding" = "text"
+): Promise<{ sessionId: string; token: string }> {
+  await demoLogin(page, "candidate");
+  const token = await signInFreshCandidate(page, request, "integrity-e2e");
+  let detail = await apiCall<SessionDetail>(request, token, "POST", "/assessments/sessions", { force_new: true });
+  const sessionId = detail.session.id;
+  const done = (question: Question | null) =>
+    !question ||
+    want === "any" ||
+    (want === "text" && !question.objective_options?.length) ||
+    (want === "coding" && question.execution_supported);
+  for (let step = 0; step < 15 && !done(detail.current_question); step++) {
+    const question = detail.current_question as Question;
+    const option = question.objective_options?.[0];
+    await apiCall(request, token, "POST", `/assessments/sessions/${sessionId}/answers`, {
+      assessment_question_id: question.id,
+      answer_text: option ? null : "I would state my assumptions, walk through the approach and its tradeoffs, and check edge cases.",
+      selected_option_id: option?.id ?? null,
+      duration_seconds: 30,
+      metadata: { source: "e2e" },
+    });
+    detail = await apiCall<SessionDetail>(request, token, "GET", `/assessments/sessions/${sessionId}`);
+  }
+  expect(done(detail.current_question) && detail.current_question, `no ${want} question came up`).toBeTruthy();
+  await page.goto(`/dashboard/student/interview?sessionId=${encodeURIComponent(sessionId)}`);
+  return { sessionId, token };
+}
+
+function integrityEvents(request: APIRequestContext, token: string, sessionId: string) {
+  return apiCall<IntegrityEvent[]>(request, token, "GET", `/integrity/sessions/${sessionId}`);
+}
+
+async function cameraDenied(request: APIRequestContext, token: string, sessionId: string): Promise<string[]> {
+  const events = await integrityEvents(request, token, sessionId);
+  return events.filter((e) => e.event_type === "CAMERA_DENIED").map((e) => String(e.details_json.reason));
+}
+
+const consentDialog = (page: Page) => page.getByRole("dialog", { name: "Camera check" });
+const selfView = (page: Page) => page.getByTestId("camera-self-view");
+const answerBox = (page: Page) =>
+  page.getByRole("textbox", { name: "Your Answer" }).or(page.getByRole("textbox", { name: "Approach note" })).first();
+
+/** Collects every /mediapipe/ request the page makes. */
+function watchFaceModel(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/mediapipe/")) urls.push(req.url());
+  });
+  return urls;
+}
+
+/** The answer box takes real typing: nothing covers it and the page is not stalled. */
+async function expectAnswerBoxTypes(page: Page) {
+  const box = answerBox(page);
+  await box.click();
+  await page.keyboard.type("still typing");
+  await expect(box).toHaveValue(/still typing/);
+}
+
+/** The self-view sits outside the header and the question/answer area, so it covers nothing in them. */
+async function expectSelfViewClear(page: Page) {
+  const view = await selfView(page).boundingBox();
+  expect(view, "self-view is on screen").not.toBeNull();
+  const viewport = page.viewportSize();
+  expect(view!.x + view!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
+  expect(view!.y + view!.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
+  for (const region of [page.locator("main"), page.locator("header").first()]) {
+    const box = await region.boundingBox();
+    if (!box) continue;
+    const overlaps =
+      view!.x < box.x + box.width && box.x < view!.x + view!.width && view!.y < box.y + box.height && box.y < view!.y + view!.height;
+    expect(overlaps, "self-view overlaps the interview").toBe(false);
+  }
+}
+
+test("continue without camera records camera off", async ({ page, request }) => {
+  const faceModel = watchFaceModel(page);
+  const { sessionId, token } = await startInterview(page, request);
+  await expect(consentDialog(page)).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("button", { name: "Submit Answer" })).toBeDisabled();
+  await consentDialog(page).getByRole("button", { name: "Continue without camera" }).click();
+  await expect(consentDialog(page)).toHaveCount(0);
+  await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible();
+  await expect(selfView(page).getByRole("button", { name: "Turn camera back on" })).toBeVisible();
+
+  await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["declined"]);
+  const summary = await apiCall<IntegritySummary>(request, token, "GET", `/integrity/sessions/${sessionId}/summary`);
+  expect(summary.integrity_score).toBeLessThanOrEqual(80);
+  expect(faceModel, "no face model without the camera").toEqual([]);
+
+  await expectAnswerBoxTypes(page);
+  for (const width of [1440, 375]) {
+    await expectCleanScreen(page, { width });
+    await expectSelfViewClear(page);
+  }
+});
+
+test("reload does not stack camera off", async ({ page, request }) => {
+  const { sessionId, token } = await startInterview(page, request);
+  await passCameraConsent(page, "without");
+  await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["declined"]);
+
+  await page.reload();
+  await expect(consentDialog(page)).toBeVisible({ timeout: 90_000 });
+  const resent = page.waitForRequest(
+    (req) => req.url().includes("/integrity/events/batch") && (req.postData() ?? "").includes("CAMERA_DENIED"),
+    { timeout: 20_000 }
+  );
+  await consentDialog(page).getByRole("button", { name: "Continue without camera" }).click();
+  await (await resent).response();
+  expect(await cameraDenied(request, token, sessionId)).toEqual(["declined"]);
+});
+
+test("self-view stays clear of the coding layout", async ({ page, request }) => {
+  await startInterview(page, request, "coding");
+  await passCameraConsent(page, "without");
+  await expect(page.getByRole("textbox", { name: "Code answer editor" })).toBeVisible({ timeout: 60_000 });
+  for (const width of [1440, 375]) {
+    await expectCleanScreen(page, { width });
+    await expectSelfViewClear(page);
+  }
+});
+
+test.describe("with a fake camera", () => {
+  test("fake camera shows no face and records it", ({ request }) => withFakeCamera(["camera"], async (page) => {
+    const badBodies: string[] = [];
+    page.on("request", (req) => {
+      if (!req.url().startsWith(API_BASE)) return;
+      const body = req.postData();
+      if (body === null) return;
+      const type = req.headers()["content-type"] ?? "";
+      if (!type.includes("application/json") || body.includes("data:image")) badBodies.push(`${req.method()} ${req.url()} ${type}`);
+    });
+    const { sessionId, token } = await startInterview(page, request);
+    await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+    await expect(consentDialog(page)).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByLabel("Camera self-view")).toBeVisible();
+    await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("No face detected for a few seconds. This has been recorded.")).toBeVisible({ timeout: 15_000 });
+    await expectSelfViewClear(page);
+
+    await page.goto("/dashboard/student");
+    await expect
+      .poll(
+        async () => (await integrityEvents(request, token, sessionId)).filter((e) => e.event_type === "NO_FACE_DETECTED").map((e) => e.duration_ms),
+        { timeout: 15_000 }
+      )
+      .toEqual([expect.any(Number)]);
+    const [absence] = (await integrityEvents(request, token, sessionId)).filter((e) => e.event_type === "NO_FACE_DETECTED");
+    expect(absence.duration_ms).toBeGreaterThanOrEqual(3000);
+    expect(Object.keys(absence.details_json)).toEqual([]);
+    expect(await cameraDenied(request, token, sessionId)).toEqual([]);
+    expect(badBodies, "only JSON, never images, goes to the API").toEqual([]);
+  }));
+
+  test("model failure records model_failed", ({ request }) => withFakeCamera(["camera"], async (page) => {
+    await page.route("**/mediapipe/**", (route) => route.abort());
+    const { sessionId, token } = await startInterview(page, request);
+    await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+    await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Camera is off. This has been recorded.")).toBeVisible();
+    await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["model_failed"]);
+    await expectAnswerBoxTypes(page);
+  }));
+});
+
+test.describe("with a camera the browser refuses", () => {
+  test("browser refusal records denied", ({ request }) => withFakeCamera([], async (page) => {
+    const { sessionId, token } = await startInterview(page, request);
+    await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+    await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["denied"]);
+    await expectAnswerBoxTypes(page);
+  }));
+});
+
+test("other pages load no face model", async ({ page }) => {
+  const faceModel = watchFaceModel(page);
+  await demoLogin(page, "candidate");
+  for (const path of ["/dashboard/student", "/dashboard/student/results"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForLoadState("networkidle");
+  }
+  expect(faceModel).toEqual([]);
+});

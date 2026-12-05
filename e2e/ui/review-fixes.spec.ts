@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoLogin, setTheme } from "./helpers";
+import { demoLogin, passCameraConsent, setTheme } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await setTheme(page, "light");
@@ -32,5 +32,6 @@ test("results sections are visible without scrolling into view", async ({ page }
 
 test("interview timer keeps its QA hook", async ({ page }) => {
   await page.goto("/dashboard/student/interview");
+  await passCameraConsent(page);
   await expect(page.locator("header .font-mono").first()).toHaveText(/\d{2}:\d{2}/, { timeout: 60_000 });
 });

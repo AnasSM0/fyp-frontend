@@ -221,6 +221,24 @@ def test_omitted_item_reported_missing() -> None:
     assert "auth401-strong" not in [miss["id"] for miss in summary["misses"]]
 
 
+def test_omitted_insufficient_answer_keeps_live_deterministic_score() -> None:
+    batch = batch_containing("auth401-idk")
+    provider = FakeProvider(default=80, omit={"auth401-idk"})
+
+    scores = grade_mock_batch(provider, batch, HARNESS_SETTINGS)
+
+    assert isinstance(scores["auth401-idk"], int)
+    assert scores["auth401-idk"] <= 15
+
+    items = load_gold_set()
+    run = RunResult(
+        label="t", provider="fake", model="fake-model", timestamp="2026-12-05T00:00:00+00:00",
+        scores={item_id: [score] for item_id, score in scores.items()},
+    )
+    summary = summarize([item for item in items if item.id in scores], run)
+    assert "auth401-idk" not in summary["missing"]
+    assert "auth401-idk" not in summary["unscored"]
+
 def gold(item_id: str, kind: str, split: str, low: int, high: int) -> GoldItem:
     return GoldItem(
         id=item_id, question_id="q", kind=kind, split=split, answer_text="a",

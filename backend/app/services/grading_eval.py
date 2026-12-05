@@ -33,11 +33,13 @@ from app.models.profile import CandidateProfile
 from app.models.rag import RagDocument
 from app.schemas.integrity import IntegritySummary
 from app.services.evaluation_service import (
+    answer_status_for,
     batch_answer_evaluations_by_question,
     batch_payload_size_summary,
     build_batch_evaluation_payload,
     compact_rubric_context_for_answer,
     grade_answer_from_batch,
+    objective_result_for,
     strongly_compress_batch_payload,
 )
 from app.services.question_bank_seed import _complete_bank
@@ -412,10 +414,12 @@ def mock_batch_payload(batch: MockBatch, settings, db: FakeRubricDB | None = Non
 def grade_mock_batch(provider, batch: MockBatch, settings, db: FakeRubricDB | None = None) -> dict[str, int | None]:
     """Item id to per-question AI score for one batch call.
 
-    ``None`` means the model returned no evaluation for that item. This mirrors live's
-    own missing rule (no compact evaluation for the id, whatever the answer status):
-    live would fill in a fallback number (12) there, which says nothing about the
-    model's grading, so the harness records the omission instead of a number.
+    ``None`` means the model omitted an item whose live score depends on the model:
+    no objective result, and an original answer status that is neither skipped nor
+    insufficient_response. Live would put a fallback number there (12), which says
+    nothing about the model's grading, so the harness records the omission instead.
+    Every other answer is scored exactly as live scores it, deterministically and
+    whether or not the model returned it.
     """
     payload = mock_batch_payload(batch, settings, db)
     draft = provider.evaluate_assessment_batch(payload)
@@ -423,12 +427,17 @@ def grade_mock_batch(provider, batch: MockBatch, settings, db: FakeRubricDB | No
     scores: dict[str, int | None] = {}
     for item, answer in zip(batch.items, batch.answers):
         compact = compact_by_id.get(answer.assessment_question_id)
-        if compact is None:
+        if compact is None and _uses_model_score(answer):
             scores[item.id] = None
             continue
         _status, evaluation, _caps = grade_answer_from_batch(answer, compact)
         scores[item.id] = evaluation_ai_score(evaluation)
     return scores
+
+
+def _uses_model_score(answer) -> bool:
+    """True when live grades this answer from the model's evaluation (not deterministically)."""
+    return objective_result_for(answer) is None and answer_status_for(answer) not in {"skipped", "insufficient_response"}
 
 
 class RunResult(BaseModel):

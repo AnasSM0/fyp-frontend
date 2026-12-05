@@ -13,8 +13,12 @@ import {
 /**
  * The camera face check in the interview, against the live API. Each test signs up
  * a fresh candidate, starts a session over the API and opens it in the browser.
- * Chromium's fake camera shows a test pattern with no face in it, so "No face" is
- * the expected status; a real face cannot be tested here.
+ * Two cameras stand in for a real one, and neither shows a real face:
+ * - Chromium's fake camera, for the real getUserMedia path (permission, stop, restart).
+ *   The detector reads a face in its moving test pattern about half the time, so those
+ *   tests accept any detection status.
+ * - A plain grey canvas stream (`useCanvasCamera`), when a test needs "No face" for sure
+ *   or must end the camera on cue.
  */
 
 type Question = { id: string; execution_supported: boolean; objective_options?: Array<{ id: string }> | null };
@@ -25,12 +29,17 @@ type IntegritySummary = { integrity_score: number; risk_level: string };
 /**
  * Runs a camera test in its own browser with Chromium's fake camera. Full Chromium
  * (new headless): the headless shell Playwright uses by default has no camera at all
- * (NotSupportedError). A browser per test: a fake camera released by one context
- * was sometimes "not found" by the next one in the same browser. Without the camera
- * permission (and without --use-fake-ui-for-media-stream) the browser refuses it.
+ * (NotSupportedError). --disable-gpu: with the GPU on (Chromium 159, Windows), the fake
+ * camera's track ends about 0.3 s after it starts, the picture stays 2x2 and the device
+ * is then "not found" until the browser closes; without the GPU it streams 640x480 and
+ * can be reopened. A browser per test keeps tests apart. Without the camera permission
+ * (and without --use-fake-ui-for-media-stream) the browser refuses it.
  */
 async function withFakeCamera(permissions: string[], run: (page: Page) => Promise<void>) {
-  const browser = await chromium.launch({ channel: "chromium", args: ["--use-fake-device-for-media-stream"] });
+  const browser = await chromium.launch({
+    channel: "chromium",
+    args: ["--use-fake-device-for-media-stream", "--disable-gpu"],
+  });
   try {
     const context = await browser.newContext({ ...devices["Desktop Chrome"], baseURL: UI_BASE, permissions });
     await run(await context.newPage());
@@ -94,6 +103,57 @@ const consentDialog = (page: Page) => page.getByRole("dialog", { name: "Camera c
 const selfView = (page: Page) => page.getByTestId("camera-self-view");
 const answerBox = (page: Page) =>
   page.getByRole("textbox", { name: "Your Answer" }).or(page.getByRole("textbox", { name: "Approach note" })).first();
+
+/** The self-view's track state and picture width: detection must run on a live camera, not a dead one's last frame. */
+const selfViewTrack = (page: Page) =>
+  page.evaluate(() => {
+    const video = document.querySelector<HTMLVideoElement>('video[aria-label="Camera self-view"]');
+    const track = (video?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+    return { readyState: track?.readyState ?? null, width: video?.videoWidth ?? 0 };
+  });
+
+/**
+ * Replaces the camera with a live grey canvas stream that never shows a face. Counts
+ * camera requests and track stops and keeps the last track, so a test can end it.
+ */
+async function useCanvasCamera(page: Page) {
+  await page.addInitScript(() => {
+    const state = window as Window & { __cameraRequests?: number; __trackStops?: number; __lastTrack?: MediaStreamTrack };
+    state.__cameraRequests = 0;
+    state.__trackStops = 0;
+    navigator.mediaDevices.getUserMedia = async () => {
+      state.__cameraRequests! += 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 240;
+      const context = canvas.getContext("2d")!;
+      const paint = () => {
+        context.fillStyle = "#808080";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      paint();
+      const painter = window.setInterval(paint, 100);
+      const stream = canvas.captureStream(10);
+      for (const track of stream.getTracks()) {
+        const stop = track.stop.bind(track);
+        track.stop = () => {
+          state.__trackStops! += 1;
+          window.clearInterval(painter);
+          stop();
+        };
+      }
+      state.__lastTrack = stream.getVideoTracks()[0];
+      return stream;
+    };
+  });
+}
+
+const cameraRequests = (page: Page) =>
+  page.evaluate(() => (window as Window & { __cameraRequests?: number }).__cameraRequests ?? 0);
+const trackStops = (page: Page) => page.evaluate(() => (window as Window & { __trackStops?: number }).__trackStops ?? 0);
+
+/** Any status the detection loop shows: it has read at least one frame. */
+const DETECTION_STATUS = /^(Face detected|No face|More than one face|Facing away)$/;
 
 /** Collects every /mediapipe/ request the page makes. */
 function watchFaceModel(page: Page): string[] {
@@ -394,7 +454,8 @@ test.describe("paste, drop and copy", () => {
 });
 
 test.describe("with a fake camera", () => {
-  test("fake camera shows no face and records it", ({ request }) => withFakeCamera(["camera"], async (page) => {
+  test("a camera that shows no face records it", ({ request }) => withFakeCamera(["camera"], async (page) => {
+    await useCanvasCamera(page);
     const badBodies: string[] = [];
     page.on("request", (req) => {
       if (!req.url().startsWith(API_BASE)) return;
@@ -409,6 +470,7 @@ test.describe("with a fake camera", () => {
     await expect(page.getByLabel("Camera self-view")).toBeVisible();
     await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("No face detected for a few seconds. This has been recorded.")).toBeVisible({ timeout: 15_000 });
+    expect(await selfViewTrack(page), "the camera is still streaming").toEqual({ readyState: "live", width: 320 });
     await expectSelfViewClear(page);
 
     await page.goto("/dashboard/student");
@@ -429,8 +491,7 @@ test.describe("with a fake camera", () => {
     test(`a stopped camera records stopped and can be turned back on at ${width}`, ({ request }) =>
       withFakeCamera(["camera"], async (page) => {
         await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
-        // Count camera requests: the fake device cannot be opened twice in one browser
-        // (NotFoundError), so "back on" is proven by a second request, not a second picture.
+        // Chromium's fake camera. Count camera requests: "back on" must ask the browser again.
         await page.addInitScript(() => {
           const devices = navigator.mediaDevices;
           const original = devices.getUserMedia.bind(devices);
@@ -440,10 +501,10 @@ test.describe("with a fake camera", () => {
             return original(constraints);
           };
         });
-        const cameraRequests = () => page.evaluate(() => (window as Window & { __cameraRequests?: number }).__cameraRequests);
         const { sessionId, token } = await startInterview(page, request);
         await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
-        await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 60_000 });
+        await expect(selfView(page).getByText(DETECTION_STATUS)).toBeVisible({ timeout: 60_000 });
+        expect(await selfViewTrack(page), "the fake camera is streaming").toEqual({ readyState: "live", width: 640 });
         // The device cannot be unplugged here: fire the track's own "ended" event instead.
         await page.evaluate(() => {
           const video = document.querySelector<HTMLVideoElement>('video[aria-label="Camera self-view"]');
@@ -452,46 +513,23 @@ test.describe("with a fake camera", () => {
         await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible();
         await expect(page.getByText("Camera is off. This has been recorded.")).toBeVisible();
         await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["stopped"]);
-        expect(await cameraRequests()).toBe(1);
+        expect(await cameraRequests(page)).toBe(1);
         // A real click (no force): nothing may sit on top of the button, at any width.
         await selfView(page).getByRole("button", { name: "Turn camera back on" }).click({ timeout: 10_000 });
-        await expect.poll(cameraRequests).toBe(2);
+        await expect.poll(() => cameraRequests(page)).toBe(2);
         await expect(consentDialog(page)).toHaveCount(0);
+        // Back on means a new live picture that detection reads again.
+        await expect(selfView(page).getByText(DETECTION_STATUS)).toBeVisible({ timeout: 30_000 });
+        expect(await selfViewTrack(page), "the camera streams again").toEqual({ readyState: "live", width: 640 });
+        expect(await cameraDenied(request, token, sessionId)).toEqual(["stopped"]);
       }));
   }
 
   test("detection pauses while the report is graded and resumes if the finish fails", ({ request }) =>
     withFakeCamera(["camera"], async (page) => {
       test.setTimeout(300_000);
-      // A live camera that shows no face: Chromium's fake device ends its track about 0.5 s after
-      // it starts, so a canvas stream stands in for it. Track stops are counted, to prove the
-      // camera is released once the finish succeeds.
-      await page.addInitScript(() => {
-        const state = window as Window & { __trackStops?: number };
-        state.__trackStops = 0;
-        navigator.mediaDevices.getUserMedia = async () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 320;
-          canvas.height = 240;
-          const context = canvas.getContext("2d")!;
-          const paint = () => {
-            context.fillStyle = "#808080";
-            context.fillRect(0, 0, canvas.width, canvas.height);
-          };
-          paint();
-          const painter = window.setInterval(paint, 100);
-          const stream = canvas.captureStream(10);
-          for (const track of stream.getTracks()) {
-            const stop = track.stop.bind(track);
-            track.stop = () => {
-              state.__trackStops! += 1;
-              window.clearInterval(painter);
-              stop();
-            };
-          }
-          return stream;
-        };
-      });
+      // A live camera that shows no face; track stops prove the camera is released once the finish succeeds.
+      await useCanvasCamera(page);
       const faceTypes = ["NO_FACE_DETECTED", "MULTIPLE_FACES_DETECTED", "FACE_AWAY", "CAMERA_DENIED"];
       const { sessionId, token } = await startInterview(page, request, "none");
       await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
@@ -552,18 +590,56 @@ test.describe("with a fake camera", () => {
       release();
       await expect(page.getByText("Check your answer and try again.")).toBeVisible({ timeout: 15_000 });
       await expect(noFaceNotice).toBeVisible({ timeout: 15_000 });
-      expect(await page.evaluate(() => (window as Window & { __trackStops?: number }).__trackStops)).toBe(0);
+      expect(await trackStops(page)).toBe(0);
 
       // A finish that succeeds leaves the page and releases the camera.
       await page.unroute(submitRoute);
       await page.getByRole("button", { name: "Finish Assessment" }).click();
       await page.waitForURL(/\/dashboard\/student\/results/, { timeout: 120_000 });
-      await expect
-        .poll(() => page.evaluate(() => (window as Window & { __trackStops?: number }).__trackStops ?? 0))
-        .toBeGreaterThan(0);
+      await expect.poll(() => trackStops(page)).toBeGreaterThan(0);
       const events = await integrityEvents(request, token, sessionId);
       expect(events.filter((e) => e.event_type === "NO_FACE_DETECTED"), "one spell before each finish").toHaveLength(2);
       expect(await cameraDenied(request, token, sessionId)).toEqual([]);
+    }));
+
+  test("a camera that stops while the face model loads records stopped", ({ request }) =>
+    withFakeCamera(["camera"], async (page) => {
+      // A canvas stream whose track the test can end on cue; the hook attaches its "ended"
+      // listener only once the model has loaded, and "ended" does not replay.
+      await useCanvasCamera(page);
+      // Hold the face model until the camera has stopped.
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      let modelRequested = false;
+      await page.route("**/mediapipe/**", async (route) => {
+        modelRequested = true;
+        await held;
+        await route.continue();
+      });
+      const { sessionId, token } = await startInterview(page, request);
+      await consentDialog(page).getByRole("button", { name: "Turn on camera" }).click();
+      await expect.poll(() => modelRequested, { timeout: 30_000 }).toBe(true);
+      expect(await cameraRequests(page)).toBe(1);
+      // The camera goes away (unplugged, taken by another app) before anything listens:
+      // the track ends and its "ended" event reaches no one.
+      await page.evaluate(() => {
+        const track = (window as Window & { __lastTrack?: MediaStreamTrack }).__lastTrack!;
+        track.stop();
+        track.dispatchEvent(new Event("ended"));
+      });
+      release();
+
+      await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText("Camera is off. This has been recorded.")).toBeVisible();
+      await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["stopped"]);
+
+      // The model is loaded now: turning the camera back on starts detection on a live stream.
+      await page.unroute("**/mediapipe/**");
+      await selfView(page).getByRole("button", { name: "Turn camera back on" }).click({ timeout: 10_000 });
+      await expect.poll(() => cameraRequests(page)).toBe(2);
+      await expect(selfView(page).getByText("No face", { exact: true })).toBeVisible({ timeout: 30_000 });
+      expect(await selfViewTrack(page)).toEqual({ readyState: "live", width: 320 });
+      expect(await cameraDenied(request, token, sessionId)).toEqual(["stopped"]);
     }));
 
   test("model failure records model_failed", ({ request }) => withFakeCamera(["camera"], async (page) => {

@@ -260,6 +260,14 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
       track?.addEventListener("ended", () => {
         if (streamRef.current === stream) goOff("stopped");
       });
+      // `ended` does not replay: a camera that stopped while the model loaded (unplugged, taken
+      // by another app) would otherwise leave detection running on its last frame. The camera
+      // did start (getUserMedia resolved), so this is a stop, like the listener above. If an
+      // `ended` event is still queued, the listener's stream check makes it a no-op.
+      if (track?.readyState === "ended") {
+        goOff("stopped");
+        return;
+      }
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         void videoRef.current.play().catch(() => {});

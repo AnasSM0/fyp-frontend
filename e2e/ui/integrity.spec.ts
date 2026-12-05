@@ -174,6 +174,46 @@ test("self-view stays clear of the coding layout", async ({ page, request }) => 
   }
 });
 
+test("a camera that never answers does not block the interview", async ({ page, request }) => {
+  // An ignored permission prompt or a hung driver: getUserMedia never settles.
+  await page.addInitScript(() => {
+    const state = window as Window & { __cameraRequests?: number };
+    state.__cameraRequests = 0;
+    navigator.mediaDevices.getUserMedia = () => {
+      state.__cameraRequests! += 1;
+      return new Promise<MediaStream>(() => {});
+    };
+  });
+  const cameraRequests = () => page.evaluate(() => (window as Window & { __cameraRequests?: number }).__cameraRequests);
+  const { sessionId, token } = await startInterview(page, request);
+  const dialog = consentDialog(page);
+  await dialog.getByRole("button", { name: "Turn on camera" }).click();
+  await expect(dialog.getByRole("button", { name: "Starting camera..." })).toBeDisabled();
+  const decline = dialog.getByRole("button", { name: "Continue without camera" });
+  await expect(decline).toBeEnabled();
+  // Focus stays in the dialog, on the button that still works.
+  await expect(decline).toBeFocused();
+  await decline.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(selfView(page).getByText("Camera off", { exact: true })).toBeVisible();
+  await expect.poll(() => cameraDenied(request, token, sessionId), { timeout: 15_000 }).toEqual(["declined"]);
+
+  // The interview goes on: an answer can be submitted.
+  const answered = async () =>
+    (await apiCall<{ answers: unknown[] }>(request, token, "GET", `/assessments/sessions/${sessionId}`)).answers.length;
+  const before = await answered();
+  await expectAnswerBoxTypes(page);
+  await page.keyboard.type(" and an answer long enough to submit for this question.");
+  await page.getByRole("button", { name: "Submit Answer" }).click();
+  await expect.poll(answered, { timeout: 30_000 }).toBe(before + 1);
+
+  // The stuck start no longer holds the camera: "Turn camera back on" asks again.
+  expect(await cameraRequests()).toBe(1);
+  await selfView(page).getByRole("button", { name: "Turn camera back on" }).click();
+  await expect.poll(cameraRequests).toBe(2);
+  expect(await cameraDenied(request, token, sessionId)).toEqual(["declined"]);
+});
+
 test.describe("with a fake camera", () => {
   test("fake camera shows no face and records it", ({ request }) => withFakeCamera(["camera"], async (page) => {
     const badBodies: string[] = [];

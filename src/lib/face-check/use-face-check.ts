@@ -135,9 +135,11 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   const detectorRef = useRef<Detector | null>(null);
   const trackerRef = useRef<FaceTracker | null>(null);
   const timerRef = useRef<number | null>(null);
-  // Each start gets a number; a newer start, a stop or unmount makes older ones give up.
+  // Each start gets a number; a newer start, a decline, a stop or unmount makes older ones give up.
   const attemptRef = useRef(0);
-  const busyRef = useRef(false);
+  // The attempt still waiting on getUserMedia or the model. Busy only while it is the current
+  // attempt, so a decline during a start that never settles frees "Turn camera back on".
+  const inFlightRef = useRef<number | null>(null);
   const enabledRef = useRef(enabled);
   const recordRef = useRef(record);
   const flushRef = useRef(flush);
@@ -211,9 +213,9 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
   }, [recordFlags]);
 
   const turnOn = useCallback(async () => {
-    if (!enabledRef.current || busyRef.current || streamRef.current) return;
-    busyRef.current = true;
+    if (!enabledRef.current || inFlightRef.current === attemptRef.current || streamRef.current) return;
     const attempt = ++attemptRef.current;
+    inFlightRef.current = attempt;
     const current = () => attempt === attemptRef.current;
     setCameraState("starting");
     setStatus(null);
@@ -252,10 +254,12 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
       if (!current()) return;
       goOff(reasonForMediaError(error));
     } finally {
-      busyRef.current = false;
+      if (inFlightRef.current === attempt) inFlightRef.current = null;
     }
   }, [detectOnce, goOff]);
 
+  // Also allowed while a start is pending: getUserMedia may never settle (an ignored
+  // permission prompt, a hung driver), and the candidate must never be stuck on it.
   const decline = useCallback(() => {
     if (!enabledRef.current) return;
     attemptRef.current += 1;

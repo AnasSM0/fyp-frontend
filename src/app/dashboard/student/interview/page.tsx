@@ -1050,17 +1050,24 @@ export default function AIInterviewPage() {
   });
   // The camera choice is made once per page load; until then answers cannot be submitted.
   const [cameraChoiceMade, setCameraChoiceMade] = useState(false);
+  const cameraChoiceMadeRef = useRef(false);
   const cameraConsentOpen = interviewMode === "backend" && !cameraChoiceMade;
+  // The first settled choice closes the dialog and restarts the question timer, so time on
+  // the dialog does not count toward the answer time. A start that settles after the
+  // candidate already declined changes nothing.
+  const settleCameraChoice = () => {
+    if (cameraChoiceMadeRef.current) return;
+    cameraChoiceMadeRef.current = true;
+    setCameraChoiceMade(true);
+    setQuestionStartedAt(Date.now());
+  };
   const handleCameraTurnOn = async () => {
     await faceCheck.turnOn();
-    setCameraChoiceMade(true);
-    // Time spent on the consent dialog does not count toward the answer time.
-    setQuestionStartedAt(Date.now());
+    settleCameraChoice();
   };
   const handleCameraDecline = () => {
     faceCheck.decline();
-    setCameraChoiceMade(true);
-    setQuestionStartedAt(Date.now());
+    settleCameraChoice();
   };
   const displayQuestion =
     currentQuestion ?? (interviewMode === "demo" ? DEMO_QUESTION : null);

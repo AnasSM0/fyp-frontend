@@ -20,10 +20,12 @@ export function CameraConsent({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Focus starts inside the dialog, on "Turn on camera".
+  // Focus starts inside the dialog, on "Turn on camera". While the camera is starting that
+  // button is disabled, so focus moves to "Continue without camera" instead of the page.
   useEffect(() => {
-    dialogRef.current?.querySelector<HTMLButtonElement>("[data-camera-turn-on]")?.focus();
-  }, []);
+    const target = starting ? "[data-camera-decline]" : "[data-camera-turn-on]";
+    dialogRef.current?.querySelector<HTMLButtonElement>(target)?.focus();
+  }, [starting]);
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center overscroll-contain bg-black/40 p-4">
@@ -72,7 +74,8 @@ export function CameraConsent({
           </p>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={onDecline} disabled={starting}>
+          {/* Stays enabled while starting: a camera that never answers must not block the interview. */}
+          <Button data-camera-decline variant="secondary" onClick={onDecline}>
             Continue without camera
           </Button>
           <Button data-camera-turn-on onClick={onTurnOn} loading={starting}>

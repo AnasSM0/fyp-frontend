@@ -186,13 +186,16 @@ Risk levels:
 
 The backend deduplicates same-type events in a short 2 second window to reduce accidental browser event spam, especially in batch submissions.
 
-Future frontend monitoring should use browser APIs for `visibilitychange`, `blur`, `copy`, `cut`, `paste`, `contextmenu`, `fullscreenchange`, inactivity timers, and lightweight webcam face signals. Webcam monitoring should run every 1-2 seconds, store no raw video, and submit only metadata events such as no face, multiple faces, face away, or excessive movement.
+The frontend records `visibilitychange`, `blur`, `copy`, `cut`, `paste`, `contextmenu` and inactivity events, and runs an on-device camera face check (MediaPipe face detector, one check per second). `FULLSCREEN_EXIT` and `EXCESSIVE_MOVEMENT` are accepted by the API but the frontend does not send them. The camera check sends only events: `NO_FACE_DETECTED` (no face for 3 s), `MULTIPLE_FACES_DETECTED` (more than one face for 2 s), `FACE_AWAY` (facing away for 3 s) and `CAMERA_DENIED` (details `reason`: `declined`, `denied`, `no_device`, `in_use`, `model_failed` or `stopped`). Each reason except `stopped` is stored at most once per session. Paste and drop are blocked in answer fields and copy and cut on the question area; they are recorded as `PASTE_ATTEMPT` and `COPY_ATTEMPT` with `blocked: true`. A blocked paste still costs like any paste but does not count toward the `PASTE_HEAVY` check.
+
+If a session has any `CAMERA_DENIED` event, the integrity score is capped at 80 (`CAMERA_OFF_INTEGRITY_CAP`) before the risk level is worked out, and the summary adds "The camera was off for part or all of this assessment." `penalty_breakdown.camera_off_cap` shows when the cap applied. The recruiter report preview carries `integrity_flags`: counts of browser and camera events by type, with no timestamps or details. See `docs/INTEGRITY.md` for worked examples, known limits and the demo script.
 
 Privacy limitations:
 
-- No raw webcam video is stored.
+- No raw webcam video, frame or image is stored or sent. Face detection runs in the browser.
 - No biometric identity verification is performed.
 - The system can detect browser and webcam signals, but cannot prevent second devices, OS-level screenshots, another browser, external monitors, or off-camera assistance.
+- The face check was tested only with a fake camera; a modified client can skip the camera and browser checks.
 
 Recommended setup order:
 

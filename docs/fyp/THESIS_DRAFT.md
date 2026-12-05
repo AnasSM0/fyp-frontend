@@ -72,7 +72,8 @@ The project scope was fixed on 3 December 2026 against the March 2026 proposal. 
 | BERT or RoBERTa embeddings (deck) | Local BAAI/bge-small-en-v1.5 (BERT architecture, 384-d) via fastembed | No API key, runs on CPU, genuinely semantic unlike the earlier hash stub |
 | Anonymous name, gender and photo | Anonymity of name and AI summaries; profiles hold no gender or photo field | The system does not collect gender or photo, so there is nothing further to hide |
 | Messaging, password reset | Out of scope | Not part of the verified-talent core |
-| EfficientNet-based proctoring, financial bidding, mobile apps (deck "future scope") | Not implemented | Future work, Section 8 |
+| EfficientNet-based proctoring (deck "future scope") | Replaced by a smaller on-device face check (MediaPipe face detector): no face, more than one face, facing away. No gaze tracking, identity check or stored images. | Section 4.5, `docs/INTEGRITY.md` |
+| Financial bidding, mobile apps (deck "future scope") | Not implemented | Future work, Section 8 |
 
 [TEAM INPUT] Record the date and form of the supervisor's approval of these changes.
 
@@ -117,7 +118,7 @@ In reverse recruitment, candidates create profiles and employers approach them w
 
 ### 2.5 Integrity and proctoring
 
-Online assessments face copy-paste, external assistance and answer sharing. Browser-event monitoring (tab visibility, paste) is common; stylometric and similarity analysis are used for plagiarism detection. [CITATION NEEDED: online proctoring and plagiarism detection, including token shingling and Jaccard similarity.] The proposal's deck also mentions an EfficientNet-based visual proctoring component, which is future work here.
+Online assessments face copy-paste, external assistance and answer sharing. Browser-event monitoring (tab visibility, paste) is common; stylometric and similarity analysis are used for plagiarism detection. [CITATION NEEDED: online proctoring and plagiarism detection, including token shingling and Jaccard similarity.] The proposal's deck also mentions an EfficientNet-based visual proctoring component. This project instead runs a small face detector (MediaPipe, BlazeFace) in the candidate's browser, so no video leaves the device; see Section 4.5.
 
 ### 2.6 Summary of the gap
 
@@ -144,7 +145,7 @@ The full requirements are in `docs/fyp/SRS.md`. This chapter summarises them and
 | Assessment | Role-specific sessions; question types text, MCQ, scenario, system design, communication, coding; adaptive follow-ups; no repeats on retake | Implemented |
 | Evaluation | Structured AI evaluation per answer; report with strengths, weaknesses, question feedback; skill tags with evidence | Implemented; live model unverified |
 | Scoring | Verified Score with stored `score_version`; integrity penalty | Implemented |
-| Integrity | Browser events plus server-side analysis (speed, paste share, cross-candidate similarity, AI-phrase and style shift) | Implemented |
+| Integrity | Browser events, on-device camera face check, blocked copy-paste, plus server-side analysis (speed, paste share, cross-candidate similarity, AI-phrase and style shift) | Implemented |
 | Leaderboards | Global and per-domain ranking recomputed on read | Implemented |
 | Search | Natural-language semantic search with filters; keyword mode when only the stub embedder is active | Implemented |
 | Recommendations | Feed from saved searches, hiring preferences and recent searches | Implemented |
@@ -249,7 +250,8 @@ If only the stub embedder is active (no model), the API reports `keyword` mode h
 
 Two sources are combined.
 
-1. **Browser events** reported by the client: tab visibility, window blur, copy and paste. The client no longer chooses severity; the server assigns it by event type.
+1. **Browser events** reported by the client: tab visibility, window blur, inactivity, copy and paste. The client no longer chooses severity; the server assigns it by event type. Paste and drop are blocked in the answer fields and copy and cut are blocked on the question area; each blocked attempt is still recorded (with `blocked: true`) and the candidate sees a notice. A blocked paste does not count toward the paste-heavy check.
+   - **Camera face check.** After a consent step ("Turn on camera" or "Continue without camera"), a MediaPipe face detector (BlazeFace short-range model) runs in the browser once per second. It raises an event when no face is seen for 3 seconds, more than one face for 2 seconds, or the face is turned away for 3 seconds. The model and runtime are served by the app itself, so no internet is needed. Only the event type, a count and a duration are sent; no video, frame, image or face point leaves the device or is stored. If the camera is declined, refused, unavailable or stops, a "camera off" event is recorded and the integrity score is capped at 80 for the session; the interview continues. Limits: the face check was tested only with a fake camera that always shows no face, so face present, two faces and facing away need a hand check on a real camera; the camera cannot see a second screen, a phone below the camera or someone off-camera; detection is weaker in poor light. Details and worked examples are in `docs/INTEGRITY.md`.
 2. **Server-side analysis**, which a candidate cannot disable:
    - fast-response anomaly: more than 15 characters per second sustained over at least 300 characters;
    - paste-heavy answers: at least half of the text, and at least 200 characters, arrived by paste;
@@ -313,7 +315,7 @@ Paths are relative to the repository. The backend is in `backend/app`, the front
 
 ### 5.4 Integrity
 
-`integrity_service.py` (browser events), `integrity_analysis_service.py` (server-side checks), `backend/app/api/routes/integrity.py`, `backend/app/models/integrity.py`.
+`integrity_service.py` (browser and camera events, camera-off cap), `integrity_analysis_service.py` (server-side checks), `src/lib/face-check/face-tracker.ts` and `use-face-check.ts` (on-device face check), `src/components/interview/camera-consent.tsx`, `backend/app/api/routes/integrity.py`, `backend/app/models/integrity.py`.
 
 ### 5.5 Matching, search and recommendations
 
@@ -407,7 +409,7 @@ A live DeepSeek run and a hosted Vercel and Neon run were completed on 3 Decembe
 ### 7.3 Limitations
 
 1. **Stub versus live AI.** All automated results and latencies use a deterministic stub. Question-following quality, evaluation consistency and follow-up usefulness with DeepSeek have not been measured. LLM graders can be inconsistent and biased toward fluent text. [CITATION NEEDED]
-2. **Integrity signals are heuristics.** Typing speed, paste share, similarity and stock-phrase matching can flag honest candidates (fast typists, people who write notes elsewhere and paste them) and miss careful cheating. They are presented as evidence for a reviewer, not as proof, and the penalty is capped at 15 points. No false-positive study was done.
+2. **Integrity signals are heuristics.** The camera face check was tested only with a fake camera, so detection of a real face, a second person and a turned head still needs a hand check; it is weaker in poor light, cannot see a second screen or someone off-camera, and a modified client can skip it. Typing speed, paste share, similarity and stock-phrase matching can flag honest candidates (fast typists, people who write notes elsewhere and paste them) and miss careful cheating. They are presented as evidence for a reviewer, not as proof, and the penalty is capped at 15 points. No false-positive study was done.
 3. **Unreviewed question bank.** 486 of 534 questions were machine-generated and not reviewed by a person; their difficulty labels and rubric wording may be uneven.
 4. **In-process rate limiter.** Counters are held in memory per process; they do not coordinate across several instances.
 5. **Code runner is not a sandbox.** It is off by default, Python only and refused in production. A real sandboxed judge is future work.
@@ -432,7 +434,7 @@ HirdUp implements a reverse talent marketplace in which a candidate's standing c
 
 From the defense deck's future scope and the limitations above:
 
-1. **EfficientNet-based proctoring** using camera frames to detect absence, multiple faces or off-screen gaze. [CITATION NEEDED: EfficientNet.] Requires consent, privacy and bias review.
+1. **Deeper visual proctoring** beyond the built face check (for example gaze tracking or identity matching, or the EfficientNet-based model in the proposal). [CITATION NEEDED: EfficientNet.] Requires privacy and bias review and a false-positive study.
 2. **Static code analysis of GitHub repositories**: commit history, repository complexity and documentation quality, restoring the proposal's third score term.
 3. **Financial bidding**: bids with escrow or payment features, which need legal and payment-provider work.
 4. **Mobile applications** for candidates and recruiters.

@@ -120,7 +120,7 @@ If a page still uses static content, classify it as:
   - missing resource/profile: `404`
   - invalid body: `422`
 - Do not expose private `report_json` through marketplace/search endpoints unless explicitly required.
-- Do not store raw webcam/video. Integrity monitoring stores timestamped metadata only.
+- Webcam face check is approved: on-device detection, events only; never store or send video, frames or images. Integrity monitoring stores timestamped metadata only.
 - Be honest: browser integrity monitoring detects suspicious behavior; it is not a lockdown browser.
 
 ## Fallback And Demo Reliability
@@ -143,7 +143,7 @@ If a page still uses static content, classify it as:
 - Do not implement backend changes during frontend service-only slices.
 - Do not build full code execution yet; MVP stores code and uses LLM reasoning/evaluation.
 - Do not add Pinecone unless pgvector is a blocker.
-- Do not implement webcam frontend or raw video storage unless explicitly approved.
+- Never store raw video, frames or images. The webcam face check is approved only as on-device detection that sends events.
 - Prefer small, testable vertical slices.
 
 ## Codex Work Style

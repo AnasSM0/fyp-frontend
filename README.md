@@ -14,7 +14,7 @@ decline, and can stay anonymous until a company bids.
 | Area | Highlights | Code |
 | --- | --- | --- |
 | Adaptive AI interview | 534-question bank by role and difficulty; follow-up questions built on the candidate's own answer (DeepSeek via LangChain, heuristic when keyless) | `backend/app/services/assessment_service.py`, `interviewer_chain.py` |
-| Integrity | Browser events plus server-side checks: answer speed, paste share, code similarity across candidates, AI-style writing | `integrity_analysis_service.py` |
+| Integrity | Browser events, an on-device camera face check (events only, no video stored), blocked copy-paste, plus server-side checks: answer speed, paste share, code similarity across candidates, AI-style writing (`docs/INTEGRITY.md`) | `integrity_service.py`, `integrity_analysis_service.py` |
 | Evaluation & scoring | AI report per answer; **Verified Score = 0.70 × AI assessment + 0.30 × GPA − integrity penalty** (GPA required) | `evaluation_service.py`, `scoring_service.py` |
 | Skill tags | Skills verified in the assessment, each linked to the questions that showed it | `skill_tags_service.py` |
 | Semantic matching | Local BERT embeddings (`BAAI/bge-small-en-v1.5`, 384-d) + pgvector HNSW; recruiters search in plain language | `embedding_provider.py`, `candidate_search_service.py` |
@@ -87,6 +87,7 @@ npm run test:e2e                                               # Playwright, nee
 
 - `docs/DEPLOYMENT.md`: Vercel + Neon deployment runbook
 - `docs/GRADING.md`: AI grading accuracy record (gold sets, results, known limits, how to rerun)
+- `docs/INTEGRITY.md`: camera face check and copy-paste blocking (what is checked and stored, the score and 80 cap, known limits, demo script)
 - `docs/fyp/`: SRS, architecture and ER diagrams, requirements traceability, test report, thesis draft, defense deck outline
 - `docs/archive/`: earlier planning notes and handoffs (historical)
 

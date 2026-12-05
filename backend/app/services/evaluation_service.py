@@ -1847,8 +1847,8 @@ def generate_batched_evaluation_report(
         and provider_metadata.actual_provider == "stub"
     ):
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Real AI evaluation is required, but no real AI provider completed the batch evaluation.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_provider_unavailable_detail(provider_metadata, rate_limited=False, settings=settings),
         )
 
     # --- Response parse + validation phase ---

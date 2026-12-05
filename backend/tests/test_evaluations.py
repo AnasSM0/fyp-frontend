@@ -1438,8 +1438,8 @@ def test_batch_mode_blocks_stub_when_real_ai_required(
         headers=auth_header(candidate["access_token"]),
     )
 
-    assert response.status_code == 409
-    assert "Real AI evaluation is required" in response.json()["detail"]
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "ai_provider_unavailable"
     assert db_session.scalar(select(EvaluationReport).where(EvaluationReport.session_id == session_id)) is None
 
 

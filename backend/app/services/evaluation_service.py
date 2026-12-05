@@ -542,16 +542,29 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
     word_count = len(answer_tokens(answer_text))
     applied: list[dict] = []
     flags: list[str] = list((compact.generic_answer_flags if compact is not None else None) or [])
-    # Normalise so a casing/whitespace slip still matches; the model's off_topic flag never caps an
-    # objective (MCQ) answer, whose score comes from the option checked, not from the text.
+    # Normalise so a casing/whitespace slip still matches.
     model_flags = {str(flag).strip().lower() for flag in flags}
-    if objective_result_for(answer) is not None:
-        model_flags.discard("off_topic")
     evidence_found: list[str] = list((compact.evidence_found if compact is not None else None) or [])
     is_coding_question = str(getattr(answer.assessment_question, "question_type", "") or "").lower() == "coding"
+    feedback_summary = (
+        compact.feedback_summary
+        if compact is not None and compact.feedback_summary
+        else evaluation.short_feedback
+    )
 
     if not evidence_found and answer_text:
         evidence_found.append(trim_text(answer_text, 160) or "")
+
+    # An objective (MCQ) answer is scored by the option checked, not by its text: the
+    # text-quality caps and the model's flags and suggested cap never apply to it.
+    if objective_result_for(answer) is not None:
+        return {
+            "cap": None,
+            "applied_score_caps": [],
+            "generic_answer_flags": [],
+            "evidence_found": [item for item in dict.fromkeys(evidence_found) if item],
+            "feedback_summary": feedback_summary,
+        }
 
     if not code_text and normalized_answer in WEAK_ANSWER_TEXTS:
         append_cap(applied, 25, "blank_idk_or_skipped")
@@ -583,11 +596,6 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, int(compact.suggested_score_cap), "model_suggested_score_cap")
 
     cap_value = min([item["cap"] for item in applied], default=None)
-    feedback_summary = (
-        compact.feedback_summary
-        if compact is not None and compact.feedback_summary
-        else evaluation.short_feedback
-    )
     return {
         "cap": cap_value,
         "applied_score_caps": applied,
@@ -2070,7 +2078,13 @@ def _generate_evaluation_report_unlocked(
     rubric_contexts: list[AIRubricContext] = []
     for answer in answers:
         status_label = answer_status_for(answer)
-        if status_label in {"skipped", "insufficient_response"}:
+        objective_result = objective_result_for(answer)
+        if objective_result is not None:
+            # Scored by the option checked, as in the batch path; never by the AI reading its text.
+            status_label = "answered"
+            rubric_context = retrieve_answer_rubric_context(db, profile, answer)
+            evaluation = objective_answer_evaluation(answer, objective_result)
+        elif status_label in {"skipped", "insufficient_response"}:
             rubric_context = empty_rubric_context(enabled=get_settings().enable_rag_evaluation, warning=status_label)
             evaluation = insufficient_answer_evaluation(answer, status_label)
         else:
@@ -2078,6 +2092,7 @@ def _generate_evaluation_report_unlocked(
             evaluation = ai_provider.evaluate_answer(profile, answer, rubric_context)
         evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, None)
         answer.ai_evaluation = {
+            **({"objective_result": objective_result} if objective_result is not None else {}),
             **evaluation.model_dump(),
             **rubric_metadata_for_answer(rubric_context),
             "answer_status": status_label,

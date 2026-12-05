@@ -46,6 +46,65 @@ def test_off_topic_flag_ignored_for_mcq() -> None:
     assert "answer_does_not_directly_address_question" not in caps(metadata)
 
 
+def mcq_answer(option_text, *, is_correct=True, question_text=QUESTION, question_type="mcq", category="databases"):
+    answer = cap_test_answer(
+        option_text,
+        question_text=question_text,
+        question_type=question_type,
+        category=category,
+        expected_concepts=CONCEPTS,
+    )
+    answer.ai_evaluation = {
+        "objective_result": {
+            "objective_question": True,
+            "score": 100 if is_correct else 0,
+            "is_correct": is_correct,
+            "selected_option_text": option_text,
+        }
+    }
+    return answer
+
+
+def test_correct_short_mcq_pick_is_not_capped() -> None:
+    # "O(log n)" is 3 tokens with no technical-detail word: the very-short cap (45) used to fire.
+    _, evaluation, metadata = grade_answer_from_batch(mcq_answer("O(log n)"), None)
+
+    assert evaluation.technical_accuracy == 100
+    assert metadata["applied_score_caps"] == []
+    assert metadata["cap"] is None
+
+
+def test_correct_mcq_pick_skips_every_text_cap() -> None:
+    # A system-design MCQ asking for an example: example (75), trade-off (80), generic (65)
+    # and off-topic (60) caps would all fire on this option text.
+    answer = mcq_answer(
+        "It depends on the use case",
+        question_text="Which system design choice fits this architecture? Give a concrete example.",
+        question_type="system_design",
+        category="system design",
+    )
+    compact = AICompactQuestionEvaluation(score=100, generic_answer_flags=["off_topic", "generic"], suggested_score_cap=40)
+    _, evaluation, metadata = grade_answer_from_batch(answer, compact)
+
+    assert evaluation.technical_accuracy == 100
+    assert metadata["applied_score_caps"] == []
+    assert metadata["generic_answer_flags"] == []
+
+
+def test_wrong_mcq_pick_still_scores_zero() -> None:
+    _, evaluation, metadata = grade_answer_from_batch(mcq_answer("O(n^2)", is_correct=False), None)
+
+    assert evaluation.technical_accuracy == 0
+    assert metadata["applied_score_caps"] == []
+
+
+def test_text_answer_with_same_text_is_still_capped() -> None:
+    answer = cap_test_answer("O(log n)", question_text=QUESTION, expected_concepts=CONCEPTS, category="databases")
+    _, metadata = apply_deterministic_score_caps(answer, cap_test_evaluation(), None)
+
+    assert caps(metadata)["very_short_without_technical_detail"] == 45
+
+
 def test_off_topic_flag_matches_case_insensitively() -> None:
     compact = AICompactQuestionEvaluation(generic_answer_flags=[" Off_Topic "])
     answer = answer_for(LONG_UNRELATED + " We tuned database lookups on one table.")

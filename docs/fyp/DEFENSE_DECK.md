@@ -109,7 +109,7 @@ Speaker notes: Profiles hold no gender or photo, so there is nothing further to 
 - Output is reviewable evidence in the report and a penalty of at most 15 points.
 - Signals are heuristics: evidence for a reviewer, not proof of cheating.
 
-Speaker notes: The audit found that severity was chosen by the client, so a candidate could downgrade their own events; severity is now assigned by the server. The code runner is off by default, uses an empty child environment, rejects nine tested escape routes, and is refused in production; it is not a sandbox. No false-positive study has been done. The deck's EfficientNet-based proctoring was replaced by a smaller on-device face detector. It was tested only with a fake camera, so the owner hand-checks face, two faces and facing away on the demo laptop before the demo. It cannot see a second screen or someone off-camera. Details: `docs/INTEGRITY.md`.
+Speaker notes: The audit found that severity was chosen by the client, so a candidate could downgrade their own events; severity is now assigned by the server. The code runner is off by default, uses an empty child environment, rejects nine tested escape routes, and is refused in production; it is not a sandbox. No false-positive study has been done. The deck's EfficientNet-based proctoring was not built. A smaller on-device face detector was built instead. It was tested only with a fake camera, so the owner hand-checks face, two faces and facing away on the demo laptop before the demo. It cannot see a second screen or someone off-camera. Details: `docs/INTEGRITY.md`.
 
 ---
 
@@ -148,7 +148,7 @@ Speaker notes: State these before the examiners find them. For each item, say wh
 
 ## Slide 13: Future work
 
-- Deeper visual proctoring (gaze, identity); static code analysis of GitHub repositories.
+- Deeper visual proctoring (gaze tracking); static code analysis of GitHub repositories.
 - Financial bidding; mobile apps (from the deck's future scope).
 - Messaging and password reset; sandboxed code judge in containers.
 - Live evaluation study, human review of the bank, transcript verification of GPA, shared rate-limit storage.
@@ -221,5 +221,5 @@ Speaker notes: Prepared answers.
 - Is the LLM grading fair? Not yet evaluated against human graders; deterministic caps limit the worst cases; a live evaluation study is the first future task.
 - Why is it fast now when it took minutes in October? Remote database latency and LLM time, not code; we do not claim a code speed-up.
 - What if the recruiter learns the name some other way? Redaction is server-side in every recruiter serializer, and embedding text excludes the name; names inside free text are scrubbed.
-- What is out of scope? GitHub analysis, messaging, password reset, financial bidding, mobile apps, gaze tracking and identity checks.
+- What is out of scope? GitHub analysis, messaging, password reset, financial bidding, mobile apps, gaze tracking.
 - What is the code runner risk? It is not a sandbox; it is off by default and production refuses to start with it enabled.

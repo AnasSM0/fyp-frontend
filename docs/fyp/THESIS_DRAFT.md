@@ -23,7 +23,7 @@ Early-career hiring depends on resumes that describe what a candidate says, not 
 
 The system has four technical parts. An adaptive assessment engine presents role-specific questions and, after each answer, uses a large language model (DeepSeek, orchestrated with LangChain) or a keyless heuristic to decide whether to ask a follow-up. A scoring component computes the Verified Score as 0.70 times the AI assessment score plus 0.30 times the candidate's GPA (normalised to 0 to 100 from a 4, 5 or 10 point scale), minus an integrity penalty of 0, 3, 8 or 15 points. A matching engine embeds candidate profiles and recruiter queries with a local BERT-architecture model (BAAI/bge-small-en-v1.5, 384 dimensions) and searches them with PostgreSQL pgvector and an HNSW index. A marketplace layer provides bids with salary and perk terms, pre-bid anonymity of the candidate's name and AI-written summaries, notifications, leaderboards, a recommendation feed and company reputation metrics.
 
-The backend is written in FastAPI and the frontend in Next.js. The default test suite of 316 tests, a PostgreSQL and real-model lane of 5 tests, and 2 Playwright browser tests pass. On a local Docker PostgreSQL with a stub AI provider, assessment requests complete in 0.09 to 0.21 s and recruiter search in 0.10 to 0.15 s. On the hosted Vercel and Neon deployment with live DeepSeek, an answer submission took 4.0 s on average and a report 12.8 s, against 3 to 5 minutes in October; both browser tests passed there. The system has not been load tested. Static analysis of GitHub repositories, financial bidding, proctoring by computer vision, messaging and password reset were left out of scope.
+The backend is written in FastAPI and the frontend in Next.js. The default test suite of 316 tests, a PostgreSQL and real-model lane of 5 tests, and 2 Playwright browser tests pass. On a local Docker PostgreSQL with a stub AI provider, assessment requests complete in 0.09 to 0.21 s and recruiter search in 0.10 to 0.15 s. On the hosted Vercel and Neon deployment with live DeepSeek, an answer submission took 4.0 s on average and a report 12.8 s, against 3 to 5 minutes in October; both browser tests passed there. The system has not been load tested. An on-device camera face check (face present, more than one face, facing away; events only, no video stored) was built. Static analysis of GitHub repositories, financial bidding, fuller visual proctoring such as gaze tracking, messaging and password reset were left out of scope.
 
 [TEAM INPUT] Update the figures if the final test run changes them, and add any live DeepSeek results obtained before submission.
 
@@ -72,7 +72,7 @@ The project scope was fixed on 3 December 2026 against the March 2026 proposal. 
 | BERT or RoBERTa embeddings (deck) | Local BAAI/bge-small-en-v1.5 (BERT architecture, 384-d) via fastembed | No API key, runs on CPU, genuinely semantic unlike the earlier hash stub |
 | Anonymous name, gender and photo | Anonymity of name and AI summaries; profiles hold no gender or photo field | The system does not collect gender or photo, so there is nothing further to hide |
 | Messaging, password reset | Out of scope | Not part of the verified-talent core |
-| EfficientNet-based proctoring (deck "future scope") | Replaced by a smaller on-device face check (MediaPipe face detector): no face, more than one face, facing away. No gaze tracking, identity check or stored images. | Section 4.5, `docs/INTEGRITY.md` |
+| EfficientNet-based proctoring (deck "future scope") | Not built. A smaller on-device face check (MediaPipe face detector) was built instead: no face, more than one face, facing away. No gaze tracking or stored images. | Section 4.5, `docs/INTEGRITY.md` |
 | Financial bidding, mobile apps (deck "future scope") | Not implemented | Future work, Section 8 |
 
 [TEAM INPUT] Record the date and form of the supervisor's approval of these changes.
@@ -434,7 +434,7 @@ HirdUp implements a reverse talent marketplace in which a candidate's standing c
 
 From the defense deck's future scope and the limitations above:
 
-1. **Deeper visual proctoring** beyond the built face check (for example gaze tracking or identity matching, or the EfficientNet-based model in the proposal). [CITATION NEEDED: EfficientNet.] Requires privacy and bias review and a false-positive study.
+1. **Deeper visual proctoring** beyond the built face check (for example gaze tracking, or the EfficientNet-based model in the proposal). [CITATION NEEDED: EfficientNet.] Requires privacy and bias review and a false-positive study.
 2. **Static code analysis of GitHub repositories**: commit history, repository complexity and documentation quality, restoring the proposal's third score term.
 3. **Financial bidding**: bids with escrow or payment features, which need legal and payment-provider work.
 4. **Mobile applications** for candidates and recruiters.

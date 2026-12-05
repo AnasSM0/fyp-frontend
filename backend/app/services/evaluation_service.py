@@ -525,7 +525,9 @@ def answer_directly_addresses_question(answer, tokens: set[str]) -> bool:
     question_tokens = meaningful_tokens(question.question_text, *(question.expected_concepts or []))
     if not question_tokens:
         return True
-    return len(tokens.intersection(question_tokens)) >= 2
+    # Zero shared meaningful words is off-topic; a single shared word is not enough evidence on its own
+    # (the grader's own "off_topic" flag covers the subtler cases).
+    return bool(tokens.intersection(question_tokens))
 
 
 def append_cap(applied: list[dict], cap: int, reason: str) -> None:
@@ -539,8 +541,10 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
     tokens = set(answer_tokens(answer_text))
     word_count = len(answer_tokens(answer_text))
     applied: list[dict] = []
-    flags: list[str] = list(compact.generic_answer_flags if compact is not None else [])
-    evidence_found: list[str] = list(compact.evidence_found if compact is not None else [])
+    flags: list[str] = list((compact.generic_answer_flags if compact is not None else None) or [])
+    model_flags = set(flags)
+    evidence_found: list[str] = list((compact.evidence_found if compact is not None else None) or [])
+    is_coding_question = str(getattr(answer.assessment_question, "question_type", "") or "").lower() == "coding"
 
     if not evidence_found and answer_text:
         evidence_found.append(trim_text(answer_text, 160) or "")
@@ -557,7 +561,7 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, 65, "generic_answer_with_limited_specific_evidence")
         flags.append("generic")
 
-    if answer_requires_example(answer) and not any(marker in normalized_answer for marker in EXAMPLE_MARKERS):
+    if answer_requires_example(answer) and not (code_text and is_coding_question) and not any(marker in normalized_answer for marker in EXAMPLE_MARKERS):
         append_cap(applied, 75, "missing_required_concrete_example")
         flags.append("missing_example")
 
@@ -565,9 +569,14 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, 80, "missing_tradeoffs_for_design_question")
         flags.append("missing_tradeoffs")
 
-    if answer_text and not answer_directly_addresses_question(answer, tokens) and not code_text:
+    if answer_text and not code_text and (
+        "off_topic" in model_flags or not answer_directly_addresses_question(answer, tokens)
+    ):
         append_cap(applied, 60, "answer_does_not_directly_address_question")
         flags.append("off_topic")
+
+    if "wrong_core_claim" in model_flags:
+        append_cap(applied, 35, "wrong_core_claim")
 
     if compact is not None and compact.suggested_score_cap is not None:
         append_cap(applied, int(compact.suggested_score_cap), "model_suggested_score_cap")

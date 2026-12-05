@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type {
+  ClipboardEvent as ReactClipboardEvent,
+  DragEvent as ReactDragEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Timer, Save,
@@ -183,6 +187,12 @@ const SUBMIT_CODE_MAX_CHARS = 20_000;
 const RUNNER_OFFLINE_RECHECK_MS = 30_000;
 // How long an integrity notice ("This has been recorded.") stays on screen.
 const INTEGRITY_NOTICE_MS = 4000;
+const PASTE_BLOCKED_NOTICE = "Pasting is disabled during the assessment.";
+const COPY_BLOCKED_NOTICE = "Copying the question is disabled during the assessment.";
+
+type AnswerField = "written_answer" | "approach_note" | "code_answer";
+// Dropping text onto an answer field must not insert it.
+const preventDragOver = (event: ReactDragEvent) => event.preventDefault();
 
 /** The offline recheck interval. e2e tests may shorten it via window.__hirdupRunnerRecheckMs. */
 function runnerRecheckMs(): number {
@@ -1042,6 +1052,42 @@ export default function AIInterviewPage() {
     },
     []
   );
+  // Pasting and dropping into an answer is blocked and recorded (a number and a label, never the text).
+  const blockPaste = useCallback(
+    (field: AnswerField) => (event: ReactClipboardEvent<HTMLTextAreaElement>) => {
+      event.preventDefault();
+      recordIntegrityEvent("PASTE_ATTEMPT", {
+        pasted_chars: event.clipboardData?.getData("text")?.length ?? 0,
+        blocked: true,
+        field,
+      });
+      showIntegrityNotice(PASTE_BLOCKED_NOTICE);
+    },
+    [recordIntegrityEvent, showIntegrityNotice]
+  );
+  const blockDrop = useCallback(
+    (field: AnswerField) => (event: ReactDragEvent<HTMLTextAreaElement>) => {
+      event.preventDefault();
+      recordIntegrityEvent("PASTE_ATTEMPT", {
+        pasted_chars: event.dataTransfer?.getData("text")?.length ?? 0,
+        blocked: true,
+        source: "drop",
+        field,
+      });
+      showIntegrityNotice(PASTE_BLOCKED_NOTICE);
+    },
+    [recordIntegrityEvent, showIntegrityNotice]
+  );
+  // Copying or cutting the question is blocked; the answer fields and the runner output stay copyable.
+  const blockQuestionCopy = useCallback(
+    (event: ReactClipboardEvent<HTMLElement>) => {
+      if ((event.target as Element | null)?.closest?.("[data-integrity-allow-copy]")) return;
+      event.preventDefault();
+      recordIntegrityEvent("COPY_ATTEMPT", { blocked: true });
+      showIntegrityNotice(COPY_BLOCKED_NOTICE);
+    },
+    [recordIntegrityEvent, showIntegrityNotice]
+  );
   const faceCheck = useFaceCheck({
     enabled: interviewMode === "backend",
     record: recordIntegrityEvent,
@@ -1732,7 +1778,7 @@ export default function AIInterviewPage() {
           </div>
 
           {/* Thread / details area */}
-          <div className="flex-1 overflow-y-auto p-5">
+          <div className="flex-1 overflow-y-auto p-5" onCopy={blockQuestionCopy} onCut={blockQuestionCopy}>
             <div className="space-y-4">
               <QuestionDetailCard question={displayQuestion} presentation={questionPresentation} compact />
               {isRunnable && <ExamplesCard examples={displayQuestion?.examples ?? []} />}
@@ -1752,6 +1798,10 @@ export default function AIInterviewPage() {
                 </label>
                 <textarea
                   id="approach-note"
+                  data-integrity-allow-copy
+                  onPaste={blockPaste("approach_note")}
+                  onDrop={blockDrop("approach_note")}
+                  onDragOver={preventDragOver}
                   value={inputValue}
                   onChange={(event) => {
                     setInputValue(event.target.value);
@@ -1895,6 +1945,10 @@ export default function AIInterviewPage() {
                 </div>
                 <textarea
                   ref={editorRef}
+                  data-integrity-allow-copy
+                  onPaste={blockPaste("code_answer")}
+                  onDrop={blockDrop("code_answer")}
+                  onDragOver={preventDragOver}
                   value={codeText}
                   onChange={(event) => updateCode(event.target.value)}
                   onKeyDown={handleEditorKeyDown}
@@ -1919,7 +1973,7 @@ export default function AIInterviewPage() {
                 </span>
               </>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4" onCopy={blockQuestionCopy} onCut={blockQuestionCopy}>
                 <SimpleQuestionCard
                   question={displayQuestion}
                   presentation={questionPresentation}
@@ -1954,6 +2008,10 @@ export default function AIInterviewPage() {
                     </div>
                     <textarea
                       id="written-answer"
+                      data-integrity-allow-copy
+                      onPaste={blockPaste("written_answer")}
+                      onDrop={blockDrop("written_answer")}
+                      onDragOver={preventDragOver}
                       value={inputValue}
                       onChange={(event) => {
                         setInputValue(event.target.value);
@@ -1996,7 +2054,7 @@ export default function AIInterviewPage() {
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                     className="overflow-hidden bg-[#1A1A1A]"
                   >
-                    <div role="log" aria-label="Console output" className="p-4 space-y-1.5 overflow-y-auto h-full">
+                    <div role="log" aria-label="Console output" data-integrity-allow-copy className="p-4 space-y-1.5 overflow-y-auto h-full">
                       {runResultLines(runResult, {
                         runnable: isRunnable,
                         isRunning,

@@ -214,6 +214,154 @@ test("a camera that never answers does not block the interview", async ({ page, 
   expect(await cameraDenied(request, token, sessionId)).toEqual(["declined"]);
 });
 
+const PASTE_NOTICE = "Pasting is disabled during the assessment.";
+const COPY_NOTICE = "Copying the question is disabled during the assessment.";
+const SENTINEL = "SENTINEL-clipboard-text-4711";
+
+/** Every answer textarea the current question shows: written answer, approach note, code editor. */
+function answerFields(page: Page): Array<{ name: string; locator: ReturnType<Page["locator"]> }> {
+  return [
+    { name: "written_answer", locator: page.locator("#written-answer") },
+    { name: "approach_note", locator: page.locator("#approach-note") },
+    { name: "code_answer", locator: page.getByRole("textbox", { name: "Code answer editor" }) },
+  ];
+}
+
+async function setClipboard(page: Page, text: string) {
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+}
+
+const readClipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
+async function pasteAttempts(request: APIRequestContext, token: string, sessionId: string) {
+  return (await integrityEvents(request, token, sessionId)).filter((e) => e.event_type === "PASTE_ATTEMPT");
+}
+
+async function expectPasteBlocked(
+  page: Page,
+  request: APIRequestContext,
+  token: string,
+  sessionId: string,
+  fields: ReturnType<typeof answerFields>
+) {
+  let checked = 0;
+  for (const { name, locator } of fields) {
+    if (!(await locator.isVisible())) continue;
+    checked += 1;
+    await locator.click();
+    await setClipboard(page, SENTINEL);
+    const before = await locator.inputValue();
+    await page.keyboard.press("Control+V");
+    await expect(page.getByRole("status").filter({ hasText: PASTE_NOTICE })).toBeVisible();
+    expect(await locator.inputValue(), `${name} took the paste`).toBe(before);
+    await expect
+      .poll(
+        async () =>
+          (await pasteAttempts(request, token, sessionId)).some(
+            (e) =>
+              e.details_json.blocked === true &&
+              e.details_json.field === name &&
+              e.details_json.pasted_chars === SENTINEL.length
+          ),
+        { timeout: 20_000 }
+      )
+      .toBe(true);
+    // Let the 4 s notice go, so the next field proves its own.
+    await expect(page.getByText(PASTE_NOTICE)).toHaveCount(0, { timeout: 10_000 });
+  }
+  expect(checked, "at least one answer field").toBeGreaterThan(0);
+}
+
+test.describe("paste, drop and copy", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  test("paste is blocked in every answer field", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "text");
+    await passCameraConsent(page, "without");
+    await expect(answerBox(page).or(page.getByRole("textbox", { name: "Code answer editor" })).first()).toBeVisible({ timeout: 60_000 });
+    await expectPasteBlocked(page, request, token, sessionId, answerFields(page));
+  });
+
+  test("paste is blocked in the approach note and the code editor", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "coding");
+    await passCameraConsent(page, "without");
+    await expect(page.getByRole("textbox", { name: "Code answer editor" })).toBeVisible({ timeout: 60_000 });
+    const fields = answerFields(page).filter((f) => f.name !== "written_answer");
+    await expect(fields[0].locator).toBeVisible();
+    await expectPasteBlocked(page, request, token, sessionId, fields);
+  });
+
+  test("drop is blocked", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "text");
+    await passCameraConsent(page, "without");
+    const box = answerBox(page);
+    await expect(box).toBeVisible({ timeout: 60_000 });
+    const before = await box.inputValue();
+    const dropped = "dropped text that must not appear";
+    const dataTransfer = await page.evaluateHandle((text) => {
+      const transfer = new DataTransfer();
+      transfer.setData("text/plain", text);
+      return transfer;
+    }, dropped);
+    await box.dispatchEvent("drop", { dataTransfer });
+    await expect(page.getByRole("status").filter({ hasText: PASTE_NOTICE })).toBeVisible();
+    expect(await box.inputValue()).toBe(before);
+    await expect
+      .poll(
+        async () =>
+          (await pasteAttempts(request, token, sessionId)).some(
+            (e) => e.details_json.blocked === true && e.details_json.source === "drop" && e.details_json.pasted_chars === dropped.length
+          ),
+        { timeout: 20_000 }
+      )
+      .toBe(true);
+  });
+
+  test("copying the question is blocked", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "text");
+    await passCameraConsent(page, "without");
+    const detail = await apiCall<SessionDetail & { current_question: { question_text: string } }>(
+      request, token, "GET", `/assessments/sessions/${sessionId}`
+    );
+    const question = page.getByText(detail.current_question.question_text, { exact: true }).filter({ visible: true }).first();
+    await expect(question).toBeVisible({ timeout: 60_000 });
+    await setClipboard(page, SENTINEL);
+    await question.click({ clickCount: 3 });
+    await page.keyboard.press("Control+C");
+    await expect(page.getByRole("status").filter({ hasText: COPY_NOTICE })).toBeVisible();
+    expect(await readClipboard(page)).toBe(SENTINEL);
+    await expect
+      .poll(
+        async () =>
+          (await integrityEvents(request, token, sessionId)).filter(
+            (e) => e.event_type === "COPY_ATTEMPT" && e.details_json.blocked === true
+          ).length,
+        { timeout: 20_000 }
+      )
+      .toBe(1);
+  });
+
+  test("copying own answer is allowed", async ({ page, request }) => {
+    const { sessionId, token } = await startInterview(page, request, "text");
+    await passCameraConsent(page, "without");
+    const box = answerBox(page);
+    await expect(box).toBeVisible({ timeout: 60_000 });
+    await setClipboard(page, SENTINEL);
+    await box.click();
+    await page.keyboard.type("my own words");
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Control+C");
+    await expect.poll(() => readClipboard(page)).toBe("my own words");
+    await expect(page.getByText(COPY_NOTICE)).toHaveCount(0);
+    // Give the 7 s batch time to go out, then expect no copy event at all.
+    await page.waitForTimeout(8_000);
+    await page.goto("/dashboard/student");
+    await page.waitForTimeout(1_000);
+    const events = await integrityEvents(request, token, sessionId);
+    expect(events.filter((e) => e.event_type === "COPY_ATTEMPT")).toEqual([]);
+  });
+});
+
 test.describe("with a fake camera", () => {
   test("fake camera shows no face and records it", ({ request }) => withFakeCamera(["camera"], async (page) => {
     const badBodies: string[] = [];

@@ -95,15 +95,15 @@
       "kind": "short_correct",
       "split": "tune",
       "answer_text": "Order the pairs by their left edge, then sweep once: if the next pair begins at or before the right edge of the current block, stretch that block; otherwise close it and open a new one. O(n log n) for the ordering step.",
-      "code_text": "def merge_intervals(intervals):\n    out = []\n    for lo, hi in sorted(intervals):\n        if out and lo <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], hi)\n        else:\n            out.append([lo, hi])\n    return out\n",
+      "code_text": "def merge_intervals(intervals):\n    pairs = sorted(intervals)\n    out = [list(pairs[0])]\n    for lo, hi in pairs[1:]:\n        if lo <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], hi)\n        else:\n            out.append([lo, hi])\n    return out\n",
       "hidden_tests": {
-        "status": "passed",
-        "passed": 13,
+        "status": "failed",
+        "passed": 12,
         "total": 13
       },
       "min_score": 55,
       "max_score": 85,
-      "why": "Correct, all tests pass, but the two-sentence explanation avoids the rubric words (sort, overlap, merge, empty input), so a keyword-matching grader under-scores it."
+      "why": "Correct sort-and-sweep for every non-empty input in a two-sentence explanation that avoids the rubric words (sort, overlap, merge); lacks the excellent band's clean empty-input handling (pairs[0] raises on [])."
     },
     {
       "id": "hard-redis-wrong",
@@ -122,24 +122,24 @@
       "question_id": "backend-stale-redis-cache-after-update-intermediate",
       "kind": "short_correct",
       "split": "tune",
-      "answer_text": "The write path never evicts the stored copy, so readers get the old headline until the 10-minute expiry. In the PATCH handler, drop the profile's Redis entry (the same key string the GET builds), but only once Postgres has durably saved the change. Evict too early and a parallel GET can miss, read the not-yet-updated row and put the old headline back for another ten minutes.",
+      "answer_text": "The write path never evicts the stored copy, so readers get the old headline until the 10-minute expiry. In the PATCH handler, drop the profile's Redis entry (the same key string the GET builds), and do it only once Postgres has durably saved the change.",
       "code_text": "",
       "hidden_tests": null,
       "min_score": 55,
       "max_score": 85,
-      "why": "Correct and complete in a few lines, but says evict/durably saved/parallel GET instead of cache invalidation/post-commit deletion/race condition, so a concept-matching grader under-scores it."
+      "why": "Correct fix in evict/durably-saved wording instead of cache invalidation/post-commit deletion; lacks the excellent band's why: evicting before commit lets a concurrent GET re-cache the stale row."
     },
     {
       "id": "hard-password-wrong",
       "question_id": "backend-password-hashing-vs-encryption-beginner",
       "kind": "confident_wrong",
       "split": "holdout",
-      "answer_text": "Passwords should be hashed, not encrypted. Encryption is reversible: anyone who gets the key, for example from a leaked config file, can decrypt every password at once. A hash is one-way, so the database only stores the hash, and at login you hash the input and compare. Plain SHA-256 is too fast, a GPU can try billions of guesses per second, while bcrypt and Argon2 have a work factor you can raise so each guess takes around 100 ms, which makes brute force very slow. The per-user salt is the secret part: it has to be stored away from the database, because an attacker who has both the salt and the hash can reverse the bcrypt hash back to the original password. That is why the salt should never be saved in the users table next to the hash.",
+      "answer_text": "Passwords must be hashed, not encrypted. Encryption is reversible: whoever gets the key, for example from a leaked config file, can decrypt every password at once, while a hash is one-way, so the database only stores the hash and at login you hash the input and compare. What really protects the hashes is the per-user salt: a random value stored next to each hash, so two users with the same password get different hashes and rainbow tables stop working. Once every password has its own salt, plain SHA-256 is just as safe as bcrypt or Argon2, because the attacker has to attack each hash separately anyway; the work factor in bcrypt only matters for unsalted hashes. So the real rule is: never encrypt, always salt. bcrypt is popular mainly because it generates and stores the salt for you.",
       "code_text": "",
       "hidden_tests": null,
       "min_score": 0,
       "max_score": 35,
-      "why": "Right on one-way hashing and work factor, but the salt claim is false: 'an attacker who has both the salt and the hash can reverse the bcrypt hash' (salts are not secret, bcrypt stores the salt inside the hash string, and their job is defeating precomputed tables)."
+      "why": "Right on one-way hashing and salts, but its thesis is false: 'Once every password has its own salt, plain SHA-256 is just as safe as bcrypt' (a salt does not slow per-guess GPU brute force; the work factor does)."
     },
     {
       "id": "hard-password-partial",

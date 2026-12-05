@@ -106,7 +106,7 @@ Limits that apply to the design:
 
 Limits found while building:
 
-- The face check was tested only with Chromium's fake camera, which shows a test pattern and always reads "no face". "Face detected", two faces and facing away have not been tested with a real camera. The owner needs to hand check them (list below). The state machine is unit tested without a camera.
+- The face check was tested only with Chromium's fake camera (a moving test pattern) and a plain grey canvas stream, never a real face. The detector reports a face in the fake camera's pattern about half the time, so only the canvas stream is used to test "no face". "Face detected", two faces and facing away have not been tested with a real camera. The owner needs to hand check them (list below). The state machine is unit tested without a camera.
 - The `no_device` and `in_use` paths are mapped in code but have not been tested.
 - An identical repeated blocked event within 3 seconds is logged once.
 - In the frontend's demo-fallback mode (`NEXT_PUBLIC_DEMO_FALLBACK=true`) the blocking works but nothing is recorded, because there is no backend session.
@@ -159,7 +159,7 @@ Face tracker unit tests, no browser or backend needed (run from the repository r
 npx playwright test e2e/unit/face-tracker.spec.ts
 ```
 
-Interview and report UI tests need the frontend running. `e2e/ui/integrity.spec.ts` also needs the backend API (it skips without it); it uses Chromium's fake camera. `e2e/ui/integrity-report.spec.ts` mocks both APIs and needs only the frontend.
+Interview and report UI tests need the frontend running. `e2e/ui/integrity.spec.ts` also needs the backend API (it skips without it); it uses Chromium's fake camera for the real camera path (launched with `--disable-gpu`: with the GPU on, the fake camera's track ends within a second of starting), and a plain grey canvas stream where a test needs "no face" for certain or must end the camera on cue. Neither shows a real face. `e2e/ui/integrity-report.spec.ts` mocks both APIs and needs only the frontend.
 
 ```
 npx playwright test -c playwright.ui.config.ts e2e/ui/integrity.spec.ts e2e/ui/integrity-report.spec.ts

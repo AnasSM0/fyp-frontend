@@ -103,7 +103,7 @@ Speaker notes: Profiles hold no gender or photo, so there is nothing further to 
 
 - Browser events (tab switches, paste) plus server-side checks the candidate cannot disable.
 - Camera face check in the browser (MediaPipe): no face for 3 s, more than one face for 2 s, facing away for 3 s. Only events are sent; no video or images are stored.
-- Paste and drop are blocked in answers and copy is blocked on the question; each attempt is recorded.
+- Paste and drop are blocked in answers and copy is blocked anywhere on the interview page except the candidate's own answers and the code runner output; each attempt is recorded.
 - Camera declined or stopped: the interview continues and integrity is capped at 80.
 - Server checks: typing speed above 15 characters per second, paste share of at least half, similarity of 0.85 or more to another candidate's answer (5-shingle Jaccard), stock AI phrases or style shift.
 - Output is reviewable evidence in the report and a penalty of at most 15 points.

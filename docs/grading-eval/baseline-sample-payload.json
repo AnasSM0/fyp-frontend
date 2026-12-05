@@ -1,0 +1,460 @@
+{
+  "mode": "free_tier_batch_v1",
+  "profile": {
+    "target_role": "Full Stack Developer",
+    "experience_level": "Student / Early Career",
+    "tech_stack": [
+      "React",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "skills": [
+      "REST APIs",
+      "React",
+      "SQL"
+    ]
+  },
+  "session": {
+    "session_id": "grading-eval-batch-1",
+    "target_role": "Full Stack Developer",
+    "experience_level": "Student / Early Career",
+    "selected_difficulty": "intermediate",
+    "total_questions": 7
+  },
+  "integrity_summary": {
+    "integrity_score": 100,
+    "risk_level": "low",
+    "suspicious_event_count": null,
+    "summary": "No suspicious browser or webcam integrity events were recorded."
+  },
+  "questions": [
+    {
+      "question": {
+        "question_id": "bearer-idk",
+        "assessment_question_id": "bearer-idk",
+        "display_order": 1,
+        "order_index": 0,
+        "question_text": "Write a function extract_bearer_token(authorization_header) that takes an HTTP Authorization header value (a string, or null/None when the header is missing) and returns the bearer token. Split the header on spaces, ignoring leading, trailing and repeated spaces; it is valid only if t [truncated]",
+        "question_type": "coding",
+        "question_mode": "coding",
+        "category": "technical_fundamentals",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "HTTP Bearer parsing",
+          "case-insensitive scheme",
+          "whitespace handling",
+          "explicit error"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0",
+          "Communication and debugging rubric: debugging method: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "idk",
+        "code_text": "def extract_bearer_token(authorization_header):\n    # authorization_header is a string or None.\n    # Return the token, or raise an error if the header is missing or malformed.\n    pass",
+        "code_run_summary": {
+          "hidden_tests": {
+            "status": "failed",
+            "passed": 0,
+            "total": 13
+          }
+        },
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "nplus1-short",
+        "assessment_question_id": "nplus1-short",
+        "display_order": 2,
+        "order_index": 1,
+        "question_text": "A GET /recruiters/matches endpoint took 40ms in local testing with 5 candidates, yet takes 4.8 seconds in staging with 300 candidates. Database CPU is low, but query logs show 901 separate SELECT statements per HTTP request. How do you confirm the root cause and fix it?",
+        "question_type": "scenario",
+        "question_mode": "scenario",
+        "category": "debugging",
+        "difficulty": "intermediate",
+        "expected_concepts": [
+          "N+1 query pattern",
+          "SQL echo profiling",
+          "selectinload",
+          "query count reduction"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "End-to-end debugging rubric: debugging method: 35.0",
+          "End-to-end debugging rubric: evidence use: 25.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-fullstack-debugging-001",
+            "rubric_title": "End-to-end debugging rubric",
+            "category": "debugging",
+            "expected_concepts": [
+              "reproduction",
+              "network inspection",
+              "backend logs",
+              "database verification",
+              "root cause"
+            ],
+            "scoring_bullets": [
+              "debugging method: 35.0",
+              "evidence use: 25.0",
+              "root cause reasoning: 20.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-fullstack-debugging-001",
+          "category": "debugging",
+          "expected_concepts": [
+            "reproduction",
+            "network inspection"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "That is an N+1 query pattern: 1 query for the candidates plus 3 lazy-loaded relationship queries per candidate (1 + 3 x 300 = 901). I'd confirm it by counting queries with SQLAlchemy echo turned on, then load the relationships with selectinload so the endpoint runs a handful of queries instead.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "paginate-strong",
+        "assessment_question_id": "paginate-strong",
+        "display_order": 3,
+        "order_index": 2,
+        "question_text": "Write a function paginate(items, page, page_size) that returns one page of a list of integers. Throw/raise an error if page < 1 or if page_size is not between 1 and 100 inclusive. Otherwise return an object with exactly these fields: items (the elements starting at index (page - 1) * [truncated]",
+        "question_type": "coding",
+        "question_mode": "coding",
+        "category": "technical_fundamentals",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "bounds validation",
+          "offset calculation",
+          "ceiling division",
+          "pagination metadata"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0",
+          "Communication and debugging rubric: debugging method: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "I validate the inputs first so a bad page or page_size raises ValueError before any slicing; a negative page would otherwise give a negative start index and a confusing slice. The offset is (page - 1) * page_size because pages are 1-based. Python slicing past the end just returns an empty list, so a page past the end naturally gives an empty items list without an error. total_pages uses ceiling division, which is 0 for an empty list. The slice is O(page_size).",
+        "code_text": "import math\n\n\ndef paginate(items, page, page_size):\n    if not isinstance(page, int) or page < 1:\n        raise ValueError(\"page must be an integer >= 1\")\n    if not isinstance(page_size, int) or not 1 <= page_size <= 100:\n        raise ValueError(\"page_size must be between 1 and 100\")\n    total = len(items)\n    start = (page - 1) * page_size\n    return {\n        \"items\": items[start:start + page_size],\n        \"total\": total,\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total_pages\": math.ceil(total / page_size),\n    }",
+        "code_run_summary": {
+          "hidden_tests": {
+            "status": "passed",
+            "passed": 13,
+            "total": 13
+          }
+        },
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "notes-strong",
+        "assessment_question_id": "notes-strong",
+        "display_order": 4,
+        "order_index": 3,
+        "question_text": "Design a RESTful CRUD API for user-owned interview notes where each user can create, list, update, and delete only their own notes. Specify routes, HTTP methods, response statuses, and ownership enforcement.",
+        "question_type": "system_design",
+        "question_mode": "system_design",
+        "category": "system_design",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "REST resource routing",
+          "HTTP status semantics",
+          "ownership scoping",
+          "authorization check"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0",
+          "Communication and debugging rubric: debugging method: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "All routes sit behind an auth dependency that reads the current user from the JWT. POST /notes creates a note for that user and returns 201 with the note. GET /notes returns 200 with only the caller's notes, paginated with limit and a cursor. GET /notes/{id} returns 200, PATCH /notes/{id} applies a partial update and returns 200, and DELETE /notes/{id} returns 204. A missing or invalid token gives 401, and a body that fails validation gives 422. Ownership is enforced on the server: user_id is never accepted from the request body or query string, it always comes from the token, and every query is scoped, for example SELECT ... WHERE id = :id AND user_id = :current_user_id, with the same filter on UPDATE and DELETE. If no row matches I return 404 whether the note doesn't exist or belongs to someone else. The tradeoff is that 403 would be more explicit, but 404 avoids leaking that another user's note id exists. I'd put the scoping in one repository function so a new endpoint can't forget it, and add an index on (user_id, created_at) for the list query. A soft delete with deleted_at is an alternative if notes must be recoverable, at the cost of filtering it out everywhere.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "props-idk",
+        "assessment_question_id": "props-idk",
+        "display_order": 5,
+        "order_index": 4,
+        "question_text": "In React, how do props and component state differ in ownership, mutability, and when each triggers a re-render? Give a practical example of data that belongs in state versus props.",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "role_specific",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "unidirectional data flow",
+          "props immutability",
+          "local state",
+          "re-rendering"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "React and Next.js evaluation rubric: technical accuracy: 35.0",
+          "React and Next.js evaluation rubric: architecture reasoning: 25.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-frontend-react-next-001",
+            "rubric_title": "React and Next.js evaluation rubric",
+            "category": "frontend-rubric",
+            "expected_concepts": [
+              "component state",
+              "server data",
+              "typed API boundaries",
+              "accessibility",
+              "error states"
+            ],
+            "scoring_bullets": [
+              "technical accuracy: 35.0",
+              "architecture reasoning: 25.0",
+              "user experience: 20.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-frontend-react-next-001",
+          "category": "frontend-rubric",
+          "expected_concepts": [
+            "component state",
+            "server data"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "Sorry, I haven't really worked with React enough yet to explain this one properly.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "mutation-short",
+        "assessment_question_id": "mutation-short",
+        "display_order": 6,
+        "order_index": 5,
+        "question_text": "A student writes a React click handler that pushes a new item onto the existing tasks array and passes that same array reference to setTasks, yet the UI never updates. Why did React skip updating the component, and how should the handler be written?",
+        "question_type": "scenario",
+        "question_mode": "scenario",
+        "category": "debugging",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "referential equality",
+          "Object.is comparison",
+          "immutable state updates",
+          "array spread"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0",
+          "Communication and debugging rubric: debugging method: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "React compares the old and new state with Object.is, and push mutated the same array, so the reference is unchanged and React skips the re-render. The handler should create a new array instead: setTasks(prev => [...prev, newTask]).",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "cors-wrong",
+        "assessment_question_id": "cors-wrong",
+        "display_order": 7,
+        "order_index": 6,
+        "question_text": "Why does a browser block a Next.js page on localhost:3000 from reading responses from an API on localhost:8000 unless CORS headers are configured, and what happens during a preflight request?",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "role_specific",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "same-origin policy",
+          "Access-Control-Allow-Origin",
+          "OPTIONS preflight",
+          "browser enforcement"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Full-stack auth flow rubric: technical accuracy: 35.0",
+          "Full-stack auth flow rubric: security reasoning: 25.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-fullstack-auth-flow-001",
+            "rubric_title": "Full-stack auth flow rubric",
+            "category": "auth-integration",
+            "expected_concepts": [
+              "route protection",
+              "JWT/session handling",
+              "role checks",
+              "backend guard",
+              "frontend redirect"
+            ],
+            "scoring_bullets": [
+              "technical accuracy: 35.0",
+              "security reasoning: 25.0",
+              "edge cases: 15.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-fullstack-auth-flow-001",
+          "category": "auth-integration",
+          "expected_concepts": [
+            "route protection",
+            "JWT/session handling"
+          ]
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "CORS is a security check done by the API server: when FastAPI sees a request coming from a different port it treats it as an untrusted client and rejects it before the route runs, a bit like a firewall rule, which is why curl works but the page doesn't. Configuring CORS headers whitelists the frontend so the server lets those requests through. During a preflight the server sends an OPTIONS request to the browser to check that the user is logged in and has a valid session cookie before it allows the real request.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    }
+  ]
+}

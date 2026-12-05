@@ -6,7 +6,7 @@ This page records what the interview checks while a candidate answers, what is s
 
 - During an interview the browser records tab switches, lost focus, inactivity, and paste, drop, copy and cut attempts. The camera, if the candidate allows it, checks that one face is visible and facing the screen.
 - The face check runs on the candidate's device. No video, frame, image or face point is sent or stored. Only the event type, a count and a duration are sent.
-- Paste and drop are blocked in every answer field. Copy and cut are blocked on the question area. Each blocked attempt is recorded and the candidate sees a notice.
+- Paste and drop are blocked in every answer field. Copy and cut are blocked everywhere on the interview page except the answer fields and the code runner output. Each blocked attempt is recorded and the candidate sees a notice.
 - A candidate may continue without the camera. That is recorded as "Camera off" and caps the integrity score at 80.
 - Both reports list the browser and camera flags with counts. They are evidence for review, not proof.
 - This is not a lockdown browser. Only the face check with a fake camera was tested by the builder (see Known limits).
@@ -38,7 +38,7 @@ Camera (code: `src/lib/face-check/face-tracker.ts`, `src/lib/face-check/use-face
 Copy and paste blocking:
 
 - Paste and drop are blocked in all answer fields and recorded as `PASTE_ATTEMPT` with `blocked: true`. The notice reads "Pasting is disabled during the assessment."
-- Copy and cut are blocked on the question area and recorded as `COPY_ATTEMPT` with `blocked: true`. The notice reads "Copying the question is disabled during the assessment."
+- Copy and cut are blocked anywhere on the interview page, including a whole-page select-all (Ctrl+A) copy, and recorded as `COPY_ATTEMPT` with `blocked: true`. The notice reads "Copying the question is disabled during the assessment."
 - The candidate's own answer and the code runner output stay copyable and are not recorded.
 - Right-click is allowed and recorded, as before.
 
@@ -51,6 +51,7 @@ Server checks (`backend/app/services/integrity_analysis_service.py`) are unchang
 - The question timer starts after the choice, so time on the dialog does not count as answer time.
 - With the camera on, a small mirrored self-view with a status line ("Face detected", "No face", "More than one face", "Facing away") sits in a bottom-right bar of the page. It does not cover the question or the answer fields. A short notice appears when a flag is raised, for example "No face detected for a few seconds. This has been recorded."
 - If the camera stops during the interview, `CAMERA_DENIED` with reason `stopped` is recorded. The self-view shows "Camera off" and a "Turn camera back on" button.
+- When "Finish Assessment" is clicked, any open spell is recorded and detection pauses while the report is graded, so no notice or event appears after Finish. If the finish fails and the candidate stays on the page, detection starts again. A successful finish leaves the page and releases the camera.
 - On a reload of an in-progress session the dialog shows again.
 
 ## What is stored
@@ -77,7 +78,7 @@ Risk level: 95 and above clean, 85 and above low, 70 and above moderate, otherwi
 
 Verified-score penalty by integrity score: below 60 is 15, below 75 is 8, below 90 is 3, otherwise 0.
 
-The cap stays for the whole session, even if the camera comes back on. When the cap lowers the score, the summary adds "The camera was off for part or all of this assessment." and `penalty_breakdown.camera_off_cap` is true.
+The cap stays for the whole session, even if the camera comes back on. Whenever the session has any `CAMERA_DENIED`, the summary adds "The camera was off for part or all of this assessment.", even when the score was already at or below 80. `penalty_breakdown.camera_off_cap` is true only when the cap actually lowered the score.
 
 Each `CAMERA_DENIED` reason except `stopped` is stored at most once per session, so reloading and declining again does not stack penalties. The server also drops the same event type within 2 seconds.
 
@@ -101,7 +102,6 @@ Limits that apply to the design:
 - The camera cannot see a second screen, a phone below the camera, or someone speaking off-camera.
 - Detection is weaker in poor light. The thresholds favour missing a short event over flagging normal behaviour.
 - Blocking covers paste, drop and copy inside the page. It does not stop typing from another device or OS-level tools.
-- Selecting the whole page (Ctrl+A) and copying from outside the question area is recorded but not blocked.
 - Signals are heuristics. No false-positive study was done.
 
 Limits found while building:
@@ -110,10 +110,14 @@ Limits found while building:
 - The `no_device` and `in_use` paths are mapped in code but have not been tested.
 - An identical repeated blocked event within 3 seconds is logged once.
 - In the frontend's demo-fallback mode (`NEXT_PUBLIC_DEMO_FALLBACK=true`) the blocking works but nothing is recorded, because there is no backend session.
-- Detection keeps running while the final report is being graded, so a late notice may appear. The server ignores events after the session ends.
 - The yaw threshold (0.35) and the other thresholds were set by the builder and not tuned on real data.
 
 ## Demo script
+
+Before the demo:
+
+- Open the app on `localhost` or over `https`, never on a plain-http LAN address such as `http://192.168.x.x:3000`. The browser only allows the camera in a secure context; otherwise every session records `CAMERA_DENIED` with reason `no_device` and is capped at 80.
+- Close every other app that holds the webcam (OBS, Teams, Zoom, the Windows Camera app). On Windows a busy camera fails with `NotReadableError`, which is recorded as `in_use` and also caps the score at 80.
 
 1. Start an interview. The "Camera check" dialog appears. Choose "Turn on camera".
 2. Lean out of the frame for 5 seconds. The status changes to "No face" and a notice appears.
@@ -133,9 +137,10 @@ Run on the demo laptop's real camera before the demo. Tick each one.
 - [ ] Lean out of frame for 5 s: "No face" and a notice; the report lists "No face visible".
 - [ ] A second person in frame for 3 s: "More than one face" and a notice; the report lists "More than one face".
 - [ ] Turn the head away for 4 s: "Facing away" and a notice; the report lists "Facing away from screen".
-- [ ] Glance down for 1 to 2 s: no status change and no event.
+- [ ] Glance down for 1 to 2 s: no notice and no event. The status line may flicker; that is expected.
 - [ ] Paste into each answer field: blocked, notice shown, report lists "Paste attempt".
 - [ ] Copy the question text: blocked, notice shown, report lists "Copy attempt".
+- [ ] Click the page outside the answer fields, press Ctrl+A then Ctrl+C: blocked, notice shown.
 - [ ] Copy your own answer and the code runner output: allowed.
 - [ ] Choose "Continue without camera": report shows "Camera off" and the camera note; integrity at most 80.
 - [ ] Network tab during an interview with the camera on: only the integrity batch JSON is sent, no image or frame.

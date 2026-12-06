@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Bookmark, CalendarPlus, CheckCircle2, ChevronRight, EyeOff, X } from "lucide-react";
 import {
+  getRecruiterCandidate,
   removeRecruiterShortlist,
   shortlistRecruiterCandidate,
   recruiterMarketplaceErrorMessage,
@@ -27,7 +28,9 @@ export function CandidateSummaryCard({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const invited = Boolean(hasInvite || sentInviteId);
-  const displayName = candidate.full_name || "Candidate";
+  // An invite reveals an anonymous candidate's name to this recruiter.
+  const [revealedName, setRevealedName] = useState<string | null>(null);
+  const displayName = revealedName || candidate.full_name || "Candidate";
   const isAnonymous = isAnonymousAlias(displayName);
   const initials = candidateInitials(displayName);
   const assessmentLabel = toSentence(candidate.assessment_status || "unknown");
@@ -155,6 +158,9 @@ export function CandidateSummaryCard({
         onSent={(inviteId) => {
           setSentInviteId(inviteId);
           setHasInvite(true);
+          getRecruiterCandidate(candidate.candidate_id)
+            .then((profile) => setRevealedName(profile.full_name))
+            .catch(() => undefined); // The invite went through; the name shows on the next load.
         }}
       />
     </article>

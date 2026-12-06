@@ -135,6 +135,7 @@ export default function LeaderboardPage() {
               </div>
               <div className="mb-3 flex items-center gap-3">
                 <div
+                  role={candidateInitials(entry.full_name) ? undefined : "img"}
                   aria-label={candidateInitials(entry.full_name) ? undefined : "Anonymous candidate"}
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white"
                 >

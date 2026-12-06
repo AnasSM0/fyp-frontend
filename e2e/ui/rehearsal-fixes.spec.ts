@@ -76,6 +76,15 @@ test("integrity card for a clean assessment", async ({ page }) => {
   await expect(page.getByText("No integrity concerns were recorded.")).toBeVisible();
 });
 
+test("one copy attempt is not 'no concerns'", async ({ page }) => {
+  await demoLogin(page, "candidate");
+  await mockStudentReport(page, { integrity_score: 99 }, { integrity_penalty: 0, integrity_summary: { risk_level: "clean", events_by_type: { COPY_ATTEMPT: 1 } } });
+  await page.goto("/dashboard/student/results");
+  await expect(page.getByRole("heading", { name: "What your score means" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Only minor integrity signals were recorded.")).toBeVisible();
+  await expect(page.getByText("No integrity concerns were recorded.")).toHaveCount(0);
+});
+
 const CANDIDATE_ID = "cand-rehearsal";
 const ALIAS = "Candidate #5FCB95";
 
@@ -142,4 +151,57 @@ test("name shows right after the invite is sent", async ({ page }) => {
   await page.getByRole("button", { name: "Send Interview Request" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Alex Chen" })).toBeVisible();
   await expect(page.getByTestId("candidate-avatar")).toHaveText("AC");
+});
+
+test("Discover card shows the name right after the invite is sent", async ({ page }) => {
+  let invited = false;
+  const searchItem = {
+    candidate_id: CANDIDATE_ID,
+    profile_id: "profile-1",
+    full_name: ALIAS,
+    target_role: "Full Stack Engineer",
+    university: "Test University",
+    degree: "BSc",
+    location: null,
+    skills: ["React"],
+    tech_stack: ["React"],
+    verified_score: 71,
+    semantic_match_percent: 45,
+    match_explanation: "Verified candidate profile.",
+    assessment_status: "completed",
+    profile_status: "published",
+    is_shortlisted: true,
+    has_active_invite: false,
+    invite_status: null,
+    latest_report_id: null,
+  };
+  await page.route("**/recruiter/shortlist", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [searchItem], total: 1, page: 1, page_size: 20, matching_mode: "keyword_fallback" }),
+    }),
+  );
+  await page.route(`**/recruiter/candidates/${CANDIDATE_ID}`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(invited ? recruiterProfile("Alex Chen", false, true) : recruiterProfile(ALIAS, true, false)),
+    }),
+  );
+  await page.route("**/recruiter/invites", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    invited = true;
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "invite-1", candidate_id: CANDIDATE_ID, status: "pending" }),
+    });
+  });
+  await demoLogin(page, "recruiter");
+  await page.goto("/dashboard/company/saved");
+  await expect(page.getByRole("heading", { level: 2, name: ALIAS })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await page.getByRole("button", { name: "Send Interview Request" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Alex Chen" })).toBeVisible();
 });

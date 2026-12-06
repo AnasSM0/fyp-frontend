@@ -109,16 +109,27 @@ function resultStatus(score: number) {
   };
 }
 
-/** Same bands as the backend's integrity risk level (integrity_service.py), so the card never contradicts it. */
-function integrityExplanation(score: number): string {
-  if (score >= 95) return "No integrity concerns were recorded.";
+/**
+ * Same bands as the backend's integrity risk level (integrity_service.py), so the card never contradicts it.
+ * "No concerns" only when nothing was recorded: one copy attempt still scores 99.
+ */
+function integrityExplanation(score: number, eventCount: number | null): string {
+  if (eventCount === 0 || (eventCount === null && score >= 95)) return "No integrity concerns were recorded.";
   if (score >= 85) return "Only minor integrity signals were recorded.";
   if (score >= 70) return "Moderate integrity risk: recruiters may review the flags below.";
   return "High integrity risk: recruiters will review the flags below before relying on your score.";
 }
 
-function scoreExplanation(label: string, score: number): string {
-  if (label === "Integrity" || label === "AI Integrity") return integrityExplanation(score);
+/** Integrity events in a report, or null when the report does not say. */
+function integrityEventCount(report: EvaluationReportDetail | null): number | null {
+  const byType = asRecord(asRecord(report?.report_json.integrity_summary).events_by_type);
+  const counts = Object.values(byType).filter((value): value is number => typeof value === "number");
+  if (!report?.report_json.integrity_summary) return null;
+  return counts.reduce((sum, value) => sum + value, 0);
+}
+
+function scoreExplanation(label: string, score: number, eventCount: number | null = null): string {
+  if (label === "Integrity" || label === "AI Integrity") return integrityExplanation(score, eventCount);
   const band = score >= 80 ? "strong" : score >= 60 ? "solid" : "needs more evidence";
   const explanations: Record<string, string> = {
     "Technical Accuracy": `Your technical answer quality is ${band}.`,
@@ -802,7 +813,7 @@ export default function ResultsPage() {
                 </div>
                 <ScoreBar pct={item.score} color="bg-[var(--color-accent)]" delay={index * 0.05} />
                 <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
-                  {scoreExplanation(item.label, item.score)}
+                  {scoreExplanation(item.label, item.score, integrityEventCount(backendReport))}
                 </p>
               </div>
             ))}

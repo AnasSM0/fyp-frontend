@@ -95,6 +95,7 @@ export default function CandidateProfilePage() {
   const refreshCandidate = async (candidateId: string) => {
     try {
       setCandidate(await getRecruiterCandidate(candidateId));
+      setTranscript(null); // Loaded again with the name when the tab opens.
     } catch {
       // The invite went through; the name shows on the next load.
     }
@@ -148,6 +149,7 @@ export default function CandidateProfilePage() {
           <div className="flex flex-col gap-5 md:flex-row">
             <div
               data-testid="candidate-avatar"
+              role={initials ? undefined : "img"}
               aria-label={initials ? undefined : "Anonymous candidate"}
               className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent-ink)]"
             >

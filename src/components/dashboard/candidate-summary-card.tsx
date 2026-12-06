@@ -11,7 +11,7 @@ import {
 import { RecruiterCandidateSearchItem } from "@/lib/api/types";
 import { InviteComposer } from "./invite-composer";
 import { MarketplaceStatusBadge } from "./marketplace-status-badge";
-import { uniqueTags } from "@/lib/utils";
+import { candidateInitials, isAnonymousAlias, uniqueTags } from "@/lib/utils";
 
 export function CandidateSummaryCard({
   candidate,
@@ -28,15 +28,8 @@ export function CandidateSummaryCard({
   const [message, setMessage] = useState<string | null>(null);
   const invited = Boolean(hasInvite || sentInviteId);
   const displayName = candidate.full_name || "Candidate";
-  // Anonymous profiles arrive as "Candidate #E8FB69"; initials of that would read "C#".
-  const isAnonymous = /^Candidate #/.test(displayName);
-  const initials = displayName
-    .split(/\s+/)
-    .filter((part) => /^[\p{L}\p{N}]/u.test(part))
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const isAnonymous = isAnonymousAlias(displayName);
+  const initials = candidateInitials(displayName);
   const assessmentLabel = toSentence(candidate.assessment_status || "unknown");
 
   const toggleShortlist = async () => {

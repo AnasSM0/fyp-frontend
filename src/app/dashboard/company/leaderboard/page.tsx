@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Bookmark, BookmarkCheck, Crown, Loader2, Medal, ShieldCheck, Trophy, Users } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crown, EyeOff, Loader2, Medal, ShieldCheck, Trophy, Users } from "lucide-react";
 import { staggerContainer, staggerItem, fadeUp } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { candidateInitials, cn } from "@/lib/utils";
 import {
   getLeaderboard,
   recruiterMarketplaceErrorMessage,
@@ -22,9 +22,6 @@ const PODIUM_STYLE = [
   "border-orange-500/40 bg-gradient-to-b from-orange-500/15 to-transparent",
 ];
 
-function initials(name: string | null) {
-  return (name || "?").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-}
 
 export default function LeaderboardPage() {
   const [domain, setDomain] = useState("global");
@@ -137,8 +134,11 @@ export default function LeaderboardPage() {
                 <span className="text-[12px] font-semibold text-[var(--color-text-muted)]">{entry.domain_label}</span>
               </div>
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white">
-                  {initials(entry.full_name)}
+                <div
+                  aria-label={candidateInitials(entry.full_name) ? undefined : "Anonymous candidate"}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white"
+                >
+                  {candidateInitials(entry.full_name) || <EyeOff className="h-4 w-4" strokeWidth={1.5} />}
                 </div>
                 <div>
                   <div className="text-[16px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>

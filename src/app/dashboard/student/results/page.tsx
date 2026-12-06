@@ -1,6 +1,6 @@
 "use client";
 
-import { VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
+import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -109,7 +109,16 @@ function resultStatus(score: number) {
   };
 }
 
+/** Same bands as the backend's integrity risk level (integrity_service.py), so the card never contradicts it. */
+function integrityExplanation(score: number): string {
+  if (score >= 95) return "No integrity concerns were recorded.";
+  if (score >= 85) return "Only minor integrity signals were recorded.";
+  if (score >= 70) return "Moderate integrity risk: recruiters may review the flags below.";
+  return "High integrity risk: recruiters will review the flags below before relying on your score.";
+}
+
 function scoreExplanation(label: string, score: number): string {
+  if (label === "Integrity" || label === "AI Integrity") return integrityExplanation(score);
   const band = score >= 80 ? "strong" : score >= 60 ? "solid" : "needs more evidence";
   const explanations: Record<string, string> = {
     "Technical Accuracy": `Your technical answer quality is ${band}.`,
@@ -117,8 +126,6 @@ function scoreExplanation(label: string, score: number): string {
     "System Design": `Your design tradeoff and architecture evidence is ${band}.`,
     Communication: `Your explanation clarity is ${band}.`,
     "Code Quality": `Your code structure and implementation evidence is ${band}.`,
-    Integrity: `Your assessment integrity signal is ${band}.`,
-    "AI Integrity": `Your assessment integrity signal is ${band}.`,
   };
   return explanations[label] ?? `This area is ${band}.`;
 }
@@ -313,7 +320,7 @@ export default function ResultsPage() {
         {
           label: `Integrity: ${Math.round(backendReport.integrity_score)}/100`,
           weight: `-${backendReport.report_json.integrity_penalty ?? 0} pts`,
-          reasoning: "Tab switches, focus loss and paste events during the assessment can reduce the score by up to 15 points.",
+          reasoning: "Camera, copy and paste, focus and answer-speed flags during the assessment can reduce the score by up to 15 points.",
         },
       ]
     : data
@@ -808,9 +815,14 @@ export default function ResultsPage() {
               <h2 className="text-title">Integrity flags</h2>
             </div>
             <p className="mb-4 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Browser and camera events recorded during the assessment. They are for review, not proof.
+              Browser and camera events recorded during the assessment, then signals found in your answers. They are for review, not proof.
             </p>
             <IntegrityFlagList eventsByType={backendReport.report_json.integrity_summary?.events_by_type} />
+            {(backendReport.report_json.integrity_evidence?.length ?? 0) > 0 && (
+              <div className="mt-4">
+                <IntegrityEvidenceList evidence={backendReport.report_json.integrity_evidence} />
+              </div>
+            )}
           </section>
         )}
 

@@ -6,7 +6,7 @@ import type { CandidateTranscript } from "@/lib/api/types";
 import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, Code2, GraduationCap, MapPin, ShieldCheck, Star, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, Code2, EyeOff, GraduationCap, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { InviteComposer } from "@/components/dashboard/invite-composer";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -18,7 +18,7 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateProfile, RecruiterCandidateSearchItem } from "@/lib/api/types";
-import { uniqueTags } from "@/lib/utils";
+import { candidateInitials, uniqueTags } from "@/lib/utils";
 
 const TABS = ["Overview", "Assessment Evidence", "Projects", "Recruiter Notes"];
 
@@ -91,6 +91,15 @@ export default function CandidateProfilePage() {
     };
   }, []);
 
+  // An invite reveals an anonymous candidate's name to this recruiter: load it now, not on the next visit.
+  const refreshCandidate = async (candidateId: string) => {
+    try {
+      setCandidate(await getRecruiterCandidate(candidateId));
+    } catch {
+      // The invite went through; the name shows on the next load.
+    }
+  };
+
   const toggleSaved = async () => {
     if (!candidate) return;
     setBusy(true);
@@ -126,6 +135,7 @@ export default function CandidateProfilePage() {
   const searchItem = profileToSearchItem(candidate);
   const invited = hasInvite || Boolean(inviteSentId);
   const report = candidate.latest_report;
+  const initials = candidate.identity_hidden ? "" : candidateInitials(candidate.full_name);
 
   return (
     <main className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
@@ -136,8 +146,12 @@ export default function CandidateProfilePage() {
       <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="flex flex-col gap-5 md:flex-row">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent-ink)]">
-              {(candidate.full_name || "C").split(" ").map((part) => part[0]).join("").slice(0, 2)}
+            <div
+              data-testid="candidate-avatar"
+              aria-label={initials ? undefined : "Anonymous candidate"}
+              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent-ink)]"
+            >
+              {initials || <EyeOff className="h-8 w-8" strokeWidth={1.5} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -278,7 +292,7 @@ export default function CandidateProfilePage() {
         </aside>
       </section>
 
-      <InviteComposer candidate={searchItem} open={inviteOpen} onClose={() => setInviteOpen(false)} onSent={(inviteId) => { setInviteSentId(inviteId); setHasInvite(true); }} />
+      <InviteComposer candidate={searchItem} open={inviteOpen} onClose={() => setInviteOpen(false)} onSent={(inviteId) => { setInviteSentId(inviteId); setHasInvite(true); void refreshCandidate(candidate.candidate_id); }} />
     </main>
   );
 }

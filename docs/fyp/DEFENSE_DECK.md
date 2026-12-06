@@ -163,7 +163,7 @@ Before the defense (30 minutes earlier):
 
 1. Start Docker PostgreSQL (pgvector), then backend: `uvicorn app.main:app --port 8000` from `backend/`. Run `alembic upgrade head`.
 2. Backend `.env`: `ENABLE_DEMO_LOGIN=true`, `EMBEDDING_PROVIDER=local`, `RAG_EMBEDDING_PROVIDER=local`. For live AI set `DEFAULT_AI_PROVIDER=deepseek` and `DEEPSEEK_API_KEY`. Without a key use the keyless rehearsal settings from `docs/DEPLOYMENT.md` (stub AI) and tell the audience.
-3. Frontend: `npm run dev -- --port 3100` (or the port used in `playwright.config.ts`). Check that `NEXT_PUBLIC_DEMO_FALLBACK=false`, so a dead backend cannot show fake data.
+3. Frontend: run a production build, not the dev server. The dev server compiles each page on first visit (10 to 15 s) and shows Next.js dev badges. In PowerShell: `$env:NEXT_PUBLIC_DEMO_FALLBACK="false"; npm run build`, then `npm run start -- --port 3100`. `NEXT_PUBLIC_*` values are fixed at build time, so rebuild after changing them; with fallback off a dead backend cannot show fake data. The port must be listed in the backend's `CORS_ORIGINS` (the default lists only 3000).
 4. Pre-create one published candidate and one recruiter account (do not rely on creating them live); open two browser windows, one signed in to each, plus a third profile for a second recruiter.
 
 Click path, candidate (window A):

@@ -228,6 +228,76 @@ def test_recruiter_profile_lists_browser_integrity_flags(client: TestClient, db_
     assert response.json()["latest_report"]["integrity_flags"] == {"CAMERA_DENIED": 1, "PASTE_ATTEMPT": 3}
 
 
+def test_recruiter_profile_integrity_penalty_matches_verified_score_penalty(
+    client: TestClient, db_session: Session
+) -> None:
+    _, stored = create_published_candidate(client, db_session, "penalty-stored@example.com")
+    _, computed = create_published_candidate(client, db_session, "penalty-computed@example.com")
+    _, clean = create_published_candidate(client, db_session, "penalty-clean@example.com")
+    stored_report = db_session.scalars(select(EvaluationReport).where(EvaluationReport.candidate_id == stored["id"])).one()
+    stored_report.integrity_score = 62
+    stored_report.report_json = {**(stored_report.report_json or {}), "integrity_penalty": 8}
+    computed_report = db_session.scalars(select(EvaluationReport).where(EvaluationReport.candidate_id == computed["id"])).one()
+    computed_report.integrity_score = 55
+    db_session.commit()
+    headers = auth_header(signup(client, "penalty-recruiter@example.com", "recruiter")["access_token"])
+
+    def penalty(candidate_id: str) -> float:
+        response = client.get(f"/api/v1/recruiter/candidates/{candidate_id}", headers=headers)
+        assert response.status_code == 200
+        return response.json()["integrity_penalty"]
+
+    # Integrity 62 cost 8 points on the student's results page, not 100 - 62 = 38.
+    assert penalty(stored["id"]) == 8
+    assert penalty(computed["id"]) == 15
+    assert penalty(clean["id"]) == 0
+
+
+def test_vector_search_ranks_by_meaning_not_shared_words(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    from app.services.embedding_provider import EmbeddingResult
+
+    _, backend = create_published_candidate(
+        client,
+        db_session,
+        "meaning-backend@example.com",
+        full_name="Backend Candidate",
+        tech_stack=["FastAPI", "PostgreSQL"],
+        skills=["API Design"],
+    )
+    _, fullstack = create_published_candidate(
+        client,
+        db_session,
+        "meaning-fullstack@example.com",
+        full_name="Full Stack Candidate",
+        target_role="Full Stack Developer",
+        tech_stack=["React", "Next.js"],
+        skills=["Server-Only Secrets"],
+        verified_score=95,
+    )
+    semantic = {backend["id"]: 53.0, fullstack["id"]: 45.0}
+    monkeypatch.setattr(
+        "app.services.recruiter_marketplace_service.semantic_percent_by_candidate",
+        lambda db, query: (semantic, EmbeddingResult([0.0], "local", "test-model", 384, False)),
+    )
+    recruiter = signup(client, "meaning-recruiter@example.com", "recruiter")
+
+    response = client.get(
+        "/api/v1/recruiter/candidates/search",
+        params={"q": "built scalable server-side services"},
+        headers=auth_header(recruiter["access_token"]),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["matching_mode"] == "vector"
+    assert [item["candidate_id"] for item in body["items"]] == [backend["id"], fullstack["id"]]
+    # The card's match number is the semantic match its explanation names.
+    assert [item["semantic_match_percent"] for item in body["items"]] == [53.0, 45.0]
+    assert "Semantic match 53%" in body["items"][0]["match_explanation"]
+
+
 def test_shortlist_is_recruiter_specific_and_duplicate_safe(client: TestClient, db_session: Session) -> None:
     _, profile = create_published_candidate(client, db_session, "shortlist-candidate@example.com")
     recruiter = signup(client, "shortlist-recruiter@example.com", "recruiter")

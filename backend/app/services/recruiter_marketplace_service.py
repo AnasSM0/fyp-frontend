@@ -35,6 +35,7 @@ from app.schemas.recruiter_marketplace import (
     RecruiterReportPreview,
 )
 from app.services.activity_service import create_activity
+from app.services.scoring_service import integrity_penalty
 from app.services.marketplace_service import ACCEPTED, PENDING, company_for_recruiter, normalize_role_title
 
 
@@ -272,7 +273,7 @@ def candidate_item(
     )
 
 
-# Blended matches below this are noise for a free-text query.
+# Semantic matches below this are noise for a free-text query.
 SEMANTIC_MIN_MATCH = 20.0
 
 
@@ -333,7 +334,8 @@ def search_recruiter_candidates(
         keyword, matched = keyword_score(profile, report, q=q, skills=skill_list, role=role)
         semantic_percent = semantic.get(profile.id)
         if semantic_percent is not None:
-            score = round(0.7 * semantic_percent + 0.3 * keyword, 2)
+            # Meaning decides the rank; a shared word must not lift a weaker match.
+            score = round(semantic_percent, 2)
             if score < SEMANTIC_MIN_MATCH:
                 continue
         else:
@@ -401,6 +403,14 @@ def browser_integrity_flags(report_json: dict) -> dict[str, int]:
     }
 
 
+def report_integrity_penalty(report: EvaluationReport) -> float:
+    """Points the integrity score took off the verified score (the student's results page shows the same)."""
+    stored = (report.report_json or {}).get("integrity_penalty")
+    if isinstance(stored, (int, float)) and not isinstance(stored, bool):
+        return round(float(stored), 2)
+    return float(integrity_penalty(round(report.integrity_score)))
+
+
 def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateProfileResponse:
     revealed_ids = bid_candidate_ids(db, recruiter.id)
     profile, report = get_discoverable_profile_or_404(db, candidate_id)
@@ -437,7 +447,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         profile_evidence_score=round(report.project_quality_score, 2),
         academic_score=round(report.academic_score, 2),
         consistency_score=round((report.problem_solving_score + report.communication_score) / 2, 2),
-        integrity_penalty=round(max(0, 100 - report.integrity_score), 2),
+        integrity_penalty=report_integrity_penalty(report),
         latest_report=latest_report,
         is_shortlisted=shortlisted,
         has_active_invite=active_invite is not None,

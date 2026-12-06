@@ -11,6 +11,7 @@ import {
 import { RecruiterCandidateSearchItem } from "@/lib/api/types";
 import { InviteComposer } from "./invite-composer";
 import { MarketplaceStatusBadge } from "./marketplace-status-badge";
+import { uniqueTags } from "@/lib/utils";
 
 export function CandidateSummaryCard({
   candidate,
@@ -77,7 +78,7 @@ export function CandidateSummaryCard({
               {candidate.target_role || "Target role"} · {candidate.location || candidate.university || "Location not listed"}
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {[...candidate.skills, ...candidate.tech_stack].slice(0, compact ? 3 : 5).map((skill) => (
+              {uniqueTags(candidate.skills, candidate.tech_stack).slice(0, compact ? 3 : 5).map((skill) => (
                 <span
                   key={skill}
                   className="rounded-[6px] bg-[var(--color-bg-subtle)] px-2 py-0.5 text-[12px] text-[var(--color-text-secondary)]"

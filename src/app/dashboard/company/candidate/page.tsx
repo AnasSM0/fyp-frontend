@@ -18,6 +18,7 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateProfile, RecruiterCandidateSearchItem } from "@/lib/api/types";
+import { uniqueTags } from "@/lib/utils";
 
 const TABS = ["Overview", "Assessment Evidence", "Projects", "Recruiter Notes"];
 
@@ -216,7 +217,7 @@ export default function CandidateProfilePage() {
               </Panel>
               <Panel title="Self-Reported Skills And Stack" icon={Star}>
                 <div className="flex flex-wrap gap-2">
-                  {[...candidate.skills, ...candidate.tech_stack].map((skill) => (
+                  {uniqueTags(candidate.skills, candidate.tech_stack).map((skill) => (
                     <span key={skill} className="rounded-full bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">{skill}</span>
                   ))}
                 </div>

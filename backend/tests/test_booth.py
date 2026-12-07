@@ -515,6 +515,24 @@ def test_real_recruiter_sees_everyone(client, db_session, booth_on):
     assert client.get(f"/api/v1/recruiter/candidates/{b.id}", headers=headers).status_code == 200
 
 
+def test_legacy_routes_scoped_for_guest_recruiter(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    sample = db_session.scalar(select(CandidateProfile).where(CandidateProfile.full_name == "Maya Iqbal"))
+    headers = guest_recruiter_headers(client, VISIT)
+    invite = {"candidate_id": b.id, "role_title": "Frontend Engineer", "message": "Hello there, interview?"}
+    assert client.post(f"/saved-candidates/{b.id}", headers=headers).status_code == 404
+    assert client.post("/invites", json=invite, headers=headers).status_code == 404
+    assert client.post(f"/embeddings/candidates/{b.id}/rebuild", headers=headers).status_code == 404
+    for own in (a, sample):
+        assert client.post(f"/saved-candidates/{own.id}", headers=headers).status_code in (200, 201)
+        assert client.post(f"/embeddings/candidates/{own.id}/rebuild", headers=headers).status_code == 200
+    assert client.post("/invites", json={**invite, "candidate_id": a.id}, headers=headers).status_code in (200, 201)
+    real = real_recruiter_headers(client)
+    assert client.post(f"/saved-candidates/{b.id}", headers=real).status_code in (200, 201)
+    assert client.post(f"/embeddings/candidates/{b.id}/rebuild", headers=real).status_code == 200
+    assert client.post("/invites", json={**invite, "candidate_id": b.id}, headers=real).status_code in (200, 201)
+
+
 def test_guest_leaderboard_scoped(client, db_session, booth_on):
     a, b = two_visits(client, db_session)
     response = client.get("/api/v1/recruiter/leaderboard", headers=guest_recruiter_headers(client, VISIT))

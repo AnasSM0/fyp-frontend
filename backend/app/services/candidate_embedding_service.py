@@ -199,10 +199,12 @@ def rebuild_own_embedding(db: Session, user: User) -> CandidateEmbeddingRebuildR
 
 
 def rebuild_candidate_embedding_for_recruiter(
-    db: Session, candidate_id: str
+    db: Session, candidate_id: str, recruiter: User | None = None
 ) -> CandidateEmbeddingRebuildResponse:
+    from app.services.booth_service import visible_to_viewer
+
     profile = db.get(CandidateProfile, candidate_id)
-    if profile is None:
+    if profile is None or not visible_to_viewer(recruiter, profile.user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate profile not found")
     report = discoverable_report_for_profile(db, profile)
     embedding, metadata = rebuild_candidate_embedding(db, profile, report=report)

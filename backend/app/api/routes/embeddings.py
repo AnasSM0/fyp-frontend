@@ -36,4 +36,4 @@ def rebuild_candidate_embedding_demo(
     current_user: User = Depends(require_recruiter),
     db: Session = Depends(get_db),
 ) -> CandidateEmbeddingRebuildResponse:
-    return rebuild_candidate_embedding_for_recruiter(db, candidate_id)
+    return rebuild_candidate_embedding_for_recruiter(db, candidate_id, current_user)

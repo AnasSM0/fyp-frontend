@@ -12,8 +12,7 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    # str, not EmailStr: reserved booth guest addresses must reach the 401 path.
-    email: str = Field(min_length=3, max_length=320)
+    email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
 

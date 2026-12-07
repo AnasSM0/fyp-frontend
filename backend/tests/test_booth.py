@@ -40,7 +40,7 @@ def test_quick_guest_candidate_is_ready_to_start(client, db_session, booth_on):
     user = db_session.scalar(select(User).where(User.id == response.json()["user"]["id"]))
     assert user.is_booth_guest is True
     assert user.booth_visit_id == VISIT
-    assert user.email.endswith("@booth.hirdup.local")
+    assert user.email.endswith("@booth.hirdup.example")
     profile = db_session.scalar(select(CandidateProfile).where(CandidateProfile.user_id == user.id))
     assert profile.full_name == "Sana"
     assert profile.anonymous_until_bid is True

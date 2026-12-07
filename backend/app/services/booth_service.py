@@ -9,7 +9,7 @@ from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
 from app.schemas.booth import BoothGuestRequest
 
-BOOTH_EMAIL_DOMAIN = "booth.hirdup.local"
+BOOTH_EMAIL_DOMAIN = "booth.hirdup.example"
 DEFAULT_VISITOR_NAME = "Booth Visitor"
 
 ROLE_TEMPLATES: dict[str, dict] = {

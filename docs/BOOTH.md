@@ -10,6 +10,12 @@ Start everything, from the repo root, in PowerShell:
 .\scripts\booth\start-booth.ps1
 ```
 
+If Windows blocks the script (execution policy), run this instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\booth\start-booth.ps1
+```
+
 It does these steps and prints each one:
 
 1. Starts or reuses the database container `hirdup-booth-postgres` (port 55434, local only).

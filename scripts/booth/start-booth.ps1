@@ -42,7 +42,16 @@ $DbPort        = 55434
 $BoothDbUrl    = "postgresql+psycopg://hirdup:booth@127.0.0.1:$DbPort/hirdup_booth"
 
 function Step($n, $text) { Write-Host ""; Write-Host "[$n/8] $text" -ForegroundColor Cyan }
-function Fail($text)     { Write-Host "ERROR: $text" -ForegroundColor Red; exit 1 }
+# PIDs of servers this run started, so a later failure can stop them again.
+$script:Started = @()
+function Fail($text) {
+    Write-Host "ERROR: $text" -ForegroundColor Red
+    foreach ($p in $script:Started) {
+        taskkill /PID $p /T /F *> $null
+        Write-Host "  stopped process $p started by this run"
+    }
+    exit 1
+}
 
 function Test-PortListening([int]$Port) {
     $c = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
@@ -54,8 +63,20 @@ if (-not (Test-Path $VenvPython)) { Fail "Python venv not found at $VenvPython" 
 
 # ---------------------------------------------------------------- 1. Postgres
 Step 1 "Postgres container $ContainerName"
-docker info *> $null
-if ($LASTEXITCODE -ne 0) { Fail "Docker is not running. Start Docker Desktop and try again." }
+# Retry for up to ~60 s to cover a cold start of Docker Desktop.
+$dockerUp = $false
+for ($i = 0; $i -lt 20; $i++) {
+    docker info *> $null
+    if ($LASTEXITCODE -eq 0) { $dockerUp = $true; break }
+    if ($i -eq 0) { Write-Host "  waiting for Docker..." }
+    Start-Sleep -Seconds 3
+}
+if (-not $dockerUp) { Fail "Docker is not running. Start Docker Desktop and try again." }
+
+# Fail early on port conflicts, before any container, migration or seed work.
+if (Test-PortListening 8000) { Fail "Port 8000 is already in use. Run stop-booth.ps1 or free the port." }
+if (Test-PortListening 3000) { Fail "Port 3000 is already in use. Run stop-booth.ps1 or free the port." }
+Write-Host "  ports 8000 and 3000 are free"
 
 $existing = docker ps -a --filter "name=^/$ContainerName$" --format '{{.Names}}|{{.State}}'
 if (-not $existing) {
@@ -99,16 +120,24 @@ $env:CORS_ORIGINS            = 'http://localhost:3000,http://127.0.0.1:3000'
 
 # -------------------------------------------------- DB safety check (ruling 2)
 # Print ONLY the parsed host, never the URL or any other setting.
+# The snippet has NO double quotes: Windows PowerShell 5.1 strips them from native arguments.
 $hostCheck = @'
 from urllib.parse import urlparse
 from app.core.config import get_settings
-print(urlparse(get_settings().sqlalchemy_database_url).hostname or "")
+h = urlparse(get_settings().sqlalchemy_database_url).hostname
+print(h if h else '')
 '@
 Push-Location $Backend
 try {
-    $dbHost = (& $VenvPython -c $hostCheck 2>$null | Select-Object -Last 1)
+    $hostOut = & $VenvPython -c $hostCheck 2>&1
+    $hostExit = $LASTEXITCODE
 } finally { Pop-Location }
-$dbHost = "$dbHost".Trim()
+if ($hostExit -ne 0) {
+    # Only the error text of the snippet is shown; it never prints settings.
+    Write-Host ($hostOut | Out-String)
+    Fail "host check could not run. Refusing to continue."
+}
+$dbHost = "$($hostOut | Select-Object -Last 1)".Trim()
 if ($dbHost -ne '127.0.0.1' -and $dbHost -ne 'localhost') {
     Fail "Resolved database host is '$dbHost', not local. Refusing to continue (protects the QA/Neon database)."
 }
@@ -135,14 +164,13 @@ try {
 
 # --------------------------------------------------------------- 5. Backend
 Step 5 "Starting backend on 127.0.0.1:8000"
-if (Test-PortListening 8000) { Fail "Port 8000 is already in use. Run stop-booth.ps1 or free the port." }
-if (Test-PortListening 3000) { Fail "Port 3000 is already in use. Run stop-booth.ps1 or free the port." }
 $apiOut = Join-Path $LogDir 'backend.out.log'
 $apiErr = Join-Path $LogDir 'backend.err.log'
-Start-Process -FilePath $VenvPython `
+$apiProc = Start-Process -FilePath $VenvPython `
     -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000' `
-    -WorkingDirectory $Backend -WindowStyle Hidden `
-    -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr | Out-Null
+    -WorkingDirectory $Backend -WindowStyle Hidden -PassThru `
+    -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr
+$script:Started += $apiProc.Id
 Write-Host "  backend started (logs: $LogDir)"
 
 # -------------------------------------------------------------- 6. Frontend
@@ -164,10 +192,11 @@ if ($SkipBuild) {
 }
 $webOut = Join-Path $LogDir 'frontend.out.log'
 $webErr = Join-Path $LogDir 'frontend.err.log'
-Start-Process -FilePath 'node' `
+$webProc = Start-Process -FilePath 'node' `
     -ArgumentList $nextBin, 'start', '-H', '127.0.0.1', '-p', '3000' `
-    -WorkingDirectory $Root -WindowStyle Hidden `
-    -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
+    -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
+    -RedirectStandardOutput $webOut -RedirectStandardError $webErr
+$script:Started += $webProc.Id
 Write-Host "  frontend started"
 
 # ------------------------------------------------------------------ 7. Polls

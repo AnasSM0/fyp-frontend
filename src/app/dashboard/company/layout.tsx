@@ -22,6 +22,10 @@ import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { getCompanyProfile, getRecruiterDashboardSummary } from "@/lib/api/recruiter-marketplace-service";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
+import { IdleGuard } from "@/components/booth/idle-guard";
+import { NextVisitorButton } from "@/components/booth/next-visitor-button";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { activateBoothRole } from "@/lib/booth/visit";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company", icon: LayoutDashboard, label: "Dashboard" },
@@ -57,6 +61,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [pendingInvites, setPendingInvites] = useState(0);
   const [companyName, setCompanyName] = useState<string | null>(null);
+  const boothVisit = useBoothVisit();
   const pageTitle = NAV.find(({ href }) => isActive(pathname, href))?.label ?? "Company portal";
 
   useEffect(() => {
@@ -147,6 +152,18 @@ function CompanyShell({ children }: { children: ReactNode }) {
               <span className="text-[12px] text-[var(--color-text-muted)]">Company settings</span>
             </div>
           </Link>
+          {boothVisit?.candidate && (
+            <button
+              type="button"
+              onClick={() => {
+                if (activateBoothRole("candidate")) router.push("/dashboard/student/requests");
+              }}
+              className="mb-2 flex h-11 w-full items-center justify-center rounded-full bg-[var(--color-bg-primary)] px-4 text-[17px] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]"
+            >
+              Back to my candidate view
+            </button>
+          )}
+          <NextVisitorButton className="mb-2" />
           <button
             type="button"
             onClick={() => {
@@ -192,6 +209,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
 
         <div id="app-main" tabIndex={-1} className="pt-16 outline-none">{children}</div>
       </div>
+      <IdleGuard />
     </>
   );
 }

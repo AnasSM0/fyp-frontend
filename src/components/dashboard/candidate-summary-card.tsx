@@ -69,7 +69,13 @@ export function CandidateSummaryCard({
               <MarketplaceStatusBadge status={candidate.profile_status} label={candidate.profile_status} />
               {saved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
               {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}
+              {candidate.is_you && (
+                <span className="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[14px] font-medium text-white">This is you</span>
+              )}
             </div>
+            {candidate.booth_note && (
+              <p className="mt-1 text-[13px] text-[var(--color-warning)]">{candidate.booth_note}</p>
+            )}
             <p className="mt-0.5 text-[14px] text-[var(--color-text-secondary)]">
               {candidate.target_role || "Target role"} · {candidate.location || candidate.university || "Location not listed"}
             </p>

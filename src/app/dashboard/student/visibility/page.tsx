@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { AnonymityToggle } from "@/components/dashboard/anonymity-toggle";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
+import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
 import { Card } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -155,17 +156,18 @@ export default function StudentVisibilityPage() {
     return status;
   };
 
-  const handlePublishVisibility = async () => {
-    if (actionState !== "idle") return;
+  /** Resolves true when the profile ended up published. */
+  const handlePublishVisibility = async (): Promise<boolean> => {
+    if (actionState !== "idle") return false;
 
     if (!backendReport) {
       if (usingDemoFallback) {
         publishProfile();
         setStatusMessage("Demo fallback profile published locally because the backend is unavailable.");
-        return;
+        return true;
       }
       setStatusMessage("Complete assessment before publishing. No backend report is available yet.");
-      return;
+      return false;
     }
 
     setActionState("publishing");
@@ -176,13 +178,15 @@ export default function StudentVisibilityPage() {
       publishProfile();
       await refreshEmbeddingStatus().catch(() => null);
       setStatusMessage("Verified profile published. Recruiters can discover this backend report.");
+      return true;
     } catch (error) {
       if (canUseEvaluationDemoFallback(error)) {
         publishProfile();
         setStatusMessage("Backend unavailable. Demo fallback publish state saved locally.");
-      } else {
-        setStatusMessage(evaluationErrorMessage(error));
+        return true;
       }
+      setStatusMessage(evaluationErrorMessage(error));
+      return false;
     } finally {
       setActionState("idle");
     }
@@ -240,6 +244,11 @@ export default function StudentVisibilityPage() {
           }
         />
       </div>
+
+      <RecruiterSwitch
+        report={loadState === "loading" || loadState === "error" ? null : { published: effectiveProfilePublished }}
+        publish={handlePublishVisibility}
+      />
 
       {statusMessage && (
         <div
@@ -316,7 +325,7 @@ export default function StudentVisibilityPage() {
           <div className="mt-5 flex flex-wrap gap-2">
             {!effectiveProfilePublished && (backendReport || usingDemoFallback) && meetsPublishThreshold && (
               <button
-                onClick={handlePublishVisibility}
+                onClick={() => void handlePublishVisibility()}
                 disabled={actionState !== "idle" || loadState === "loading" || loadState === "error"}
                 className={`${rowButton} bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]`}
               >

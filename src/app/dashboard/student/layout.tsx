@@ -26,6 +26,8 @@ import { GlassBar } from "@/components/ui/glass-bar";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
+import { IdleGuard } from "@/components/booth/idle-guard";
+import { NextVisitorButton } from "@/components/booth/next-visitor-button";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/student", icon: LayoutDashboard, label: "Dashboard" },
@@ -118,6 +120,7 @@ function StudentShell({ children }: { children: ReactNode }) {
     return (
       <div className="h-dvh overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
         {children}
+        <IdleGuard />
       </div>
     );
   }
@@ -177,6 +180,7 @@ function StudentShell({ children }: { children: ReactNode }) {
                 <div className="text-[12px] text-[var(--color-text-muted)]">Profile settings</div>
               </div>
             </Link>
+            <NextVisitorButton className="mb-2" />
             <button
               type="button"
               onClick={() => {
@@ -233,6 +237,7 @@ function StudentShell({ children }: { children: ReactNode }) {
 
         <main id="app-main" tabIndex={-1} className="h-dvh min-h-0 scroll-pt-16 overflow-y-auto pt-16 outline-none">{children}</main>
       </div>
+      <IdleGuard />
     </>
   );
 }

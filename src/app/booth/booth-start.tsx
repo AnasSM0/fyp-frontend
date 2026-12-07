@@ -52,7 +52,7 @@ export function BoothStart() {
     setBusy(path);
     setError(null);
     try {
-      const visit = startBoothVisit(path);
+      const visit = startBoothVisit(path, path === "quick" ? (targetRole ?? undefined) : undefined);
       const name = firstName.trim();
       const response = await createBoothGuest({
         visit_id: visit.visit_id,

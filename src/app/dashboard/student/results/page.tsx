@@ -41,6 +41,7 @@ import {
   retryAssessmentReport,
 } from "@/lib/api/assessment-service";
 import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
+import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
 import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import {
@@ -526,8 +527,9 @@ export default function ResultsPage() {
     };
   }, []);
 
-  const handlePublishReport = async () => {
-    if (publishState === "publishing") return;
+  /** Resolves true when the profile ended up published. */
+  const handlePublishReport = async (): Promise<boolean> => {
+    if (publishState === "publishing") return false;
     setPublishState("publishing");
     setPublishMessage(null);
 
@@ -536,11 +538,11 @@ export default function ResultsPage() {
         publishProfile();
         setPublishState("success");
         setPublishMessage("Demo fallback profile published locally because the backend is unavailable.");
-        return;
+        return true;
       }
       setPublishState("error");
       setPublishMessage("No backend report is available to publish. Complete an assessment first.");
-      return;
+      return false;
     }
 
     try {
@@ -558,15 +560,17 @@ export default function ResultsPage() {
           setPublishMessage("Profile published. Discovery embedding status could not be refreshed.");
         }
       }
+      return true;
     } catch (error) {
       if (canUseEvaluationDemoFallback(error)) {
         publishProfile();
         setPublishState("success");
         setPublishMessage("Backend unavailable. Demo fallback publish state saved locally.");
-        return;
+        return true;
       }
       setPublishState("error");
       setPublishMessage(evaluationErrorMessage(error));
+      return false;
     }
   };
 
@@ -799,6 +803,12 @@ export default function ResultsPage() {
             </div>
           </div>
         </section>
+
+        <RecruiterSwitch
+          report={{ published: effectiveProfilePublished }}
+          targetRole={candidateProfile?.target_role}
+          publish={handlePublishReport}
+        />
 
         <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
@@ -1083,7 +1093,7 @@ export default function ResultsPage() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={handlePublishReport}
+              onClick={() => void handlePublishReport()}
               disabled={
                 !marketplaceEligible ||
                 publishState === "publishing" ||

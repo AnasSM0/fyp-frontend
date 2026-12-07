@@ -52,6 +52,7 @@ import {
   ResumeParseResponse,
 } from "@/lib/api/types";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
 
 type BuilderStep = "identity" | "role" | "skills" | "projects" | "blueprint";
 type OnboardingMode = "choice" | "manual" | "resume";
@@ -385,6 +386,7 @@ function extractedInfoRows(form: BuilderForm, profile: ExtractedResumeProfile | 
 
 export default function TalentProfileBuilderPage() {
   const router = useRouter();
+  const boothVisit = useBoothVisit();
   const { completeProfile } = useMarketplaceStore();
   const [onboardingMode, setOnboardingMode] = useState<OnboardingMode>("choice");
   const [stepIndex, setStepIndex] = useState(0);
@@ -674,6 +676,11 @@ export default function TalentProfileBuilderPage() {
                     Step {showBuilder ? stepIndex + 2 : 1} of {STEPS.length + 1}
                   </p>
                   <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] md:text-large-title">Build your verified talent profile</h1>
+                  {boothVisit?.path === "full" && (
+                    <p className="mt-2 text-[17px] text-[var(--color-text-secondary)]">
+                      Your profile stays anonymous until a recruiter sends you a bid.
+                    </p>
+                  )}
                 </div>
                 {showBuilder && (
                   <div className="text-right">

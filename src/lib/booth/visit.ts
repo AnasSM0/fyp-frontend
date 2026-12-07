@@ -1,4 +1,5 @@
 ﻿import { setApiSession } from "@/lib/api/auth";
+import type { BoothTargetRole } from "@/lib/api/booth-service";
 import { AuthTokenResponse, BackendUser, BackendUserRole } from "@/lib/api/types";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 
@@ -9,6 +10,8 @@ export type StoredSession = { token: string; user: BackendUser };
 export type BoothVisit = {
   visit_id: string;
   path: BoothPath;
+  /** Start screen role key (quick path only). Feeds the recruiter's suggested query. */
+  target_role?: BoothTargetRole;
   candidate?: StoredSession;
   recruiter?: StoredSession;
 };
@@ -27,8 +30,8 @@ function write(visit: BoothVisit): void {
 }
 
 /** Begins a fresh visit with a new visit_id. The start screen clears the old one first. */
-export function startBoothVisit(path: BoothPath): BoothVisit {
-  const visit: BoothVisit = { visit_id: newVisitId(), path };
+export function startBoothVisit(path: BoothPath, targetRole?: BoothTargetRole): BoothVisit {
+  const visit: BoothVisit = { visit_id: newVisitId(), path, ...(targetRole ? { target_role: targetRole } : {}) };
   write(visit);
   return visit;
 }

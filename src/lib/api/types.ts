@@ -590,6 +590,10 @@ export interface RecruiterCandidateSearchItem {
   has_active_invite: boolean;
   invite_status: InviteStatus | null;
   latest_report_id: string | null;
+  /** Booth only: the guest recruiter's own visit candidate, pinned first. */
+  is_you?: boolean;
+  /** Booth only, e.g. "Below 60: shown for the booth tour". */
+  booth_note?: string | null;
 }
 
 export interface RecruiterCandidateSearchResponse {

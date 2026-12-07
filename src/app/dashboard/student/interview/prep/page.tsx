@@ -24,6 +24,7 @@ import { logout } from "@/lib/api/auth-service";
 import { ApiError } from "@/lib/api/errors";
 import { getCandidateProfile, isCandidateProfileMissing } from "@/lib/api/profile-service";
 import { AssessmentSessionDetail, CandidateProfile } from "@/lib/api/types";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
 
 type PrepView =
   | "loading"
@@ -268,6 +269,8 @@ export default function AssessmentSetupPage() {
   const [loadStepIndex, setLoadStepIndex] = useState(0);
   const [stillPreparing, setStillPreparing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const boothVisit = useBoothVisit();
+  const shortAssessment = boothVisit?.path === "quick";
 
   const loadPrepState = useCallback(async () => {
     setPrepState({ view: "loading", title: "Preparing assessment", message: loadingSteps[0] });
@@ -378,12 +381,12 @@ export default function AssessmentSetupPage() {
       role: profile?.target_role ?? session?.target_role ?? "Target role missing",
       stack: profile?.tech_stack?.length ? profile.tech_stack.join(", ") : "Tech stack missing",
       difficulty: normalizeLabel(session?.selected_difficulty ?? "intermediate", "Intermediate"),
-      questions: `${questionCount} questions`,
-      duration: estimatedMinutes(latestSession),
+      questions: shortAssessment ? "Short assessment: 3 questions" : `${questionCount} questions`,
+      duration: shortAssessment ? "About 7 minutes" : estimatedMinutes(latestSession),
       focus: focusAreas(profile, latestSession),
       experience: normalizeLabel(profile?.experience_level ?? session?.experience_level ?? "student", "Student"),
     };
-  }, [latestSession, profile]);
+  }, [latestSession, profile, shortAssessment]);
 
   const canStartOrContinue = prepState.view === "ready" || prepState.view === "continue";
   const isBlocking = !canStartOrContinue && prepState.view !== "loading";
@@ -403,7 +406,11 @@ export default function AssessmentSetupPage() {
       }
 
       const detail = await withTransientRetry(
-        () => startAssessmentSession({ force_new: isActiveSession(latestSession) }),
+        () =>
+          startAssessmentSession({
+            force_new: isActiveSession(latestSession),
+            ...(shortAssessment ? { length: "short" as const } : {}),
+          }),
         {
           onRetry: (attempt) => {
             setPrepState({

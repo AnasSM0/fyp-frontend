@@ -4,9 +4,10 @@ import re
 from collections import OrderedDict
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.services.booth_service import is_own_booth_candidate, visible_to_viewer
 from app.services.candidate_embedding_service import scrub_candidate_name
 from app.services.notification_service import notify
 from app.services.identity_service import bid_candidate_ids, display_name, display_text, identity_visible
@@ -59,15 +60,22 @@ def latest_reports_by_candidate(db: Session) -> dict[str, EvaluationReport]:
     return dict(reports)
 
 
-def discoverable_profiles_with_reports(db: Session) -> list[tuple[CandidateProfile, EvaluationReport]]:
+def discoverable_profiles_with_reports(
+    db: Session, viewer: User | None = None
+) -> list[tuple[CandidateProfile, EvaluationReport]]:
+    """Published, visible candidates; a booth-guest viewer only gets samples plus their own visit."""
     reports = latest_reports_by_candidate(db)
     if not reports:
         return []
-    profiles = db.scalars(
-        select(CandidateProfile)
-        .where(CandidateProfile.id.in_(reports.keys()), CandidateProfile.profile_visibility.is_(True))
-        .order_by(desc(CandidateProfile.updated_at))
-    ).all()
+    query = select(CandidateProfile).where(
+        CandidateProfile.id.in_(reports.keys()), CandidateProfile.profile_visibility.is_(True)
+    )
+    if viewer is not None and viewer.is_booth_guest:
+        # Same rule as visible_to_viewer, in SQL so there are no per-candidate user lookups.
+        query = query.join(User, CandidateProfile.user_id == User.id).where(
+            or_(User.is_booth_guest.is_(False), User.booth_visit_id == viewer.booth_visit_id)
+        )
+    profiles = db.scalars(query.order_by(desc(CandidateProfile.updated_at))).all()
     return [(profile, reports[profile.id]) for profile in profiles if profile.id in reports]
 
 
@@ -283,11 +291,37 @@ def candidate_item(
         invite_status=invite.status if invite else None,
         latest_report_id=report.id,
         booth_note=booth_note(profile, report),
+        is_you=is_own_booth_candidate(recruiter, profile.user),
     )
 
 
 # Semantic matches below this are noise for a free-text query.
 SEMANTIC_MIN_MATCH = 20.0
+
+
+def matches_search_filters(
+    profile: CandidateProfile,
+    report: EvaluationReport,
+    *,
+    min_score: float | None,
+    availability: str | None,
+    role: str | None,
+    skill_list: list[str],
+) -> bool:
+    if min_score is not None and report.verified_score < min_score:
+        return False
+    if availability and profile.availability_status != availability:
+        return False
+    if role and role.lower() not in (profile.target_role or "").lower():
+        return False
+    if skill_list:
+        profile_terms = {
+            item.lower()
+            for item in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]
+        }
+        if not any(skill.lower() in profile_terms for skill in skill_list):
+            return False
+    return True
 
 
 def search_recruiter_candidates(
@@ -330,32 +364,25 @@ def search_recruiter_candidates(
             db.commit()
 
     rows: list[tuple[CandidateProfile, EvaluationReport, float, list[str], float | None]] = []
-    for profile, report in discoverable_profiles_with_reports(db):
-        if min_score is not None and report.verified_score < min_score:
-            continue
-        if availability and profile.availability_status != availability:
-            continue
-        if role and role.lower() not in (profile.target_role or "").lower():
-            continue
-        if skill_list:
-            profile_terms = {
-                item.lower()
-                for item in [*(profile.skills or []), *(profile.tech_stack or []), *verified_skill_names(profile.verified_skills)]
-            }
-            if not any(skill.lower() in profile_terms for skill in skill_list):
-                continue
+    own_row: tuple[CandidateProfile, EvaluationReport, float, list[str], float | None] | None = None
+    for profile, report in discoverable_profiles_with_reports(db, recruiter):
         keyword, matched = keyword_score(profile, report, q=q, skills=skill_list, role=role)
         semantic_percent = semantic.get(profile.id)
-        if semantic_percent is not None:
-            # Meaning decides the rank; a shared word must not lift a weaker match.
-            score = round(semantic_percent, 2)
-            if score < SEMANTIC_MIN_MATCH:
-                continue
-        else:
-            score = keyword
-            if (q or skill_list or role) and score <= 0:
-                continue
-        rows.append((profile, report, score, matched, semantic_percent))
+        row = None
+        if matches_search_filters(
+            profile, report, min_score=min_score, availability=availability, role=role, skill_list=skill_list
+        ):
+            if semantic_percent is not None:
+                # Meaning decides the rank; a shared word must not lift a weaker match.
+                if round(semantic_percent, 2) >= SEMANTIC_MIN_MATCH:
+                    row = (profile, report, round(semantic_percent, 2), matched, semantic_percent)
+            elif not ((q or skill_list or role) and keyword <= 0):
+                row = (profile, report, keyword, matched, None)
+        if is_own_booth_candidate(recruiter, profile.user):
+            # A guest recruiter's own card is always shown, whatever they searched for.
+            own_row = row or (profile, report, keyword, matched, semantic_percent)
+        elif row is not None:
+            rows.append(row)
 
     if sort == "score":
         rows.sort(key=lambda item: (item[1].verified_score, item[2]), reverse=True)
@@ -364,6 +391,8 @@ def search_recruiter_candidates(
     else:
         rows.sort(key=lambda item: (item[2], item[1].verified_score), reverse=True)
 
+    if own_row is not None:
+        rows.insert(0, own_row)
     total = len(rows)
     safe_page = max(1, page)
     safe_page_size = min(50, max(1, page_size))
@@ -392,10 +421,17 @@ def search_recruiter_candidates(
     )
 
 
-def get_discoverable_profile_or_404(db: Session, candidate_id: str) -> tuple[CandidateProfile, EvaluationReport]:
+def get_discoverable_profile_or_404(
+    db: Session, candidate_id: str, viewer: User | None = None
+) -> tuple[CandidateProfile, EvaluationReport]:
     report = latest_reports_by_candidate(db).get(candidate_id)
     profile = db.get(CandidateProfile, candidate_id)
-    if profile is None or report is None or not profile.profile_visibility:
+    if (
+        profile is None
+        or report is None
+        or not profile.profile_visibility
+        or not visible_to_viewer(viewer, profile.user)
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Published candidate not found")
     return profile, report
 
@@ -426,8 +462,8 @@ def report_integrity_penalty(report: EvaluationReport) -> float:
 
 def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateProfileResponse:
     revealed_ids = bid_candidate_ids(db, recruiter.id)
-    profile, report = get_discoverable_profile_or_404(db, candidate_id)
-    shortlisted = candidate_id in recruiter_shortlisted_ids(db, recruiter)
+    profile, report = get_discoverable_profile_or_404(db, candidate_id, recruiter)
+    shortlisted =candidate_id in recruiter_shortlisted_ids(db, recruiter)
     active_invite = recruiter_active_invites(db, recruiter).get(candidate_id)
     report_json = report.report_json or {}
     latest_report = RecruiterReportPreview(
@@ -469,7 +505,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
 
 
 def dashboard_summary(db: Session, recruiter: User) -> RecruiterDashboardSummary:
-    verified_pool_count = len(discoverable_profiles_with_reports(db))
+    verified_pool_count = len(discoverable_profiles_with_reports(db, recruiter))
     shortlisted_count = db.scalar(
         select(func.count()).select_from(SavedCandidate).where(SavedCandidate.recruiter_id == recruiter.id)
     ) or 0
@@ -506,8 +542,8 @@ def dashboard_summary(db: Session, recruiter: User) -> RecruiterDashboardSummary
 
 
 def shortlist_candidate(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateSearchItem:
-    profile, report = get_discoverable_profile_or_404(db, candidate_id)
-    existing = db.scalar(
+    profile, report = get_discoverable_profile_or_404(db, candidate_id, recruiter)
+    existing =db.scalar(
         select(SavedCandidate).where(SavedCandidate.recruiter_id == recruiter.id, SavedCandidate.candidate_id == candidate_id)
     )
     if existing is None:
@@ -572,7 +608,12 @@ def list_shortlisted_candidates(db: Session, recruiter: User) -> RecruiterCandid
     for saved in saved_rows:
         profile = saved.candidate
         report = report_map.get(saved.candidate_id)
-        if profile is None or report is None or not profile.profile_visibility:
+        if (
+            profile is None
+            or report is None
+            or not profile.profile_visibility
+            or not visible_to_viewer(recruiter, profile.user)
+        ):
             continue
         score, matched = keyword_score(profile, report, q=None, skills=[], role=None)
         items.append(
@@ -632,7 +673,7 @@ def list_recruiter_invites(db: Session, recruiter: User) -> RecruiterInviteListR
 
 
 def create_recruiter_invite(db: Session, recruiter: User, payload: RecruiterInviteCreate) -> RecruiterInviteItem:
-    profile, report = get_discoverable_profile_or_404(db, payload.candidate_id)
+    profile, report = get_discoverable_profile_or_404(db, payload.candidate_id, recruiter)
     duplicate = db.scalar(
         select(Invite).where(
             Invite.recruiter_id == recruiter.id,

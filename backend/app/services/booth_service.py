@@ -157,3 +157,24 @@ def auto_publish_booth_report(db: Session, session: AssessmentSession, report: E
             getattr(report, "id", None),
             exc,
         )
+
+
+def is_own_booth_candidate(viewer: User | None, candidate_user: User | None) -> bool:
+    """True when the viewer is a booth guest looking at their own visit's guest candidate."""
+    return bool(
+        viewer is not None
+        and candidate_user is not None
+        and viewer.is_booth_guest
+        and candidate_user.is_booth_guest
+        and viewer.booth_visit_id
+        and viewer.booth_visit_id == candidate_user.booth_visit_id
+    )
+
+
+def visible_to_viewer(viewer: User | None, candidate_user: User | None) -> bool:
+    """A booth guest sees sample (non-guest) candidates and their own visit only; everyone else sees all."""
+    if viewer is None or not viewer.is_booth_guest:
+        return True
+    if candidate_user is None or not candidate_user.is_booth_guest:
+        return True
+    return is_own_booth_candidate(viewer, candidate_user)

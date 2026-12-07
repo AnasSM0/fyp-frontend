@@ -20,7 +20,7 @@ from app.services.recruiter_marketplace_service import get_discoverable_profile_
 
 
 def candidate_transcript(db: Session, recruiter: User, candidate_id: str) -> CandidateTranscriptResponse:
-    profile, report = get_discoverable_profile_or_404(db, candidate_id)
+    profile, report = get_discoverable_profile_or_404(db, candidate_id, recruiter)
     revealed = bid_candidate_ids(db, recruiter.id)
     scored = {
         str(item.get("question_id") or item.get("assessment_question_id")): item

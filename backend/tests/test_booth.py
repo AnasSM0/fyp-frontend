@@ -418,3 +418,121 @@ def test_booth_note_on_card(client, db_session, booth_on):
     (item,) = recruiter_search_items(client)
     assert item["verified_score"] >= 60
     assert item["booth_note"] is None
+
+
+# --- Task 4: guest-recruiter scope and "This is you" --------------------------
+
+VISIT_B = "visit-9999zzzz"
+SEARCH = "/api/v1/recruiter/candidates/search"
+
+
+def published_guest_candidate(client, db_session, visit, score=55, name="Sana"):
+    """A booth candidate for this visit with a published report at the given score."""
+    seed_question_bank(db_session)
+    response = client.post("/booth/guest", json=quick(visit_id=visit, first_name=name))
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    profile = db_session.scalar(
+        select(CandidateProfile).where(CandidateProfile.user_id == response.json()["user"]["id"])
+    )
+    session_id = client.post("/assessments/sessions", json={}, headers=headers).json()["session"]["id"]
+    report = make_report(db_session, profile.id, session_id, score)
+    assert client.post(f"/evaluations/reports/{report.id}/publish", headers=headers).status_code == 200
+    return profile
+
+
+def guest_recruiter_headers(client, visit):
+    token = client.post("/booth/guest", json={"role": "recruiter", "visit_id": visit}).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def two_visits(client, db_session):
+    from app.services.search_demo_seed import seed_search_demo_data
+
+    seed_search_demo_data(db_session)
+    a = published_guest_candidate(client, db_session, VISIT, name="Alpha")
+    b = published_guest_candidate(client, db_session, VISIT_B, name="Bravo")
+    return a, b
+
+
+def real_recruiter_headers(client):
+    from tests.test_recruiter_marketplace import auth_header, create_company_profile, signup
+
+    token = signup(client, "real.recruiter@example.com", "recruiter")["access_token"]
+    create_company_profile(client, token)
+    return auth_header(token)
+
+
+def test_guest_recruiter_sees_samples_and_own_visit_only(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    response = client.get(SEARCH, headers=guest_recruiter_headers(client, VISIT), params={"page_size": 50})
+    ids = {item["candidate_id"] for item in response.json()["items"]}
+    assert response.json()["total"] == 6
+    assert a.id in ids and b.id not in ids
+
+
+def test_own_card_pinned_first_with_is_you(client, db_session, booth_on):
+    a, _ = two_visits(client, db_session)
+    headers = guest_recruiter_headers(client, VISIT)
+    for params in ({}, {"q": "accessible user interfaces"}, {"min_score": 80}, {"sort": "score"}):
+        items = client.get(SEARCH, headers=headers, params=params).json()["items"]
+        assert items[0]["candidate_id"] == a.id, params
+        assert items[0]["is_you"] is True
+        assert items[0]["verified_score"] <= min([item["verified_score"] for item in items[1:]] or [100])
+        assert all(item["is_you"] is False for item in items[1:])
+
+
+def test_guest_recruiter_cannot_open_other_visit_profile(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    headers = guest_recruiter_headers(client, VISIT)
+    assert client.get(f"/api/v1/recruiter/candidates/{b.id}", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/recruiter/candidates/{a.id}", headers=headers).status_code == 200
+    assert client.get(f"/api/v1/recruiter/candidates/{b.id}/transcript", headers=headers).status_code == 404
+    assert client.post(f"/api/v1/recruiter/shortlist/{b.id}", headers=headers).status_code == 404
+    assert client.post(f"/api/v1/recruiter/shortlist/{a.id}", headers=headers).status_code == 200
+    assert client.post("/api/v1/recruiter/invites", json={"candidate_id": b.id}, headers=headers).status_code == 404
+
+
+def test_guest_recruiter_other_surfaces_scoped(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    headers = guest_recruiter_headers(client, VISIT)
+    assert client.get("/api/v1/recruiter/dashboard/summary", headers=headers).json()["verified_pool_count"] == 6
+    recs = client.get("/api/v1/recruiter/recommendations", headers=headers)
+    assert recs.status_code == 200, recs.text
+    assert b.id not in {row["candidate"]["candidate_id"] for row in recs.json()["items"]}
+    found = client.post("/search/candidates", json={"query": "react developer", "limit": 50}, headers=headers)
+    assert found.status_code == 200, found.text
+    ids = {row["candidate_id"] for row in found.json()["results"]}
+    assert ids and b.id not in ids
+
+
+def test_real_recruiter_sees_everyone(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    headers = real_recruiter_headers(client)
+    items = client.get(SEARCH, headers=headers, params={"page_size": 50}).json()["items"]
+    assert {a.id, b.id} <= {item["candidate_id"] for item in items}
+    assert len(items) == 7
+    assert all(item["is_you"] is False for item in items)
+    assert client.get(f"/api/v1/recruiter/candidates/{b.id}", headers=headers).status_code == 200
+
+
+def test_guest_leaderboard_scoped(client, db_session, booth_on):
+    a, b = two_visits(client, db_session)
+    response = client.get("/api/v1/recruiter/leaderboard", headers=guest_recruiter_headers(client, VISIT))
+    assert response.status_code == 200, response.text
+    ids = {item["candidate_id"] for item in response.json()["items"]}
+    assert a.id in ids and b.id not in ids
+    assert response.json()["total"] == 6
+
+
+def test_visible_to_viewer_rules():
+    from app.services.booth_service import visible_to_viewer
+
+    def user(guest, visit=None):
+        return User(email="x@y.z", password_hash="x", role="candidate", is_booth_guest=guest, booth_visit_id=visit)
+
+    assert visible_to_viewer(None, user(True, "a"))
+    assert visible_to_viewer(user(False), user(True, "a"))
+    assert visible_to_viewer(user(True, "a"), user(False))
+    assert visible_to_viewer(user(True, "a"), user(True, "a"))
+    assert not visible_to_viewer(user(True, "a"), user(True, "b"))
+    assert not visible_to_viewer(user(True, "a"), user(True, None))

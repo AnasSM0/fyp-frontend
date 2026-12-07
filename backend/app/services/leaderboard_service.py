@@ -48,10 +48,12 @@ def _sort_key(entry: tuple[CandidateProfile, EvaluationReport, str]):
     return (-round(report.verified_score or 0, 2), -round(report.ai_test_score or 0, 2), created, report.id)
 
 
-def ranked_entries(db: Session, domain: str = "global") -> list[tuple[CandidateProfile, EvaluationReport, str]]:
+def ranked_entries(
+    db: Session, domain: str = "global", viewer: User | None = None
+) -> list[tuple[CandidateProfile, EvaluationReport, str]]:
     entries = [
         (profile, report, normalize_profile_role(profile))
-        for profile, report in discoverable_profiles_with_reports(db)
+        for profile, report in discoverable_profiles_with_reports(db, viewer)
     ]
     if domain != "global":
         entries = [entry for entry in entries if entry[2] == domain]
@@ -72,7 +74,7 @@ def leaderboard(
     page_size: int = 20,
 ) -> LeaderboardResponse:
     domain_key = normalize_domain(domain)
-    entries = ranked_entries(db, domain_key)
+    entries = ranked_entries(db, domain_key, recruiter)
     safe_page = max(1, page)
     safe_size = min(100, max(1, page_size))
     start = (safe_page - 1) * safe_size

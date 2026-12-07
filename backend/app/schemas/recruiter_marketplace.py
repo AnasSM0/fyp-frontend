@@ -46,6 +46,7 @@ class RecruiterCandidateSearchItem(BaseModel):
     invite_status: InviteStatus | None = None
     latest_report_id: str | None = None
     booth_note: str | None = None
+    is_you: bool = False
 
 
 class RecruiterCandidateSearchResponse(BaseModel):

@@ -51,7 +51,7 @@ def create_assessment_session(
     current_user: User = Depends(require_candidate),
     db: Session = Depends(get_db),
 ) -> AssessmentSessionDetail:
-    return start_assessment_session(db, current_user, force_new=payload.force_new)
+    return start_assessment_session(db, current_user, force_new=payload.force_new, length=payload.length)
 
 
 @router.get("/sessions/me/latest", response_model=AssessmentSessionDetail | None)

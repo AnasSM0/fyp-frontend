@@ -94,6 +94,10 @@ ASSESSMENT_BUCKET_PLAN = [
     "communication",
 ]
 
+SHORT_BUCKET_PLAN = ["role_conceptual", "debugging", "coding"]
+SHORT_DIFFICULTY_PLAN = ["beginner", "beginner", "intermediate"]
+SHORT_MAX_FOLLOW_UPS = 1
+
 DIFFICULTY_PLANS = {
     "entry": ["beginner", "beginner", "intermediate", "intermediate", "intermediate", "beginner"],
     "intermediate": ["intermediate", "intermediate", "intermediate", "intermediate", "advanced", "intermediate"],
@@ -724,7 +728,10 @@ def build_curated_session_plan(
     profile: CandidateProfile,
     *,
     session_seed: str | None = None,
+    bucket_plan: list[str] | None = None,
+    difficulty_plan: list[str] | None = None,
 ) -> tuple[list[QuestionBank], dict]:
+    bucket_plan = bucket_plan or ASSESSMENT_BUCKET_PLAN
     role = normalize_profile_role(profile)
     difficulty = infer_difficulty(profile)
     tags = profile_tags(profile)
@@ -733,16 +740,16 @@ def build_curated_session_plan(
     selection_seed = session_seed or f"{profile.id}:{datetime.now(timezone.utc).date().isoformat()}:{len(previous_ids)}"
     questions = db.scalars(select(QuestionBank).where(QuestionBank.id != RAG_SENTINEL_QUESTION_ID)).all()
 
-    if len(questions) < 6:
+    if len(questions) < len(bucket_plan):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Question bank must contain at least 6 questions before starting assessment",
+            detail=f"Question bank must contain at least {len(bucket_plan)} questions before starting assessment",
         )
 
     selected: list[QuestionBank] = []
     selected_ids: set[str] = set()
     selection_trace: list[dict] = []
-    difficulty_plan = difficulty_plan_for(profile)
+    difficulty_plan = difficulty_plan or difficulty_plan_for(profile)
     bucket_category_fallback = {
         "role_conceptual": None,
         "system_design": "system_design",
@@ -750,7 +757,7 @@ def build_curated_session_plan(
         "coding": "technical_fundamentals",
         "communication": "communication",
     }
-    for index, bucket in enumerate(ASSESSMENT_BUCKET_PLAN):
+    for index, bucket in enumerate(bucket_plan):
         desired_difficulty = difficulty_plan[min(index, len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -847,7 +854,7 @@ def build_curated_session_plan(
                 )
             )
 
-    while len(selected) < 6:
+    while len(selected) < len(bucket_plan):
         desired_difficulty = difficulty_plan[min(len(selected), len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -886,7 +893,7 @@ def build_curated_session_plan(
             )
         )
 
-    while len(selected) < 6:
+    while len(selected) < len(bucket_plan):
         desired_difficulty = difficulty_plan[min(len(selected), len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -937,13 +944,13 @@ def build_curated_session_plan(
         "profile_tech_stack": profile.tech_stack,
         "category_plan": [question.category for question in selected],
         "question_type_plan": [question.question_type for question in selected],
-        "bucket_plan": ASSESSMENT_BUCKET_PLAN,
+        "bucket_plan": bucket_plan,
         "difficulty_plan": difficulty_plan,
-        "selection_trace": selection_trace[:6],
+        "selection_trace": selection_trace[: len(bucket_plan)],
         "previous_question_ids_avoided": sorted(previous_ids),
         "recent_question_ids_avoided": sorted(previous_ids),
     }
-    return selected[:6], metadata
+    return selected[: len(bucket_plan)], metadata
 
 
 def configured_min_similarity(value: float) -> float:
@@ -1318,15 +1325,31 @@ def build_session_plan(
     profile: CandidateProfile,
     *,
     session_seed: str | None = None,
+    length: str = "standard",
 ) -> tuple[list[AssessmentPlanItem], dict]:
     settings = get_settings()
+    if length == "short":
+        # Short sessions always use the curated bank, even when RAG is enabled.
+        selected, metadata = build_curated_session_plan(
+            db,
+            profile,
+            session_seed=session_seed,
+            bucket_plan=SHORT_BUCKET_PLAN,
+            difficulty_plan=SHORT_DIFFICULTY_PLAN,
+        )
+        metadata["question_source"] = "question_bank"
+        metadata["length"] = "short"
+        return selected, metadata
     if not settings.enable_rag_assessment:
         selected, metadata = build_curated_session_plan(db, profile, session_seed=session_seed)
         metadata["question_source"] = "question_bank"
+        metadata["length"] = "standard"
         return selected, metadata
 
     try:
-        return build_rag_session_plan(db, profile, session_seed=session_seed)
+        selected, metadata = build_rag_session_plan(db, profile, session_seed=session_seed)
+        metadata["length"] = "standard"
+        return selected, metadata
     except Exception as exc:
         if not settings.enable_rag_curated_fallback:
             raise HTTPException(
@@ -1336,6 +1359,7 @@ def build_session_plan(
         selected, metadata = build_curated_session_plan(db, profile, session_seed=session_seed)
         metadata["question_source"] = "question_bank"
         metadata["rag_fallback_reason"] = str(exc)
+        metadata["length"] = "standard"
         return selected, metadata
 
 
@@ -1457,8 +1481,15 @@ def session_detail(session: AssessmentSession) -> AssessmentSessionDetail:
     )
 
 
-def start_assessment_session(db: Session, user: User, force_new: bool = False) -> AssessmentSessionDetail:
+def start_assessment_session(
+    db: Session, user: User, force_new: bool = False, length: str = "standard"
+) -> AssessmentSessionDetail:
     started_at = time.perf_counter()
+    if length == "short" and not (get_settings().booth_mode and user.is_booth_guest):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Short assessments are only available in booth mode.",
+        )
     profile = validate_profile_ready(get_candidate_profile_for_user(db, user))
     existing = latest_session(db, profile)
     if existing is not None and existing.status == "in_progress" and not force_new:
@@ -1473,7 +1504,7 @@ def start_assessment_session(db: Session, user: User, force_new: bool = False) -
 
     session_id = str(uuid4())
     plan_started_at = time.perf_counter()
-    selected_questions, metadata = build_session_plan(db, profile, session_seed=session_id)
+    selected_questions, metadata = build_session_plan(db, profile, session_seed=session_id, length=length)
     plan_ms = round((time.perf_counter() - plan_started_at) * 1000)
     now = datetime.now(timezone.utc)
     session = AssessmentSession(
@@ -1583,7 +1614,9 @@ def follow_up_eligible(session: AssessmentSession, question: AssessmentQuestion)
     if question.question_type not in FOLLOW_UP_ELIGIBLE_TYPES:
         return False
     existing = [item for item in session.questions if (item.kind or "planned") == "follow_up"]
-    if len(existing) >= MAX_FOLLOW_UPS_PER_SESSION:
+    plan_length = (session.session_plan_metadata or {}).get("length", "standard")
+    cap = SHORT_MAX_FOLLOW_UPS if plan_length == "short" else MAX_FOLLOW_UPS_PER_SESSION
+    if len(existing) >= cap:
         return False
     return not any(item.parent_question_id == question.id for item in existing)
 

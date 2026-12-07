@@ -27,6 +27,7 @@ ReportGenerationStatus = Literal[
 
 class StartAssessmentRequest(BaseModel):
     force_new: bool = False
+    length: Literal["standard", "short"] = "standard"
 
 
 class FinishAssessmentRequest(BaseModel):

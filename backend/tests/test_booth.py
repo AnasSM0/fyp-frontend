@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import Settings, get_settings, validate_runtime_settings
+from app.models.assessment import AssessmentSession
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
 from app.services.question_bank_seed import seed_question_bank
@@ -142,3 +143,97 @@ def test_race_path_reraises_when_no_guest_exists(db_session, monkeypatch):
     monkeypatch.setattr(booth_service, "_add_profile", boom)
     with pytest.raises(IntegrityError):
         booth_service.create_or_get_booth_guest(db_session, BoothGuestRequest(**quick()))
+
+
+def start_quick_guest(client, db_session, visit=VISIT):
+    seed_question_bank(db_session)
+    token = client.post("/booth/guest", json=quick(visit_id=visit)).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_short_session_has_three_planned_questions(client, db_session, booth_on):
+    from app.services.assessment_service import question_bucket
+
+    headers = start_quick_guest(client, db_session)
+    response = client.post("/assessments/sessions", json={"length": "short"}, headers=headers)
+    assert response.status_code == 200, response.text
+    detail = response.json()
+    assert detail["session"]["total_questions"] == 3
+    questions = client.get(f"/assessments/sessions/{detail['session']['id']}", headers=headers).json()["questions"]
+    buckets = [
+        question_bucket(item["question_type"], item["category"], item.get("title"))
+        for item in sorted(questions, key=lambda item: item["order_index"])
+    ]
+    assert buckets == ["role_conceptual", "debugging", "coding"]
+    session = db_session.get(AssessmentSession, detail["session"]["id"])
+    assert session.session_plan_metadata["length"] == "short"
+    assert session.session_plan_metadata["bucket_plan"] == ["role_conceptual", "debugging", "coding"]
+
+
+def test_short_session_allows_one_follow_up(client, db_session, booth_on, monkeypatch):
+    from tests.test_adaptive_interview import SHORT_ANSWER, answer
+
+    monkeypatch.setattr(get_settings(), "follow_up_mode", "heuristic")
+    headers = start_quick_guest(client, db_session)
+    detail = client.post("/assessments/sessions", json={"length": "short"}, headers=headers).json()
+    session_id = detail["session"]["id"]
+    question = detail["current_question"]
+    while question is not None:
+        assert len(SHORT_ANSWER.split()) < 10
+        question = answer(client, headers, session_id, question)["next_question"]
+    session = client.get(f"/assessments/sessions/{session_id}", headers=headers).json()
+    follow_ups = [item for item in session["questions"] if item["kind"] == "follow_up"]
+    assert len(follow_ups) <= 1
+    assert len(session["questions"]) <= 4
+
+
+def test_short_session_follow_up_cap_is_one_with_eager_decider(client, db_session, booth_on, monkeypatch):
+    from tests.test_adaptive_interview import AlwaysAsk, answer, use_decider
+
+    use_decider(monkeypatch, AlwaysAsk())
+    headers = start_quick_guest(client, db_session)
+    detail = client.post("/assessments/sessions", json={"length": "short"}, headers=headers).json()
+    session_id = detail["session"]["id"]
+    question = detail["current_question"]
+    while question is not None:
+        question = answer(client, headers, session_id, question)["next_question"]
+    session = client.get(f"/assessments/sessions/{session_id}", headers=headers).json()
+    assert len([item for item in session["questions"] if item["kind"] == "follow_up"]) == 1
+    assert len(session["questions"]) == 4
+
+
+def standard_candidate(client, db_session):
+    from tests.test_assessments import auth_header, create_candidate_profile, signup
+
+    seed_question_bank(db_session)
+    token = signup(client, "short-refused@example.com", "candidate")["access_token"]
+    create_candidate_profile(client, token)
+    return auth_header(token)
+
+
+REFUSAL = "Short assessments are only available in booth mode."
+
+
+def test_short_refused_for_non_guest(client, db_session, booth_on):
+    headers = standard_candidate(client, db_session)
+    response = client.post("/assessments/sessions", json={"length": "short"}, headers=headers)
+    assert response.status_code == 422
+    assert response.json()["detail"] == REFUSAL
+
+
+def test_short_refused_when_booth_off(client, db_session):
+    headers = standard_candidate(client, db_session)
+    response = client.post("/assessments/sessions", json={"length": "short"}, headers=headers)
+    assert response.status_code == 422
+    assert response.json()["detail"] == REFUSAL
+
+
+def test_standard_plan_unchanged(client, db_session):
+    headers = standard_candidate(client, db_session)
+    detail = client.post("/assessments/sessions", json={}, headers=headers).json()
+    assert detail["session"]["total_questions"] == 6
+    session = db_session.get(AssessmentSession, detail["session"]["id"])
+    assert session.session_plan_metadata["bucket_plan"] == [
+        "role_conceptual", "role_conceptual", "system_design", "debugging", "coding", "communication",
+    ]
+    assert session.session_plan_metadata["length"] == "standard"

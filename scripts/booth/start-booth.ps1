@@ -1,0 +1,212 @@
+﻿<#
+.SYNOPSIS
+  One-command start for HirdUp booth mode (exhibition laptop).
+
+.DESCRIPTION
+  1. Starts or reuses the Postgres container hirdup-booth-postgres (127.0.0.1:55434).
+  2. Waits for pg_isready.
+  3. Runs alembic upgrade head.
+  4. Runs the seeds (demo_accounts, question_bank, search_demo_data).
+  5. Checks the database host is local, then starts uvicorn on 127.0.0.1:8000.
+  6. Builds the frontend (unless -SkipBuild) and starts it on 127.0.0.1:3000.
+  7. Polls /health and /booth/usage.
+  8. Prints the URLs to open.
+
+  This script never opens, reads or prints backend/.env. uvicorn is started from
+  backend/ so the app loads that file itself (that is where the DeepSeek key lives).
+  Only the process environment variables set below are changed.
+
+.PARAMETER SkipBuild
+  Skip "next build" and use the existing .next build.
+
+.PARAMETER CodeRunner
+  "docker" (default) or "off". Sets CODE_RUNNER_BACKEND.
+#>
+param(
+    [switch]$SkipBuild,
+    [ValidateSet('docker', 'off')]
+    [string]$CodeRunner = 'docker'
+)
+
+# Continue: native tools write progress to stderr; failures are checked with $LASTEXITCODE.
+$ErrorActionPreference = 'Continue'
+
+$Root         = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Backend      = Join-Path $Root 'backend'
+$VenvPython   = Join-Path $Backend '.venv\Scripts\python.exe'
+$LogDir       = Join-Path $env:TEMP 'hirdup-booth'
+$ContainerName = 'hirdup-booth-postgres'
+$VolumeName    = 'hirdup-booth-data'
+$DbPort        = 55434
+# Throwaway local credentials for the booth container only (bound to 127.0.0.1).
+$BoothDbUrl    = "postgresql+psycopg://hirdup:booth@127.0.0.1:$DbPort/hirdup_booth"
+
+function Step($n, $text) { Write-Host ""; Write-Host "[$n/8] $text" -ForegroundColor Cyan }
+function Fail($text)     { Write-Host "ERROR: $text" -ForegroundColor Red; exit 1 }
+
+function Test-PortListening([int]$Port) {
+    $c = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
+    return [bool]$c
+}
+
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+if (-not (Test-Path $VenvPython)) { Fail "Python venv not found at $VenvPython" }
+
+# ---------------------------------------------------------------- 1. Postgres
+Step 1 "Postgres container $ContainerName"
+docker info *> $null
+if ($LASTEXITCODE -ne 0) { Fail "Docker is not running. Start Docker Desktop and try again." }
+
+$existing = docker ps -a --filter "name=^/$ContainerName$" --format '{{.Names}}|{{.State}}'
+if (-not $existing) {
+    docker run -d --name $ContainerName `
+        -e POSTGRES_USER=hirdup -e POSTGRES_PASSWORD=booth -e POSTGRES_DB=hirdup_booth `
+        -p "127.0.0.1:${DbPort}:5432" `
+        -v "${VolumeName}:/var/lib/postgresql/data" `
+        pgvector/pgvector:pg16 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail "Could not create the container." }
+    Write-Host "  created $ContainerName (volume $VolumeName)"
+} elseif ($existing -like '*|running') {
+    Write-Host "  reusing running $ContainerName"
+} else {
+    docker start $ContainerName | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail "Could not start the container." }
+    Write-Host "  started existing $ContainerName"
+}
+
+# ------------------------------------------------------------ 2. pg_isready
+Step 2 "Waiting for Postgres to accept connections"
+$ready = $false
+for ($i = 0; $i -lt 60; $i++) {
+    docker exec $ContainerName pg_isready -U hirdup -d hirdup_booth *> $null
+    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    Start-Sleep -Seconds 1
+}
+if (-not $ready) { Fail "Postgres did not become ready in 60 s." }
+Write-Host "  pg_isready: ok"
+
+# ------------------------------------------------ Process environment (no .env)
+# Process env wins over backend/.env in pydantic-settings, so these are safe.
+$env:BOOTH_MODE              = 'true'
+$env:DATABASE_URL            = $BoothDbUrl
+$env:CODE_RUNNER_BACKEND     = $CodeRunner
+$env:EMBEDDING_PROVIDER      = 'local'
+$env:RAG_EMBEDDING_PROVIDER  = 'local'
+$env:FOLLOW_UP_MODE          = 'auto'
+$env:ENABLE_DEMO_LOGIN       = 'false'
+# config.py reads CORS_ORIGINS as a comma-separated string.
+$env:CORS_ORIGINS            = 'http://localhost:3000,http://127.0.0.1:3000'
+
+# -------------------------------------------------- DB safety check (ruling 2)
+# Print ONLY the parsed host, never the URL or any other setting.
+$hostCheck = @'
+from urllib.parse import urlparse
+from app.core.config import get_settings
+print(urlparse(get_settings().sqlalchemy_database_url).hostname or "")
+'@
+Push-Location $Backend
+try {
+    $dbHost = (& $VenvPython -c $hostCheck 2>$null | Select-Object -Last 1)
+} finally { Pop-Location }
+$dbHost = "$dbHost".Trim()
+if ($dbHost -ne '127.0.0.1' -and $dbHost -ne 'localhost') {
+    Fail "Resolved database host is '$dbHost', not local. Refusing to continue (protects the QA/Neon database)."
+}
+Write-Host "  database host check: $dbHost (local)"
+
+# ------------------------------------------------------------------ 3. Alembic
+Step 3 "alembic upgrade head"
+Push-Location $Backend
+try {
+    & $VenvPython -m alembic upgrade head
+    if ($LASTEXITCODE -ne 0) { Fail "alembic upgrade failed." }
+} finally { Pop-Location }
+
+# -------------------------------------------------------------------- 4. Seeds
+Step 4 "Seeding demo accounts, question bank, search demo data"
+Push-Location $Backend
+try {
+    foreach ($mod in 'app.seed.demo_accounts', 'app.seed.question_bank', 'app.seed.search_demo_data') {
+        & $VenvPython -m $mod
+        if ($LASTEXITCODE -ne 0) { Fail "Seed $mod failed." }
+        Write-Host "  seeded $mod"
+    }
+} finally { Pop-Location }
+
+# --------------------------------------------------------------- 5. Backend
+Step 5 "Starting backend on 127.0.0.1:8000"
+if (Test-PortListening 8000) { Fail "Port 8000 is already in use. Run stop-booth.ps1 or free the port." }
+if (Test-PortListening 3000) { Fail "Port 3000 is already in use. Run stop-booth.ps1 or free the port." }
+$apiOut = Join-Path $LogDir 'backend.out.log'
+$apiErr = Join-Path $LogDir 'backend.err.log'
+Start-Process -FilePath $VenvPython `
+    -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000' `
+    -WorkingDirectory $Backend -WindowStyle Hidden `
+    -RedirectStandardOutput $apiOut -RedirectStandardError $apiErr | Out-Null
+Write-Host "  backend started (logs: $LogDir)"
+
+# -------------------------------------------------------------- 6. Frontend
+Step 6 "Frontend on 127.0.0.1:3000"
+$env:NEXT_PUBLIC_BOOTH_MODE    = 'true'
+$env:NEXT_PUBLIC_DEMO_FALLBACK = 'false'
+$env:NEXT_PUBLIC_API_BASE_URL  = 'http://127.0.0.1:8000'
+$nextBin = Join-Path $Root 'node_modules\next\dist\bin\next'
+if (-not (Test-Path $nextBin)) { Fail "node_modules missing. Run npm install in $Root first." }
+if ($SkipBuild) {
+    Write-Host "  -SkipBuild: using the existing .next build"
+} else {
+    Write-Host "  building (this takes a few minutes)..."
+    Push-Location $Root
+    try {
+        & node $nextBin build
+        if ($LASTEXITCODE -ne 0) { Fail "next build failed." }
+    } finally { Pop-Location }
+}
+$webOut = Join-Path $LogDir 'frontend.out.log'
+$webErr = Join-Path $LogDir 'frontend.err.log'
+Start-Process -FilePath 'node' `
+    -ArgumentList $nextBin, 'start', '-H', '127.0.0.1', '-p', '3000' `
+    -WorkingDirectory $Root -WindowStyle Hidden `
+    -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
+Write-Host "  frontend started"
+
+# ------------------------------------------------------------------ 7. Polls
+Step 7 "Checking /health and /booth/usage"
+$healthy = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 3
+        if ($r.StatusCode -eq 200) { $healthy = $true; break }
+    } catch { }
+    Start-Sleep -Seconds 1
+}
+if (-not $healthy) { Fail "/health did not return 200 in 60 s. See $apiErr" }
+Write-Host "  /health: 200"
+
+try {
+    $u = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/booth/usage' -UseBasicParsing -TimeoutSec 5
+    Write-Host "  /booth/usage: $($u.StatusCode)"
+} catch {
+    $code = $null
+    if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+    if ($code -eq 404) {
+        Write-Host "  WARNING: usage endpoint not available yet (/booth/usage returned 404)." -ForegroundColor Yellow
+    } else {
+        Write-Host "  WARNING: /booth/usage check failed ($code)." -ForegroundColor Yellow
+    }
+}
+
+$webUp = $false
+for ($i = 0; $i -lt 20; $i++) {
+    if (Test-PortListening 3000) { $webUp = $true; break }
+    Start-Sleep -Seconds 1
+}
+if ($webUp) { Write-Host "  frontend is listening on 3000" }
+else { Write-Host "  WARNING: frontend is not listening on 3000. See $webErr" -ForegroundColor Yellow }
+
+# ------------------------------------------------------------------ 8. Done
+Step 8 "Ready"
+Write-Host "  Visitor screen: http://localhost:3000/booth"
+Write-Host "  Big-screen board: http://localhost:3000/booth/board"
+Write-Host "  Stop everything with scripts\booth\stop-booth.ps1"
+

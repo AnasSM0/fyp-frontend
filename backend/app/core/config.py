@@ -102,6 +102,11 @@ class Settings(BaseSettings):
     redis_enabled: bool = False
     redis_report_lock_ttl_seconds: int = 300
     redis_provider_cooldown_default_seconds: int = 300
+    # Exhibition booth: one-tap guest accounts. Never allowed in production.
+    booth_mode: bool = False
+    booth_ai_daily_call_cap: int = 800
+    booth_price_input_per_m: float = 0.28
+    booth_price_output_per_m: float = 0.42
     cors_origins: Annotated[str, Field(description="Comma-separated allowed origins")] = (
         "http://localhost:3000"
     )
@@ -136,6 +141,8 @@ def validate_runtime_settings(settings: Settings) -> None:
         problems.append("JWT_SECRET_KEY must be set to a unique value of at least 32 characters")
     if settings.enable_demo_login:
         problems.append("ENABLE_DEMO_LOGIN must be false")
+    if settings.booth_mode:
+        problems.append("BOOTH_MODE must be false")
     if settings.code_runner_backend not in CODE_RUNNER_BACKENDS:
         problems.append(f"CODE_RUNNER_BACKEND must be one of {', '.join(CODE_RUNNER_BACKENDS)}")
     if problems:

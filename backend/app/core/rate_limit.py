@@ -30,7 +30,7 @@ class Rule:
 
 RULES: tuple[Rule, ...] = (
     # 30/min per IP: shared campus NAT must not lock out a class signing up together.
-    Rule("auth", "POST", re.compile(r"^/auth/(login|signup|demo-login)$"), 30, 60),
+    Rule("auth", "POST", re.compile(r"^/auth/(login|signup|demo-login)$|^/booth/guest$"), 30, 60),
     Rule("ai_generate", "POST", re.compile(r"^/evaluations/sessions/[^/]+/generate$|^/api/v1/assessment/sessions/[^/]+/submit$"), 6, 60),
     Rule("ai_chat", "POST", re.compile(r"^/ai/|^/onboarding/resume/parse$|^/evaluations/reports/[^/]+/coach$"), 20, 60),
     Rule("run_code", "POST", re.compile(r"/run-code$"), 20, 60),

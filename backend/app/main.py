@@ -8,6 +8,7 @@ from app.api.routes import (
     ai,
     assessments,
     auth,
+    booth,
     embeddings,
     evaluations,
     health,
@@ -55,6 +56,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(booth.router)
 app.include_router(ai.router)
 app.include_router(onboarding.router)
 app.include_router(profiles.router)

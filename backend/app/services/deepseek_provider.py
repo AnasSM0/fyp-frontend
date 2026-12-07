@@ -133,7 +133,13 @@ class DeepSeekProvider:
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                     body = json.loads(response.read().decode("utf-8"))
-                    end_ai_call(record, started_perf, success=True, status_code=getattr(response, "status", 200))
+                    end_ai_call(
+                        record,
+                        started_perf,
+                        success=True,
+                        status_code=getattr(response, "status", 200),
+                        usage=body.get("usage") if isinstance(body, dict) else None,
+                    )
                 break  # success — exit retry loop
             except urllib.error.HTTPError as exc:
                 raw_body = exc.read().decode("utf-8", errors="replace")

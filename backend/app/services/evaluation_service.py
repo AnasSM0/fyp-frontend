@@ -1853,6 +1853,7 @@ def generate_batched_evaluation_report(
     if (
         settings.ai_required_for_evaluation
         and not settings.allow_stub_evaluation
+        and not getattr(settings, "booth_mode", False)  # booth grades with a labelled stub instead
         and provider_metadata.actual_provider == "stub"
     ):
         raise HTTPException(

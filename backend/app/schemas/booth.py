@@ -28,3 +28,14 @@ class BoothGuestRequest(BaseModel):
             if self.gpa < 0 or self.gpa > self.gpa_scale:
                 raise ValueError("gpa must be between 0 and gpa_scale")
         return self
+
+
+class BoothUsageResponse(BaseModel):
+    date: str
+    calls: int
+    failed_calls: int
+    prompt_tokens: int
+    completion_tokens: int
+    estimated_cost_usd: float
+    cap: int
+    cap_reached: bool

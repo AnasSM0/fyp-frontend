@@ -1,3 +1,4 @@
+from app.models.ai_usage import AIUsageEvent
 from app.models.assessment import (
     AssessmentAnswer,
     AssessmentQuestion,
@@ -13,6 +14,7 @@ from app.models.semantic import CandidateEmbedding, RecruiterSearch, SavedSearch
 from app.models.user import User
 
 __all__ = [
+    "AIUsageEvent",
     "AssessmentRetrieval",
     "AssessmentAnswer",
     "AssessmentQuestion",

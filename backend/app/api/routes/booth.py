@@ -5,8 +5,8 @@ from app.api.routes.auth import token_for_user
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.schemas.auth import TokenResponse
-from app.schemas.booth import BoothGuestRequest
-from app.services import booth_service
+from app.schemas.booth import BoothGuestRequest, BoothUsageResponse
+from app.services import ai_usage_service, booth_service
 
 router = APIRouter(prefix="/booth", tags=["booth"])
 
@@ -19,3 +19,8 @@ def require_booth_mode() -> None:
 @router.post("/guest", response_model=TokenResponse, dependencies=[Depends(require_booth_mode)])
 def create_guest(payload: BoothGuestRequest, db: Session = Depends(get_db)) -> TokenResponse:
     return token_for_user(booth_service.create_or_get_booth_guest(db, payload))
+
+
+@router.get("/usage", response_model=BoothUsageResponse, dependencies=[Depends(require_booth_mode)])
+def booth_usage(db: Session = Depends(get_db)) -> BoothUsageResponse:
+    return ai_usage_service.booth_usage_summary(db)

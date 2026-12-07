@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from app.core.config import get_settings
 from app.services.ai_provider import AIProvider, CooldownAIProvider, FallbackAIProvider
 from app.services.ai_provider_health import provider_cooldown_key, provider_health_entry
+from app.services.ai_usage_service import BUDGET_REACHED_WARNING, booth_ai_budget_reached
 from app.services.deepseek_provider import DeepSeekProvider
 from app.services.gemini_provider import GeminiProvider
 from app.services.nvidia_provider import NVIDIAProvider
@@ -176,6 +177,12 @@ def build_ai_provider(provider_name: str | None = None, *, capability: str = "ev
         # The X-AI-Provider header is a development tool. In production a client
         # must not pick the provider (for example "stub", which fakes scores).
         provider_name = None
+    booth = bool(getattr(settings, "booth_mode", False))
+    budget_stub = False
+    if booth and booth_ai_budget_reached():
+        # Daily call cap hit: grade with the labelled offline stub instead of DeepSeek.
+        provider_name = "stub"
+        budget_stub = True
     explicit_provider_requested = normalize_provider_name(provider_name) is not None
     requested_provider = normalize_provider_name(provider_name) or normalize_provider_name(
         settings.default_ai_provider
@@ -193,6 +200,7 @@ def build_ai_provider(provider_name: str | None = None, *, capability: str = "ev
     )
     single_call_evaluation = (
         capability == "evaluation"
+        and not booth  # booth: a failed DeepSeek call must fall back to the stub, not fail the report
         and not paid_multi_provider_evaluation
         and (
             bool(setting_value(settings, "evaluation_disable_provider_fallback", False))
@@ -206,7 +214,7 @@ def build_ai_provider(provider_name: str | None = None, *, capability: str = "ev
         onboarding_chain(requested_provider, settings)
         if fast_onboarding
         else [requested_provider]
-        if single_call_evaluation
+        if single_call_evaluation or booth  # booth only ever spends on the requested provider
         else fallback_order(
             requested_provider,
             settings.enable_ai_fallback,
@@ -236,13 +244,14 @@ def build_ai_provider(provider_name: str | None = None, *, capability: str = "ev
     if requested_provider == "stub":
         return FallbackAIProvider(
             None,
-            fallback_warning="Stub provider explicitly requested.",
+            fallback_warning=BUDGET_REACHED_WARNING if budget_stub else "Stub provider explicitly requested.",
             requested_provider=requested_provider,
             fallback_chain=chain,
             capability=capability,
             cooldown_seconds=cooldown_seconds,
             fast_mode_used=fast_onboarding,
-            allow_stub=not (
+            allow_stub=booth
+            or not (
                 capability == "evaluation"
                 and bool(setting_value(settings, "ai_required_for_evaluation", False))
                 and not bool(setting_value(settings, "allow_stub_evaluation", True))
@@ -324,7 +333,8 @@ def build_ai_provider(provider_name: str | None = None, *, capability: str = "ev
         cooldown_seconds=cooldown_seconds,
         skipped_providers=skipped_providers,
         fast_mode_used=fast_onboarding,
-        allow_stub=not (
+        allow_stub=booth
+        or not (
             capability == "evaluation"
             and bool(setting_value(settings, "ai_required_for_evaluation", False))
             and not bool(setting_value(settings, "allow_stub_evaluation", True))

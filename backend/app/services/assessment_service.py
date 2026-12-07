@@ -2121,6 +2121,12 @@ def retry_report_generation(db: Session, session: AssessmentSession) -> tuple[As
     return queue_report_generation(db, session)
 
 
+def _auto_publish_booth_report(db: Session, session: AssessmentSession, report: EvaluationReport) -> None:
+    from app.services.booth_service import auto_publish_booth_report
+
+    auto_publish_booth_report(db, session, report)
+
+
 def generate_report_for_session_job(
     db: Session,
     session_id: str,
@@ -2136,6 +2142,7 @@ def generate_report_for_session_job(
     report = _existing_report(db, session)
     if report is not None:
         _mark_report_ready(db, session, report)
+        _auto_publish_booth_report(db, session, report)
         return report
 
     try:
@@ -2151,7 +2158,6 @@ def generate_report_for_session_job(
         report = generate_fn(db, session, provider_name=provider_name)
         _mark_report_ready(db, session, report)
         logger.info("[REPORT_JOB_READY] session_id=%s report_id=%s", session.id, report.id)
-        return report
     except Exception as exc:
         db.rollback()
         failed_session = db.get(AssessmentSession, session_id)
@@ -2159,6 +2165,9 @@ def generate_report_for_session_job(
             _mark_report_failed(db, failed_session, _safe_report_error(exc))
         logger.exception("[REPORT_JOB_FAILED] session_id=%s", session_id)
         return None
+    # After the ready state is committed, so a publish failure can never fail the report.
+    _auto_publish_booth_report(db, session, report)
+    return report
 
 
 def run_report_generation_task(session_id: str, provider_name: str | None = None) -> None:

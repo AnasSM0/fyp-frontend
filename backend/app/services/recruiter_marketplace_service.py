@@ -237,6 +237,18 @@ def match_explanation(
     )
 
 
+BOOTH_BELOW_MINIMUM_NOTE = "Below 60: shown for the booth tour"
+
+
+def booth_note(profile: CandidateProfile, report: EvaluationReport) -> str | None:
+    from app.services.evaluation_service import PUBLISH_MIN_VERIFIED_SCORE
+
+    user = profile.user
+    if user is not None and user.is_booth_guest and (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
+        return BOOTH_BELOW_MINIMUM_NOTE
+    return None
+
+
 def candidate_item(
     profile: CandidateProfile,
     report: EvaluationReport,
@@ -270,6 +282,7 @@ def candidate_item(
         has_active_invite=invite is not None,
         invite_status=invite.status if invite else None,
         latest_report_id=report.id,
+        booth_note=booth_note(profile, report),
     )
 
 

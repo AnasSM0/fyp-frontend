@@ -237,3 +237,184 @@ def test_standard_plan_unchanged(client, db_session):
         "role_conceptual", "role_conceptual", "system_design", "debugging", "coding", "communication",
     ]
     assert session.session_plan_metadata["length"] == "standard"
+
+
+# --- Task 3: booth publishing -------------------------------------------------
+
+BELOW_60_NOTE = "Below 60: shown for the booth tour"
+
+
+def stub_grading(monkeypatch):
+    from tests.test_evaluations import FallbackAIProvider, eval_settings
+
+    monkeypatch.setattr("app.services.evaluation_service.get_settings", lambda: eval_settings())
+    monkeypatch.setattr("app.services.evaluation_service.build_ai_provider", lambda _: FallbackAIProvider(None))
+
+
+def make_report(db_session, profile_id, session_id, ai_test_score):
+    """A stored report whose publish-time rescore lands near the given AI score."""
+    from app.models.evaluation import EvaluationReport
+
+    report = EvaluationReport(
+        session_id=session_id,
+        candidate_id=profile_id,
+        ai_test_score=ai_test_score,
+        technical_score=ai_test_score,
+        communication_score=ai_test_score,
+        problem_solving_score=ai_test_score,
+        system_design_score=ai_test_score,
+        code_quality_score=ai_test_score,
+        project_quality_score=ai_test_score,
+        academic_score=80,
+        integrity_score=100,
+        verified_score=ai_test_score,
+        report_json={"question_wise_scores": [], "provider_metadata": {"actual_provider": "stub"}},
+        recruiter_summary="Booth report.",
+    )
+    db_session.add(report)
+    db_session.commit()
+    return report
+
+
+def started_guest_report(client, db_session, ai_test_score):
+    seed_question_bank(db_session)
+    response = client.post("/booth/guest", json=quick())
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    profile = db_session.scalar(
+        select(CandidateProfile).where(CandidateProfile.user_id == response.json()["user"]["id"])
+    )
+    session_id = client.post("/assessments/sessions", json={}, headers=headers).json()["session"]["id"]
+    report = make_report(db_session, profile.id, session_id, ai_test_score)
+    return headers, profile, report
+
+
+def test_guest_can_publish_below_60(client, db_session, booth_on):
+    headers, profile, report = started_guest_report(client, db_session, 43)
+    response = client.post(f"/evaluations/reports/{report.id}/publish", headers=headers)
+    assert response.status_code == 200, response.text
+    db_session.refresh(report)
+    assert report.published is True
+    assert report.verified_score < 60
+    db_session.refresh(profile)
+    assert profile.profile_visibility is True
+
+
+def test_non_guest_still_needs_60(client, db_session, booth_on):
+    headers = standard_candidate(client, db_session)
+    profile = db_session.scalar(select(CandidateProfile).where(CandidateProfile.full_name == "Alex Chen"))
+    session_id = client.post("/assessments/sessions", json={}, headers=headers).json()["session"]["id"]
+    report = make_report(db_session, profile.id, session_id, 39)
+    response = client.post(f"/evaluations/reports/{report.id}/publish", headers=headers)
+    assert response.status_code == 422
+    db_session.refresh(report)
+    assert report.published is False
+
+
+def test_guest_cannot_publish_below_60_when_booth_off(client, db_session, booth_on, monkeypatch):
+    headers, _, report = started_guest_report(client, db_session, 43)
+    monkeypatch.setattr(get_settings(), "booth_mode", False, raising=False)
+    assert client.post(f"/evaluations/reports/{report.id}/publish", headers=headers).status_code == 422
+
+
+def finish_session(client, headers, session_id, question):
+    from tests.test_adaptive_interview import answer
+
+    while question is not None:
+        question = answer(client, headers, session_id, question)["next_question"]
+    assert client.post(f"/assessments/sessions/{session_id}/finish", json={}, headers=headers).status_code == 200
+
+
+def test_short_session_auto_publishes_after_report(client, db_session, booth_on, monkeypatch):
+    from app.models.evaluation import EvaluationReport
+    from app.models.semantic import CandidateEmbedding
+    from app.services.assessment_service import generate_report_for_session_job
+
+    stub_grading(monkeypatch)
+    headers = start_quick_guest(client, db_session)
+    detail = client.post("/assessments/sessions", json={"length": "short"}, headers=headers).json()
+    session_id = detail["session"]["id"]
+    finish_session(client, headers, session_id, detail["current_question"])
+
+    report = generate_report_for_session_job(db_session, session_id)
+
+    assert report is not None
+    stored = db_session.scalar(select(EvaluationReport).where(EvaluationReport.session_id == session_id))
+    assert stored.published is True
+    profile = db_session.get(CandidateProfile, stored.candidate_id)
+    assert profile.profile_visibility is True
+    assert db_session.scalar(select(CandidateEmbedding).where(CandidateEmbedding.report_id == stored.id)) is not None
+    assert db_session.get(AssessmentSession, session_id).status == "report_ready"
+
+
+def test_full_path_does_not_auto_publish(client, db_session, booth_on, monkeypatch):
+    from app.models.evaluation import EvaluationReport
+    from app.services.assessment_service import generate_report_for_session_job
+
+    stub_grading(monkeypatch)
+    seed_question_bank(db_session)
+    body = quick(path="full", target_role=None, gpa=None, gpa_scale=None)
+    token = client.post("/booth/guest", json=body).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    profile = {
+        "full_name": "Sana", "university": "FAST", "degree": "BS CS", "graduation_year": 2026,
+        "gpa": 3.2, "gpa_scale": 4.0, "target_role": "Frontend Developer",
+        "experience_level": "Student / Early Career", "tech_stack": ["React"], "skills": ["React"],
+        "profile_complete": True,
+    }
+    assert client.put("/profiles/candidate/me", json=profile, headers=headers).status_code == 200
+    detail = client.post("/assessments/sessions", json={}, headers=headers).json()
+    session_id = detail["session"]["id"]
+    finish_session(client, headers, session_id, detail["current_question"])
+
+    assert generate_report_for_session_job(db_session, session_id) is not None
+    stored = db_session.scalar(select(EvaluationReport).where(EvaluationReport.session_id == session_id))
+    assert stored.published is False
+    assert db_session.get(AssessmentSession, session_id).status == "report_ready"
+
+
+def test_auto_publish_failure_keeps_report_ready(client, db_session, booth_on, monkeypatch, caplog):
+    from app.models.evaluation import EvaluationReport
+    from app.services import evaluation_service
+    from app.services.assessment_service import generate_report_for_session_job
+
+    stub_grading(monkeypatch)
+    headers = start_quick_guest(client, db_session)
+    detail = client.post("/assessments/sessions", json={"length": "short"}, headers=headers).json()
+    session_id = detail["session"]["id"]
+    finish_session(client, headers, session_id, detail["current_question"])
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("publish exploded")
+
+    monkeypatch.setattr(evaluation_service, "publish_report", boom)
+    with caplog.at_level("WARNING"):
+        report = generate_report_for_session_job(db_session, session_id)
+
+    assert report is not None
+    assert "[BOOTH_AUTO_PUBLISH_FAILED]" in caplog.text
+    assert db_session.get(AssessmentSession, session_id).status == "report_ready"
+    stored = db_session.scalar(select(EvaluationReport).where(EvaluationReport.session_id == session_id))
+    assert stored.published is False
+
+
+def recruiter_search_items(client):
+    token = client.post("/booth/guest", json={"role": "recruiter", "visit_id": VISIT}).json()["access_token"]
+    response = client.get("/api/v1/recruiter/candidates/search", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, response.text
+    return response.json()["items"]
+
+
+def test_booth_note_on_card(client, db_session, booth_on):
+    headers, _, report = started_guest_report(client, db_session, 43)
+    assert client.post(f"/evaluations/reports/{report.id}/publish", headers=headers).status_code == 200
+    (item,) = recruiter_search_items(client)
+    assert item["verified_score"] < 60
+    assert item["booth_note"] == BELOW_60_NOTE
+
+    report.ai_test_score = 70
+    report.verified_score = 70
+    db_session.commit()
+    assert client.post(f"/evaluations/reports/{report.id}/publish", headers=headers).status_code == 200
+    (item,) = recruiter_search_items(client)
+    assert item["verified_score"] >= 60
+    assert item["booth_note"] is None

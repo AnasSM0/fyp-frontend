@@ -1,13 +1,19 @@
+import logging
 import secrets
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password
+from app.models.assessment import AssessmentSession
+from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
 from app.schemas.booth import BoothGuestRequest
+
+logger = logging.getLogger(__name__)
 
 BOOTH_EMAIL_DOMAIN = "booth.hirdup.example"
 DEFAULT_VISITOR_NAME = "Booth Visitor"
@@ -123,3 +129,31 @@ def create_or_get_booth_guest(db: Session, request: BoothGuestRequest) -> User:
         return existing
     db.refresh(user)
     return user
+
+
+def booth_guest_skips_publish_minimum(user: User | None) -> bool:
+    """Booth guests may publish below the usual score minimum, for the tour."""
+    return bool(get_settings().booth_mode and user is not None and user.is_booth_guest)
+
+
+def auto_publish_booth_report(db: Session, session: AssessmentSession, report: EvaluationReport) -> None:
+    """Publish a quick-path booth guest's report once it is ready. Never raises."""
+    try:
+        if report.published:
+            return
+        if (session.session_plan_metadata or {}).get("length") != "short":
+            return
+        candidate = report.candidate
+        if not booth_guest_skips_publish_minimum(candidate.user if candidate is not None else None):
+            return
+        from app.services.evaluation_service import publish_report
+
+        publish_report(db, report)
+    except Exception as exc:
+        db.rollback()
+        logger.warning(
+            "[BOOTH_AUTO_PUBLISH_FAILED] session_id=%s report_id=%s error=%s",
+            getattr(session, "id", None),
+            getattr(report, "id", None),
+            exc,
+        )

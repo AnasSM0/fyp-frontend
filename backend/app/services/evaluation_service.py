@@ -2456,7 +2456,10 @@ def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
     # Reports scored under an older formula are brought up to date first.
     if report.candidate is not None:
         rescore_report(report, report.candidate)
-    if (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
+    from app.services.booth_service import booth_guest_skips_publish_minimum
+
+    guest_exempt = booth_guest_skips_publish_minimum(report.candidate.user if report.candidate is not None else None)
+    if not guest_exempt and (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(

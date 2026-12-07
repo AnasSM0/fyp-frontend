@@ -190,3 +190,11 @@ def test_seed_demo_accounts_is_idempotent(db_session: Session) -> None:
     assert candidate_count == 1
     assert recruiter_count == 1
     assert all(user.password_hash != DEMO_PASSWORD for user in users)
+
+
+def test_signup_rejects_reserved_booth_domain(client: TestClient) -> None:
+    response = client.post(
+        "/auth/signup",
+        json={"email": "booth-candidate-x@Booth.Hirdup.Example", "password": "password123", "role": "candidate"},
+    )
+    assert response.status_code == 422

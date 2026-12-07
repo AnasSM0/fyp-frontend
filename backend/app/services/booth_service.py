@@ -50,6 +50,11 @@ def guest_email(role: str, visit_id: str) -> str:
     return f"booth-{role}-{visit_id.lower()}@{BOOTH_EMAIL_DOMAIN}"
 
 
+def _find_guest(db: Session, email: str) -> User | None:
+    # Only real booth guests: a normally registered account must never be adopted.
+    return db.scalar(select(User).where(User.email == email, User.is_booth_guest.is_(True)))
+
+
 def _display_name(request: BoothGuestRequest) -> str:
     return (request.first_name or "").strip() or DEFAULT_VISITOR_NAME
 
@@ -92,7 +97,7 @@ def _add_profile(db: Session, user: User, request: BoothGuestRequest) -> None:
 
 def create_or_get_booth_guest(db: Session, request: BoothGuestRequest) -> User:
     email = guest_email(request.role, request.visit_id)
-    user = db.scalar(select(User).where(User.email == email))
+    user = _find_guest(db, email)
     if user is not None:
         return user
     user = User(
@@ -112,6 +117,9 @@ def create_or_get_booth_guest(db: Session, request: BoothGuestRequest) -> User:
     except IntegrityError:
         # Two taps of the same visit raced; the other request created it.
         db.rollback()
-        return db.scalar(select(User).where(User.email == email))
+        existing = _find_guest(db, email)
+        if existing is None:
+            raise
+        return existing
     db.refresh(user)
     return user

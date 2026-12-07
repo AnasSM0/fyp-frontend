@@ -1,5 +1,6 @@
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import Settings, get_settings, validate_runtime_settings
 from app.models.profile import CandidateProfile, CompanyProfile
@@ -111,3 +112,33 @@ def test_production_refuses_booth_mode():
     settings = Settings(app_env="production", booth_mode=True, jwt_secret_key="x" * 40)
     with pytest.raises(RuntimeError, match="BOOTH_MODE"):
         validate_runtime_settings(settings)
+
+
+def test_registered_account_cannot_be_taken_over_via_booth_guest(client, db_session, booth_on):
+    from app.core.security import hash_password
+    from app.services.booth_service import guest_email
+
+    victim = User(
+        email=guest_email("candidate", VISIT),
+        password_hash=hash_password("password123"),
+        role="candidate",
+        is_active=True,
+    )
+    db_session.add(victim)
+    db_session.commit()
+    with pytest.raises(IntegrityError):
+        client.post("/booth/guest", json=quick())
+    db_session.refresh(victim)
+    assert victim.is_booth_guest is False
+
+
+def test_race_path_reraises_when_no_guest_exists(db_session, monkeypatch):
+    from app.schemas.booth import BoothGuestRequest
+    from app.services import booth_service
+
+    def boom(*args, **kwargs):
+        raise IntegrityError("insert", {}, Exception("profile insert failed"))
+
+    monkeypatch.setattr(booth_service, "_add_profile", boom)
+    with pytest.raises(IntegrityError):
+        booth_service.create_or_get_booth_guest(db_session, BoothGuestRequest(**quick()))

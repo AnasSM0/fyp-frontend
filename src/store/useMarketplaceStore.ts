@@ -71,6 +71,8 @@ interface MarketplaceState extends PersistedMarketplaceState {
   sendInvite: (invite: Omit<InterviewInvite, "id" | "createdAt" | "status">) => string;
   respondToInvite: (inviteId: string, status: Exclude<InviteStatus, "pending">) => void;
   resetDemoMarketplace: () => void;
+  /** Back to the initial state in memory only; the caller clears localStorage. */
+  resetAll: () => void;
 }
 
 const STORAGE_KEY = "xlr8_marketplace_state";
@@ -454,5 +456,8 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   resetDemoMarketplace: () => {
     set(defaultState);
     persist(defaultState);
+  },
+  resetAll: () => {
+    set(defaultState);
   },
 }));

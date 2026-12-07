@@ -209,6 +209,8 @@ export interface AssessmentReportStatusResponse {
 
 export interface StartAssessmentRequest {
   force_new?: boolean;
+  /** "short" is accepted only for booth guests (3 questions). */
+  length?: "standard" | "short";
 }
 
 export interface SubmitAssessmentAnswerRequest {

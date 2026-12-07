@@ -1,7 +1,8 @@
 import { apiGet, apiPost } from "./client";
 import { ApiError } from "./errors";
+import { clearAllClientState } from "@/lib/client-reset";
 import { isDemoFallbackEnabled } from "./fallback";
-import { clearApiSession, setApiSession } from "./auth";
+import { setApiSession } from "./auth";
 import {
   AuthSession,
   AuthTokenResponse,
@@ -70,5 +71,6 @@ export async function getCurrentUser(): Promise<BackendUser> {
 }
 
 export function logout(): void {
-  clearApiSession();
+  // Full wipe, not only the token: drafts, session ids and the marketplace state belong to the visitor too.
+  clearAllClientState();
 }

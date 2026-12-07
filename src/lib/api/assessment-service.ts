@@ -36,6 +36,11 @@ function clearLatestSessionCache(): void {
   latestSessionInFlight = null;
 }
 
+/** Drops the in-memory latest-session cache (used by the full client reset). */
+export function resetAssessmentCache(): void {
+  clearLatestSessionCache();
+}
+
 function canUseStorage(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 }

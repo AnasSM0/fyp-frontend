@@ -14,10 +14,12 @@ type Props = {
   targetRole?: string | null;
   /** Publishes the report. Returns true when it is published. Enables the guided button on the full path. */
   publish?: () => Promise<boolean>;
+  /** The quick path's automatic publish did not show up in time: offer the same guided publish. */
+  publishStalled?: boolean;
 };
 
 /** Booth only: turns the visitor into a guest recruiter on this laptop and opens Discover. */
-export function RecruiterSwitch({ report, targetRole, publish }: Props) {
+export function RecruiterSwitch({ report, targetRole, publish, publishStalled = false }: Props) {
   const visit = useBoothVisit();
   const router = useRouter();
   // A ref, not only state: a fast double click lands before React re-renders.
@@ -27,7 +29,8 @@ export function RecruiterSwitch({ report, targetRole, publish }: Props) {
   if (!visit) return null;
 
   const published = Boolean(report?.published);
-  const guided = visit.path === "full" && report !== null && !published && publish !== undefined;
+  const guided =
+    (visit.path === "full" || publishStalled) && report !== null && !published && publish !== undefined;
   const ready = published || guided;
 
   async function go() {

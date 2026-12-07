@@ -42,6 +42,7 @@ import {
 } from "@/lib/api/assessment-service";
 import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
 import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
 import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import {
@@ -61,7 +62,10 @@ function questionRubricMetadata(value: unknown) {
   });
 }
 
-type ReportLoadState = "loading" | "analyzing" | "ready" | "fallback" | "empty" | "error";
+const AUTO_PUBLISH_POLL_MS = 2500;
+const AUTO_PUBLISH_WAIT_MS = 60_000;
+
+type ReportLoadState ="loading" | "analyzing" | "ready" | "fallback" | "empty" | "error";
 type PublishState = "idle" | "publishing" | "success" | "error";
 
 function sleep(ms: number): Promise<void> {
@@ -309,6 +313,7 @@ export default function ResultsPage() {
   const [reportRetryNonce, setReportRetryNonce] = useState(0);
   const [reportDebugInfo, setReportDebugInfo] = useState<Record<string, unknown> | null>(null);
   const retryInFlightRef = useRef(false);
+  const boothVisit = useBoothVisit();
 
   const isDemoFallbackReport = reportLoadState === "fallback";
   const backendDisplayData = backendReport ? reportToResultsDisplayData(backendReport) : null;
@@ -494,6 +499,38 @@ export default function ResultsPage() {
       cancelled = true;
     };
   }, [markReportReviewed, publishProfile, reportRetryNonce]);
+
+  // Booth quick path: the backend publishes right after the report is ready, which can lag the
+  // report itself (or fail quietly). Re-read for up to a minute, then offer a manual publish.
+  const awaitingAutoPublish =
+    boothVisit?.path === "quick" && reportLoadState === "ready" && backendReport !== null && !backendReport.published;
+  const [autoPublishExpired, setAutoPublishExpired] = useState(false);
+  useEffect(() => {
+    if (!awaitingAutoPublish) return;
+    let cancelled = false;
+    const startedAt = Date.now();
+    const sessionId = new URLSearchParams(window.location.search).get("sessionId");
+    const timer = window.setInterval(async () => {
+      if (Date.now() - startedAt >= AUTO_PUBLISH_WAIT_MS) {
+        window.clearInterval(timer);
+        if (!cancelled) setAutoPublishExpired(true);
+        return;
+      }
+      try {
+        const latest = sessionId ? await getEvaluationReportBySession(sessionId) : await getLatestEvaluationReport();
+        if (cancelled || !latest?.published) return;
+        window.clearInterval(timer);
+        setBackendReport(latest);
+        publishProfile();
+      } catch {
+        // Keep waiting; the next tick tries again.
+      }
+    }, AUTO_PUBLISH_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [awaitingAutoPublish, publishProfile]);
 
   useEffect(() => {
     if (cooldownRemaining === null || cooldownRemaining <= 0) return;
@@ -805,9 +842,10 @@ export default function ResultsPage() {
         </section>
 
         <RecruiterSwitch
-          report={{ published: effectiveProfilePublished }}
+          report={reportLoadState === "ready" || reportLoadState === "fallback" ? { published: effectiveProfilePublished } : null}
           targetRole={candidateProfile?.target_role}
           publish={handlePublishReport}
+          publishStalled={autoPublishExpired}
         />
 
         <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">

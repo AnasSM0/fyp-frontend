@@ -266,6 +266,46 @@ test("recruiter switch waits for publish", async ({ page }) => {
   expect(visit.recruiter.token).toBe("booth-token");
 });
 
+test("quick visit switch enables in place once the report is published", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  let reads = 0;
+  await page.route("**/evaluations/reports/me/latest", (route) => {
+    reads += 1;
+    // The first read finds the report ready but not yet published; later reads find it published.
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(report(reads >= 2)) });
+  });
+  await page.goto("/dashboard/student/results");
+  await expect(page.getByRole("button", { name: "Now see it as a recruiter" })).toBeEnabled({ timeout: 60_000 });
+  expect(reads).toBeGreaterThanOrEqual(2);
+});
+
+test("quick visit offers a manual publish when auto-publish never shows", async ({ page }) => {
+  await page.clock.install();
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  await mockReport(page, false);
+  await page.goto("/dashboard/student/results");
+  await expect(page.getByRole("button", { name: "Preparing your profile…" })).toBeVisible({ timeout: 60_000 });
+  await page.clock.runFor(65 * 1000);
+  await expect(page.getByRole("button", { name: "Publish anonymously and see it as a recruiter" })).toBeEnabled();
+});
+
+test("full path shows no guided button while the report is still analyzing", async ({ page }) => {
+  await seedVisit(page, { path: "full" });
+  await page.route("**/evaluations/reports/session/s-1", (route) =>
+    route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Report not found" }) })
+  );
+  await page.route("**/api/v1/assessment/sessions/s-1/report/status", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "report_generating", report_id: null, retryable: false, error: null, progress_message: "Working" }),
+    })
+  );
+  await page.goto("/dashboard/student/results?sessionId=s-1");
+  await expect(page.getByRole("heading", { name: "Generating Your Assessment Report" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Publish anonymously and see it as a recruiter" })).toHaveCount(0);
+});
+
 test("recruiter switch reuses an existing recruiter session", async ({ page }) => {
   const guestBodies: Array<Record<string, unknown>> = [];
   await mockGuest(page, guestBodies);

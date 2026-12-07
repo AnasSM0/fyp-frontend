@@ -61,6 +61,9 @@ export function IdleGuard() {
         <button
           type="button"
           autoFocus
+          // The window-level capture listener already restarts the count on this press; the
+          // handler makes the intent explicit.
+          onClick={() => setAsking(false)}
           className="mt-8 h-14 rounded-full bg-[var(--color-accent)] px-8 text-[20px] font-medium text-white"
         >
           I am still here

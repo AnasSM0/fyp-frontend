@@ -594,6 +594,8 @@ export interface RecruiterCandidateSearchItem {
   is_you?: boolean;
   /** Booth only, e.g. "Below 60: shown for the booth tour". */
   booth_note?: string | null;
+  /** True when the offline stub, not a real AI provider, graded this report. */
+  graded_offline?: boolean;
 }
 
 export interface RecruiterCandidateSearchResponse {
@@ -617,6 +619,8 @@ export interface RecruiterReportPreview {
   integrity_evidence?: IntegrityEvidence[];
   /** Browser and camera event counts by type (server-only types removed). Absent on older reports. */
   integrity_flags?: Record<string, number>;
+  /** Which provider graded the report, with its warnings. Absent on older reports. */
+  provider_metadata?: Pick<ProviderMetadata, "actual_provider" | "fallback_used" | "warnings"> | null;
 }
 
 export interface RecruiterCandidateProfile {
@@ -641,6 +645,7 @@ export interface RecruiterCandidateProfile {
   is_shortlisted: boolean;
   has_active_invite: boolean;
   invite_status: InviteStatus | null;
+  graded_offline?: boolean;
 }
 
 export interface RecruiterInviteCreate {
@@ -883,6 +888,7 @@ export interface LeaderboardEntry {
   summary: string | null;
   is_shortlisted: boolean;
   invite_status: "pending" | "accepted" | "declined" | "withdrawn" | null;
+  graded_offline?: boolean;
 }
 
 export interface LeaderboardResponse {

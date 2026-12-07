@@ -13,6 +13,7 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { LeaderboardEntry, LeaderboardResponse } from "@/lib/api/types";
+import { OfflineGradingMarker } from "@/components/dashboard/offline-grading-marker";
 
 const PAGE_SIZE = 20;
 const DOMAIN_ORDER = ["global", "frontend", "backend", "full_stack", "ai_ml", "database", "general"];
@@ -147,6 +148,7 @@ export default function LeaderboardPage() {
                 </div>
               </div>
               <div className="mb-3 text-[32px] font-bold text-[var(--color-text-primary)]">{Math.round(entry.verified_score)}</div>
+              {entry.graded_offline && <OfflineGradingMarker className="mb-3 inline-block" />}
               <SkillList skills={entry.top_skills} />
               <EntryActions entry={entry} busy={busyId === entry.candidate_id} onToggle={toggleShortlist} />
             </motion.div>
@@ -170,7 +172,10 @@ export default function LeaderboardPage() {
               >
                 <div className="w-10 font-mono text-[18px] font-bold text-[var(--color-text-muted)]">#{entry.rank}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</span>
+                    {entry.graded_offline && <OfflineGradingMarker />}
+                  </div>
                   <div className="text-[12px] text-[var(--color-text-muted)]">
                     {entry.target_role} · {entry.domain_label}
                   </div>

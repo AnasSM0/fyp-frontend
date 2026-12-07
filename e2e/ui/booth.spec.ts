@@ -1,5 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
-import { demoLogin } from "./helpers";
+import { demoLogin, passCameraConsent } from "./helpers";
 
 /**
  * Booth mode start screen and the full client reset. Backend calls are mocked, so this
@@ -440,4 +440,169 @@ test("no booth controls without a visit", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "What your score means" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("button", { name: /Now see it as a recruiter|Preparing your profile/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Next visitor" })).toHaveCount(0);
+});
+
+
+// ---------------------------------------------------------------------------------------
+// Honest provider labels and the offline marker (Task 9).
+// ---------------------------------------------------------------------------------------
+
+function reportWithProvider(metadata: Record<string, unknown> | null) {
+  const base = report(true);
+  if (metadata) base.report_json = { ...base.report_json, provider_metadata: metadata } as typeof base.report_json;
+  return base;
+}
+
+async function openResultsWith(page: Page, metadata: Record<string, unknown> | null) {
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  await page.route("**/evaluations/reports/me/latest", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reportWithProvider(metadata)) })
+  );
+  await mockSearch(page, []);
+  await page.goto("/dashboard/student/results");
+  await expect(page.getByRole("heading", { name: "What your score means" })).toBeVisible({ timeout: 60_000 });
+}
+
+test("results show provider line", async ({ page }) => {
+  await openResultsWith(page, { actual_provider: "deepseek", requested_provider: "deepseek", fallback_used: false, warnings: [] });
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by DeepSeek");
+});
+
+test("results show budget reached stub line", async ({ page }) => {
+  await openResultsWith(page, {
+    actual_provider: "stub",
+    requested_provider: "deepseek",
+    fallback_used: true,
+    warnings: ["AI budget for today reached; graded by the offline stub."],
+  });
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by the offline stub: AI budget reached");
+});
+
+test("results show no connection stub line", async ({ page }) => {
+  await openResultsWith(page, {
+    actual_provider: "stub",
+    requested_provider: "deepseek",
+    fallback_used: true,
+    warnings: ["DEEPSEEK provider failed: timeout", "Deterministic stub fallback used after real AI provider failure."],
+  });
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by the offline stub: no connection");
+});
+
+test("results show plain stub line when the stub was asked for", async ({ page }) => {
+  await openResultsWith(page, {
+    actual_provider: "stub",
+    requested_provider: "stub",
+    fallback_used: false,
+    warnings: ["Stub provider explicitly requested."],
+  });
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by the offline stub");
+});
+
+test("results show no provider line for old reports", async ({ page }) => {
+  await openResultsWith(page, null);
+  await expect(page.getByTestId("provider-line")).toHaveCount(0);
+  await expect(page.getByText(/Graded by/)).toHaveCount(0);
+});
+
+test("offline marker on cards", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  await mockSearch(page, [
+    searchItem({ candidate_id: "cand-off", full_name: "Offline One", graded_offline: true }),
+    searchItem({ candidate_id: "cand-on", full_name: "Online Two", graded_offline: false }),
+  ]);
+  await page.goto("/dashboard/company/search?q=someone%20who%20builds%20accessible%20user%20interfaces");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(2, { timeout: 60_000 });
+  await expect(cards.first().getByText("offline grading")).toBeVisible();
+  await expect(cards.nth(1).getByText("offline grading")).toHaveCount(0);
+});
+
+test("offline marker on leaderboard", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  const entry = (rank: number, id: string, offline: boolean) => ({
+    rank, candidate_id: id, full_name: `Entry ${rank}`, target_role: "Frontend Developer", domain: "frontend",
+    domain_label: "Frontend", verified_score: 80 - rank, ai_test_score: 70, integrity_score: 100,
+    top_skills: ["React"], summary: null, is_shortlisted: false, invite_status: null, graded_offline: offline,
+  });
+  await page.route("**/api/v1/recruiter/leaderboard*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        domain: "global", domain_label: "All roles", domains: { global: "All roles" }, total: 4, page: 1, page_size: 20,
+        items: [entry(1, "l-1", false), entry(2, "l-2", false), entry(3, "l-3", false), entry(4, "l-4", true)],
+      }),
+    })
+  );
+  await page.goto("/dashboard/company/leaderboard");
+  await expect(page.getByText("Entry 4")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("offline grading")).toHaveCount(1);
+});
+
+test("recruiter report shows the provider line", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  await page.route("**/recruiter/candidates/cand-r/transcript", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        candidate_id: "cand-r", display_name: "Sam", report_id: "r-1", verified_score: 74,
+        communication_summary: { ai_communication_score: 70, confidence_score: 60, confidence_label: "steady", clarity_score: 65, structure_score: 65, answers_analysed: 3, method: "test" },
+        items: [],
+      }),
+    })
+  );
+  await page.route("**/recruiter/candidates/cand-r", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        candidate_id: "cand-r", profile_id: "p-r", full_name: "Sam", target_role: "Backend Engineer", university: "Uni",
+        degree: "BSc", location: null, skills: [], tech_stack: [], projects: [], work_experience: [], verified_score: 74,
+        profile_evidence_score: 70, academic_score: 80, consistency_score: 70, integrity_penalty: 0, is_shortlisted: false,
+        has_active_invite: false, invite_status: null, graded_offline: true,
+        latest_report: {
+          report_id: "r-1", assessment_session_id: "s-1", overall_score: 74, role_fit: null, summary: "Solid.",
+          strengths: [], growth_areas: [], question_feedback_preview: [], verified_skills: [],
+          provider_metadata: { actual_provider: "stub", fallback_used: true, warnings: ["AI budget for today reached; graded by the offline stub."] },
+        },
+      }),
+    })
+  );
+  await page.goto("/dashboard/company/candidate/report?candidateId=cand-r");
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by the offline stub: AI budget reached", { timeout: 60_000 });
+});
+
+async function openInterviewNote(page: Page) {
+  await demoLogin(page, "candidate");
+  await page.goto("/dashboard/student/interview");
+  await passCameraConsent(page);
+  await expect(page.locator("header .font-mono").first()).toHaveText(/\d{2}:\d{2}/, { timeout: 60_000 });
+}
+
+const USAGE = { date: "2026-12-08", calls: 5, failed_calls: 0, prompt_tokens: 1, completion_tokens: 1, estimated_cost_usd: 0.1, cap: 5, cap_reached: true };
+
+test("interview note says the budget is reached", async ({ page }) => {
+  let usageCalls = 0;
+  await page.route("**/booth/usage", (route) => {
+    usageCalls += 1;
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(USAGE) });
+  });
+  await openInterviewNote(page);
+  await expect.poll(() => usageCalls).toBeGreaterThan(0);
+  await expect(page.getByText("Graded by the offline stub today: AI budget reached").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("interview note keeps the default when usage is under the cap or fails", async ({ page }) => {
+  let usageCalls = 0;
+  await page.route("**/booth/usage", (route) => {
+    usageCalls += 1;
+    return usageCalls === 1
+      ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...USAGE, calls: 1, cap_reached: false }) })
+      : route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not found" }) });
+  });
+  await openInterviewNote(page);
+  await expect.poll(() => usageCalls).toBeGreaterThan(0);
+  await expect(page.getByText("Graded by the offline stub today: AI budget reached")).toHaveCount(0);
+  await expect(page.getByText("Graded by the AI against the rubric").first()).toBeVisible();
 });

@@ -45,6 +45,7 @@ import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
 import { useBoothVisit } from "@/lib/booth/use-booth-visit";
 import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
+import { providerStatusText } from "@/lib/candidate-view-adapters";
 import {
   canUseProfileDemoFallback,
   getCandidateProfile,
@@ -318,6 +319,7 @@ export default function ResultsPage() {
   const isDemoFallbackReport = reportLoadState === "fallback";
   const backendDisplayData = backendReport ? reportToResultsDisplayData(backendReport) : null;
   const data = backendDisplayData ?? (isDemoFallbackReport ? DEMO_PRESETS[performance] : null);
+  const providerLine = providerStatusText(backendDisplayData?.providerMetadata);
   const effectiveProfilePublished = backendReport ? backendReport.published : isDemoFallbackReport ? profilePublished : false;
   const ringColor = data ? (data.overallScore >= 80 ? "#8b5cf6" : data.overallScore >= 60 ? "#f59e0b" : "#f43f5e") : "#8b5cf6";
   // Verified Score = 70% AI assessment + 30% GPA - integrity penalty (backend scoring_service.py).
@@ -816,6 +818,11 @@ export default function ResultsPage() {
                 <p className="mt-4 max-w-3xl text-[17px] leading-[1.47] text-[var(--color-text-secondary)] md:text-intro">
                   {status.summary} {data.summary}
                 </p>
+                {providerLine && (
+                  <p data-testid="provider-line" className="mt-3 text-[13px] text-[var(--color-text-secondary)]">
+                    {providerLine}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">

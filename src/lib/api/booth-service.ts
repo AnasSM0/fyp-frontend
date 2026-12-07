@@ -14,12 +14,20 @@ export interface BoothGuestRequest {
   first_name?: string;
 }
 
-// The board and usage endpoints are built in later backend tasks; kept loose until then.
+// The board endpoint is built in a later backend task; kept loose until then.
 export interface BoothBoardResponse {
   [key: string]: unknown;
 }
+// Mirrors backend BoothUsageResponse (app/schemas/booth.py).
 export interface BoothUsageResponse {
-  [key: string]: unknown;
+  date: string;
+  calls: number;
+  failed_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  estimated_cost_usd: number;
+  cap: number;
+  cap_reached: boolean;
 }
 
 export function createBoothGuest(request: BoothGuestRequest): Promise<AuthTokenResponse> {

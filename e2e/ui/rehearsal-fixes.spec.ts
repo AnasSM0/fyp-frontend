@@ -1,5 +1,5 @@
-import { expect, Page, test } from "@playwright/test";
-import { demoLogin } from "./helpers";
+﻿import { expect, Page, test } from "@playwright/test";
+import { demoLogin, passCameraConsent } from "./helpers";
 
 /**
  * Problems found in the 2026-12-06 demo rehearsal: what the student is told about
@@ -204,4 +204,33 @@ test("Discover card shows the name right after the invite is sent", async ({ pag
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await page.getByRole("button", { name: "Send Interview Request" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Alex Chen" })).toBeVisible();
+});
+
+
+// Task 9: honest labelling shows with booth mode off, and the budget note never asks the booth API.
+
+test("booth off: provider line shows and the usage endpoint is never called", async ({ page }) => {
+  test.skip((await page.request.get("/booth")).status() !== 404, "needs booth mode off");
+  let usageCalls = 0;
+  await page.route("**/booth/usage", (route) => {
+    usageCalls += 1;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  await demoLogin(page, "candidate");
+  await page.route("**/evaluations/reports/me/latest", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        studentReport({}, { provider_metadata: { actual_provider: "deepseek", fallback_used: false, warnings: [] } })
+      ),
+    })
+  );
+  await page.goto("/dashboard/student/results");
+  await expect(page.getByTestId("provider-line")).toHaveText("Graded by DeepSeek", { timeout: 60_000 });
+  await page.goto("/dashboard/student/interview");
+  await passCameraConsent(page);
+  await expect(page.locator("header .font-mono").first()).toHaveText(/\d{2}:\d{2}/, { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  expect(usageCalls).toBe(0);
 });

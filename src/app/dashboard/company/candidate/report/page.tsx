@@ -11,6 +11,7 @@ import {
   recruiterMarketplaceErrorMessage,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateTranscript, RecruiterCandidateProfile } from "@/lib/api/types";
+import { providerStatusText } from "@/lib/candidate-view-adapters";
 import { codingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 
 function CodingSplitLine({ item }: { item: CandidateTranscript["items"][number] }) {
@@ -48,6 +49,9 @@ export default function CandidateTechnicalReportPage() {
   if (!candidate || !transcript) return <p className="p-8 text-[14px] text-[var(--color-text-muted)]">Preparing report…</p>;
 
   const report = candidate.latest_report;
+  const providerLine = providerStatusText(
+    report?.provider_metadata ? { provider: "", model: "", ...report.provider_metadata } : undefined
+  );
   const codeItems = transcript.items.filter((item) => item.code_text).slice(0, 2);
 
   return (
@@ -56,6 +60,11 @@ export default function CandidateTechnicalReportPage() {
         <div>
           <div className="text-[11px] font-bold text-slate-500">HirdUp verified technical report</div>
           <h1 className="text-[26px] font-bold text-slate-900">{candidate.full_name ?? "Candidate"}</h1>
+          {providerLine && (
+            <p data-testid="provider-line" className="text-[12px] text-slate-500">
+              {providerLine}
+            </p>
+          )}
           <p className="text-slate-600">
             {candidate.target_role} · {candidate.degree ?? ""} {candidate.university ? `· ${candidate.university}` : ""}
           </p>

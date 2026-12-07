@@ -293,3 +293,51 @@ def test_usage_endpoint_cost_includes_completion_tokens(client, usage_db, booth_
 
 def test_usage_endpoint_404_when_booth_off(client):
     assert client.get("/booth/usage").status_code == 404
+
+
+# --- Task 9: honest offline markers ---------------------------------------------
+
+
+def test_graded_offline_flag(client, db_session, booth_on):
+    from tests.test_booth import SEARCH, guest_recruiter_headers, published_guest_candidate
+
+    visit = "visit-offline01"
+    profile = published_guest_candidate(client, db_session, visit, score=70, name="Offa")
+    headers = guest_recruiter_headers(client, visit)
+    leaderboard_url = "/api/v1/recruiter/leaderboard"
+
+    def flags():
+        item = next(i for i in client.get(SEARCH, headers=headers).json()["items"] if i["candidate_id"] == profile.id)
+        entry = next(
+            e for e in client.get(leaderboard_url, headers=headers).json()["items"] if e["candidate_id"] == profile.id
+        )
+        detail = client.get(f"/api/v1/recruiter/candidates/{profile.id}", headers=headers).json()
+        return item["graded_offline"], entry["graded_offline"], detail["graded_offline"]
+
+    report = db_session.scalar(select(EvaluationReport).where(EvaluationReport.candidate_id == profile.id))
+    assert flags() == (True, True, True)
+    detail = client.get(f"/api/v1/recruiter/candidates/{profile.id}", headers=headers).json()
+    assert detail["latest_report"]["provider_metadata"]["actual_provider"] == "stub"
+
+    report.report_json = {**report.report_json, "provider_metadata": {"actual_provider": "deepseek"}}
+    db_session.commit()
+    assert flags() == (False, False, False)
+
+    # Old reports with no provider information are not marked offline.
+    report.report_json = {"question_wise_scores": []}
+    db_session.commit()
+    assert flags() == (False, False, False)
+
+
+def test_report_graded_offline_keys_on_provider_not_warning_text():
+    from app.services.recruiter_marketplace_service import report_graded_offline
+
+    class R:
+        def __init__(self, report_json):
+            self.report_json = report_json
+
+    assert report_graded_offline(R({"provider_metadata": {"actual_provider": "stub"}})) is True
+    assert report_graded_offline(R({"provider": "stub"})) is True
+    assert report_graded_offline(R({"provider_metadata": {"actual_provider": "deepseek", "warnings": [BUDGET_WARNING]}})) is False
+    assert report_graded_offline(R({})) is False
+    assert report_graded_offline(R(None)) is False

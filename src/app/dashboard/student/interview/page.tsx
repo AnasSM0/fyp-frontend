@@ -44,6 +44,8 @@ import {
   HiddenTestsSummary,
   RunCodeResponse,
 } from "@/lib/api/types";
+import { getBoothUsage } from "@/lib/api/booth-service";
+import { appConfig } from "@/lib/config";
 import { useIntegrityEvents } from "@/lib/use-integrity-events";
 import { useFaceCheck } from "@/lib/face-check/use-face-check";
 import { CameraConsent } from "@/components/interview/camera-consent";
@@ -176,6 +178,8 @@ const LANGUAGE_FILES: Record<CodeLanguage, string> = {
 };
 
 const AI_GRADED_NOTE = "Graded by the AI against the rubric";
+// Booth mode only: shown once the day's AI budget is spent and the offline stub grades.
+const AI_BUDGET_NOTE = "Graded by the offline stub today: AI budget reached";
 // AI-graded code (React components, pseudocode) is never run, so its tab names no language.
 const AI_GRADED_FILE = "answer.txt";
 const CODE_RUNNER_OFFLINE = "Code runner offline";
@@ -534,10 +538,11 @@ function runResultLines(
     isRunning,
     runnerOffline,
     exampleCount,
-  }: { runnable: boolean; isRunning: boolean; runnerOffline: boolean; exampleCount: number }
+    gradedNote,
+  }: { runnable: boolean; isRunning: boolean; runnerOffline: boolean; exampleCount: number; gradedNote: string }
 ): ConsoleLine[] {
   if (!runnable) {
-    return [{ type: "info", text: `${AI_GRADED_NOTE}. No code is run for this question.` }];
+    return [{ type: "info", text: `${gradedNote}. No code is run for this question.` }];
   }
   if (isRunning) {
     return [{ type: "info", text: "Running your code against the examples..." }];
@@ -1017,6 +1022,7 @@ export default function AIInterviewPage() {
   const [drafts, setDrafts] = useState<Partial<Record<CodeLanguage, string>>>({});
   const [runnerStatus, setRunnerStatus] = useState<CodeRunnerStatus>("unknown");
   const [hiddenTests, setHiddenTests] = useState<HiddenTestsSummary | null>(null);
+  const [gradedNote, setGradedNote] = useState(AI_GRADED_NOTE);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
@@ -1151,6 +1157,21 @@ export default function AIInterviewPage() {
   useEffect(() => {
     currentQuestionIdRef.current = currentQuestion?.id ?? null;
   }, [currentQuestion]);
+
+  // Booth only: once the day's AI budget is spent the stub grades, and the note says so.
+  // A failed or 404 call keeps the default note.
+  useEffect(() => {
+    if (!appConfig.boothMode) return;
+    let cancelled = false;
+    getBoothUsage()
+      .then((usage) => {
+        if (!cancelled && usage.cap_reached) setGradedNote(AI_BUDGET_NOTE);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // A new question loads its code: the remembered language's saved draft, else its starter.
   useEffect(() => {
@@ -1898,7 +1919,7 @@ export default function AIInterviewPage() {
                   </div>
                 ) : (
                   <span className="max-w-[280px] text-right text-[12px] leading-snug text-[#A0A0A0]">
-                    {AI_GRADED_NOTE}
+                    {gradedNote}
                   </span>
                 )}
               </>
@@ -2066,6 +2087,7 @@ export default function AIInterviewPage() {
                         isRunning,
                         runnerOffline,
                         exampleCount: displayQuestion?.examples?.length ?? 0,
+                        gradedNote,
                       }).map((line, i) => (
                         <motion.div
                           key={i}
@@ -2090,7 +2112,7 @@ export default function AIInterviewPage() {
                     ? runnerOffline
                       ? `${CODE_RUNNER_OFFLINE}. Submit Answer still saves your code; its tests run when the report is generated.`
                       : "Run Code runs the examples only. Submit Answer also runs the hidden tests."
-                    : `${AI_GRADED_NOTE}. No code is run for this question.`}
+                    : `${gradedNote}. No code is run for this question.`}
                 </span>
               </div>
             </div>

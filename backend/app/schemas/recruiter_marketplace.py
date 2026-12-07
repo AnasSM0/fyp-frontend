@@ -47,6 +47,7 @@ class RecruiterCandidateSearchItem(BaseModel):
     latest_report_id: str | None = None
     booth_note: str | None = None
     is_you: bool = False
+    graded_offline: bool = False
 
 
 class RecruiterCandidateSearchResponse(BaseModel):
@@ -69,6 +70,7 @@ class RecruiterReportPreview(BaseModel):
     verified_skills: list[dict] = Field(default_factory=list)
     integrity_evidence: list[dict] = Field(default_factory=list)
     integrity_flags: dict[str, int] = Field(default_factory=dict)
+    provider_metadata: dict | None = None
 
 
 class RecruiterCandidateProfileResponse(BaseModel):
@@ -93,6 +95,7 @@ class RecruiterCandidateProfileResponse(BaseModel):
     is_shortlisted: bool
     has_active_invite: bool
     invite_status: InviteStatus | None = None
+    graded_offline: bool = False
 
 
 class RecruiterInviteCreate(BaseModel):

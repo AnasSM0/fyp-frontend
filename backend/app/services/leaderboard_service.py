@@ -24,6 +24,7 @@ from app.schemas.leaderboard import (
 from app.services.assessment_service import normalize_profile_role
 from app.services.recruiter_marketplace_service import (
     discoverable_profiles_with_reports,
+    report_graded_offline,
     recruiter_active_invites,
     recruiter_shortlisted_ids,
 )
@@ -99,6 +100,7 @@ def leaderboard(
                 summary=display_text(report.recruiter_summary, profile, revealed),
                 is_shortlisted=profile.id in shortlisted,
                 invite_status=invite.status if invite else None,
+                graded_offline=report_graded_offline(report),
             )
         )
     return LeaderboardResponse(

@@ -257,6 +257,40 @@ def booth_note(profile: CandidateProfile, report: EvaluationReport) -> str | Non
     return None
 
 
+def report_graded_offline(report: EvaluationReport) -> bool:
+    """True when the offline stub, not a real provider, graded this report.
+
+    Keyed on the provider name, never on warning text. Reports with no provider
+    information (old reports) are not marked offline.
+    """
+    report_json = getattr(report, "report_json", None)
+    if not isinstance(report_json, dict):
+        return False
+    metadata = report_json.get("provider_metadata")
+    provider = None
+    if isinstance(metadata, dict):
+        provider = metadata.get("actual_provider") or metadata.get("provider")
+    if not provider:
+        provider = report_json.get("provider")
+    return str(provider or "").lower() == "stub"
+
+
+def report_provider_summary(report: EvaluationReport) -> dict | None:
+    """Which provider graded the report: just the fields the "Graded by" line needs."""
+    report_json = getattr(report, "report_json", None)
+    metadata = report_json.get("provider_metadata") if isinstance(report_json, dict) else None
+    if not isinstance(metadata, dict):
+        return None
+    provider = metadata.get("actual_provider") or metadata.get("provider")
+    if not provider:
+        return None
+    return {
+        "actual_provider": str(provider),
+        "fallback_used": bool(metadata.get("fallback_used")),
+        "warnings": [str(warning) for warning in metadata.get("warnings") or []],
+    }
+
+
 def candidate_item(
     profile: CandidateProfile,
     report: EvaluationReport,
@@ -292,6 +326,7 @@ def candidate_item(
         latest_report_id=report.id,
         booth_note=booth_note(profile, report),
         is_you=is_own_booth_candidate(recruiter, profile.user),
+        graded_offline=report_graded_offline(report),
     )
 
 
@@ -478,6 +513,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         verified_skills=report_json.get("verified_skills") or [],
         integrity_evidence=report_json.get("integrity_evidence") or [],
         integrity_flags=browser_integrity_flags(report_json),
+        provider_metadata=report_provider_summary(report),
     )
     return RecruiterCandidateProfileResponse(
         candidate_id=profile.id,
@@ -501,6 +537,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         is_shortlisted=shortlisted,
         has_active_invite=active_invite is not None,
         invite_status=active_invite.status if active_invite else None,
+        graded_offline=report_graded_offline(report),
     )
 
 

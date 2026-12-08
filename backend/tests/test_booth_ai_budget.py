@@ -341,3 +341,44 @@ def test_report_graded_offline_keys_on_provider_not_warning_text():
     assert report_graded_offline(R({"provider_metadata": {"actual_provider": "deepseek", "warnings": [BUDGET_WARNING]}})) is False
     assert report_graded_offline(R({})) is False
     assert report_graded_offline(R(None)) is False
+
+
+def test_recruiter_profile_never_exposes_raw_provider_warnings(client, db_session, booth_on):
+    from tests.test_booth import guest_recruiter_headers, published_guest_candidate
+
+    visit = "visit-leak0001"
+    profile = published_guest_candidate(client, db_session, visit, score=70, name="Leak")
+    headers = guest_recruiter_headers(client, visit)
+    report = db_session.scalar(select(EvaluationReport).where(EvaluationReport.candidate_id == profile.id))
+    leaky = 'DeepSeek request failed for model x: HTTP 500 https://api.example.com/v1 {"error":"secret"}'
+    report.report_json = {
+        **report.report_json,
+        "provider_metadata": {
+            "actual_provider": "stub",
+            "fallback_used": True,
+            "warnings": [leaky, "Deterministic stub fallback used after real AI provider failure."],
+        },
+    }
+    db_session.commit()
+    response = client.get(f"/api/v1/recruiter/candidates/{profile.id}", headers=headers)
+    body = response.text
+    assert "api.example.com" not in body and "secret" not in body and "warnings" not in body
+    assert response.json()["latest_report"]["provider_metadata"] == {
+        "actual_provider": "stub",
+        "fallback_used": True,
+        "offline_reason": "no_connection",
+    }
+
+    for warning, reason in ((BUDGET_WARNING, "budget"), ("Stub provider explicitly requested.", "requested")):
+        report.report_json = {
+            **report.report_json,
+            "provider_metadata": {"actual_provider": "stub", "warnings": [warning]},
+        }
+        db_session.commit()
+        got = client.get(f"/api/v1/recruiter/candidates/{profile.id}", headers=headers).json()
+        assert got["latest_report"]["provider_metadata"]["offline_reason"] == reason
+
+    report.report_json = {**report.report_json, "provider_metadata": {"actual_provider": "deepseek", "warnings": [leaky]}}
+    db_session.commit()
+    got = client.get(f"/api/v1/recruiter/candidates/{profile.id}", headers=headers).json()
+    assert got["latest_report"]["provider_metadata"]["offline_reason"] is None

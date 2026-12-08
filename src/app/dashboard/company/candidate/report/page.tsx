@@ -11,7 +11,7 @@ import {
   recruiterMarketplaceErrorMessage,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateTranscript, RecruiterCandidateProfile } from "@/lib/api/types";
-import { providerStatusText } from "@/lib/candidate-view-adapters";
+import { gradedByText } from "@/lib/candidate-view-adapters";
 import { codingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 
 function CodingSplitLine({ item }: { item: CandidateTranscript["items"][number] }) {
@@ -49,9 +49,7 @@ export default function CandidateTechnicalReportPage() {
   if (!candidate || !transcript) return <p className="p-8 text-[14px] text-[var(--color-text-muted)]">Preparing report…</p>;
 
   const report = candidate.latest_report;
-  const providerLine = providerStatusText(
-    report?.provider_metadata ? { provider: "", model: "", ...report.provider_metadata } : undefined
-  );
+  const providerLine = gradedByText(report?.provider_metadata?.actual_provider, report?.provider_metadata?.offline_reason);
   const codeItems = transcript.items.filter((item) => item.code_text).slice(0, 2);
 
   return (

@@ -33,6 +33,7 @@ from app.schemas.recruiter_marketplace import (
     RecruiterInviteCreate,
     RecruiterInviteItem,
     RecruiterInviteListResponse,
+    RecruiterProviderSummary,
     RecruiterReportPreview,
 )
 from app.services.activity_service import create_activity
@@ -275,8 +276,9 @@ def report_graded_offline(report: EvaluationReport) -> bool:
     return str(provider or "").lower() == "stub"
 
 
-def report_provider_summary(report: EvaluationReport) -> dict | None:
-    """Which provider graded the report: just the fields the "Graded by" line needs."""
+def report_provider_summary(report: EvaluationReport) -> RecruiterProviderSummary | None:
+    """Which provider graded the report. Raw warnings can embed exception text (URLs,
+    response bodies), so only a server-derived reason code leaves this function."""
     report_json = getattr(report, "report_json", None)
     metadata = report_json.get("provider_metadata") if isinstance(report_json, dict) else None
     if not isinstance(metadata, dict):
@@ -284,11 +286,21 @@ def report_provider_summary(report: EvaluationReport) -> dict | None:
     provider = metadata.get("actual_provider") or metadata.get("provider")
     if not provider:
         return None
-    return {
-        "actual_provider": str(provider),
-        "fallback_used": bool(metadata.get("fallback_used")),
-        "warnings": [str(warning) for warning in metadata.get("warnings") or []],
-    }
+    provider = str(provider)
+    offline_reason = None
+    if provider.lower() == "stub":
+        warnings = [str(warning) for warning in metadata.get("warnings") or []]
+        if any("AI budget for today reached" in warning for warning in warnings):
+            offline_reason = "budget"
+        elif any("explicitly requested" in warning for warning in warnings):
+            offline_reason = "requested"
+        else:
+            offline_reason = "no_connection"
+    return RecruiterProviderSummary(
+        actual_provider=provider,
+        fallback_used=bool(metadata.get("fallback_used")),
+        offline_reason=offline_reason,
+    )
 
 
 def candidate_item(

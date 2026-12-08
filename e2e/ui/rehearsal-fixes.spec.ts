@@ -1,4 +1,4 @@
-﻿import { expect, Page, test } from "@playwright/test";
+import { expect, Page, test } from "@playwright/test";
 import { demoLogin, passCameraConsent } from "./helpers";
 
 /**

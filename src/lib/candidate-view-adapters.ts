@@ -104,16 +104,30 @@ export function providerLabel(metadata?: ProviderMetadata): string {
 export function providerStatusText(metadata?: ProviderMetadata): string {
   const normalized = normalizeProviderMetadata(metadata);
   if (!normalized) return "";
-  const provider = providerActualName(normalized).toLowerCase();
-  if (provider === "unknown") return "";
-  if (provider === "stub") {
-    const warnings = normalized.warnings ?? [];
-    const mentions = (needle: string) => warnings.some((warning) => warning.includes(needle));
-    if (mentions("AI budget for today reached")) return "Graded by the offline stub: AI budget reached";
-    if (mentions("explicitly requested")) return "Graded by the offline stub";
+  const provider = providerActualName(normalized);
+  const warnings = normalized.warnings ?? [];
+  const mentions = (needle: string) => warnings.some((warning) => warning.includes(needle));
+  const reason: OfflineReason = mentions("AI budget for today reached")
+    ? "budget"
+    : mentions("explicitly requested")
+      ? "requested"
+      : "no_connection";
+  return gradedByText(provider, reason);
+}
+
+/** Why the offline stub graded. For recruiters the server derives it, so raw warnings never reach them. */
+export type OfflineReason = "budget" | "requested" | "no_connection";
+
+/** The one place the "Graded by" copy lives. `reason` only matters for the stub. */
+export function gradedByText(provider: string | undefined | null, reason?: OfflineReason | null): string {
+  const name = (provider || "unknown").toLowerCase();
+  if (name === "unknown") return "";
+  if (name === "stub") {
+    if (reason === "budget") return "Graded by the offline stub: AI budget reached";
+    if (reason === "requested") return "Graded by the offline stub";
     return "Graded by the offline stub: no connection";
   }
-  return `Graded by ${providerLabel(normalized)}`;
+  return `Graded by ${providerLabel({ provider: name, actual_provider: name, model: "", fallback_used: false, warnings: [] })}`;
 }
 
 export function candidateProfileToViewModel(profile: CandidateProfile): CandidateProfileViewModel {

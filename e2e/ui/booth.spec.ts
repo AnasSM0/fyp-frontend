@@ -564,7 +564,7 @@ test("recruiter report shows the provider line", async ({ page }) => {
         latest_report: {
           report_id: "r-1", assessment_session_id: "s-1", overall_score: 74, role_fit: null, summary: "Solid.",
           strengths: [], growth_areas: [], question_feedback_preview: [], verified_skills: [],
-          provider_metadata: { actual_provider: "stub", fallback_used: true, warnings: ["AI budget for today reached; graded by the offline stub."] },
+          provider_metadata: { actual_provider: "stub", fallback_used: true, offline_reason: "budget" },
         },
       }),
     })

@@ -619,8 +619,12 @@ export interface RecruiterReportPreview {
   integrity_evidence?: IntegrityEvidence[];
   /** Browser and camera event counts by type (server-only types removed). Absent on older reports. */
   integrity_flags?: Record<string, number>;
-  /** Which provider graded the report, with its warnings. Absent on older reports. */
-  provider_metadata?: Pick<ProviderMetadata, "actual_provider" | "fallback_used" | "warnings"> | null;
+  /** Which provider graded the report and, for the stub, why. Never raw warnings. Absent on older reports. */
+  provider_metadata?: {
+    actual_provider: string;
+    fallback_used: boolean;
+    offline_reason: "budget" | "requested" | "no_connection" | null;
+  } | null;
 }
 
 export interface RecruiterCandidateProfile {

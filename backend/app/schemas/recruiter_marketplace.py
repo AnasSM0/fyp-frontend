@@ -58,6 +58,14 @@ class RecruiterCandidateSearchResponse(BaseModel):
     matching_mode: MatchingMode
 
 
+class RecruiterProviderSummary(BaseModel):
+    """Which provider graded a report. Deliberately never carries raw provider warnings."""
+
+    actual_provider: str
+    fallback_used: bool = False
+    offline_reason: Literal["budget", "requested", "no_connection"] | None = None
+
+
 class RecruiterReportPreview(BaseModel):
     report_id: str
     assessment_session_id: str
@@ -70,7 +78,7 @@ class RecruiterReportPreview(BaseModel):
     verified_skills: list[dict] = Field(default_factory=list)
     integrity_evidence: list[dict] = Field(default_factory=list)
     integrity_flags: dict[str, int] = Field(default_factory=dict)
-    provider_metadata: dict | None = None
+    provider_metadata: RecruiterProviderSummary | None = None
 
 
 class RecruiterCandidateProfileResponse(BaseModel):

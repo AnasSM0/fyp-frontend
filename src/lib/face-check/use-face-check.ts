@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 import type { IntegrityEventType } from "@/lib/api/types";
 import {
   createFaceTracker,
+  primaryFaces,
   yawRatioFromKeypoints,
   type FaceFlag,
   type FaceFlagType,
@@ -209,7 +210,10 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
     const tracker = trackerRef.current;
     if (!video || !detector || !tracker) return;
     if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
-    let detections: Array<{ keypoints: Array<{ x: number; y: number }> }>;
+    let detections: Array<{
+      keypoints: Array<{ x: number; y: number }>;
+      boundingBox?: { width: number; height: number };
+    }>;
     try {
       detections = detector.detectForVideo(video, performance.now()).detections;
     } catch {
@@ -219,11 +223,13 @@ export function useFaceCheck({ enabled, record, flush, onNotice }: FaceCheckOpti
     const width = video.videoWidth;
     const height = video.videoHeight;
     // Keypoints are normalised to the frame; scale to pixels so the yaw ratio is not skewed by the aspect ratio.
+    // Ignore small faces (people standing behind the candidate); only the main face(s) count.
+    const kept = primaryFaces(detections);
     const yawRatio =
-      detections.length === 1
-        ? yawRatioFromKeypoints(detections[0].keypoints.map((point) => ({ x: point.x * width, y: point.y * height })))
+      kept.length === 1
+        ? yawRatioFromKeypoints(kept[0].keypoints.map((point) => ({ x: point.x * width, y: point.y * height })))
         : null;
-    const step = tracker.observe({ faces: detections.length, yawRatio }, Date.now());
+    const step = tracker.observe({ faces: kept.length, yawRatio }, Date.now());
     setStatus(step.status);
     if (step.flagStarted) noticeRef.current(FACE_FLAG_NOTICE[step.flagStarted]);
     recordFlags(step.completed);

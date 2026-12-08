@@ -23,6 +23,7 @@ Camera (code: `src/lib/face-check/face-tracker.ts`, `src/lib/face-check/use-face
 
 - MediaPipe Face Detector (BlazeFace short-range model), `@mediapipe/tasks-vision` 1.3.0, run in the browser. The runtime and model are served by the app itself from `/mediapipe/wasm` and `/mediapipe/models/blaze_face_short_range.tflite`, so the demo needs no internet. `scripts/copy-mediapipe-assets.mjs` copies the runtime from `node_modules` on install, dev and build.
 - One check per second.
+- Only faces whose box is at least 40% of the largest face's box area count (`primaryFaces`, booth on or off), so people standing behind the candidate are ignored. Booth hand check: stand a second person well behind the candidate and confirm no "More than one face" status appears; a person right beside the candidate still does.
 - The thresholds are in `FACE_THRESHOLDS`:
 
 | Event | Raised when | Severity (server) |

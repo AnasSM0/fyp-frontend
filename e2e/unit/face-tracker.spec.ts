@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   createFaceTracker,
+  primaryFaces,
   yawRatioFromKeypoints,
   type FaceFlag,
   type FaceObservation,
@@ -147,4 +148,31 @@ test("yaw ratio", () => {
   ];
   expect(Math.abs(yawRatioFromKeypoints(turned)!)).toBeGreaterThan(0.35);
   expect(yawRatioFromKeypoints(frontal.slice(0, 2))).toBeNull();
+});
+
+const box = (width: number, height: number) => ({ boundingBox: { width, height } });
+
+test("primaryFaces: small background face is ignored", () => {
+  expect(primaryFaces([box(200, 200), box(100, 100)])).toHaveLength(1);
+});
+
+test("primaryFaces: similar face beside is kept", () => {
+  expect(primaryFaces([box(200, 200), box(150, 150)])).toHaveLength(2);
+});
+
+test("primaryFaces: exactly 40% is kept", () => {
+  expect(primaryFaces([box(100, 100), box(100, 40)])).toHaveLength(2);
+});
+
+test("primaryFaces: no detections", () => {
+  expect(primaryFaces([])).toEqual([]);
+});
+
+test("primaryFaces: largest first", () => {
+  const out = primaryFaces([box(150, 150), box(200, 200)]);
+  expect(out.map((d) => d.boundingBox.width)).toEqual([200, 150]);
+});
+
+test("primaryFaces: detections without a box are kept", () => {
+  expect(primaryFaces([box(200, 200), {}])).toHaveLength(2);
 });

@@ -108,6 +108,22 @@ export function yawRatioFromKeypoints(
   return (nose.x - midX) / eyeDistance;
 }
 
+/**
+ * Keeps the faces that are at least `minAreaRatio` of the largest face's box area, largest first.
+ * Smaller faces are people in the background and are ignored. Detections without a box are kept.
+ */
+export function primaryFaces<
+  T extends { boundingBox?: { width: number; height: number } },
+>(detections: T[], minAreaRatio = 0.4): T[] {
+  const area = (d: T) =>
+    d.boundingBox ? d.boundingBox.width * d.boundingBox.height : 0;
+  const sorted = [...detections].sort((a, b) => area(b) - area(a));
+  if (sorted.length === 0) return sorted;
+  // Small epsilon so an exact-ratio box is not lost to floating-point error.
+  const minArea = minAreaRatio * area(sorted[0]) - 1e-9;
+  return sorted.filter((d) => !d.boundingBox || area(d) >= minArea);
+}
+
 export function createFaceTracker(
   overrides: Partial<FaceThresholds> = {},
 ): FaceTracker {

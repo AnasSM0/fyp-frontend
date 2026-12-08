@@ -53,6 +53,8 @@ import {
 } from "@/lib/api/types";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { IdleGuard } from "@/components/booth/idle-guard";
+import { NextVisitorButton } from "@/components/booth/next-visitor-button";
 
 type BuilderStep = "identity" | "role" | "skills" | "projects" | "blueprint";
 type OnboardingMode = "choice" | "manual" | "resume";
@@ -663,8 +665,12 @@ export default function TalentProfileBuilderPage() {
           <BrandLogo imageClassName="h-7" />
           <span className="hidden text-[13px] text-[var(--color-text-secondary)] sm:inline">Profile setup</span>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-3">
+          <NextVisitorButton className="h-9 w-auto px-4 text-[14px]" />
+          <ThemeToggle />
+        </div>
       </header>
+      <IdleGuard />
 
       <main className="relative z-10 min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto grid h-full max-w-[1200px] gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">

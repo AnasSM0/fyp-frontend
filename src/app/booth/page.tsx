@@ -1,4 +1,4 @@
-﻿import { notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { appConfig } from "@/lib/config";
 import { BoothStart } from "./booth-start";
 

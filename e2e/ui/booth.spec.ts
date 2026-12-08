@@ -107,7 +107,7 @@ test("sign out clears all client state", async ({ page }) => {
     window.localStorage.setItem("dev_ai_provider", "stub");
   });
   await page.getByRole("button", { name: "Sign Out" }).first().click();
-  await page.waitForURL(/\/login/, { timeout: 30_000 });
+  await page.waitForURL(/\/booth$/, { timeout: 30_000 });
   await expect.poll(() => keysMatching(page, /^(xlr8_|hirdup|dev_ai_provider)/)).toEqual([]);
 });
 
@@ -289,6 +289,23 @@ test("quick visit offers a manual publish when auto-publish never shows", async 
   await expect(page.getByRole("button", { name: "Publish anonymously and see it as a recruiter" })).toBeEnabled();
 });
 
+test("visibility page: quick visit offers a manual publish when auto-publish never shows", async ({ page }) => {
+  await page.clock.install();
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  await mockReport(page, false);
+  await page.route("**/embeddings/candidates/me/status", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ profile_exists: true, profile_visible: false, latest_published_report_id: null, has_embedding: false, embedding: null }),
+    })
+  );
+  await page.goto("/dashboard/student/visibility");
+  await expect(page.getByRole("button", { name: "Preparing your profile…" })).toBeVisible({ timeout: 60_000 });
+  await page.clock.runFor(65 * 1000);
+  await expect(page.getByRole("button", { name: "Publish anonymously and see it as a recruiter" })).toBeEnabled();
+});
+
 test("full path shows no guided button while the report is still analyzing", async ({ page }) => {
   await seedVisit(page, { path: "full" });
   await page.route("**/evaluations/reports/session/s-1", (route) =>
@@ -416,6 +433,39 @@ test("idle guard resets", async ({ page }) => {
   await page.clock.runFor(5 * 60 * 1000 + 500);
   await expect(page.getByText("Still there?")).toBeVisible();
   await page.clock.runFor(30 * 1000 + 500);
+  await page.waitForURL(/\/booth$/, { timeout: 60_000 });
+});
+
+test("onboarding has Next visitor and an idle reset", async ({ page }) => {
+  await page.clock.install();
+  await seedVisit(page, { path: "full" });
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { name: "Build your verified talent profile" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Next visitor" })).toBeVisible();
+  await page.clock.runFor(5 * 60 * 1000 + 500);
+  await expect(page.getByText("Still there?")).toBeVisible();
+  await page.clock.runFor(30 * 1000 + 500);
+  await page.waitForURL(/\/booth$/, { timeout: 60_000 });
+  await expect.poll(() => keysMatching(page, /^(xlr8_|hirdup)/)).toEqual([]);
+});
+
+test("onboarding Next visitor wipes and returns to start", async ({ page }) => {
+  await seedVisit(page, { path: "full" });
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: "Next visitor" }).click();
+  await page.waitForURL(/\/booth$/, { timeout: 60_000 });
+});
+
+test("interview focus layout has Next visitor", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  await page.goto("/dashboard/student/interview");
+  await expect(page.getByRole("button", { name: "Next visitor" })).toBeVisible({ timeout: 60_000 });
+});
+
+test("sign out in booth mode returns to the booth start screen", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend" });
+  await page.goto("/dashboard/student");
+  await page.getByRole("button", { name: "Sign Out" }).first().click();
   await page.waitForURL(/\/booth$/, { timeout: 60_000 });
 });
 

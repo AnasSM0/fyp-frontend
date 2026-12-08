@@ -25,7 +25,7 @@ import { logout } from "@/lib/api/auth-service";
 import { IdleGuard } from "@/components/booth/idle-guard";
 import { NextVisitorButton } from "@/components/booth/next-visitor-button";
 import { useBoothVisit } from "@/lib/booth/use-booth-visit";
-import { activateBoothRole } from "@/lib/booth/visit";
+import { activateBoothRole, signOutPath } from "@/lib/booth/visit";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/company", icon: LayoutDashboard, label: "Dashboard" },
@@ -168,7 +168,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => {
               logout();
-              router.replace("/login");
+              router.replace(signOutPath());
             }}
             className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
           >
@@ -189,7 +189,7 @@ function CompanyShell({ children }: { children: ReactNode }) {
               homeHref="/dashboard/company"
               onSignOut={() => {
                 logout();
-                router.replace("/login");
+                router.replace(signOutPath());
               }}
             />
             <span className="text-[15px] font-medium text-[var(--color-text-primary)]">{pageTitle}</span>

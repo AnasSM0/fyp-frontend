@@ -28,6 +28,8 @@ import { AuthGuard } from "@/components/auth/auth-guard";
 import { logout } from "@/lib/api/auth-service";
 import { IdleGuard } from "@/components/booth/idle-guard";
 import { NextVisitorButton } from "@/components/booth/next-visitor-button";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { signOutPath } from "@/lib/booth/visit";
 
 const NAV: DashboardNavItem[] = [
   { href: "/dashboard/student", icon: LayoutDashboard, label: "Dashboard" },
@@ -66,6 +68,7 @@ function StudentShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isFocusedAssessment = pathname === "/dashboard/student/interview";
+  const boothVisit = useBoothVisit();
   const [query, setQuery] = useState("");
   const { invites } = useMarketplaceStore();
   const [profileName, setProfileName] = useState("Candidate");
@@ -120,6 +123,11 @@ function StudentShell({ children }: { children: ReactNode }) {
     return (
       <div className="h-dvh overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
         {children}
+        {boothVisit && (
+          <div className="fixed bottom-4 left-4 z-[60] w-44">
+            <NextVisitorButton />
+          </div>
+        )}
         <IdleGuard />
       </div>
     );
@@ -185,7 +193,7 @@ function StudentShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => {
                 logout();
-                router.replace("/login");
+                router.replace(signOutPath());
               }}
               className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
             >
@@ -206,7 +214,7 @@ function StudentShell({ children }: { children: ReactNode }) {
               homeHref="/dashboard/student"
               onSignOut={() => {
                 logout();
-                router.replace("/login");
+                router.replace(signOutPath());
               }}
             />
             <form onSubmit={handleSearch} role="search" className="hidden h-9 w-72 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-3.5 focus-within:shadow-[var(--shadow-focus)] md:flex">

@@ -43,6 +43,7 @@ import {
 import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
 import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
 import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { useAutoPublishPoll } from "@/lib/booth/use-auto-publish-poll";
 import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import { providerStatusText } from "@/lib/candidate-view-adapters";
@@ -63,10 +64,7 @@ function questionRubricMetadata(value: unknown) {
   });
 }
 
-const AUTO_PUBLISH_POLL_MS = 2500;
-const AUTO_PUBLISH_WAIT_MS = 60_000;
-
-type ReportLoadState ="loading" | "analyzing" | "ready" | "fallback" | "empty" | "error";
+type ReportLoadState = "loading" | "analyzing" | "ready" | "fallback" | "empty" | "error";
 type PublishState = "idle" | "publishing" | "success" | "error";
 
 function sleep(ms: number): Promise<void> {
@@ -506,33 +504,10 @@ export default function ResultsPage() {
   // report itself (or fail quietly). Re-read for up to a minute, then offer a manual publish.
   const awaitingAutoPublish =
     boothVisit?.path === "quick" && reportLoadState === "ready" && backendReport !== null && !backendReport.published;
-  const [autoPublishExpired, setAutoPublishExpired] = useState(false);
-  useEffect(() => {
-    if (!awaitingAutoPublish) return;
-    let cancelled = false;
-    const startedAt = Date.now();
-    const sessionId = new URLSearchParams(window.location.search).get("sessionId");
-    const timer = window.setInterval(async () => {
-      if (Date.now() - startedAt >= AUTO_PUBLISH_WAIT_MS) {
-        window.clearInterval(timer);
-        if (!cancelled) setAutoPublishExpired(true);
-        return;
-      }
-      try {
-        const latest = sessionId ? await getEvaluationReportBySession(sessionId) : await getLatestEvaluationReport();
-        if (cancelled || !latest?.published) return;
-        window.clearInterval(timer);
-        setBackendReport(latest);
-        publishProfile();
-      } catch {
-        // Keep waiting; the next tick tries again.
-      }
-    }, AUTO_PUBLISH_POLL_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [awaitingAutoPublish, publishProfile]);
+  const autoPublishExpired = useAutoPublishPoll(awaitingAutoPublish, (latest) => {
+    setBackendReport(latest);
+    publishProfile();
+  });
 
   useEffect(() => {
     if (cooldownRemaining === null || cooldownRemaining <= 0) return;

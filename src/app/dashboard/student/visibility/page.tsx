@@ -12,6 +12,8 @@ import { Card } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { useAutoPublishPoll } from "@/lib/booth/use-auto-publish-poll";
 import {
   canUseEmbeddingDemoFallback,
   embeddingErrorMessage,
@@ -53,6 +55,7 @@ export default function StudentVisibilityPage() {
   const [loadState, setLoadState] = useState<VisibilityLoadState>("loading");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionState, setActionState] = useState<VisibilityActionState>("idle");
+  const boothVisit = useBoothVisit();
 
   const usingDemoFallback = loadState === "fallback";
   const pendingCount = backendInvites
@@ -156,6 +159,15 @@ export default function StudentVisibilityPage() {
     return status;
   };
 
+  // Booth quick path: the automatic publish can lag the report; same wait as the results page.
+  const awaitingAutoPublish =
+    boothVisit?.path === "quick" && loadState === "ready" && backendReport !== null && !backendReport.published;
+  const autoPublishExpired = useAutoPublishPoll(awaitingAutoPublish, (latest) => {
+    setBackendReport(latest);
+    publishProfile();
+    void refreshEmbeddingStatus().catch(() => null);
+  });
+
   /** Resolves true when the profile ended up published. */
   const handlePublishVisibility = async (): Promise<boolean> => {
     if (actionState !== "idle") return false;
@@ -248,6 +260,7 @@ export default function StudentVisibilityPage() {
       <RecruiterSwitch
         report={loadState === "loading" || loadState === "error" ? null : { published: effectiveProfilePublished }}
         publish={handlePublishVisibility}
+        publishStalled={autoPublishExpired}
       />
 
       {statusMessage && (

@@ -1,9 +1,15 @@
-﻿import { setApiSession } from "@/lib/api/auth";
+import { setApiSession } from "@/lib/api/auth";
 import type { BoothTargetRole } from "@/lib/api/booth-service";
 import { AuthTokenResponse, BackendUser, BackendUserRole } from "@/lib/api/types";
+import { appConfig } from "@/lib/config";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 
 export const BOOTH_VISIT_KEY = "hirdup_booth_visit";
+
+/** Where Sign Out lands: the booth start screen in booth mode, the login page otherwise. */
+export function signOutPath(): string {
+  return appConfig.boothMode ? "/booth" : "/login";
+}
 
 export type BoothPath = "quick" | "full";
 export type StoredSession = { token: string; user: BackendUser };

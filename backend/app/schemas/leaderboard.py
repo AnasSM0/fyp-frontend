@@ -18,6 +18,7 @@ class LeaderboardEntry(BaseModel):
     is_shortlisted: bool = False
     invite_status: InviteStatus | None = None
     graded_offline: bool = False
+    is_sample: bool = False
 
 
 class LeaderboardResponse(BaseModel):

@@ -48,6 +48,7 @@ class RecruiterCandidateSearchItem(BaseModel):
     booth_note: str | None = None
     is_you: bool = False
     graded_offline: bool = False
+    is_sample: bool = False
 
 
 class RecruiterCandidateSearchResponse(BaseModel):
@@ -104,6 +105,7 @@ class RecruiterCandidateProfileResponse(BaseModel):
     has_active_invite: bool
     invite_status: InviteStatus | None = None
     graded_offline: bool = False
+    is_sample: bool = False
 
 
 class RecruiterInviteCreate(BaseModel):

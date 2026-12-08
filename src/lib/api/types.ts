@@ -596,6 +596,8 @@ export interface RecruiterCandidateSearchItem {
   booth_note?: string | null;
   /** True when the offline stub, not a real AI provider, graded this report. */
   graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface RecruiterCandidateSearchResponse {
@@ -650,6 +652,8 @@ export interface RecruiterCandidateProfile {
   has_active_invite: boolean;
   invite_status: InviteStatus | null;
   graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface RecruiterInviteCreate {
@@ -893,6 +897,8 @@ export interface LeaderboardEntry {
   is_shortlisted: boolean;
   invite_status: "pending" | "accepted" | "declined" | "withdrawn" | null;
   graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface LeaderboardResponse {

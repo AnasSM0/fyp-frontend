@@ -13,6 +13,7 @@ import { RecruiterCandidateSearchItem } from "@/lib/api/types";
 import { InviteComposer } from "./invite-composer";
 import { MarketplaceStatusBadge } from "./marketplace-status-badge";
 import { OfflineGradingMarker } from "./offline-grading-marker";
+import { SampleBadge } from "./sample-badge";
 import { candidateInitials, isAnonymousAlias, uniqueTags } from "@/lib/utils";
 
 export function CandidateSummaryCard({
@@ -73,6 +74,7 @@ export function CandidateSummaryCard({
               {candidate.is_you && (
                 <span className="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[14px] font-medium text-white">This is you</span>
               )}
+              {candidate.is_sample && <SampleBadge />}
               {candidate.graded_offline && <OfflineGradingMarker />}
             </div>
             {candidate.booth_note && (

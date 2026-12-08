@@ -18,6 +18,7 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateProfile, RecruiterCandidateSearchItem } from "@/lib/api/types";
+import { SampleBadge } from "@/components/dashboard/sample-badge";
 import { candidateInitials, uniqueTags } from "@/lib/utils";
 
 const TABS = ["Overview", "Assessment Evidence", "Projects", "Recruiter Notes"];
@@ -164,6 +165,7 @@ export default function CandidateProfilePage() {
                   </span>
                 )}
                 <MarketplaceStatusBadge status="published" label="Published" />
+                {candidate.is_sample && <SampleBadge />}
                 {isSaved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
                 {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}
               </div>

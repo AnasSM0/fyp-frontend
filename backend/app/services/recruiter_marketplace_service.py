@@ -276,6 +276,12 @@ def report_graded_offline(report: EvaluationReport) -> bool:
     return str(provider or "").lower() == "stub"
 
 
+def report_is_sample(report: EvaluationReport) -> bool:
+    """True for the seeded sample candidates; the seed tags every report it writes."""
+    report_json = getattr(report, "report_json", None)
+    return isinstance(report_json, dict) and report_json.get("sample") is True
+
+
 def report_provider_summary(report: EvaluationReport) -> RecruiterProviderSummary | None:
     """Which provider graded the report. Raw warnings can embed exception text (URLs,
     response bodies), so only a server-derived reason code leaves this function."""
@@ -339,6 +345,7 @@ def candidate_item(
         booth_note=booth_note(profile, report),
         is_you=is_own_booth_candidate(recruiter, profile.user),
         graded_offline=report_graded_offline(report),
+        is_sample=report_is_sample(report),
     )
 
 
@@ -550,6 +557,7 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         has_active_invite=active_invite is not None,
         invite_status=active_invite.status if active_invite else None,
         graded_offline=report_graded_offline(report),
+        is_sample=report_is_sample(report),
     )
 
 

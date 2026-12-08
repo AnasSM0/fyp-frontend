@@ -606,3 +606,63 @@ test("interview note keeps the default when usage is under the cap or fails", as
   await expect(page.getByText("Graded by the offline stub today: AI budget reached")).toHaveCount(0);
   await expect(page.getByText("Graded by the AI against the rubric").first()).toBeVisible();
 });
+
+
+// ---------------------------------------------------------------------------------------
+// Sample candidates are labelled everywhere a recruiter sees them (Task 11).
+// ---------------------------------------------------------------------------------------
+
+test("sample badge", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  await mockSearch(page, [
+    searchItem({ candidate_id: "cand-s", full_name: "Zainab Farooq", is_sample: true }),
+    searchItem({ candidate_id: "cand-v", full_name: "Real Visitor", is_sample: false }),
+  ]);
+  await page.goto("/dashboard/company/search?q=someone%20who%20builds%20accessible%20user%20interfaces");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(2, { timeout: 60_000 });
+  await expect(cards.first().getByText("Sample", { exact: true })).toBeVisible();
+  await expect(cards.nth(1).getByText("Sample", { exact: true })).toHaveCount(0);
+});
+
+test("sample badge on leaderboard", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  const entry = (rank: number, id: string, sample: boolean) => ({
+    rank, candidate_id: id, full_name: `Entry ${rank}`, target_role: "Frontend Developer", domain: "frontend",
+    domain_label: "Frontend", verified_score: 80 - rank, ai_test_score: 70, integrity_score: 100,
+    top_skills: ["React"], summary: null, is_shortlisted: false, invite_status: null, is_sample: sample,
+  });
+  await page.route("**/api/v1/recruiter/leaderboard*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        domain: "global", domain_label: "All roles", domains: { global: "All roles" }, total: 5, page: 1, page_size: 20,
+        items: [entry(1, "l-1", true), entry(2, "l-2", false), entry(3, "l-3", true), entry(4, "l-4", true), entry(5, "l-5", false)],
+      }),
+    })
+  );
+  await page.goto("/dashboard/company/leaderboard");
+  await expect(page.getByText("Entry 5")).toBeVisible({ timeout: 60_000 });
+  // Two podium cards and one list row carry the badge; the other two do not.
+  await expect(page.getByTestId("sample-badge")).toHaveCount(3);
+});
+
+test("sample badge on the candidate profile", async ({ page }) => {
+  await seedVisit(page, { path: "quick", target_role: "frontend", recruiter: true, active: "recruiter" });
+  await page.route("**/recruiter/candidates/cand-s", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        candidate_id: "cand-s", profile_id: "p-s", full_name: "Zainab Farooq", target_role: "Frontend Developer", university: "LUMS",
+        degree: "BS Computer Science", location: null, skills: ["Vue"], tech_stack: ["Vue"], projects: [], work_experience: [],
+        verified_score: 79, profile_evidence_score: 70, academic_score: 80, consistency_score: 70, integrity_penalty: 0,
+        is_shortlisted: false, has_active_invite: false, invite_status: null, is_sample: true, latest_report: null,
+      }),
+    })
+  );
+  await page.goto("/dashboard/company/candidate?candidateId=cand-s");
+  await expect(page.getByRole("heading", { name: "Zainab Farooq" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("sample-badge")).toHaveCount(1);
+});

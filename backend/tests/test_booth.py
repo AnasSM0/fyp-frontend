@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.config import Settings, get_settings, validate_runtime_settings
 from app.models.assessment import AssessmentSession
+from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
 from app.services.question_bank_seed import seed_question_bank
@@ -466,7 +467,7 @@ def test_guest_recruiter_sees_samples_and_own_visit_only(client, db_session, boo
     a, b = two_visits(client, db_session)
     response = client.get(SEARCH, headers=guest_recruiter_headers(client, VISIT), params={"page_size": 50})
     ids = {item["candidate_id"] for item in response.json()["items"]}
-    assert response.json()["total"] == 6
+    assert response.json()["total"] == 31
     assert a.id in ids and b.id not in ids
 
 
@@ -495,7 +496,7 @@ def test_guest_recruiter_cannot_open_other_visit_profile(client, db_session, boo
 def test_guest_recruiter_other_surfaces_scoped(client, db_session, booth_on):
     a, b = two_visits(client, db_session)
     headers = guest_recruiter_headers(client, VISIT)
-    assert client.get("/api/v1/recruiter/dashboard/summary", headers=headers).json()["verified_pool_count"] == 6
+    assert client.get("/api/v1/recruiter/dashboard/summary", headers=headers).json()["verified_pool_count"] == 31
     recs = client.get("/api/v1/recruiter/recommendations", headers=headers)
     assert recs.status_code == 200, recs.text
     assert b.id not in {row["candidate"]["candidate_id"] for row in recs.json()["items"]}
@@ -510,7 +511,7 @@ def test_real_recruiter_sees_everyone(client, db_session, booth_on):
     headers = real_recruiter_headers(client)
     items = client.get(SEARCH, headers=headers, params={"page_size": 50}).json()["items"]
     assert {a.id, b.id} <= {item["candidate_id"] for item in items}
-    assert len(items) == 7
+    assert len(items) == 32
     assert all(item["is_you"] is False for item in items)
     assert client.get(f"/api/v1/recruiter/candidates/{b.id}", headers=headers).status_code == 200
 
@@ -535,11 +536,13 @@ def test_legacy_routes_scoped_for_guest_recruiter(client, db_session, booth_on):
 
 def test_guest_leaderboard_scoped(client, db_session, booth_on):
     a, b = two_visits(client, db_session)
-    response = client.get("/api/v1/recruiter/leaderboard", headers=guest_recruiter_headers(client, VISIT))
+    response = client.get(
+        "/api/v1/recruiter/leaderboard", headers=guest_recruiter_headers(client, VISIT), params={"page_size": 50}
+    )
     assert response.status_code == 200, response.text
     ids = {item["candidate_id"] for item in response.json()["items"]}
     assert a.id in ids and b.id not in ids
-    assert response.json()["total"] == 6
+    assert response.json()["total"] == 31
 
 
 def test_visible_to_viewer_rules():
@@ -554,3 +557,74 @@ def test_visible_to_viewer_rules():
     assert visible_to_viewer(user(True, "a"), user(True, "a"))
     assert not visible_to_viewer(user(True, "a"), user(True, "b"))
     assert not visible_to_viewer(user(True, "a"), user(True, None))
+
+
+# ---------------------------------------------------------------------------------------
+# Thirty labelled sample candidates (Task 11)
+# ---------------------------------------------------------------------------------------
+
+
+def test_seed_creates_thirty_samples_idempotently(db_session):
+    from app.models.semantic import CandidateEmbedding
+    from app.services.assessment_service import normalize_profile_role
+    from app.services.search_demo_seed import DEMO_SEARCH_CANDIDATES, seed_search_demo_data
+
+    seed_search_demo_data(db_session)
+    seed_search_demo_data(db_session)
+    profiles = db_session.scalars(select(CandidateProfile).where(CandidateProfile.profile_visibility.is_(True))).all()
+    assert len(profiles) == 30
+    assert len(db_session.scalars(select(CandidateEmbedding)).all()) == 30
+    assert 8 <= sum(1 for profile in profiles if profile.anonymous_until_bid) <= 12
+    assert {normalize_profile_role(profile) for profile in profiles} == {
+        "frontend", "backend", "full_stack", "ai_ml", "database", "general"
+    }
+    assert {profile.university for profile in profiles} == {
+        "FAST NUCES", "LUMS", "NUST", "COMSATS", "UET", "ITU", "IBA"
+    }
+    reports = db_session.scalars(select(EvaluationReport)).all()
+    assert len(reports) == 30
+    assert all(report.report_json["sample"] is True and report.published for report in reports)
+    assert min(report.verified_score for report in reports) == 62
+    assert max(report.verified_score for report in reports) == 94
+    risks = [report.report_json["integrity_summary"]["risk_level"] for report in reports]
+    assert risks.count("moderate") == 2 and set(risks) == {"clean", "moderate"}
+    for key in ("slug", "email", "full_name"):
+        assert len({item[key] for item in DEMO_SEARCH_CANDIDATES}) == 30
+    texts = [report.recruiter_summary for report in reports]
+    assert len(set(texts)) == 30
+
+
+def test_seed_retags_old_unlabelled_reports(db_session):
+    from app.services.search_demo_seed import seed_search_demo_data
+
+    seed_search_demo_data(db_session)
+    report = db_session.scalars(select(EvaluationReport)).first()
+    report.report_json = {k: v for k, v in report.report_json.items() if k != "sample"}
+    db_session.commit()
+    seed_search_demo_data(db_session)
+    db_session.refresh(report)
+    assert report.report_json["sample"] is True
+
+
+def test_is_sample_flag(client, db_session, booth_on):
+    a, _ = two_visits(client, db_session)
+    for headers in (guest_recruiter_headers(client, VISIT), real_recruiter_headers(client)):
+        items = client.get(SEARCH, headers=headers, params={"page_size": 50}).json()["items"]
+        flags = {item["candidate_id"]: item["is_sample"] for item in items}
+        assert flags[a.id] is False
+        assert sum(flags.values()) == 30
+    headers = guest_recruiter_headers(client, VISIT)
+    sample = db_session.scalar(select(CandidateProfile).where(CandidateProfile.full_name == "Maya Iqbal"))
+    assert client.get(f"/api/v1/recruiter/candidates/{sample.id}", headers=headers).json()["is_sample"] is True
+    assert client.get(f"/api/v1/recruiter/candidates/{a.id}", headers=headers).json()["is_sample"] is False
+    board = client.get("/api/v1/recruiter/leaderboard", headers=headers, params={"page_size": 50}).json()
+    by_id = {item["candidate_id"]: item["is_sample"] for item in board["items"]}
+    assert by_id[sample.id] is True and by_id[a.id] is False
+
+
+def test_sample_label_does_not_depend_on_booth_mode(client, db_session):
+    from app.services.search_demo_seed import seed_search_demo_data
+
+    seed_search_demo_data(db_session)
+    items = client.get(SEARCH, headers=real_recruiter_headers(client), params={"page_size": 50}).json()["items"]
+    assert len(items) == 30 and all(item["is_sample"] is True for item in items)

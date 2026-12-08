@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/recruiter-marketplace-service";
 import type { LeaderboardEntry, LeaderboardResponse } from "@/lib/api/types";
 import { OfflineGradingMarker } from "@/components/dashboard/offline-grading-marker";
+import { SampleBadge } from "@/components/dashboard/sample-badge";
 
 const PAGE_SIZE = 20;
 const DOMAIN_ORDER = ["global", "frontend", "backend", "full_stack", "ai_ml", "database", "general"];
@@ -148,6 +149,7 @@ export default function LeaderboardPage() {
                 </div>
               </div>
               <div className="mb-3 text-[32px] font-bold text-[var(--color-text-primary)]">{Math.round(entry.verified_score)}</div>
+              {entry.is_sample && <SampleBadge className="mb-3 mr-2 inline-block" />}
               {entry.graded_offline && <OfflineGradingMarker className="mb-3 inline-block" />}
               <SkillList skills={entry.top_skills} />
               <EntryActions entry={entry} busy={busyId === entry.candidate_id} onToggle={toggleShortlist} />
@@ -174,6 +176,7 @@ export default function LeaderboardPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</span>
+                    {entry.is_sample && <SampleBadge />}
                     {entry.graded_offline && <OfflineGradingMarker />}
                   </div>
                   <div className="text-[12px] text-[var(--color-text-muted)]">

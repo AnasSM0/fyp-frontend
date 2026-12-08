@@ -87,16 +87,18 @@ def alert_recruiters_for_new_candidate(db: Session, candidate_id: str, target_ro
     from app.models.profile import CandidateProfile
     from app.models.user import User
     from app.services.booth_service import visible_to_viewer
+    from app.services.marketplace_service import latest_published_report
 
-    candidate = db.get(CandidateProfile, candidate_id)
+    candidate =db.get(CandidateProfile, candidate_id)
     candidate_user = candidate.user if candidate is not None else None
+    candidate_report = latest_published_report(db, candidate_id)
     searches = db.scalars(select(SavedSearch).where(SavedSearch.alerts_enabled.is_(True))).all()
     sent = 0
     alerted: set[str] = set()
     for search in searches:
         if search.recruiter_id in alerted:
             continue
-        if not visible_to_viewer(db.get(User, search.recruiter_id), candidate_user):
+        if not visible_to_viewer(db.get(User, search.recruiter_id), candidate_user, candidate_report):
             continue
         scores, _ = semantic_percent_by_candidate(db, search.query)
         if scores.get(candidate_id, 0) < NEW_CANDIDATE_ALERT_THRESHOLD:

@@ -268,8 +268,8 @@ def test_cli_refuses_remote_database(monkeypatch, capsys):
     assert exit_info.value.code not in (0, None)
     output = capsys.readouterr()
     text_out = output.out + output.err
-    assert "db.example.com" in text_out
-    assert "s3cretpw" not in text_out and "someuser" not in text_out and "prod" not in text_out
+    assert "db.example.com:5432/prod" in text_out
+    assert "s3cretpw" not in text_out and "someuser" not in text_out
 
 
 def test_cli_refuses_when_there_is_no_host(monkeypatch):
@@ -311,6 +311,17 @@ def test_cli_hosted_needs_flag(client, db_session, monkeypatch, capsys):
     )
     assert wipe_module.main(["--yes-hosted", "--dry-run"], session_factory=lambda: db_session) == 0
     assert "db.example.com" in capsys.readouterr().out
+
+
+def test_cli_unparseable_url_prints_class_name_only(monkeypatch, capsys):
+    import app.booth.wipe as wipe_module
+
+    monkeypatch.setattr(wipe_module, "get_settings", lambda: FakeSettings("not a url s3cretpw"))
+    assert wipe_module.main([]) == 1
+    output = capsys.readouterr()
+    text_out = output.out + output.err
+    assert "ArgumentError" in text_out and "s3cretpw" not in text_out
+
 
 @pytest.mark.postgres
 def test_wipe_on_postgres_with_enforced_foreign_keys(pg_client, pg_session, booth_on):

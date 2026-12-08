@@ -343,6 +343,18 @@ def test_report_graded_offline_keys_on_provider_not_warning_text():
     assert report_graded_offline(R(None)) is False
 
 
+def test_top_level_stub_provider_gets_a_provider_summary():
+    from app.services.recruiter_marketplace_service import report_graded_offline, report_provider_summary
+
+    class R:
+        report_json = {"provider": "stub"}
+
+    summary = report_provider_summary(R())
+    assert report_graded_offline(R()) is True
+    assert summary is not None and summary.actual_provider == "stub"
+    assert summary.offline_reason == "no_connection"
+
+
 def test_recruiter_profile_never_exposes_raw_provider_warnings(client, db_session, booth_on):
     from tests.test_booth import guest_recruiter_headers, published_guest_candidate
 

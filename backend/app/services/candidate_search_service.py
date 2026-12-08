@@ -248,7 +248,7 @@ def search_candidates(db: Session, user: User, request: CandidateSearchRequest) 
     candidates = [
         row
         for row in newest_embeddings(db)
-        if candidate_passes_filters(row, request) and visible_to_viewer(user, row.candidate.user)
+        if candidate_passes_filters(row, request) and visible_to_viewer(user, row.candidate.user, row.report)
     ]
     results: list[CandidateSearchResult] = []
     fallback_mode = query_embedding.fallback_used

@@ -551,12 +551,44 @@ def test_visible_to_viewer_rules():
     def user(guest, visit=None):
         return User(email="x@y.z", password_hash="x", role="candidate", is_booth_guest=guest, booth_visit_id=visit)
 
+    class R:
+        def __init__(self, sample):
+            self.report_json = {"sample": True} if sample else {}
+
     assert visible_to_viewer(None, user(True, "a"))
     assert visible_to_viewer(user(False), user(True, "a"))
-    assert visible_to_viewer(user(True, "a"), user(False))
+    assert visible_to_viewer(user(False), user(False), R(False))
+    assert visible_to_viewer(user(True, "a"), user(False), R(True))
+    assert not visible_to_viewer(user(True, "a"), user(False), R(False))
+    assert not visible_to_viewer(user(True, "a"), user(False))
     assert visible_to_viewer(user(True, "a"), user(True, "a"))
-    assert not visible_to_viewer(user(True, "a"), user(True, "b"))
+    assert not visible_to_viewer(user(True, "a"), user(True, "b"), R(True))
     assert not visible_to_viewer(user(True, "a"), user(True, None))
+
+
+def test_real_signup_invisible_to_guest_recruiter(client, db_session, booth_on):
+    """A real (non-guest, non-sample) published candidate never shows to a guest recruiter."""
+    a, real = two_visits(client, db_session)
+    real_user = db_session.get(User, real.user_id)
+    real_user.is_booth_guest = False
+    real_user.booth_visit_id = None
+    db_session.commit()
+    headers = guest_recruiter_headers(client, VISIT)
+    items = client.get(SEARCH, headers=headers, params={"page_size": 50}).json()
+    assert items["total"] == 31 and real.id not in {item["candidate_id"] for item in items["items"]}
+    assert client.get(f"/api/v1/recruiter/candidates/{real.id}", headers=headers).status_code == 404
+    invite = {"candidate_id": real.id, "role_title": "Frontend Engineer", "message": "Hello there, interview?"}
+    assert client.post("/invites", json=invite, headers=headers).status_code == 404
+    assert client.post("/api/v1/recruiter/invites", json={"candidate_id": real.id}, headers=headers).status_code == 404
+    assert client.post(f"/saved-candidates/{real.id}", headers=headers).status_code == 404
+    board = client.get("/api/v1/recruiter/leaderboard", headers=headers, params={"page_size": 50}).json()
+    assert real.id not in {item["candidate_id"] for item in board["items"]}
+    assert client.get("/api/v1/recruiter/dashboard/summary", headers=headers).json()["verified_pool_count"] == 31
+
+    real_recruiter = real_recruiter_headers(client)
+    seen = client.get(SEARCH, headers=real_recruiter, params={"page_size": 50}).json()
+    assert real.id in {item["candidate_id"] for item in seen["items"]}
+    assert client.get(f"/api/v1/recruiter/candidates/{real.id}", headers=real_recruiter).status_code == 200
 
 
 # ---------------------------------------------------------------------------------------
@@ -710,6 +742,15 @@ def test_board_shows_name_after_bid(client, db_session, booth_on):
     body = client.get(BOARD).json()
     assert body["entries"][0]["display_name"] == "Sana"
     assert "@" not in str(body) and VISIT not in str(body)
+
+
+def test_board_shows_first_name_only_after_bid(client, db_session, booth_on):
+    profile = published_guest_candidate(client, db_session, VISIT, score=55, name="Sana Khan")
+    client.post("/booth/guest", json={"role": "recruiter", "visit_id": VISIT_B})
+    _bid(db_session, profile, db_session.scalar(select(User).where(User.role == "recruiter")))
+    body = client.get(BOARD).json()
+    assert body["entries"][0]["display_name"] == "Sana"
+    assert "Khan" not in str(body)
 
 
 def test_board_keeps_alias_when_visitor_gave_no_name(client, db_session, booth_on):

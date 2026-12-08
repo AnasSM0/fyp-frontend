@@ -158,6 +158,7 @@ def auto_publish_booth_report(db: Session, session: AssessmentSession, report: E
             getattr(session, "id", None),
             getattr(report, "id", None),
             exc,
+            exc_info=True,
         )
 
 
@@ -217,7 +218,7 @@ def booth_board(db: Session) -> BoothBoardResponse:
         name = (profile.full_name or "").strip()
         # Alias until a bid exists; a visitor who gave no first name keeps the alias.
         if profile.id in revealed and name and name != DEFAULT_VISITOR_NAME:
-            shown_name = name
+            shown_name = name.split()[0]  # first name only on the public screen
         else:
             shown_name = anonymous_label(profile)
         role_key = normalize_profile_role(profile)
@@ -255,10 +256,18 @@ def is_own_booth_candidate(viewer: User | None, candidate_user: User | None) -> 
     )
 
 
-def visible_to_viewer(viewer: User | None, candidate_user: User | None) -> bool:
-    """A booth guest sees sample (non-guest) candidates and their own visit only; everyone else sees all."""
+def visible_to_viewer(viewer: User | None, candidate_user: User | None, report: EvaluationReport | None = None) -> bool:
+    """A booth guest sees the seeded samples and their own visit only; everyone else sees all.
+
+    `report` is the candidate's published report: without it a guest viewer cannot
+    tell a sample from a real signup, so the candidate stays hidden.
+    """
     if viewer is None or not viewer.is_booth_guest:
         return True
-    if candidate_user is None or not candidate_user.is_booth_guest:
+    if is_own_booth_candidate(viewer, candidate_user):
         return True
-    return is_own_booth_candidate(viewer, candidate_user)
+    if candidate_user is not None and candidate_user.is_booth_guest:
+        return False
+    from app.services.recruiter_marketplace_service import report_is_sample
+
+    return report is not None and report_is_sample(report)

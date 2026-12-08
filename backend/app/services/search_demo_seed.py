@@ -200,7 +200,8 @@ DEMO_SEARCH_CANDIDATES += [
         "A Spring Boot library lending system with layered code and a JUnit suite.",
         "Java developer who writes tidy Spring layers and keeps tests next to the code.",
         (68, 74), anonymous=True,
-    ),    # Full stack
+    ),
+    # Full stack
     _sample(
         "nextjs-prisma-fullstack", "Talha Mirza", "NUST", "Full Stack Developer",
         ["Next.js", "Prisma", "PostgreSQL", "tRPC"], ["Next.js", "Prisma", "tRPC", "Authentication", "Vercel"],
@@ -209,7 +210,8 @@ DEMO_SEARCH_CANDIDATES += [
         "A tutor booking site with Next.js pages and a Prisma schema.",
         "Full-stack builder who carries a feature from the schema to the screen.",
         (87, 86),
-    ),    _sample(
+    ),
+    _sample(
         "flutter-firebase-fullstack", "Areeba Nadeem", "LUMS", "Full Stack Developer",
         ["Flutter", "Dart", "Firebase", "Cloud Functions"], ["Flutter", "Dart", "Firebase", "Cloud Functions", "Push Notifications"],
         ["Shipping a whole mobile product alone", "Firestore data modelling", "Release automation"],
@@ -217,7 +219,8 @@ DEMO_SEARCH_CANDIDATES += [
         "A tutoring marketplace app built with Flutter and Firebase, with a published beta.",
         "Flutter and Firebase developer who ships a whole mobile product single-handedly.",
         (74, 83), anonymous=True,
-    ),    _sample(
+    ),
+    _sample(
         "mern-fullstack", "Hassan Javed", "COMSATS", "Full Stack Developer",
         ["MongoDB", "Express", "React", "Node.js"], ["MERN", "Express", "React", "JWT", "Postman"],
         ["Quick prototypes", "JWT session handling", "Postman collections"],

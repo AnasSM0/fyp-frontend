@@ -136,14 +136,21 @@ def main(argv: Sequence[str] | None = None, *, session_factory: Callable[[], Ses
     )
     args = parser.parse_args(argv)
 
-    # Only the host is ever printed: never the full URL, user, password or database.
-    host = make_url(get_settings().sqlalchemy_database_url).host
+    # Only host:port/database is ever printed: never the user, password or the full URL.
+    try:
+        url = make_url(get_settings().sqlalchemy_database_url)
+    except Exception as exc:
+        # Class name only: a parse error message can quote the URL.
+        print(f"Cannot read the database URL ({type(exc).__name__}). Nothing was deleted.", file=sys.stderr)
+        return 1
+    host = url.host
+    target = f"{host or '(none)'}:{url.port or '(default)'}/{url.database or '(none)'}"
     if host not in LOCAL_HOSTS and not args.yes_hosted:
         _refuse(
-            f"Refusing to wipe: database host is {host or '(none)'}, not 127.0.0.1 or localhost. "
+            f"Refusing to wipe: database is {target}, host is not 127.0.0.1 or localhost. "
             "Pass --yes-hosted only if you really mean this database."
         )
-    print(f"Database host: {host or '(none)'}")
+    print(f"Database: {target}")
 
     if session_factory is None:
         from app.db.session import SessionLocal

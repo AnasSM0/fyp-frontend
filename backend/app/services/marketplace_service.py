@@ -54,10 +54,13 @@ def ensure_discoverable_candidate(
     from app.services.booth_service import visible_to_viewer
 
     profile = db.get(CandidateProfile, candidate_id)
-    if profile is None or not profile.profile_visibility or not visible_to_viewer(viewer, profile.user):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Discoverable candidate not found")
     report = latest_published_report(db, candidate_id)
-    if report is None:
+    if (
+        profile is None
+        or not profile.profile_visibility
+        or not visible_to_viewer(viewer, profile.user, report)
+        or report is None
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Discoverable candidate not found")
     return profile, report
 

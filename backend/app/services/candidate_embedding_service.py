@@ -204,7 +204,7 @@ def rebuild_candidate_embedding_for_recruiter(
     from app.services.booth_service import visible_to_viewer
 
     profile = db.get(CandidateProfile, candidate_id)
-    if profile is None or not visible_to_viewer(recruiter, profile.user):
+    if profile is None or not visible_to_viewer(recruiter, profile.user, latest_published_report(db, profile)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate profile not found")
     report = discoverable_report_for_profile(db, profile)
     embedding, metadata = rebuild_candidate_embedding(db, profile, report=report)

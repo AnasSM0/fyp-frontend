@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.services.booth_service import is_own_booth_candidate, visible_to_viewer
 from app.services.candidate_embedding_service import scrub_candidate_name
 from app.services.notification_service import notify
@@ -77,7 +78,11 @@ def discoverable_profiles_with_reports(
             or_(User.is_booth_guest.is_(False), User.booth_visit_id == viewer.booth_visit_id)
         )
     profiles = db.scalars(query.order_by(desc(CandidateProfile.updated_at))).all()
-    return [(profile, reports[profile.id]) for profile in profiles if profile.id in reports]
+    pairs = [(profile, reports[profile.id]) for profile in profiles if profile.id in reports]
+    if viewer is not None and viewer.is_booth_guest:
+        # Real (non-sample, non-guest) signups stay out of a guest recruiter's pool.
+        pairs = [(profile, report) for profile, report in pairs if visible_to_viewer(viewer, profile.user, report)]
+    return pairs
 
 
 def recruiter_shortlisted_ids(db: Session, recruiter: User) -> set[str]:
@@ -249,13 +254,32 @@ def match_explanation(
 BOOTH_BELOW_MINIMUM_NOTE = "Below 60: shown for the booth tour"
 
 
+def _is_own_card(recruiter: User, profile: CandidateProfile) -> bool:
+    """Only a booth-guest recruiter can have an own card; real recruiters never load profile.user here."""
+    return bool(recruiter.is_booth_guest and is_own_booth_candidate(recruiter, profile.user))
+
+
 def booth_note(profile: CandidateProfile, report: EvaluationReport) -> str | None:
     from app.services.evaluation_service import PUBLISH_MIN_VERIFIED_SCORE
 
+    if not get_settings().booth_mode:
+        return None
     user = profile.user
     if user is not None and user.is_booth_guest and (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
         return BOOTH_BELOW_MINIMUM_NOTE
     return None
+
+
+def _report_provider(report: EvaluationReport) -> tuple[str | None, dict]:
+    """The provider name that graded the report (metadata first, then the top-level key) and its metadata."""
+    report_json = getattr(report, "report_json", None)
+    if not isinstance(report_json, dict):
+        return None, {}
+    metadata = report_json.get("provider_metadata")
+    if not isinstance(metadata, dict):
+        metadata = {}
+    provider = metadata.get("actual_provider") or metadata.get("provider") or report_json.get("provider")
+    return (str(provider) if provider else None), metadata
 
 
 def report_graded_offline(report: EvaluationReport) -> bool:
@@ -264,16 +288,8 @@ def report_graded_offline(report: EvaluationReport) -> bool:
     Keyed on the provider name, never on warning text. Reports with no provider
     information (old reports) are not marked offline.
     """
-    report_json = getattr(report, "report_json", None)
-    if not isinstance(report_json, dict):
-        return False
-    metadata = report_json.get("provider_metadata")
-    provider = None
-    if isinstance(metadata, dict):
-        provider = metadata.get("actual_provider") or metadata.get("provider")
-    if not provider:
-        provider = report_json.get("provider")
-    return str(provider or "").lower() == "stub"
+    provider, _ = _report_provider(report)
+    return (provider or "").lower() == "stub"
 
 
 def report_is_sample(report: EvaluationReport) -> bool:
@@ -285,14 +301,9 @@ def report_is_sample(report: EvaluationReport) -> bool:
 def report_provider_summary(report: EvaluationReport) -> RecruiterProviderSummary | None:
     """Which provider graded the report. Raw warnings can embed exception text (URLs,
     response bodies), so only a server-derived reason code leaves this function."""
-    report_json = getattr(report, "report_json", None)
-    metadata = report_json.get("provider_metadata") if isinstance(report_json, dict) else None
-    if not isinstance(metadata, dict):
-        return None
-    provider = metadata.get("actual_provider") or metadata.get("provider")
+    provider, metadata = _report_provider(report)
     if not provider:
         return None
-    provider = str(provider)
     offline_reason = None
     if provider.lower() == "stub":
         warnings = [str(warning) for warning in metadata.get("warnings") or []]
@@ -343,7 +354,7 @@ def candidate_item(
         invite_status=invite.status if invite else None,
         latest_report_id=report.id,
         booth_note=booth_note(profile, report),
-        is_you=is_own_booth_candidate(recruiter, profile.user),
+        is_you=_is_own_card(recruiter, profile),
         graded_offline=report_graded_offline(report),
         is_sample=report_is_sample(report),
     )
@@ -432,7 +443,7 @@ def search_recruiter_candidates(
                     row = (profile, report, round(semantic_percent, 2), matched, semantic_percent)
             elif not ((q or skill_list or role) and keyword <= 0):
                 row = (profile, report, keyword, matched, None)
-        if is_own_booth_candidate(recruiter, profile.user):
+        if _is_own_card(recruiter, profile):
             # A guest recruiter's own card is always shown, whatever they searched for.
             own_row = row or (profile, report, keyword, matched, semantic_percent)
         elif row is not None:
@@ -484,7 +495,7 @@ def get_discoverable_profile_or_404(
         profile is None
         or report is None
         or not profile.profile_visibility
-        or not visible_to_viewer(viewer, profile.user)
+        or not visible_to_viewer(viewer, profile.user, report)
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Published candidate not found")
     return profile, report
@@ -517,7 +528,7 @@ def report_integrity_penalty(report: EvaluationReport) -> float:
 def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateProfileResponse:
     revealed_ids = bid_candidate_ids(db, recruiter.id)
     profile, report = get_discoverable_profile_or_404(db, candidate_id, recruiter)
-    shortlisted =candidate_id in recruiter_shortlisted_ids(db, recruiter)
+    shortlisted = candidate_id in recruiter_shortlisted_ids(db, recruiter)
     active_invite = recruiter_active_invites(db, recruiter).get(candidate_id)
     report_json = report.report_json or {}
     latest_report = RecruiterReportPreview(
@@ -600,7 +611,7 @@ def dashboard_summary(db: Session, recruiter: User) -> RecruiterDashboardSummary
 
 def shortlist_candidate(db: Session, recruiter: User, candidate_id: str) -> RecruiterCandidateSearchItem:
     profile, report = get_discoverable_profile_or_404(db, candidate_id, recruiter)
-    existing =db.scalar(
+    existing = db.scalar(
         select(SavedCandidate).where(SavedCandidate.recruiter_id == recruiter.id, SavedCandidate.candidate_id == candidate_id)
     )
     if existing is None:
@@ -669,7 +680,7 @@ def list_shortlisted_candidates(db: Session, recruiter: User) -> RecruiterCandid
             profile is None
             or report is None
             or not profile.profile_visibility
-            or not visible_to_viewer(recruiter, profile.user)
+            or not visible_to_viewer(recruiter, profile.user, report)
         ):
             continue
         score, matched = keyword_score(profile, report, q=None, skills=[], role=None)

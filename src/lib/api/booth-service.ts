@@ -1,4 +1,4 @@
-﻿import { apiGet, apiPost } from "./client";
+import { apiGet, apiPost } from "./client";
 import { AuthTokenResponse } from "./types";
 
 export type BoothTargetRole = "frontend" | "backend" | "full_stack" | "ai_ml" | "database";

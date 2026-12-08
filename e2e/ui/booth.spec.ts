@@ -248,7 +248,7 @@ test("recruiter switch waits for publish", async ({ page }) => {
 
   await mockReport(page, false);
   await page.goto("/dashboard/student/results");
-  const preparing = page.getByRole("button", { name: "Preparing your profileâ€¦" });
+  const preparing = page.getByRole("button", { name: "Preparing your profile…" });
   await expect(preparing).toBeVisible({ timeout: 60_000 });
   await expect(preparing).toBeDisabled();
   expect(guestBodies).toHaveLength(0);
@@ -284,7 +284,7 @@ test("quick visit offers a manual publish when auto-publish never shows", async 
   await seedVisit(page, { path: "quick", target_role: "frontend" });
   await mockReport(page, false);
   await page.goto("/dashboard/student/results");
-  await expect(page.getByRole("button", { name: "Preparing your profileâ€¦" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Preparing your profile…" })).toBeVisible({ timeout: 60_000 });
   await page.clock.runFor(65 * 1000);
   await expect(page.getByRole("button", { name: "Publish anonymously and see it as a recruiter" })).toBeEnabled();
 });
@@ -680,8 +680,8 @@ function boardEntry(rank: number, name: string, score: number, offline = false) 
   };
 }
 
-function boardBody(entries: unknown[], visitors = 3) {
-  return { visitors_today: visitors, finished_today: entries.length, last_finished_at: null, entries };
+function boardBody(entries: unknown[], visitors = 3, lastFinished: string | null = "2026-12-08T09:32:00Z") {
+  return { visitors_today: visitors, finished_today: entries.length, last_finished_at: lastFinished, entries };
 }
 
 test("board refreshes", async ({ page }) => {
@@ -703,6 +703,7 @@ test("board refreshes", async ({ page }) => {
   await expect(page.getByText("3 visitors today")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Candidate #AAAAAA")).toBeVisible();
   await expect(page.getByText("offline grading")).toHaveCount(1);
+  await expect(page.getByText(/^Last finished: \d{2}:\d{2}$/)).toBeVisible();
   await expect(page.getByText("Candidate #BBBBBB")).toHaveCount(0);
   await page.clock.runFor(10_500);
   await expect(page.getByText("Candidate #BBBBBB")).toBeVisible();
@@ -729,4 +730,18 @@ test("board keeps the last data when a refresh fails", async ({ page }) => {
   await expect.poll(() => calls).toBeGreaterThanOrEqual(2);
   await expect(page.getByText("Candidate #AAAAAA")).toBeVisible();
   await expect(page.getByText("3 visitors today")).toBeVisible();
+});
+
+test("board shows a singular visitor and hides last finished when nobody has finished", async ({ page }) => {
+  await page.route("**/booth/board", (route) => {
+    if (route.request().resourceType() === "document") return route.fallback();
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(boardBody([], 1, null)),
+    });
+  });
+  await page.goto("/booth/board");
+  await expect(page.getByText("1 visitor today")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Last finished/)).toHaveCount(0);
 });

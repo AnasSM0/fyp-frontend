@@ -628,3 +628,96 @@ def test_sample_label_does_not_depend_on_booth_mode(client, db_session):
     seed_search_demo_data(db_session)
     items = client.get(SEARCH, headers=real_recruiter_headers(client), params={"page_size": 50}).json()["items"]
     assert len(items) == 30 and all(item["is_sample"] is True for item in items)
+
+
+# ---------------------------------------------------------------------------------------
+# Big-screen board (Task 12)
+# ---------------------------------------------------------------------------------------
+
+BOARD = "/booth/board"
+
+
+def _bid(db_session, profile, recruiter):
+    from app.models.marketplace import Invite
+
+    db_session.add(
+        Invite(
+            candidate_id=profile.id,
+            recruiter_id=recruiter.id,
+            role_title="Frontend Developer",
+            normalized_role_title="frontend developer",
+            message="Hi",
+            opportunity_type="full_time",
+        )
+    )
+    db_session.commit()
+
+
+def test_board_lists_todays_published_guests_only(client, db_session, booth_on):
+    from datetime import datetime, timedelta, timezone
+
+    from app.services.search_demo_seed import seed_search_demo_data
+
+    seed_search_demo_data(db_session)  # samples: published, but never on the board
+    today = published_guest_candidate(client, db_session, VISIT, score=55, name="Alpha")
+    old = published_guest_candidate(client, db_session, VISIT_B, score=70, name="Bravo")
+    db_session.get(User, old.user_id).created_at = datetime.now(timezone.utc) - timedelta(days=1, hours=1)
+    db_session.commit()
+    # An unpublished guest counts as a visitor, not as a finisher.
+    response = client.post("/booth/guest", json=quick(visit_id="visit-unpub0001", first_name="Cleo"))
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    profile = db_session.scalar(select(CandidateProfile).where(CandidateProfile.user_id == response.json()["user"]["id"]))
+    session_id = client.post("/assessments/sessions", json={}, headers=headers).json()["session"]["id"]
+    make_report(db_session, profile.id, session_id, 80)
+    # A booth guest whose report carries the sample tag is excluded as well.
+    tagged = published_guest_candidate(client, db_session, "visit-sample0001", score=90, name="Dana")
+    tagged_report = db_session.scalar(select(EvaluationReport).where(EvaluationReport.candidate_id == tagged.id))
+    tagged_report.report_json = {**tagged_report.report_json, "sample": True}
+    db_session.commit()
+
+    body = client.get(BOARD).json()
+    assert [entry["rank"] for entry in body["entries"]] == [1]
+    today_report = db_session.scalar(select(EvaluationReport).where(EvaluationReport.candidate_id == today.id))
+    assert body["entries"][0]["verified_score"] == round(today_report.verified_score, 2)
+    assert body["entries"][0]["display_name"].startswith("Candidate #")
+    assert body["visitors_today"] == 3  # Alpha, Cleo, Dana; Bravo was created yesterday
+    assert body["finished_today"] == 1
+    assert body["last_finished_at"] is not None
+    assert set(body["entries"][0]) == {
+        "rank", "display_name", "role_label", "verified_score", "integrity_risk", "graded_offline"
+    }
+    assert body["entries"][0]["graded_offline"] is True
+    assert body["entries"][0]["role_label"] == "Frontend"
+    assert body["entries"][0]["integrity_risk"] == "clean"
+    assert today.id not in str(body)
+
+
+def test_board_ranks_by_score_and_has_a_cap_of_twenty(client, db_session, booth_on):
+    from app.services import booth_service
+
+    for index, score in enumerate([60, 90, 75]):
+        published_guest_candidate(client, db_session, f"visit-rank000{index}", score=score, name=f"N{index}")
+    scores = [entry["verified_score"] for entry in client.get(BOARD).json()["entries"]]
+    assert scores == sorted(scores, reverse=True) and len(scores) == 3
+    assert booth_service.BOARD_LIMIT == 20
+
+
+def test_board_shows_name_after_bid(client, db_session, booth_on):
+    profile = published_guest_candidate(client, db_session, VISIT, score=55, name="Sana")
+    assert client.get(BOARD).json()["entries"][0]["display_name"].startswith("Candidate #")
+    client.post("/booth/guest", json={"role": "recruiter", "visit_id": VISIT_B})
+    _bid(db_session, profile, db_session.scalar(select(User).where(User.role == "recruiter")))
+    body = client.get(BOARD).json()
+    assert body["entries"][0]["display_name"] == "Sana"
+    assert "@" not in str(body) and VISIT not in str(body)
+
+
+def test_board_keeps_alias_when_visitor_gave_no_name(client, db_session, booth_on):
+    profile = published_guest_candidate(client, db_session, VISIT, score=55, name=" ")
+    client.post("/booth/guest", json={"role": "recruiter", "visit_id": VISIT_B})
+    _bid(db_session, profile, db_session.scalar(select(User).where(User.role == "recruiter")))
+    assert client.get(BOARD).json()["entries"][0]["display_name"].startswith("Candidate #")
+
+
+def test_board_404_when_off(client):
+    assert client.get(BOARD).status_code == 404

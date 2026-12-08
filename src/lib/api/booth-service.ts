@@ -14,10 +14,23 @@ export interface BoothGuestRequest {
   first_name?: string;
 }
 
-// The board endpoint is built in a later backend task; kept loose until then.
-export interface BoothBoardResponse {
-  [key: string]: unknown;
+// Mirrors backend BoothBoardEntry / BoothBoardResponse (app/schemas/booth.py).
+export interface BoothBoardEntry {
+  rank: number;
+  display_name: string;
+  role_label: string;
+  verified_score: number;
+  integrity_risk: string;
+  graded_offline: boolean;
 }
+
+export interface BoothBoardResponse {
+  visitors_today: number;
+  finished_today: number;
+  last_finished_at: string | null;
+  entries: BoothBoardEntry[];
+}
+
 // Mirrors backend BoothUsageResponse (app/schemas/booth.py).
 export interface BoothUsageResponse {
   date: string;

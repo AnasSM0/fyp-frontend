@@ -1,7 +1,9 @@
 import logging
 import secrets
 
-from sqlalchemy import select
+from datetime import timezone
+
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,7 +13,7 @@ from app.models.assessment import AssessmentSession
 from app.models.evaluation import EvaluationReport
 from app.models.profile import CandidateProfile, CompanyProfile
 from app.models.user import User
-from app.schemas.booth import BoothGuestRequest
+from app.schemas.booth import BoothBoardEntry, BoothBoardResponse, BoothGuestRequest
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +159,88 @@ def auto_publish_booth_report(db: Session, session: AssessmentSession, report: E
             getattr(report, "id", None),
             exc,
         )
+
+
+BOARD_LIMIT = 20
+
+
+def booth_board(db: Session) -> BoothBoardResponse:
+    """Today's booth-guest candidates with a published report, ranked like the leaderboard.
+
+    Public-screen safe: only a display name, role label, score, risk band and the
+    offline marker leave this function. Seeded samples never appear.
+    """
+    # Imported here: these services import booth_service at module level.
+    from app.services.ai_usage_service import local_midnight_utc
+    from app.services.assessment_service import normalize_profile_role
+    from app.services.candidate_search_service import integrity_risk
+    from app.services.identity_service import anonymous_label, bid_on_candidate_ids
+    from app.services.leaderboard_service import DOMAINS, report_sort_key
+    from app.services.recruiter_marketplace_service import report_graded_offline, report_is_sample
+
+    midnight = local_midnight_utc()
+    visitors_today = int(
+        db.scalar(
+            select(func.count(User.id)).where(
+                User.is_booth_guest.is_(True), User.role == "candidate", User.created_at >= midnight
+            )
+        )
+        or 0
+    )
+    profiles = db.scalars(
+        select(CandidateProfile)
+        .join(User, CandidateProfile.user_id == User.id)
+        .where(
+            User.is_booth_guest.is_(True),
+            User.role == "candidate",
+            User.created_at >= midnight,
+            CandidateProfile.profile_visibility.is_(True),
+        )
+    ).all()
+    by_id = {profile.id: profile for profile in profiles}
+    reports: dict[str, EvaluationReport] = {}
+    if by_id:
+        rows = db.scalars(
+            select(EvaluationReport)
+            .where(EvaluationReport.published.is_(True), EvaluationReport.candidate_id.in_(list(by_id)))
+            .order_by(desc(EvaluationReport.updated_at), desc(EvaluationReport.created_at))
+        ).all()
+        for report in rows:
+            if not report_is_sample(report):
+                reports.setdefault(report.candidate_id, report)
+    ranked = sorted(reports.values(), key=report_sort_key)
+    shown = ranked[:BOARD_LIMIT]
+    revealed = bid_on_candidate_ids(db, [report.candidate_id for report in shown])
+    entries = []
+    for position, report in enumerate(shown, start=1):
+        profile = by_id[report.candidate_id]
+        name = (profile.full_name or "").strip()
+        # Alias until a bid exists; a visitor who gave no first name keeps the alias.
+        if profile.id in revealed and name and name != DEFAULT_VISITOR_NAME:
+            shown_name = name
+        else:
+            shown_name = anonymous_label(profile)
+        role_key = normalize_profile_role(profile)
+        entries.append(
+            BoothBoardEntry(
+                rank=position,
+                display_name=shown_name,
+                role_label=DOMAINS.get(role_key, role_key),
+                verified_score=round(report.verified_score or 0, 2),
+                integrity_risk=integrity_risk(report),
+                graded_offline=report_graded_offline(report),
+            )
+        )
+    finished_at = [report.updated_at for report in reports.values() if report.updated_at is not None]
+    last = max(finished_at) if finished_at else None
+    if last is not None and last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)  # SQLite returns naive UTC
+    return BoothBoardResponse(
+        visitors_today=visitors_today,
+        finished_today=len(reports),
+        last_finished_at=last,
+        entries=entries,
+    )
 
 
 def is_own_booth_candidate(viewer: User | None, candidate_user: User | None) -> bool:

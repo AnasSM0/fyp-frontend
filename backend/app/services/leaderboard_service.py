@@ -44,10 +44,13 @@ DOMAINS: dict[str, str] = {
 }
 
 
-def _sort_key(entry: tuple[CandidateProfile, EvaluationReport, str]):
-    _, report, _ = entry
+def report_sort_key(report: EvaluationReport):
     created = report.created_at.timestamp() if report.created_at else 0
     return (-round(report.verified_score or 0, 2), -round(report.ai_test_score or 0, 2), created, report.id)
+
+
+def _sort_key(entry: tuple[CandidateProfile, EvaluationReport, str]):
+    return report_sort_key(entry[1])
 
 
 def ranked_entries(

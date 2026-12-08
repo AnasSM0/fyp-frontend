@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -28,6 +29,24 @@ class BoothGuestRequest(BaseModel):
             if self.gpa < 0 or self.gpa > self.gpa_scale:
                 raise ValueError("gpa must be between 0 and gpa_scale")
         return self
+
+
+class BoothBoardEntry(BaseModel):
+    """One row of the public big-screen board. Deliberately free of ids and contact details."""
+
+    rank: int
+    display_name: str
+    role_label: str
+    verified_score: float
+    integrity_risk: str
+    graded_offline: bool
+
+
+class BoothBoardResponse(BaseModel):
+    visitors_today: int
+    finished_today: int
+    last_finished_at: datetime | None = None
+    entries: list[BoothBoardEntry]
 
 
 class BoothUsageResponse(BaseModel):

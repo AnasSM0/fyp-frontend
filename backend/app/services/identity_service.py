@@ -28,6 +28,13 @@ def bid_candidate_ids(db: Session, recruiter_id: str | None) -> set[str]:
     return set(db.scalars(select(Invite.candidate_id).where(Invite.recruiter_id == recruiter_id)).all())
 
 
+def bid_on_candidate_ids(db: Session, candidate_ids: list[str]) -> set[str]:
+    """Which of these candidates have had a bid from any recruiter."""
+    if not candidate_ids:
+        return set()
+    return set(db.scalars(select(Invite.candidate_id).where(Invite.candidate_id.in_(candidate_ids))).all())
+
+
 def identity_visible(profile: CandidateProfile, revealed_ids: set[str]) -> bool:
     return not getattr(profile, "anonymous_until_bid", False) or profile.id in revealed_ids
 

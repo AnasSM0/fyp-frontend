@@ -17,3 +17,9 @@ test("booth pages are hidden when booth mode is off", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Get interviewed by AI. Then hire yourself." })).toHaveCount(0);
 });
+
+test("booth board is hidden when booth mode is off", async ({ page }) => {
+  const response = await page.goto("/booth/board");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText("visitors today")).toHaveCount(0);
+});

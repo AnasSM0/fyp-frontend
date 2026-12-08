@@ -21,9 +21,16 @@
 
 .PARAMETER CodeRunner
   "docker" (default) or "off". Sets CODE_RUNNER_BACKEND.
+
+.PARAMETER OfflineAI
+  No DeepSeek at all: grades with the labelled offline stub and picks follow-up
+  questions with the built-in heuristic. Use it when the internet is down or for
+  rehearsals that must not spend the AI budget. Without it, every written answer
+  waits several seconds for an unreachable DeepSeek before moving on.
 #>
 param(
     [switch]$SkipBuild,
+    [switch]$OfflineAI,
     [ValidateSet('docker', 'off')]
     [string]$CodeRunner = 'docker'
 )
@@ -46,7 +53,7 @@ $VolumeName    = 'hirdup-booth-data'
 $BoothEnvNames = @(
     'BOOTH_MODE', 'DATABASE_URL', 'CODE_RUNNER_BACKEND', 'EMBEDDING_PROVIDER',
     'RAG_EMBEDDING_PROVIDER', 'FOLLOW_UP_MODE', 'ENABLE_DEMO_LOGIN', 'CORS_ORIGINS',
-    'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'NEXT_PUBLIC_BOOTH_MODE',
+    'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'DEFAULT_AI_PROVIDER', 'NEXT_PUBLIC_BOOTH_MODE',
     'NEXT_PUBLIC_DEMO_FALLBACK', 'NEXT_PUBLIC_API_BASE_URL'
 )
 $SavedEnv = @{}
@@ -136,6 +143,12 @@ $env:CORS_ORIGINS            = 'http://localhost:3000,http://127.0.0.1:3000'
 # After one DeepSeek failure the app grades with the offline stub until this cooldown ends.
 # The default (300 s) would stub-grade several visitors in a row; 30 s recovers quickly.
 $env:REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS = '30'
+if ($OfflineAI) {
+    # Every call goes to the labelled offline stub; follow-ups never wait on DeepSeek.
+    $env:DEFAULT_AI_PROVIDER = 'stub'
+    $env:FOLLOW_UP_MODE      = 'heuristic'
+    Write-Host "  -OfflineAI: no DeepSeek calls (offline stub grading, heuristic follow-ups)"
+}
 
 # -------------------------------------------------- DB safety check (ruling 2)
 # Print ONLY the parsed host, never the URL or any other setting.

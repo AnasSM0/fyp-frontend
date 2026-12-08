@@ -7,7 +7,7 @@
   Any other owner of those ports (for example Docker's port proxy) is skipped with
   a warning. It does NOT remove or stop any Docker container, so the booth database
   and its volume stay as they are. After stopping, it only LISTS leftover code-runner
-  containers (names starting with hirdup-runner) and prints a hint.
+  containers (label hirdup-runner; their names are random) and prints a hint.
 #>
 $ErrorActionPreference = 'Continue'
 
@@ -41,11 +41,15 @@ foreach ($port in 8000, 3000) {
 # Hint only. Nothing is removed here.
 docker info *> $null
 if ($LASTEXITCODE -eq 0) {
-    $left = docker ps -a --filter "name=hirdup-runner" --format '{{.Names}} ({{.Status}})'
-    if ($left) {
-        Write-Host "Code-runner containers still present (not removed):"
-        $left | ForEach-Object { Write-Host "  $_" }
-        Write-Host "They are safe to leave. Remove them yourself only if you want to."
+    # Runner containers get random names; the runner labels every one with hirdup-runner.
+    $left = @(docker ps -a --filter "label=hirdup-runner" --format '{{.Names}} {{.Image}} ({{.Status}})')
+    if ($left.Count -gt 0) {
+        Write-Host "Code-runner containers still present (not removed): $($left.Count)"
+        $left | Select-Object -First 10 | ForEach-Object { Write-Host "  $_" }
+        if ($left.Count -gt 10) { Write-Host "  ... and $($left.Count - 10) more" }
+        Write-Host "The warm-pool ones exit by themselves within 30 minutes; hirdup-sql-sandbox stays until stopped."
+        Write-Host "To stop them all now (they delete themselves when stopped):"
+        Write-Host "  docker ps -q --filter label=hirdup-runner | ForEach-Object { docker stop `$_ }"
     }
 }
 Write-Host "The database container hirdup-booth-postgres and its volume were left alone."

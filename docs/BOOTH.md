@@ -31,6 +31,7 @@ Useful options:
 
 - `-SkipBuild` reuses the last frontend build. Use it for a quick restart, but only if the last build was made by this script: the booth flag is baked in at build time. The script checks `/booth` and stops with a message if the build is not a booth build. Then run it again without `-SkipBuild`.
 - `-CodeRunner off` turns the code runner off (no Docker runner containers).
+- `-OfflineAI` makes no DeepSeek calls at all: answers are graded by the offline stub (labelled "Graded by the offline stub" for visitors and recruiters) and follow-up questions come from the built-in rules. Use it when there is no internet, and for rehearsals that must not spend the $10.
 
 The script stops with an error if port 8000 or 3000 is taken, if Docker is not running, if the database host is not local, or if the frontend does not come up. It never reads or prints `backend/.env`.
 
@@ -60,7 +61,7 @@ This leaves the database container and its data alone.
 - [ ] Open the current DeepSeek pricing page and check the prices.
 - [ ] Enter the prices in `backend/.env` as `BOOTH_PRICE_INPUT_PER_M` and `BOOTH_PRICE_OUTPUT_PER_M`. They only drive the cost estimate on `/booth/usage`.
 - [ ] Check the daily call cap `BOOTH_AI_DAILY_CALL_CAP` in `backend/.env`. When it is reached, the app falls back to the stub so visitors never see an error.
-- [ ] Remember: the cap resets every day, but the $10 is one total budget. Rehearsal days with booth mode on spend from the same $10. Check `/booth/usage` after each rehearsal, or lower `BOOTH_AI_DAILY_CALL_CAP` for rehearsals.
+- [ ] Remember: the cap resets every day, but the $10 is one total budget. Rehearsal days with booth mode on spend from the same $10. Check `/booth/usage` after each rehearsal, or rehearse with `start-booth.ps1 -OfflineAI` (spends nothing).
 - [ ] The cost shown on `/booth/usage` leaves out the small follow-up-question decision calls, so the real bill is a little higher than the estimate.
 
 ### Camera hand check
@@ -93,7 +94,7 @@ This leaves the database container and its data alone.
 - [ ] Every hour, open `http://127.0.0.1:8000/booth/usage`. It shows today's AI calls, tokens and estimated cost. Compare it to your budget.
 - [ ] If it nears the cap, you can raise `BOOTH_AI_DAILY_CALL_CAP` in `backend/.env` and restart (`stop-booth.ps1`, then `start-booth.ps1 -SkipBuild`).
 - [ ] If the screen looks stuck, press the reset button. Do not log in as a demo account.
-- [ ] If the internet drops, the app keeps working on the stub. Visitors see normal results.
+- [ ] If the internet drops, the app keeps working on the stub and visitors see normal results, but every written answer waits several seconds while the app tries DeepSeek. If it is down for more than a few minutes, restart offline: `stop-booth.ps1`, then `start-booth.ps1 -SkipBuild -OfflineAI`. When the internet is back, restart the same way without `-OfflineAI`.
 
 ## After the event
 
@@ -117,4 +118,4 @@ What the wipe leaves behind:
 
 - Both servers listen on `127.0.0.1` only. The board and usage pages have no login, so other devices on the venue network cannot reach them. Do not change that.
 - Logs for the backend and frontend are in `%TEMP%\hirdup-booth`.
-- Killing the backend hard can leave code-runner containers named `hirdup-runner*`. `stop-booth.ps1` lists them but does not remove them.
+- Stopping the backend leaves its code-runner containers behind (random names, label `hirdup-runner`). `stop-booth.ps1` lists them and prints the command to stop them, but does not stop them itself. The warm-pool ones exit on their own within 30 minutes; `hirdup-sql-sandbox` stays until stopped. They use almost no memory.

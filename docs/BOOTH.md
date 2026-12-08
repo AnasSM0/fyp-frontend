@@ -29,10 +29,12 @@ It does these steps and prints each one:
 
 Useful options:
 
-- `-SkipBuild` reuses the last frontend build. Use it for a quick restart.
+- `-SkipBuild` reuses the last frontend build. Use it for a quick restart, but only if the last build was made by this script: the booth flag is baked in at build time. The script checks `/booth` and stops with a message if the build is not a booth build. Then run it again without `-SkipBuild`.
 - `-CodeRunner off` turns the code runner off (no Docker runner containers).
 
-The script stops with an error if port 8000 or 3000 is taken, if Docker is not running, or if the database host is not local. It never reads or prints `backend/.env`.
+The script stops with an error if port 8000 or 3000 is taken, if Docker is not running, if the database host is not local, or if the frontend does not come up. It never reads or prints `backend/.env`.
+
+The script sets these environment variables for the servers it starts, including `REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS=30` (after one DeepSeek hiccup the app grades with the stub for only 30 seconds instead of 5 minutes). When the script ends it puts your window's previous values back, so a later `pytest` or `npm run build` in the same window is not in booth mode. (If you close the window with Ctrl+C at the wrong moment, open a fresh window.)
 
 Stop the backend and frontend:
 
@@ -58,6 +60,8 @@ This leaves the database container and its data alone.
 - [ ] Open the current DeepSeek pricing page and check the prices.
 - [ ] Enter the prices in `backend/.env` as `BOOTH_PRICE_INPUT_PER_M` and `BOOTH_PRICE_OUTPUT_PER_M`. They only drive the cost estimate on `/booth/usage`.
 - [ ] Check the daily call cap `BOOTH_AI_DAILY_CALL_CAP` in `backend/.env`. When it is reached, the app falls back to the stub so visitors never see an error.
+- [ ] Remember: the cap resets every day, but the $10 is one total budget. Rehearsal days with booth mode on spend from the same $10. Check `/booth/usage` after each rehearsal, or lower `BOOTH_AI_DAILY_CALL_CAP` for rehearsals.
+- [ ] The cost shown on `/booth/usage` leaves out the small follow-up-question decision calls, so the real bill is a little higher than the estimate.
 
 ### Camera hand check
 
@@ -69,7 +73,7 @@ This leaves the database container and its data alone.
 - [ ] Run `start-booth.ps1` from a cold start (Docker Desktop just opened).
 - [ ] Open `http://localhost:3000/booth` and `http://localhost:3000/booth/board`.
 - [ ] Act as visitor one. Pick a role, take the short assessment, see the results, then "Now see it as a recruiter".
-- [ ] Act as visitor two at the same time in a second window. Use different names.
+- [ ] Then act as visitor two, one after the other (reset first). Use different names. Keep the board open in a second window while you do this. Do not run two visitors at once in two windows of the same browser: they share one saved session, and opening `/booth` in the second window wipes the first visitor's visit. If you really need two at once, use a second browser profile or an InPrivate window.
 - [ ] Check both show up on the board with the right score.
 - [ ] Press the reset button. Check the next visitor starts clean, with no old answers or drafts.
 - [ ] Check `/booth/usage` shows the calls you just made.
@@ -93,19 +97,21 @@ This leaves the database container and its data alone.
 
 ## After the event
 
-Wipe the booth guests and everything they created:
+Wipe the booth guests and everything they created, from the repo root:
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m app.booth.wipe --dry-run
-.\.venv\Scripts\python.exe -m app.booth.wipe
+.\scripts\booth\wipe-booth.ps1 -DryRun
+.\scripts\booth\wipe-booth.ps1
 ```
 
-Run the dry run first. It prints the counts and deletes nothing. The wipe refuses a non-local database unless you pass `--yes-hosted`. Do not pass it for the booth laptop.
+The script points the wipe at the booth database itself (the same address `start-booth.ps1` uses), so it does not matter which window you run it in. The booth database container must be running (it is, until you stop Docker). Run the dry run first. It prints the counts and deletes nothing. Check the line `Database: 127.0.0.1:55434/hirdup_booth`: if it shows anything else, stop. The wipe refuses a non-local database. Never pass `--yes-hosted` for the booth laptop.
 
 Then run `stop-booth.ps1`.
 
-The wipe command is added in a later task. If `app.booth.wipe` is missing, that task is not done yet.
+What the wipe leaves behind:
+
+- AI usage rows that belong to no visitor session have no personal data in them and are not removed.
+- Visitors may have saved resumes on this laptop. Clear the laptop's Downloads folder of visitor resumes after the event.
 
 ## Notes
 

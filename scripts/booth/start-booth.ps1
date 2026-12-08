@@ -37,9 +37,23 @@ $VenvPython   = Join-Path $Backend '.venv\Scripts\python.exe'
 $LogDir       = Join-Path $env:TEMP 'hirdup-booth'
 $ContainerName = 'hirdup-booth-postgres'
 $VolumeName    = 'hirdup-booth-data'
-$DbPort        = 55434
-# Throwaway local credentials for the booth container only (bound to 127.0.0.1).
-$BoothDbUrl    = "postgresql+psycopg://hirdup:booth@127.0.0.1:$DbPort/hirdup_booth"
+# $DbPort and $BoothDbUrl: one definition shared with wipe-booth.ps1.
+. (Join-Path $PSScriptRoot 'booth-env.ps1')
+
+# Environment variables this script sets. Their previous values are put back when the
+# script ends (also on failure), so a later pytest or npm build in the same window is
+# not silently in booth mode. The servers started below keep the values they were given.
+$BoothEnvNames = @(
+    'BOOTH_MODE', 'DATABASE_URL', 'CODE_RUNNER_BACKEND', 'EMBEDDING_PROVIDER',
+    'RAG_EMBEDDING_PROVIDER', 'FOLLOW_UP_MODE', 'ENABLE_DEMO_LOGIN', 'CORS_ORIGINS',
+    'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'NEXT_PUBLIC_BOOTH_MODE',
+    'NEXT_PUBLIC_DEMO_FALLBACK', 'NEXT_PUBLIC_API_BASE_URL'
+)
+$SavedEnv = @{}
+foreach ($name in $BoothEnvNames) { $SavedEnv[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+function Restore-BoothEnv {
+    foreach ($name in $BoothEnvNames) { [Environment]::SetEnvironmentVariable($name, $SavedEnv[$name], 'Process') }
+}
 
 function Step($n, $text) { Write-Host ""; Write-Host "[$n/8] $text" -ForegroundColor Cyan }
 # PIDs of servers this run started, so a later failure can stop them again.
@@ -50,6 +64,7 @@ function Fail($text) {
         taskkill /PID $p /T /F *> $null
         Write-Host "  stopped process $p started by this run"
     }
+    Restore-BoothEnv
     exit 1
 }
 
@@ -58,6 +73,7 @@ function Test-PortListening([int]$Port) {
     return [bool]$c
 }
 
+try {
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 if (-not (Test-Path $VenvPython)) { Fail "Python venv not found at $VenvPython" }
 
@@ -117,6 +133,9 @@ $env:FOLLOW_UP_MODE          = 'auto'
 $env:ENABLE_DEMO_LOGIN       = 'false'
 # config.py reads CORS_ORIGINS as a comma-separated string.
 $env:CORS_ORIGINS            = 'http://localhost:3000,http://127.0.0.1:3000'
+# After one DeepSeek failure the app grades with the offline stub until this cooldown ends.
+# The default (300 s) would stub-grade several visitors in a row; 30 s recovers quickly.
+$env:REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS = '30'
 
 # -------------------------------------------------- DB safety check (ruling 2)
 # Print ONLY the parsed host, never the URL or any other setting.
@@ -133,8 +152,12 @@ try {
     $hostExit = $LASTEXITCODE
 } finally { Pop-Location }
 if ($hostExit -ne 0) {
-    # Only the error text of the snippet is shown; it never prints settings.
-    Write-Host ($hostOut | Out-String)
+    # Never echo the snippet's stderr: it can quote a value read from backend/.env.
+    # Only the exception class name (the start of the last line, e.g. "ValidationError:") is shown.
+    $lastLine = "$($hostOut | Select-Object -Last 1)"
+    $errClass = ''
+    if ($lastLine -match '^\s*([A-Za-z_][A-Za-z0-9_.]*)\s*:') { $errClass = $Matches[1] }
+    if ($errClass) { Write-Host "  host check error: $errClass" }
     Fail "host check could not run. Refusing to continue."
 }
 $dbHost = "$($hostOut | Select-Object -Last 1)".Trim()
@@ -193,7 +216,7 @@ if ($SkipBuild) {
 $webOut = Join-Path $LogDir 'frontend.out.log'
 $webErr = Join-Path $LogDir 'frontend.err.log'
 $webProc = Start-Process -FilePath 'node' `
-    -ArgumentList $nextBin, 'start', '-H', '127.0.0.1', '-p', '3000' `
+    -ArgumentList "`"$nextBin`"", 'start', '-H', '127.0.0.1', '-p', '3000' `
     -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $webOut -RedirectStandardError $webErr
 $script:Started += $webProc.Id
@@ -230,12 +253,27 @@ for ($i = 0; $i -lt 20; $i++) {
     if (Test-PortListening 3000) { $webUp = $true; break }
     Start-Sleep -Seconds 1
 }
-if ($webUp) { Write-Host "  frontend is listening on 3000" }
-else { Write-Host "  WARNING: frontend is not listening on 3000. See $webErr" -ForegroundColor Yellow }
+if (-not $webUp) { Fail "frontend is not listening on 3000. See $webErr" }
+Write-Host "  frontend is listening on 3000"
+
+# NEXT_PUBLIC_* values are baked in at build time: a reused non-booth .next build has no /booth page.
+$boothPage = $null
+try {
+    $boothPage = (Invoke-WebRequest -Uri 'http://127.0.0.1:3000/booth' -UseBasicParsing -TimeoutSec 30).StatusCode
+} catch {
+    if ($_.Exception.Response) { $boothPage = [int]$_.Exception.Response.StatusCode }
+}
+if ($boothPage -ne 200) {
+    Fail "http://127.0.0.1:3000/booth returned $boothPage, not 200. The .next build is probably not a booth build. Run again without -SkipBuild."
+}
+Write-Host "  /booth page: 200"
 
 # ------------------------------------------------------------------ 8. Done
 Step 8 "Ready"
 Write-Host "  Visitor screen: http://localhost:3000/booth"
 Write-Host "  Big-screen board: http://localhost:3000/booth/board"
 Write-Host "  Stop everything with scripts\booth\stop-booth.ps1"
+} finally {
+    Restore-BoothEnv
+}
 

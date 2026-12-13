@@ -91,6 +91,12 @@ export default function TalentSearchPage() {
     }
   };
 
+  // Changing a filter or the sort after a search re-runs it, so the list matches the controls.
+  useEffect(() => {
+    if (hasSearched) void handleSearch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort, activeFilters]);
+
   const toggleFilter = (filter: string) => {
     setActiveFilters((current) =>
       current.includes(filter) ? current.filter((item) => item !== filter) : [...current, filter]
@@ -216,7 +222,11 @@ export default function TalentSearchPage() {
               <div className="text-[13px] text-[var(--color-text-secondary)]">
                 {responseMeta?.matching_mode === "vector" ? "Semantic vector match (BERT embeddings + pgvector)" : "Keyword match results"}
               </div>
-              <h2 className="mt-1 text-title text-[var(--color-text-primary)]">{responseMeta?.total ?? results.length} verified candidates found</h2>
+              <h2 className="mt-1 text-title text-[var(--color-text-primary)]">
+                {responseMeta && responseMeta.total > results.length
+                  ? `Top ${results.length} of ${responseMeta.total} verified candidates`
+                  : `${results.length} verified candidates found`}
+              </h2>
             </div>
             <div className="hidden rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[12px] font-bold text-[var(--color-accent-ink)] sm:block">
               Backend-ranked

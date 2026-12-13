@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Activity, Bell, Eye, Search, TrendingUp } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -14,7 +15,17 @@ import { ActivityEvent } from "@/lib/api/types";
 import { activityEventToViewModel, CandidateActivityViewModel } from "@/lib/candidate-view-adapters";
 
 export default function StudentActivityPage() {
+  // useSearchParams needs a Suspense boundary in a statically rendered page.
+  return (
+    <Suspense fallback={null}>
+      <StudentActivityContent />
+    </Suspense>
+  );
+}
+
+function StudentActivityContent() {
   const { activityEvents } = useMarketplaceStore();
+  const searchQuery = (useSearchParams().get("query") ?? "").trim().toLowerCase();
   const [backendActivity, setBackendActivity] = useState<ActivityEvent[] | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "fallback" | "error">("loading");
   const [message, setMessage] = useState<string | null>(null);
@@ -24,6 +35,10 @@ export default function StudentActivityPage() {
     : loadState === "fallback"
       ? activityEvents
       : []; // never show sample events while loading or after a real error
+  // The header search box sends ?query=; filter by it.
+  const shownItems = searchQuery
+    ? activityItems.filter((item) => Object.values(item).join(" ").toLowerCase().includes(searchQuery))
+    : activityItems;
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +101,7 @@ export default function StudentActivityPage() {
             {message}
           </div>
         )}
-        {activityItems.map((event) => (
+        {shownItems.map((event) => (
           <article key={event.id} className="flex gap-4 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
               {event.type === "profile_view" ? <Eye className="h-5 w-5" /> : event.type === "semantic_match" ? <Search className="h-5 w-5" /> : event.type === "assessment_completed" ? <Activity className="h-5 w-5" /> : <TrendingUp className="h-5 w-5" />}
@@ -102,7 +117,7 @@ export default function StudentActivityPage() {
           </article>
         ))}
 
-        {activityItems.length === 0 && loadState !== "loading" && (
+        {shownItems.length === 0 && loadState !== "loading" && (
           <MarketplaceEmptyState
             icon={Activity}
             title="No marketplace activity yet"

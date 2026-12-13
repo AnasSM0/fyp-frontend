@@ -65,7 +65,7 @@ def timeout_seconds(timeout_ms: int) -> float:
 
 def provider_model_name(provider_name: str, settings) -> str:
     if provider_name == "deepseek":
-        return setting_value(settings, "deepseek_model", "deepseek-chat")
+        return setting_value(settings, "deepseek_model", "deepseek-flash")
     if provider_name == "openrouter":
         return setting_value(settings, "openrouter_model", "qwen/qwen3-next-80b-a3b-instruct:free")
     if provider_name == "gemini":
@@ -97,8 +97,8 @@ def build_real_provider(provider_name: str, *, timeout_ms: int | None = None) ->
                 DeepSeekProvider(
                     api_key=setting_value(settings, "deepseek_api_key", ""),
                     base_url=setting_value(settings, "deepseek_base_url", "https://api.deepseek.com"),
-                    model=setting_value(settings, "deepseek_model", "deepseek-chat"),
-                    reasoner_model=setting_value(settings, "deepseek_reasoner_model", "deepseek-reasoner"),
+                    model=setting_value(settings, "deepseek_model", "deepseek-flash"),
+                    reasoner_model=setting_value(settings, "deepseek_reasoner_model", "deepseek-v4-pro"),
                     **kwargs,
                 ),
                 None,

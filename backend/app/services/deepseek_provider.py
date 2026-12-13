@@ -55,8 +55,8 @@ class DeepSeekProvider:
         *,
         api_key: str,
         base_url: str = "https://api.deepseek.com",
-        model: str = "deepseek-chat",
-        reasoner_model: str = "deepseek-reasoner",
+        model: str = "deepseek-flash",
+        reasoner_model: str = "deepseek-v4-pro",
         timeout_seconds: float = 15,
     ):
         self.api_key = api_key
@@ -104,6 +104,9 @@ class DeepSeekProvider:
             "temperature": 0.15 if temperature is None else temperature,
             "top_p": 0.9,
             "max_tokens": max_tokens,
+            # Current DeepSeek models (deepseek-flash) think by default, which is slower and
+            # ignores temperature. Grading needs fast, low-temperature JSON.
+            "thinking": {"type": "disabled"},
         }
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",

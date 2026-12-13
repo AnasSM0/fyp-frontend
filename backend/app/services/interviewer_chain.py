@@ -130,6 +130,8 @@ class LangChainFollowUpDecider:
             temperature=0.2,
             timeout=timeout_seconds,
             max_retries=0,
+            # deepseek-flash thinks by default; a follow-up decision must be quick.
+            extra_body={"thinking": {"type": "disabled"}},
         )
         prompt = ChatPromptTemplate.from_messages([("system", SYSTEM_PROMPT), ("human", HUMAN_PROMPT)])
         self.chain = prompt | llm.with_structured_output(FollowUpDecision)
@@ -184,7 +186,7 @@ def decide_follow_up(decider: FollowUpDecider | None, context: FollowUpContext) 
             record_ai_usage(
                 purpose="follow_up_decision",
                 provider="deepseek",
-                model=str(getattr(decider, "model", "") or "deepseek-chat"),
+                model=str(getattr(decider, "model", "") or "deepseek-flash"),
                 success=success,
             )
 

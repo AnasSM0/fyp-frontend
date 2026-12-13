@@ -120,6 +120,15 @@ def test_deepseek_request_uses_openai_compatible_endpoint_and_headers(monkeypatc
     assert seen["content_type"] == "application/json"
     assert seen["body"]["model"] == "deepseek-chat"
     assert seen["body"]["temperature"] == 0  # batch grading is deterministic
+    # deepseek-flash thinks by default; grading must stay fast (15 s timeout).
+    assert seen["body"]["thinking"] == {"type": "disabled"}
+
+
+def test_default_model_is_current_deepseek_name():
+    from app.core.config import Settings
+
+    assert DeepSeekProvider(api_key="k").default_model == "deepseek-flash"
+    assert Settings.model_fields["deepseek_model"].default == "deepseek-flash"
 
 
 def test_deepseek_batch_records_one_audit_call(monkeypatch):

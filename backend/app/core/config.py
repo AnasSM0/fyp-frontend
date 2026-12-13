@@ -48,8 +48,8 @@ class Settings(BaseSettings):
     report_generation_lock_enabled: bool = True
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model: str = "deepseek-chat"
-    deepseek_reasoner_model: str = "deepseek-reasoner"
+    deepseek_model: str = "deepseek-flash"
+    deepseek_reasoner_model: str = "deepseek-v4-pro"
     deepseek_timeout_ms: int = 15000
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"

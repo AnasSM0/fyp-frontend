@@ -226,6 +226,8 @@ if ($SkipBuild) {
         if ($LASTEXITCODE -ne 0) { Fail "next build failed." }
     } finally { Pop-Location }
 }
+# Lets scripts\demo\start-demo.ps1 -SkipBuild refuse a booth build.
+if (-not $SkipBuild) { Set-Content -Path (Join-Path $Root '.next\hirdup-build-mode.txt') -Value 'booth' -Encoding ascii }
 $webOut = Join-Path $LogDir 'frontend.out.log'
 $webErr = Join-Path $LogDir 'frontend.err.log'
 $webProc = Start-Process -FilePath 'node' `

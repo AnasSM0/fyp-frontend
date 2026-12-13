@@ -26,12 +26,18 @@
   picks follow-up questions with the heuristic. Use if DeepSeek fails or the
   internet is down; say so to the audience.
 
+.PARAMETER ResetDb
+  Drop hirdup_demo first and start from fresh seeds. Use after a rehearsal, so the
+  demo candidate has no report and no bids on the day (a recruiter can bid on a
+  candidate only once). Only hirdup_demo is dropped; hirdup_booth is not touched.
+
 .PARAMETER CodeRunner
   "docker" (default) or "off". Sets CODE_RUNNER_BACKEND.
 #>
 param(
     [switch]$SkipBuild,
     [switch]$OfflineAI,
+    [switch]$ResetDb,
     [ValidateSet('docker', 'off')]
     [string]$CodeRunner = 'docker'
 )
@@ -54,7 +60,7 @@ $BuildMarker   = Join-Path $Root '.next\hirdup-build-mode.txt'
 $DemoEnvNames = @(
     'BOOTH_MODE', 'DATABASE_URL', 'CODE_RUNNER_BACKEND', 'EMBEDDING_PROVIDER',
     'RAG_EMBEDDING_PROVIDER', 'FOLLOW_UP_MODE', 'ENABLE_DEMO_LOGIN', 'CORS_ORIGINS',
-    'DEFAULT_AI_PROVIDER', 'DEEPSEEK_MODEL', 'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS',
+    'DEFAULT_AI_PROVIDER', 'DEEPSEEK_MODEL', 'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'ALLOW_STUB_EVALUATION',
     'NEXT_PUBLIC_BOOTH_MODE', 'NEXT_PUBLIC_DEMO_FALLBACK', 'NEXT_PUBLIC_API_BASE_URL'
 )
 $SavedEnv = @{}
@@ -118,6 +124,11 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 if (-not $ready) { Fail "Postgres did not become ready in 60 s." }
 
+if ($ResetDb) {
+    docker exec $ContainerName psql -U hirdup -d hirdup_booth -c "DROP DATABASE IF EXISTS $DemoDb WITH (FORCE)" | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail "Could not drop database $DemoDb." }
+    Write-Host "  -ResetDb: dropped database $DemoDb (rehearsal data removed)" -ForegroundColor Yellow
+}
 $hasDb = docker exec $ContainerName psql -U hirdup -d hirdup_booth -tAc "SELECT 1 FROM pg_database WHERE datname='$DemoDb'"
 if ("$hasDb".Trim() -ne '1') {
     docker exec $ContainerName psql -U hirdup -d hirdup_booth -c "CREATE DATABASE $DemoDb" | Out-Null
@@ -140,9 +151,13 @@ $env:REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS = '30'
 if ($OfflineAI) {
     $env:DEFAULT_AI_PROVIDER = 'stub'
     $env:FOLLOW_UP_MODE      = 'heuristic'
+    # Outside booth mode the backend refuses stub reports unless this is set.
+    $env:ALLOW_STUB_EVALUATION = 'true'
     Write-Host "  -OfflineAI: no DeepSeek calls (offline stub grading, heuristic follow-ups)" -ForegroundColor Yellow
 } else {
     $env:DEFAULT_AI_PROVIDER = 'deepseek'
+    # Live mode never passes off a stub report as real AI grading.
+    $env:ALLOW_STUB_EVALUATION = 'false'
     Write-Host "  live AI: DeepSeek ($($env:DEEPSEEK_MODEL)); key comes from backend/.env"
 }
 

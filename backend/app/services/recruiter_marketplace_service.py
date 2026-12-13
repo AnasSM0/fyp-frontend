@@ -537,9 +537,13 @@ def get_recruiter_candidate_profile(db: Session, recruiter: User, candidate_id: 
         overall_score=round(report.verified_score, 2),
         role_fit=role_fit_text(report),
         summary=display_text(report.recruiter_summary, profile, revealed_ids),
-        strengths=report_strengths(report),
-        growth_areas=report_growth_areas(report),
-        question_feedback_preview=question_feedback_preview(report),
+        # AI-written text can name the candidate; scrub it while they are anonymous.
+        strengths=[display_text(item, profile, revealed_ids) for item in report_strengths(report)],
+        growth_areas=[display_text(item, profile, revealed_ids) for item in report_growth_areas(report)],
+        question_feedback_preview=[
+            {**item, "feedback": display_text(item.get("feedback"), profile, revealed_ids)}
+            for item in question_feedback_preview(report)
+        ],
         verified_skills=report_json.get("verified_skills") or [],
         integrity_evidence=report_json.get("integrity_evidence") or [],
         integrity_flags=browser_integrity_flags(report_json),

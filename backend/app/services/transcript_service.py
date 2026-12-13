@@ -15,7 +15,7 @@ from app.models.assessment import AssessmentAnswer, AssessmentQuestion
 from app.models.user import User
 from app.schemas.transcript import CandidateTranscriptResponse, TranscriptItem
 from app.services.communication_analysis_service import analyze_answer, summarize
-from app.services.identity_service import bid_candidate_ids, display_name
+from app.services.identity_service import bid_candidate_ids, display_name, display_text
 from app.services.recruiter_marketplace_service import get_discoverable_profile_or_404
 
 
@@ -57,7 +57,7 @@ def candidate_transcript(db: Session, recruiter: User, candidate_id: str) -> Can
                 question_text=question.question_text,
                 question_type=question.question_type,
                 category=question.category,
-                answer_text=answer.answer_text if answer else None,
+                answer_text=display_text(answer.answer_text, profile, revealed) if answer else None,
                 code_text=answer.code_text if answer else None,
                 duration_seconds=answer.duration_seconds if answer else None,
                 verified_run_result=run_result,
@@ -67,9 +67,9 @@ def candidate_transcript(db: Session, recruiter: User, candidate_id: str) -> Can
                 tests_total=score_row.get("tests_total"),
                 ai_part=score_row.get("ai_part"),
                 combined=score_row.get("combined"),
-                feedback=score_row.get("feedback_summary") or score_row.get("improvement_advice"),
-                evidence_found=list(score_row.get("evidence_found") or []),
-                missing_concepts=list(score_row.get("missing_concepts") or []),
+                feedback=display_text(score_row.get("feedback_summary") or score_row.get("improvement_advice") or score_row.get("feedback"), profile, revealed),
+                evidence_found=[display_text(str(item), profile, revealed) for item in score_row.get("evidence_found") or []],
+                missing_concepts=[display_text(str(item), profile, revealed) for item in score_row.get("missing_concepts") or []],
                 ai_communication_score=evaluation.get("communication_clarity"),
                 communication_analysis=analysis,
             )

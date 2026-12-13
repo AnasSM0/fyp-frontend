@@ -140,6 +140,44 @@ def test_anonymous_profile_revealed_only_to_bidding_recruiter(client: TestClient
     assert search(recruiter_b, "Zara Hidden") == []
 
 
+def test_anonymous_name_scrubbed_from_ai_text_and_transcript(client: TestClient, db_session: Session) -> None:
+    from app.models.assessment import AssessmentAnswer, AssessmentQuestion, QuestionBank
+
+    _, profile = _candidate(client, db_session, "anon-text@example.com", full_name="Zara Hidden", anonymous_until_bid=True)
+    recruiter = _recruiter(client, "anon-text-r@example.com")
+    report = db_session.query(EvaluationReport).filter_by(candidate_id=profile["id"]).one()
+    db_session.add(QuestionBank(
+        id="anon-text-q", role="frontend", category="frontend", difficulty="intermediate",
+        question_type="text", question_text="Explain hooks.",
+    ))
+    question = AssessmentQuestion(
+        session_id=report.session_id, question_bank_id="anon-text-q", order_index=0, question_text="Explain hooks.",
+        question_type="text", category="frontend", difficulty="intermediate", time_limit_seconds=300,
+    )
+    db_session.add(question)
+    db_session.flush()
+    db_session.add(AssessmentAnswer(
+        session_id=report.session_id, assessment_question_id=question.id,
+        question_bank_id="anon-text-q", order_index=0, answer_text="Hi, I am Zara Hidden and hooks keep state.",
+    ))
+    report.report_json = {
+        **(report.report_json or {}),
+        "strengths": ["Zara Hidden explains state clearly"],
+        "growth_areas": ["Zara should test more"],
+        "question_wise_scores": [{
+            "question_id": question.id, "question_text": "Explain hooks.", "score": 70,
+            "feedback": "Zara Hidden covered useState.", "evidence_found": ["Zara named useEffect"],
+        }],
+    }
+    db_session.commit()
+
+    detail = client.get(f"{V1}/recruiter/candidates/{profile['id']}", headers=recruiter).json()["latest_report"]
+    transcript = client.get(f"{V1}/recruiter/candidates/{profile['id']}/transcript", headers=recruiter)
+    assert transcript.status_code == 200, transcript.text
+    leaked = [detail["strengths"], detail["growth_areas"], detail["question_feedback_preview"], transcript.json()["items"]]
+    assert "Zara" not in str(leaked)
+
+
 def test_notifications_read_state_and_ownership(client: TestClient, db_session: Session) -> None:
     candidate, profile = _candidate(client, db_session, "notif@example.com")
     recruiter = _recruiter(client, "notif-r@example.com")

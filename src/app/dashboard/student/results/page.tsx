@@ -8,7 +8,7 @@ import Link from "next/link";
 import {
   CheckCircle2, TrendingUp, Brain, ChevronDown, ChevronUp,
   ArrowRight, RefreshCw,
-  Share2, Target, Users
+  Target, Users
 } from "lucide-react";
 import { useDemoState } from "@/components/providers/demo-provider";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
@@ -305,7 +305,6 @@ export default function ResultsPage() {
   const [publishState, setPublishState] = useState<PublishState>("idle");
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [openQ, setOpenQ] = useState<number | null>(null);
-  const [reportShared, setReportShared] = useState(false);
   const [reportCanRetry, setReportCanRetry] = useState(false);
   const [reportRetryAfterSeconds, setReportRetryAfterSeconds] = useState<number | null>(null);
   const [cooldownRemaining, setCooldownRemaining] = useState<number | null>(null);
@@ -1133,15 +1132,8 @@ export default function ResultsPage() {
             <Link href="/dashboard/student/results/post-mortem" className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-6 text-[17px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
               Review Weak Areas
             </Link>
-            <button
-              onClick={() => setReportShared(true)}
-              className="inline-flex items-center gap-2.5 rounded-[14px] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]"
-            >
-              <Share2 className="h-4 w-4" strokeWidth={1.75} />
-              {reportShared ? "Share Link Ready" : "Share Report"}
-            </button>
           </div>
-          {(effectiveProfilePublished || reportShared || publishMessage) && (
+          {(effectiveProfilePublished || publishMessage) && (
             <div className="mt-6 flex flex-col items-center gap-4">
               <p className={`text-sm font-medium ${publishState === "error" ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                 {publishMessage ??
@@ -1149,7 +1141,7 @@ export default function ResultsPage() {
                     ? embeddingStatus?.has_embedding
                       ? "Your verified profile is visible to recruiters and discovery data is ready."
                       : "Your verified profile is visible to recruiters."
-                    : "Share link prepared.")}
+                    : null)}
               </p>
               {effectiveProfilePublished && (
                 <div className="flex flex-wrap justify-center gap-3">

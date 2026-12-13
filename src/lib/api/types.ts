@@ -89,6 +89,18 @@ export type AssessmentStatus =
   | "report_failed"
   | "abandoned";
 
+// A session whose answers are all in: completed, or already handed to report generation.
+export function isFinishedSessionStatus(status: string | null | undefined): boolean {
+  return (
+    status === "completed" ||
+    status === "submitted" ||
+    status === "report_queued" ||
+    status === "report_generating" ||
+    status === "report_ready" ||
+    status === "report_failed"
+  );
+}
+
 export type AssessmentReportStatus =
   | "submitted"
   | "report_queued"

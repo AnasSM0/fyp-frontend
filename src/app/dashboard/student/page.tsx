@@ -2,6 +2,7 @@
 
 import { getMyRank, recruiterMarketplaceErrorMessage, respondToBid } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateRank } from "@/lib/api/types";
+import { isFinishedSessionStatus } from "@/lib/api/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -102,7 +103,7 @@ export default function StudentDashboardPage() {
   const dashboardActivity = backendActivityCards ?? (usingDemoFallback ? activityEvents : []);
   const effectiveProfileComplete = usingDemoFallback ? profileComplete : Boolean(backendProfileComplete);
   const effectiveAssessmentComplete =
-    usingDemoFallback ? assessmentComplete : backendSession?.session.status === "completed";
+    usingDemoFallback ? assessmentComplete : isFinishedSessionStatus(backendSession?.session.status);
   const effectiveReportReviewed = usingDemoFallback ? reportReviewed : Boolean(backendReport);
   const effectiveProfilePublished =
     backendReport?.published ??

@@ -43,6 +43,7 @@ import {
   CodeLanguage,
   HiddenTestsSummary,
   RunCodeResponse,
+  isFinishedSessionStatus,
 } from "@/lib/api/types";
 import { getBoothUsage } from "@/lib/api/booth-service";
 import { appConfig } from "@/lib/config";
@@ -1304,7 +1305,7 @@ export default function AIInterviewPage() {
           return;
         }
 
-        if (detail.session.status === "completed") {
+        if (isFinishedSessionStatus(detail.session.status)) {
           completeAssessment();
           clearStoredActiveAssessmentSessionId();
           setStoredFinishedAssessmentSessionId(detail.session.id);

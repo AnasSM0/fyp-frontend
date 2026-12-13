@@ -6,7 +6,7 @@ import type { CandidateTranscript } from "@/lib/api/types";
 import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, Code2, EyeOff, GraduationCap, MapPin, ShieldCheck, Star, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, EyeOff, GraduationCap, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { InviteComposer } from "@/components/dashboard/invite-composer";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -21,7 +21,7 @@ import { RecruiterCandidateProfile, RecruiterCandidateSearchItem } from "@/lib/a
 import { SampleBadge } from "@/components/dashboard/sample-badge";
 import { candidateInitials, uniqueTags } from "@/lib/utils";
 
-const TABS = ["Overview", "Assessment Evidence", "Projects", "Recruiter Notes"];
+const TABS = ["Overview", "Assessment Evidence"];
 
 function profileToSearchItem(profile: RecruiterCandidateProfile): RecruiterCandidateSearchItem {
   return {
@@ -263,22 +263,6 @@ export default function CandidateProfilePage() {
                 <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Integrity review</div>
                 <IntegrityEvidenceList evidence={report?.integrity_evidence} />
               </div>
-            </Panel>
-          )}
-
-          {activeTab === "Projects" && (
-            <Panel title="Profile Evidence" icon={Code2}>
-              <p className="text-[14px] leading-7 text-[var(--color-text-secondary)]">
-                Profile evidence score: {Math.round(candidate.profile_evidence_score)}. Project details are shown only when the candidate profile/report exposes safe summary data.
-              </p>
-            </Panel>
-          )}
-
-          {activeTab === "Recruiter Notes" && (
-            <Panel title="Recruiter Notes" icon={Bookmark}>
-              <p className="text-[14px] leading-7 text-[var(--color-text-secondary)]">
-                Private notes were skipped in this slice because the current database has no recruiter notes table. Shortlist and invite actions are persisted.
-              </p>
             </Panel>
           )}
         </div>

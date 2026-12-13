@@ -26,7 +26,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-[10px] border border-[var(--color-border)] bg-white px-3 py-2.5 text-[14px] font-medium outline-none focus:border-[var(--color-accent)]"
+        className="w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5 text-[14px] font-medium outline-none focus:border-[var(--color-accent)]"
       />
     </label>
   );
@@ -83,7 +83,7 @@ export default function CompanySettingsPage() {
       <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Company Settings</h1>
       <p className="mt-2 text-[15px] text-[var(--color-text-secondary)]">Shown to candidates on your bids. Hiring preferences shape your recommendation feed.</p>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><Building2 className="h-5 w-5 text-[var(--color-accent)]" /> Company profile</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Company name" value={form.company_name ?? ""} onChange={set("company_name")} />
@@ -95,7 +95,7 @@ export default function CompanySettingsPage() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-4 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><Target className="h-5 w-5 text-[var(--color-accent)]" /> Hiring preferences</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Roles you hire for (comma separated)" value={roles} onChange={setRoles} placeholder="Backend Developer, ML Engineer" />

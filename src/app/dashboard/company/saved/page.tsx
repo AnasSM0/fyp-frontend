@@ -36,7 +36,7 @@ export default function SavedCandidatesPage() {
   return (
     <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Shortlist" }]} />
-      <section className="rounded-[18px] border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[11px] font-bold text-[var(--color-accent)]">
           <Bookmark className="h-3.5 w-3.5" />
           Recruiter shortlist
@@ -48,7 +48,7 @@ export default function SavedCandidatesPage() {
       </section>
 
       {loading ? (
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-white p-6 text-[14px] font-semibold text-[var(--color-text-secondary)]">Loading shortlist...</div>
+        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-[14px] font-semibold text-[var(--color-text-secondary)]">Loading shortlist...</div>
       ) : error ? (
         <MarketplaceEmptyState icon={Search} title="Shortlist unavailable" description={error} />
       ) : items.length > 0 ? (

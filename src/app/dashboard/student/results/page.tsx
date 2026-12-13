@@ -709,7 +709,8 @@ export default function ResultsPage() {
 
   const status = resultStatus(data.overallScore);
   const primaryRoleFit = data.roleFit[0];
-  const marketplaceEligible = data.overallScore >= PUBLISH_MIN_VERIFIED_SCORE;
+  // Compare the unrounded backend score: the backend refuses to publish 59.6 even though it displays as 60.
+  const marketplaceEligible = (backendReport?.verified_score ?? data.overallScore) >= PUBLISH_MIN_VERIFIED_SCORE;
   const recommendedNextSteps = backendReport
     ? asStringArray(backendReport.report_json.recommended_improvements).slice(0, 4)
     : data.weaknesses.slice(0, 3);

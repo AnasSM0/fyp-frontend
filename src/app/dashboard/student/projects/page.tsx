@@ -35,7 +35,7 @@ export default function StudentProjectsPage() {
         What recruiters can open from your profile, and how the AI evaluator read your project evidence.
       </p>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-3 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><FolderOpen className="h-5 w-5 text-[var(--color-accent)]" /> Links</h2>
         {links.length === 0 ? (
           <p className="text-[13px] text-[var(--color-text-secondary)]">No portfolio links yet.</p>
@@ -53,7 +53,7 @@ export default function StudentProjectsPage() {
         </Link>
       </section>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-3 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><ShieldCheck className="h-5 w-5 text-[var(--color-accent)]" /> Project evidence in your report</h2>
         {projectQuality?.summary ? (
           <>

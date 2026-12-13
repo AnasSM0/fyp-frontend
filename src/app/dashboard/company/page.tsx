@@ -132,7 +132,7 @@ export default function CompanyDashboard() {
             ))}
             {!loadError && recommended.length === 0 && (
               <div className="rounded-card border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-[14px] text-[var(--color-text-secondary)]">
-                No verified candidates yet. Run the recruiter demo seed or publish candidate reports.
+                No new verified candidates to recommend right now. Candidates you have already invited or saved are not repeated here.
               </div>
             )}
           </div>

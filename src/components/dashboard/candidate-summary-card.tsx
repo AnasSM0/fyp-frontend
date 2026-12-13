@@ -149,7 +149,7 @@ export function CandidateSummaryCard({
 
       {sentInviteId && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-verified-light)] px-4 py-3 text-[13px] text-[var(--color-verified)]">
-          <span>Request {sentInviteId} sent. Waiting for candidate response.</span>
+          <span>Interview request sent. Waiting for the candidate to respond.</span>
           <Link href="/dashboard/company/offers" className="underline underline-offset-4">
             View in Requests
           </Link>

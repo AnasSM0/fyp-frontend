@@ -42,7 +42,7 @@ export default function StudentSettingsPage() {
 
       {profile && (
         <>
-          <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+          <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
             <h2 className="mb-1 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]">
               <UserRound className="h-5 w-5 text-[var(--color-accent)]" /> Availability
             </h2>
@@ -68,7 +68,7 @@ export default function StudentSettingsPage() {
 
           <AnonymityToggle />
 
-          <section className="mt-6 flex flex-col gap-3 rounded-[18px] border border-[var(--color-border)] bg-white p-6 md:flex-row md:items-center md:justify-between">
+          <section className="mt-6 flex flex-col gap-3 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 md:flex-row md:items-center md:justify-between">
             <div className="flex gap-3">
               <GraduationCap className="mt-0.5 h-5 w-5 text-[var(--color-accent)]" />
               <div>

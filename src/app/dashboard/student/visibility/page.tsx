@@ -34,6 +34,8 @@ import {
   getCandidateInvites,
 } from "@/lib/api/invite-service";
 import { CandidateInvite } from "@/lib/api/types";
+import type { CandidateAvailabilityStatus } from "@/lib/api/types";
+import { getCandidateProfile, profileErrorMessage, updateCandidateProfile } from "@/lib/api/profile-service";
 
 type VisibilityLoadState = "loading" | "ready" | "fallback" | "error";
 type VisibilityActionState = "idle" | "publishing" | "rebuilding";
@@ -55,7 +57,36 @@ export default function StudentVisibilityPage() {
   const [loadState, setLoadState] = useState<VisibilityLoadState>("loading");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionState, setActionState] = useState<VisibilityActionState>("idle");
+  const [savedAvailability, setSavedAvailability] = useState<CandidateAvailabilityStatus | null>(null);
   const boothVisit = useBoothVisit();
+  const shownAvailability = savedAvailability ?? availabilityStatus;
+
+  useEffect(() => {
+    let cancelled = false;
+    getCandidateProfile()
+      .then((profile) => {
+        if (!cancelled && profile?.availability_status) setSavedAvailability(profile.availability_status);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Recruiters read availability from the saved profile, so save it, not only the local store.
+  const changeAvailability = async (next: "open" | "interviewing" | "paused") => {
+    setAvailabilityStatus(next);
+    if (usingDemoFallback) return;
+    const previous = savedAvailability;
+    setSavedAvailability(next);
+    try {
+      const profile = await updateCandidateProfile({ availability_status: next });
+      setSavedAvailability(profile.availability_status);
+    } catch (error) {
+      setSavedAvailability(previous);
+      setStatusMessage(profileErrorMessage(error));
+    }
+  };
 
   const usingDemoFallback = loadState === "fallback";
   const pendingCount = backendInvites
@@ -302,8 +333,8 @@ export default function StudentVisibilityPage() {
           <div className="mt-4">
             <SegmentedControl<"open" | "interviewing" | "paused">
               ariaLabel="Availability"
-              value={availabilityStatus as "open" | "interviewing" | "paused"}
-              onChange={(next) => setAvailabilityStatus(next)}
+              value={shownAvailability as "open" | "interviewing" | "paused"}
+              onChange={(next) => void changeAvailability(next)}
               options={[
                 { value: "open", label: "Open" },
                 { value: "interviewing", label: "Interviewing" },

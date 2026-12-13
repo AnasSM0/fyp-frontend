@@ -21,7 +21,9 @@ export default function StudentActivityPage() {
 
   const activityItems: CandidateActivityViewModel[] | typeof activityEvents = backendActivity
     ? backendActivity.map(activityEventToViewModel)
-    : activityEvents;
+    : loadState === "fallback"
+      ? activityEvents
+      : []; // never show sample events while loading or after a real error
 
   useEffect(() => {
     let cancelled = false;
@@ -100,7 +102,7 @@ export default function StudentActivityPage() {
           </article>
         ))}
 
-        {activityItems.length === 0 && (
+        {activityItems.length === 0 && loadState !== "loading" && (
           <MarketplaceEmptyState
             icon={Activity}
             title="No marketplace activity yet"

@@ -60,7 +60,7 @@ $BuildMarker   = Join-Path $Root '.next\hirdup-build-mode.txt'
 $DemoEnvNames = @(
     'BOOTH_MODE', 'DATABASE_URL', 'CODE_RUNNER_BACKEND', 'EMBEDDING_PROVIDER',
     'RAG_EMBEDDING_PROVIDER', 'FOLLOW_UP_MODE', 'ENABLE_DEMO_LOGIN', 'CORS_ORIGINS',
-    'DEFAULT_AI_PROVIDER', 'DEEPSEEK_MODEL', 'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'ALLOW_STUB_EVALUATION',
+    'DEFAULT_AI_PROVIDER', 'DEEPSEEK_MODEL', 'DEEPSEEK_TIMEOUT_MS', 'REDIS_PROVIDER_COOLDOWN_DEFAULT_SECONDS', 'ALLOW_STUB_EVALUATION',
     'NEXT_PUBLIC_BOOTH_MODE', 'NEXT_PUBLIC_DEMO_FALLBACK', 'NEXT_PUBLIC_API_BASE_URL'
 )
 $SavedEnv = @{}
@@ -156,6 +156,10 @@ if ($OfflineAI) {
     Write-Host "  -OfflineAI: no DeepSeek calls (offline stub grading, heuristic follow-ups)" -ForegroundColor Yellow
 } else {
     $env:DEFAULT_AI_PROVIDER = 'deepseek'
+    # The one-call report took 13.5 s against the 15 s default in the 2026-12-14 live check.
+    # A timeout is not retried and live mode refuses the stub, so give DeepSeek 60 s
+    # (the browser waits 120 s for the report and 90 s for onboarding AI).
+    $env:DEEPSEEK_TIMEOUT_MS = '60000'
     # Live mode never passes off a stub report as real AI grading.
     $env:ALLOW_STUB_EVALUATION = 'false'
     Write-Host "  live AI: DeepSeek ($($env:DEEPSEEK_MODEL)); key comes from backend/.env"

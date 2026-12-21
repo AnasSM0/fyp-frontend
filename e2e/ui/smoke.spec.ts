@@ -3,7 +3,7 @@ import { demoLogin } from "./helpers";
 
 test("landing loads", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("h1")).toContainText("Stop applying.");
+  await expect(page.locator("h1")).toContainText("Technical interviews");
 });
 
 test("candidate demo login", async ({ page }) => {

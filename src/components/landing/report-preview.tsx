@@ -1,89 +1,66 @@
-import { cn } from "@/lib/utils";
+import { Chip } from "@/components/ui/chip";
+import { MarkTicks } from "@/components/ui/mark-ticks";
+import { StatusLabel } from "@/components/ui/status-glyph";
 
-export type ReportFocus = "all" | "evidence" | "score" | "published" | "request";
-
+/** Per-question marks are stored out of 100. Their average is the score shown. */
 const EVIDENCE = [
-  { ref: "Q1", topic: "Paginating a REST endpoint", kind: "Written", score: 8 },
-  { ref: "Q2", topic: "Choosing an index for a slow query", kind: "Written", score: 7 },
-  { ref: "Q3", topic: "Debounce function", kind: "Code", score: 9 },
-  { ref: "Q4", topic: "Trade-offs in your final-year project", kind: "Chat", score: 8 },
+  { ref: "Q1", topic: "REST pagination", kind: "Written", score: 84 },
+  { ref: "Q2", topic: "Index for a slow query", kind: "Written", score: 70 },
+  { ref: "Q3", topic: "Debounce function", kind: "Code", score: 92 },
+  { ref: "Q4", topic: "Project trade-offs", kind: "Chat", score: 82 },
 ];
 
-/**
- * The page's one rich object: a marked assessment report, built from what the product produces.
- * `focus` dims everything except one part, so the evidence story can point at it.
- */
-export function ReportPreview({ focus = "all", compact = false }: { focus?: ReportFocus; compact?: boolean }) {
-  const dim = (part: Exclude<ReportFocus, "all">) =>
-    cn("transition-opacity duration-500 ease-out", focus !== "all" && focus !== part && "opacity-30");
-
+/** A compact marked assessment report with example data. Server-rendered, so it reads without JavaScript. */
+export function ReportPreview() {
   return (
-    <div className="overflow-hidden rounded-[22px] bg-[var(--color-card)] text-left text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)]">
-      <div className="flex items-center justify-between px-6 pt-5">
-        <div>
-          <div className="text-[15px] font-semibold">Assessment report</div>
-          <div className="text-[13px] text-[var(--color-text-secondary)]">Backend Developer, mid level</div>
-        </div>
-        <span className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[12px] font-medium text-[var(--color-text-secondary)]">
-          Sample
-        </span>
-      </div>
-
-      <div className="flex items-end justify-between gap-6 px-6 pb-5 pt-6">
-        <div className={dim("score")}>
-          <div className="text-[13px] text-[var(--color-text-secondary)]">Verified score</div>
-          <div className="mt-1 flex items-baseline gap-1 tabular-nums">
-            <span className="text-[64px] font-semibold leading-none tracking-[-0.03em]">82</span>
-            <span className="text-[17px] text-[var(--color-text-secondary)]">/100</span>
-          </div>
-        </div>
-        <div className={cn("text-right", dim("published"))}>
-          <div className="flex items-center justify-end gap-2 text-[14px] font-medium">
-            <span className="h-2 w-2 rounded-full bg-[var(--color-verified)]" aria-hidden />
-            Published
-          </div>
-          <div className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Integrity checks: no flags</div>
-        </div>
-      </div>
-
-      <div className={cn("border-t border-[var(--color-border-subtle)] px-6 py-4", dim("evidence"))}>
-        <div className="mb-1 text-[13px] text-[var(--color-text-secondary)]">Evidence behind the score</div>
-        <ul>
-          {EVIDENCE.map((row, i) => (
-            <li
-              key={row.ref}
-              className={cn(
-                "grid h-10 grid-cols-[28px_1fr_auto_44px] items-center gap-3 text-[14px]",
-                compact && i === 3 && "hidden sm:grid"
-              )}
-            >
-              <span className="text-[13px] text-[var(--color-text-secondary)] tabular-nums">{row.ref}</span>
-              <span className="truncate">{row.topic}</span>
-              <span className="text-[12px] text-[var(--color-text-secondary)]">{row.kind}</span>
-              <span className="text-right text-[14px] font-medium tabular-nums">{row.score}/10</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div
-        className={cn(
-          "flex flex-col gap-3 bg-[var(--color-bg-secondary)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between",
-          dim("request")
-        )}
-      >
+    <div className="overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[13px] text-[var(--color-text-primary)]">
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-4 py-2">
         <div className="min-w-0">
-          <div className="truncate text-[14px] font-medium">Interview request: Backend Engineer Intern</div>
-          <div className="text-[13px] text-[var(--color-text-secondary)] tabular-nums">PKR 120,000 - 150,000 / month, hybrid</div>
+          <h3 className="text-[13px] font-semibold">Assessment report</h3>
+          <p className="truncate text-[12.5px] text-[var(--color-text-muted)]">Backend Developer, mid level</p>
         </div>
-        <div className="flex gap-2" aria-hidden>
-          <span className="inline-flex h-8 items-center rounded-full bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white">
-            Accept
-          </span>
-          <span className="inline-flex h-8 items-center rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[13px] font-medium text-[var(--color-text-secondary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)]">
-            Decline
-          </span>
+        <Chip>Example data</Chip>
+      </div>
+
+      <div className="flex items-end justify-between gap-4 px-4 py-4">
+        <div>
+          <div className="text-[12.5px] text-[var(--color-text-muted)]">Verified score</div>
+          <div className="mt-1.5 flex items-baseline gap-0.5 tabular-nums">
+            <span className="text-[32px] font-semibold leading-[0.9] tracking-[-0.04em]">82</span>
+            <span className="text-[14px] text-[var(--color-text-muted)]">/100</span>
+          </div>
         </div>
+        <div className="text-right">
+          <StatusLabel status="published">Published</StatusLabel>
+          <div className="mt-1 text-[12.5px] text-[var(--color-text-muted)]">Integrity checks: no flags</div>
+        </div>
+      </div>
+
+      <ul className="border-t border-[var(--color-border-subtle)]">
+        {EVIDENCE.map((row) => (
+          <li
+            key={row.ref}
+            className="flex h-10 items-center gap-3 border-b border-[var(--color-border-subtle)] px-4"
+          >
+            <span className="w-6 shrink-0 font-mono text-[12px] text-[var(--color-text-secondary)]">{row.ref}</span>
+            <span className="min-w-0 flex-1 truncate">{row.topic}</span>
+            <Chip dot className="hidden sm:inline-flex">
+              {row.kind}
+            </Chip>
+            <MarkTicks score={row.score} className="hidden sm:inline-flex" />
+            <span className="w-[46px] shrink-0 text-right text-[12.5px] tabular-nums text-[var(--color-text-secondary)]">
+              {row.score}/100
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-1.5 bg-[var(--color-bg-subtle)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="truncate font-medium">Interview request: Backend Engineer Intern</div>
+          <div className="text-[12.5px] tabular-nums text-[var(--color-text-muted)]">PKR 120,000 to 150,000 a month, hybrid</div>
+        </div>
+        <StatusLabel status="pending">Pending</StatusLabel>
       </div>
     </div>
   );

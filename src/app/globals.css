@@ -195,37 +195,31 @@ body {
   }
 }
 
-/* Landing hero entrance: one choreographed rise (choreograph skill). CSS, so it plays even if JS stalls. */
+/* Landing hero entrance: headline, text, buttons, then the product picture. 300ms each, last delay 150ms, so 450ms in all.
+   CSS, so it plays even if JS stalls. Reduced motion: nothing moves. */
 @keyframes hero-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-@keyframes hero-fade {
-  from {
-    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
 .hero-step {
-  animation: hero-rise 520ms var(--ease-out) both;
+  animation: hero-rise 300ms var(--ease-out) both;
 }
 .hero-step-2 {
-  animation-delay: 60ms;
+  animation-delay: 50ms;
 }
 .hero-step-3 {
-  animation-delay: 120ms;
+  animation-delay: 100ms;
 }
 .hero-step-4 {
-  animation-delay: 180ms;
+  animation-delay: 150ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-step {
-    animation-name: hero-fade;
-    animation-duration: 200ms;
+    animation: none;
   }
 }
 

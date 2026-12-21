@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { expectCleanScreen, setTheme } from "./helpers";
 
-const normalise = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
 test("hero", async ({ page }) => {
   await page.goto("/");
-  expect(normalise(await page.locator("h1").textContent())).toBe("Stop applying. Get discovered.");
+  await expect(page.locator("h1")).toContainText("Technical interviews, marked and searchable.");
   await expect(page.getByRole("link", { name: "Start as Student" }).first()).toHaveAttribute("href", "/signup?role=candidate");
   await expect(page.getByRole("link", { name: "Hiring? Start as a recruiter" }).first()).toHaveAttribute(
     "href",
@@ -16,7 +15,7 @@ test("hero", async ({ page }) => {
 test("sections exist in order", async ({ page }) => {
   await page.goto("/");
   const tops = await page.evaluate(() =>
-    ["how-it-works", "features", "rankings"].map((id) => {
+    ["features", "how-it-works", "rankings"].map((id) => {
       const el = document.getElementById(id);
       return el ? el.getBoundingClientRect().top + window.scrollY : null;
     })
@@ -82,6 +81,6 @@ test("dark mode", async ({ page }) => {
   await setTheme(page, "dark");
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/dark/);
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
-  expect(await page.locator("h1").evaluate((el) => getComputedStyle(el).color)).toBe("rgb(245, 245, 247)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(16, 16, 19)");
+  expect(await page.locator("h1").evaluate((el) => getComputedStyle(el).color)).toBe("rgb(237, 237, 240)");
 });

@@ -14,9 +14,9 @@ import {
   canUseAuthDemoFallback,
   signup as apiSignup,
 } from "@/lib/api/auth-service";
-import { AuthSession, BackendUserRole } from "@/lib/api/types";
+import { AuthSession, MarketplaceRole } from "@/lib/api/types";
 
-function destinationAfterSignup(role: BackendUserRole): string {
+function destinationAfterSignup(role: MarketplaceRole): string {
   return role === "recruiter" ? "/dashboard/company" : "/onboarding";
 }
 
@@ -40,12 +40,14 @@ export default function SignUpPage() {
   }, [setMarketplaceRole]);
 
   const finishAuth = (session: AuthSession) => {
-    setMarketplaceRole(session.user.role);
-    router.push(destinationAfterSignup(session.user.role));
+    // Signup only ever creates candidates or recruiters.
+    const signedUpRole: MarketplaceRole = session.user.role === "recruiter" ? "recruiter" : "candidate";
+    setMarketplaceRole(signedUpRole);
+    router.push(destinationAfterSignup(signedUpRole));
   };
 
   const runLocalRedirect = async (
-    fallbackRole: BackendUserRole,
+    fallbackRole: MarketplaceRole,
     notice: string,
     delayMs = 900
   ) => {

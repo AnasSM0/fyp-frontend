@@ -1,6 +1,6 @@
 import { setApiSession } from "@/lib/api/auth";
 import type { BoothTargetRole } from "@/lib/api/booth-service";
-import { AuthTokenResponse, BackendUser, BackendUserRole } from "@/lib/api/types";
+import { AuthTokenResponse, BackendUser, MarketplaceRole } from "@/lib/api/types";
 import { appConfig } from "@/lib/config";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 
@@ -54,7 +54,7 @@ export function getBoothVisit(): BoothVisit | null {
 }
 
 /** Keeps a role's token and user in the visit, so the visitor can swap sessions on this laptop. */
-export function saveBoothSession(role: BackendUserRole, response: AuthTokenResponse): BoothVisit {
+export function saveBoothSession(role: MarketplaceRole, response: AuthTokenResponse): BoothVisit {
   const visit = getBoothVisit();
   if (!visit) throw new Error("No booth visit in progress.");
   const next: BoothVisit = { ...visit, [role]: { token: response.access_token, user: response.user } };
@@ -63,7 +63,7 @@ export function saveBoothSession(role: BackendUserRole, response: AuthTokenRespo
 }
 
 /** Makes the stored session of a role the active one. False when that role has no session yet. */
-export function activateBoothRole(role: BackendUserRole): boolean {
+export function activateBoothRole(role: MarketplaceRole): boolean {
   const stored = getBoothVisit()?.[role];
   if (!stored) return false;
   setApiSession({ accessToken: stored.token, user: stored.user });

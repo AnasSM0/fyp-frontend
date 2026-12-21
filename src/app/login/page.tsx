@@ -15,9 +15,10 @@ import {
   demoLogin as apiDemoLogin,
   login as apiLogin,
 } from "@/lib/api/auth-service";
-import { AuthSession } from "@/lib/api/types";
+import { AuthSession, BackendUserRole } from "@/lib/api/types";
 
-function dashboardForRole(role: UserRole): string {
+function dashboardForRole(role: BackendUserRole): string {
+  if (role === "admin") return "/dashboard/admin";
   return role === "recruiter" ? "/dashboard/company" : "/dashboard/student";
 }
 
@@ -45,7 +46,8 @@ export default function LoginPage() {
   }, [setRole]);
 
   const finishAuth = (session: AuthSession) => {
-    setRole(session.user.role);
+    // Admins have no marketplace persona; only candidates and recruiters set the store role.
+    if (session.user.role !== "admin") setRole(session.user.role);
     // Only return to an internal page inside the signed-in user's own portal.
     const next = new URLSearchParams(window.location.search).get("next");
     const home = dashboardForRole(session.user.role);

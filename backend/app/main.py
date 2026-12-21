@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    admin,
     activity,
     ai,
     assessments,
@@ -75,3 +76,4 @@ app.include_router(leaderboard.recruiter_router)
 app.include_router(leaderboard.candidate_router)
 app.include_router(recommendations.router)
 app.include_router(notifications.router)
+app.include_router(admin.router)

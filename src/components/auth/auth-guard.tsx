@@ -9,6 +9,7 @@ import { appConfig } from "@/lib/config";
 const DASHBOARD_FOR_ROLE: Record<BackendUserRole, string> = {
   candidate: "/dashboard/student",
   recruiter: "/dashboard/company",
+  admin: "/dashboard/admin",
 };
 
 type GuardState = "checking" | "allowed";

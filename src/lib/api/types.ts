@@ -1,4 +1,7 @@
-export type BackendUserRole = "candidate" | "recruiter";
+/** Roles that use the marketplace (sign up, demo login, booth). */
+export type MarketplaceRole = "candidate" | "recruiter";
+/** Admins are seeded by an operator; they never sign up. */
+export type BackendUserRole = MarketplaceRole | "admin";
 
 export interface BackendUser {
   id: string;
@@ -21,7 +24,7 @@ export interface AuthTokenResponse {
 export interface SignupRequest {
   email: string;
   password: string;
-  role: BackendUserRole;
+  role: MarketplaceRole;
 }
 
 export interface LoginRequest {
@@ -30,7 +33,7 @@ export interface LoginRequest {
 }
 
 export interface DemoLoginRequest {
-  role: BackendUserRole;
+  role: MarketplaceRole;
 }
 
 export type CandidateAvailabilityStatus = "open" | "interviewing" | "paused" | string;

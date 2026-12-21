@@ -34,11 +34,11 @@ test.describe("reduced motion", () => {
 });
 
 test("server html of results is readable without javascript", async ({ browser }) => {
-  // The counter must render its real value, not 0, before hydration.
+  // The mark ticks must render their real score in the server HTML, before hydration.
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/dev/kit");
-  await expect(page.locator("[data-counter-value]").first()).toHaveText("82");
+  await expect(page.getByRole("img", { name: "79 out of 100" })).toBeVisible();
   await context.close();
 });
 

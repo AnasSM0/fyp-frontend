@@ -8,6 +8,7 @@ import { useMarketplaceStore, UserRole } from "@/store/useMarketplaceStore";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { friendlyError } from "@/lib/ui/friendly-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   authErrorMessage,
@@ -20,6 +21,13 @@ import { AuthSession, BackendUserRole } from "@/lib/api/types";
 function dashboardForRole(role: BackendUserRole): string {
   if (role === "admin") return "/dashboard/admin";
   return role === "recruiter" ? "/dashboard/company" : "/dashboard/student";
+}
+
+const NETWORK_MESSAGE = friendlyError(new Error("Failed to fetch"));
+
+function signInErrorMessage(error: unknown): string {
+  const friendly = friendlyError(error);
+  return friendly === NETWORK_MESSAGE ? friendly : authErrorMessage(error);
 }
 
 export default function LoginPage() {
@@ -57,7 +65,6 @@ export default function LoginPage() {
 
   const runLocalFallback = async (fallbackRole: UserRole) => {
     setRole(fallbackRole);
-    setAuthNotice("Backend unavailable. Continuing in local demo mode.");
     await new Promise((resolve) => setTimeout(resolve, 900));
     router.push(dashboardForRole(fallbackRole));
   };
@@ -74,7 +81,7 @@ export default function LoginPage() {
       if (canUseAuthDemoFallback(error)) {
         await runLocalFallback(role);
       } else {
-        setAuthError(authErrorMessage(error));
+        setAuthError(signInErrorMessage(error));
       }
     } finally {
       setIsSubmitting(false);
@@ -92,7 +99,7 @@ export default function LoginPage() {
       if (canUseAuthDemoFallback(error)) {
         await runLocalFallback(demoRole);
       } else {
-        setAuthError(authErrorMessage(error));
+        setAuthError(signInErrorMessage(error));
       }
     } finally {
       setIsSubmitting(false);
@@ -101,16 +108,14 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen w-full flex-col items-center bg-[var(--color-bg-primary)] px-5 pb-16 pt-14 text-[var(--color-text-primary)] md:justify-center md:pt-16">
-      <div className="w-full max-w-[400px]">
-        <Link href="/" className="mx-auto mb-10 block w-fit" aria-label="HirdUp home">
-          <BrandLogo imageClassName="h-8" />
+      <div className="w-full max-w-[380px]">
+        <Link href="/" className="mb-8 block w-fit" aria-label="HirdUp home">
+          <BrandLogo imageClassName="h-7" />
         </Link>
-        <h1 className="text-center text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] md:text-tile">Sign in to HirdUp</h1>
-        <p className="mt-3 text-center text-[17px] text-[var(--color-text-secondary)]">
-          Pick your portal, then sign in with your email.
-        </p>
+        <h1 className="text-[20px] font-semibold leading-[1.3]">Sign in to HirdUp</h1>
+        <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">Pick your portal, then sign in with your email.</p>
 
-        <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           <SegmentedControl<UserRole>
             ariaLabel="Account type"
             className="grid w-full grid-cols-2"
@@ -126,7 +131,7 @@ export default function LoginPage() {
             ]}
           />
 
-          <Field label="Email address" id="email">
+          <Field label="Email address" id="email" size="lg">
             <input
               type="email"
               name="email"
@@ -140,7 +145,7 @@ export default function LoginPage() {
           </Field>
 
           <div className="relative">
-            <Field label="Password" id="password">
+            <Field label="Password" id="password" size="lg">
               <input
                 type={showPassword ? "text" : "password"}
                 required
@@ -149,53 +154,46 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
-                className="pr-12"
+                className="pr-10"
               />
             </Field>
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]"
-            >
-              {showPassword ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />}
-            </button>
+            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
           </div>
 
           {authError ? (
-            <div className="rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300" role="alert">
+            <div className="rounded-[6px] bg-[var(--color-bg-subtle)] px-3 py-2 text-[13px] text-[var(--color-text-primary)]" role="alert">
               {authError}
             </div>
           ) : null}
 
           {authNotice ? (
-            <div className="rounded-control bg-[var(--color-bg-secondary)] px-4 py-3 text-[14px] text-[var(--color-text-secondary)]" aria-live="polite">
+            <div className="rounded-[6px] bg-[var(--color-bg-subtle)] px-3 py-2 text-[13px] text-[var(--color-text-secondary)]" aria-live="polite">
               {authNotice}
             </div>
           ) : null}
 
-          <Button type="submit" size="lg" className="mt-1 w-full" loading={isSubmitting}>
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
 
-          <div className="mt-2 flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
+          <div className="flex items-center gap-3 text-[13px] text-[var(--color-text-secondary)]">
             <span className="h-px flex-1 bg-[var(--color-border-subtle)]" />
             or try a demo account
             <span className="h-px flex-1 bg-[var(--color-border-subtle)]" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {[
               { id: "candidate" as UserRole, label: "Candidate demo" },
               { id: "recruiter" as UserRole, label: "Recruiter demo" },
             ].map((option) => (
-              <Button key={option.id} variant="secondary" disabled={isSubmitting} onClick={() => handleDemoLogin(option.id)}>
+              <Button key={option.id} variant="secondary" size="lg" disabled={isSubmitting} onClick={() => handleDemoLogin(option.id)}>
                 {option.label}
               </Button>
             ))}
           </div>
         </form>
 
-        <p className="mt-10 text-center text-[14px] text-[var(--color-text-secondary)]">
+        <p className="mt-8 text-[13px] text-[var(--color-text-secondary)]">
           New to HirdUp?{" "}
           <Link href="/signup" className="text-[var(--color-accent-ink)] hover:underline">
             Create an account
@@ -203,5 +201,19 @@ export default function LoginPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? "Hide password" : "Show password"}
+      className="absolute bottom-[5px] right-[5px] flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+    >
+      <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+    </button>
   );
 }

@@ -238,7 +238,7 @@ function SidebarSearch({ search }: { search: NonNullable<AppShellProps["search"]
         name="q"
         aria-label={search.ariaLabel}
         placeholder={search.placeholder}
-        className="min-w-0 flex-1 border-none bg-transparent text-[13px] text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)] [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 text-ellipsis border-none bg-transparent text-[13px] text-[var(--color-text-primary)] outline-none placeholder:text-ellipsis placeholder:text-[var(--color-text-muted)] [&::-webkit-search-cancel-button]:hidden"
       />
       <span aria-hidden className="shrink-0">
         <Kbd>{hint}</Kbd>

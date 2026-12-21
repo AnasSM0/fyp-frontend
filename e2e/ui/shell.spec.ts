@@ -36,12 +36,20 @@ test("active link is readable in light theme", async ({ page }) => {
 
 test("solid header", async ({ page }) => {
   const header = page.locator("header").first();
-  const [backdrop, border] = await header.evaluate((el) => {
+  const [backdrop, border, background, borderColor] = await header.evaluate((el) => {
     const style = getComputedStyle(el);
-    return [style.backdropFilter, style.borderBottomWidth];
+    return [style.backdropFilter, style.borderBottomWidth, style.backgroundColor, style.borderBottomColor];
   });
   expect(backdrop).toBe("none");
   expect(border).toBe("1px");
+  // Fully opaque fill and a visible hairline: no see-through bar, no border that only appears on scroll.
+  const alpha = (value: string) => {
+    const parts = value.match(/rgba?\(([^)]+)\)/)![1].split(/[ ,/]+/).filter(Boolean);
+    return parts.length > 3 ? Number(parts[3]) : 1;
+  };
+  expect(alpha(background), `header background ${background}`).toBe(1);
+  expect(borderColor).not.toBe("rgba(0, 0, 0, 0)");
+  expect(alpha(borderColor), `header border ${borderColor}`).toBeGreaterThan(0);
 });
 
 test("ctrl k focuses search", async ({ page }) => {

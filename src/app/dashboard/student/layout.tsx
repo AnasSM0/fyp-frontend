@@ -128,7 +128,7 @@ function StudentShell({ children }: { children: ReactNode }) {
         isActive={isActive}
         account={{ name: profileName, href: "/dashboard/student/settings", caption: "Profile settings" }}
         search={{
-          placeholder: "Search",
+          placeholder: "Search activity or requests",
           ariaLabel: "Search activity and requests",
           onSubmit: (q) => router.push(`/dashboard/student/activity${q ? `?query=${encodeURIComponent(q)}` : ""}`),
         }}

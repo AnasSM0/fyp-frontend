@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ChevronRight, Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Kbd } from "./kbd";
 
-type Variant = "primary" | "secondary" | "plain";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "plain";
 type Size = "sm" | "md" | "lg";
 
 export type ButtonProps = {
@@ -11,28 +12,33 @@ export type ButtonProps = {
   size?: Size;
   href?: string;
   loading?: boolean;
+  /** Optional trailing key hint, such as "Enter". */
+  kbd?: string;
   children?: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const SIZE: Record<Size, string> = {
-  sm: "h-8 px-3.5 text-[13px]",
-  md: "h-10 px-5 text-[15px]",
-  lg: "h-12 px-6 text-[17px]",
+  sm: "h-[26px] px-2.5 text-[12.5px]",
+  md: "h-[30px] px-3 text-[13px]",
+  lg: "h-[38px] px-4 text-[14px]",
 };
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]",
   secondary:
-    "bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)]",
+    "border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-raise)] hover:bg-[var(--color-bg-subtle)]",
+  ghost: "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]",
+  danger: "bg-[var(--color-error)] text-[var(--color-bg-secondary)] hover:opacity-90",
   plain: "text-[var(--color-accent-ink)] hover:underline underline-offset-4",
 };
 
-/** Apple-style pill button. Renders a Next Link when `href` is set. Press feedback is built in. */
+/** Linear-style button. Renders a Next Link when `href` is set. Press feedback is built in. */
 export function Button({
   variant = "primary",
   size = "md",
   href,
   loading = false,
+  kbd,
   disabled,
   className,
   children,
@@ -41,16 +47,17 @@ export function Button({
 }: ButtonProps) {
   const classes = cn(
     "inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap font-medium",
-    "transition-[transform,background-color,color,box-shadow] duration-150 ease-out active:scale-[0.97]",
+    "transition-[transform,background-color,color,box-shadow,opacity] duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-    variant === "plain" ? "h-auto px-0 text-[inherit]" : cn("rounded-full", SIZE[size]),
+    variant === "plain" ? "h-auto px-0 text-[inherit]" : cn("rounded-[6px]", SIZE[size]),
     VARIANT[variant],
     className
   );
   const content = (
     <>
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden /> : null}
+      {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} aria-hidden /> : null}
       {children}
+      {kbd ? <Kbd onAccent={variant === "primary" || variant === "danger"}>{kbd}</Kbd> : null}
       {variant === "plain" ? <ChevronRight className="h-[1em] w-[1em] shrink-0" strokeWidth={2} aria-hidden /> : null}
     </>
   );

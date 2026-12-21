@@ -23,6 +23,24 @@ export async function setTheme(page: Page, theme: "light" | "dark") {
   }, theme);
 }
 
+/** WCAG contrast ratio between two computed `rgb()` / `rgba()` colour strings. */
+export function contrast(fg: string, bg: string): number {
+  const channels = (value: string) => {
+    const m = value.match(/rgba?\(([^)]+)\)/);
+    if (!m) throw new Error(`Not an rgb colour: ${value}`);
+    return m[1].split(/[ ,/]+/).filter(Boolean).slice(0, 3).map(Number);
+  };
+  const luminance = (value: string) => {
+    const [r, g, b] = channels(value).map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 type SlopReport = {
   overflow: number;
   innerOverflow: string[];

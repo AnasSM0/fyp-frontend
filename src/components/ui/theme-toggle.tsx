@@ -13,7 +13,7 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="h-9 w-9" aria-hidden />;
+    return <div className="h-8 w-8" aria-hidden />;
   }
 
   const isDark = theme === "dark";
@@ -23,10 +23,10 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+      className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
-      <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+      <Icon className="h-4 w-4" strokeWidth={1.5} />
     </button>
   );
 }

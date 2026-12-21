@@ -1,20 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { expectCleanScreen } from "./helpers";
+import { contrast, expectCleanScreen, setTheme } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/kit");
 });
 
-test("buttons are pills with press feedback", async ({ page }) => {
+test("buttons are 6px with press feedback", async ({ page }) => {
+  await setTheme(page, "light");
+  await page.goto("/dev/kit");
   const primary = page.locator('[data-ui="button"][data-variant="primary"]').first();
-  await expect(primary).toBeVisible();
-  const style = await primary.evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { radius: parseFloat(s.borderTopLeftRadius), height: el.getBoundingClientRect().height, transition: s.transitionProperty, bg: s.backgroundColor };
+  const s = await primary.evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { r: parseFloat(c.borderTopLeftRadius), h: el.getBoundingClientRect().height, t: c.transitionProperty, bg: c.backgroundColor };
   });
-  expect(style.radius >= 9999 || Math.abs(style.radius - style.height / 2) < 1).toBe(true);
-  expect(style.transition).toContain("transform");
-  expect(style.bg).toBe("rgb(91, 59, 232)");
+  expect(s.r).toBe(6);
+  expect(s.h).toBe(30);
+  expect(s.t).toContain("transform");
+  expect(s.bg).toBe("rgb(102, 86, 208)");
 });
 
 test("focus ring is visible", async ({ page }) => {
@@ -46,30 +48,33 @@ test("segmented control", async ({ page }) => {
   await expect(pending).toHaveAttribute("aria-pressed", "false");
 });
 
-test("glass bar", async ({ page }) => {
-  const bar = page.locator(".glass").first();
-  await expect(bar).toBeVisible();
-  expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
-  const hasReducedTransparencyRule = await page.evaluate(() => {
-    const walk = (rules: CSSRuleList): boolean =>
-      Array.from(rules).some((rule) => {
-        if (rule instanceof CSSMediaRule && rule.conditionText.includes("prefers-reduced-transparency")) {
-          return Array.from(rule.cssRules).some((inner) => inner.cssText.includes(".glass"));
-        }
-        return "cssRules" in rule && (rule as CSSGroupingRule).cssRules ? walk((rule as CSSGroupingRule).cssRules) : false;
-      });
-    return Array.from(document.styleSheets).some((sheet) => {
-      try {
-        return walk(sheet.cssRules);
-      } catch {
-        return false;
-      }
-    });
-  });
-  expect(hasReducedTransparencyRule).toBe(true);
+test("selected segment is readable in both themes", async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    await setTheme(page, theme);
+    await page.goto("/dev/kit");
+    const on = page.getByRole("button", { name: "Pending (3)" });
+    const [fg, bg] = await on.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    expect(fg).not.toBe(bg);
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
-test("kit page is clean", async ({ page }) => {
-  await expectCleanScreen(page, { width: 1440 });
-  await expectCleanScreen(page, { width: 375 });
+test("mark ticks and status glyphs are named", async ({ page }) => {
+  await expect(page.getByRole("img", { name: "79 out of 100" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Not marked" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Published" }).first()).toBeVisible();
+});
+
+test("states", async ({ page }) => {
+  await expect(page.getByText("No requests yet. Publish your profile so recruiters can find you.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});
+
+test("kit is clean in both themes", async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    await setTheme(page, theme);
+    await page.goto("/dev/kit");
+    await expectCleanScreen(page);
+    await expectCleanScreen(page, { width: 390 });
+  }
 });

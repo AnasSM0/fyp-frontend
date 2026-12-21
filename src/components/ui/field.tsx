@@ -10,7 +10,7 @@ type ControlProps = {
 
 /** Shared control styling for inputs, selects and textareas used inside Field. */
 export const fieldControlClass =
-  "w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 text-[15px] text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--color-text-secondary)]/70 focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)] aria-[invalid=true]:border-rose-500 disabled:opacity-60";
+  "w-full rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)] aria-[invalid=true]:border-[var(--color-error)] disabled:opacity-60";
 
 /** Label, control, hint and error. Keeps the control's own id, name and placeholder. */
 export function Field({
@@ -18,6 +18,7 @@ export function Field({
   id,
   hint,
   error,
+  size = "md",
   className,
   children,
 }: {
@@ -25,6 +26,8 @@ export function Field({
   id: string;
   hint?: ReactNode;
   error?: string;
+  /** md is 30px for app screens, lg is 38px for sign in and sign up. */
+  size?: "md" | "lg";
   className?: string;
   children: ReactElement<ControlProps>;
 }) {
@@ -42,15 +45,15 @@ export function Field({
         id,
         "aria-describedby": describedBy,
         "aria-invalid": error ? true : children.props["aria-invalid"],
-        className: cn(fieldControlClass, isTextArea ? "min-h-[120px] py-3 leading-6" : "h-11", children.props.className),
+        className: cn(fieldControlClass, isTextArea ? "min-h-[120px] py-2 text-[13px] leading-6" : size === "lg" ? "h-[38px] text-[14px]" : "h-[30px] text-[13px]", children.props.className),
       })}
       {hint ? (
-        <p id={hintId} className="text-[13px] text-[var(--color-text-secondary)]">
+        <p id={hintId} className="text-[12.5px] text-[var(--color-text-secondary)]">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-[13px] text-rose-600 dark:text-rose-400">
+        <p id={errorId} role="alert" className="text-[12.5px] text-[var(--color-error)]">
           {error}
         </p>
       ) : null}

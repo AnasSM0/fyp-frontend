@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-/** Apple-style pill group. Items are buttons with aria-pressed, so name-based selectors keep working. */
+/** Linear-style segmented group. Items are buttons with aria-pressed, so name-based selectors keep working. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -20,7 +20,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={cn("inline-flex w-fit max-w-full gap-0.5 self-start overflow-x-auto rounded-full bg-[var(--color-bg-secondary)] p-1", className)}
+      className={cn("inline-flex w-fit max-w-full gap-0.5 self-start overflow-x-auto rounded-[6px] bg-[var(--color-bg-subtle)] p-0.5", className)}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -31,9 +31,9 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 active:scale-[0.97]",
+              "h-[26px] shrink-0 whitespace-nowrap rounded-[4px] px-3 text-[13px] font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:transition-none",
               active
-                ? "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] dark:bg-[#2C2C2E]"
+                ? "bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-raise),0_0_0_1px_var(--color-border-subtle)]"
                 : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             )}
           >

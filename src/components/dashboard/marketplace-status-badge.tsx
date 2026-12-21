@@ -1,16 +1,16 @@
-import { cn } from "@/lib/utils";
+import { StatusLabel, type GlyphStatus } from "@/components/ui/status-glyph";
 
-// Status reads as a small dot plus quiet text, so it carries meaning without a coloured pill.
-const STATUS_DOT: Record<string, string> = {
-  pending: "bg-[var(--color-warning)]",
-  accepted: "bg-[var(--color-verified)]",
-  declined: "bg-rose-500",
-  published: "bg-[var(--color-verified)]",
-  unpublished: "bg-[var(--color-text-muted)]",
-  saved: "bg-[var(--color-accent)]",
-  open: "bg-[var(--color-verified)]",
-  interviewing: "bg-sky-500",
-  paused: "bg-[var(--color-text-muted)]",
+// Each marketplace status maps to one of the five glyph shapes.
+const STATUS_GLYPH: Record<string, GlyphStatus> = {
+  pending: "pending",
+  accepted: "published",
+  declined: "declined",
+  published: "published",
+  unpublished: "draft",
+  saved: "draft",
+  open: "published",
+  interviewing: "pending",
+  paused: "draft",
 };
 
 function toSentence(value: string) {
@@ -28,14 +28,8 @@ export function MarketplaceStatusBadge({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-[var(--color-text-secondary)]",
-        className
-      )}
-    >
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[status] ?? "bg-[var(--color-text-muted)]")} aria-hidden />
+    <StatusLabel status={STATUS_GLYPH[status] ?? "draft"} className={className}>
       {toSentence(label ?? status)}
-    </span>
+    </StatusLabel>
   );
 }

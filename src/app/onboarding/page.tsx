@@ -1,33 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  AlertTriangle,
-  Brain,
-  Briefcase,
-  Check,
-  CheckCircle2,
-  Code2,
-  FolderOpen,
-  GraduationCap,
-  FileText,
-  Loader2,
-  Plus,
-  ShieldCheck,
-  Upload,
-  Wand2,
-  X,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { ApiError } from "@/lib/api/errors";
 import { useRouter } from "next/navigation";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { Field as KitField, fieldControlClass } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
 import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
-import { fadeUp } from "@/lib/motion";
+import { friendlyError } from "@/lib/ui/friendly-error";
 import { providerLabel } from "@/lib/candidate-view-adapters";
 import {
   canUseOnboardingAIDemoFallback,
@@ -86,13 +71,21 @@ interface BuilderForm {
   resumeUrl: string;
 }
 
-const STEPS: Array<{ id: BuilderStep; label: string; icon: typeof GraduationCap }> = [
-  { id: "identity", label: "Identity", icon: GraduationCap },
-  { id: "role", label: "Target Role", icon: Briefcase },
-  { id: "skills", label: "Skills", icon: Code2 },
-  { id: "projects", label: "Projects", icon: FolderOpen },
-  { id: "blueprint", label: "Blueprint", icon: Brain },
+const STEPS: Array<{ id: BuilderStep; label: string }> = [
+  { id: "identity", label: "Identity" },
+  { id: "role", label: "Target Role" },
+  { id: "skills", label: "Skills" },
+  { id: "projects", label: "Projects" },
+  { id: "blueprint", label: "Blueprint" },
 ];
+
+/** Service messages stay as they are; a network failure gets the plain "couldn't reach" line. */
+function uiError(error: unknown, serviceMessage: (error: unknown) => string): string {
+  if (!(error instanceof ApiError) && error instanceof Error && /failed to fetch|networkerror|load failed/i.test(error.message)) {
+    return friendlyError(error);
+  }
+  return serviceMessage(error);
+}
 
 const ROLE_CARDS = [
   { role: "Frontend Developer", focus: "React UI, accessibility, performance, and frontend architecture." },
@@ -448,7 +441,7 @@ export default function TalentProfileBuilderPage() {
         }));
       } catch (error) {
         if (!isCandidateProfileMissing(error) && !canUseProfileDemoFallback(error)) {
-          setProfileError(profileErrorMessage(error));
+          setProfileError(uiError(error, profileErrorMessage));
         }
       }
     }
@@ -534,7 +527,7 @@ export default function TalentProfileBuilderPage() {
       setProfileNotice("Resume imported successfully. Please review and complete any missing information before continuing.");
     } catch (error) {
       setResumeState("error");
-      setResumeError(resumeParseErrorMessage(error));
+      setResumeError(uiError(error, resumeParseErrorMessage));
     }
   };
 
@@ -562,11 +555,11 @@ export default function TalentProfileBuilderPage() {
     } catch (error) {
       if (canUseOnboardingAIDemoFallback(error)) {
         setAiState("fallback");
-        setAiMessage("AI is in demo fallback. I generated local guidance from your selected role and stack.");
+        setAiMessage("Sample suggestions based on your selected role and stack.");
         return;
       }
       setAiState("error");
-      setAiMessage(onboardingAIErrorMessage(error));
+      setAiMessage(uiError(error, onboardingAIErrorMessage));
     }
   };
 
@@ -631,10 +624,10 @@ export default function TalentProfileBuilderPage() {
           if (isCandidateProfileMissing(error)) {
             profile = null;
           } else if (canUseProfileDemoFallback(error)) {
-            await completeLocalProfile("Backend unavailable. Continuing with local demo profile.", destination);
+            await completeLocalProfile("Profile saved on this device. Opening your next step.", destination);
             return;
           } else {
-            setProfileError(profileErrorMessage(error));
+            setProfileError(uiError(error, profileErrorMessage));
             return;
           }
         }
@@ -642,14 +635,14 @@ export default function TalentProfileBuilderPage() {
 
       await updateCandidateProfile(profileUpdateFromForm(form, aiDraft, profile));
       completeProfile();
-      setProfileNotice("Profile saved. Opening your next step...");
+      setProfileNotice("Profile saved. Opening your next step.");
       await new Promise((resolve) => setTimeout(resolve, 500));
       router.push(destination);
     } catch (error) {
       if (canUseProfileDemoFallback(error)) {
-        await completeLocalProfile("Backend unavailable. Continuing with local demo profile.", destination);
+        await completeLocalProfile("Profile saved on this device. Opening your next step.", destination);
       } else {
-        setProfileError(profileErrorMessage(error));
+        setProfileError(uiError(error, profileErrorMessage));
       }
     } finally {
       setIsSavingProfile(false);
@@ -660,51 +653,49 @@ export default function TalentProfileBuilderPage() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] antialiased">
-      <header className="glass relative z-20 flex h-14 shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] px-4 md:px-8">
+      <header className="relative z-20 flex h-12 shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 md:px-8">
         <div className="flex items-center gap-3">
-          <BrandLogo imageClassName="h-7" />
+          <BrandLogo imageClassName="h-6" />
           <span className="hidden text-[13px] text-[var(--color-text-secondary)] sm:inline">Profile setup</span>
         </div>
         <div className="flex items-center gap-3">
-          <NextVisitorButton className="h-9 w-auto px-4 text-[14px]" />
+          <NextVisitorButton className="h-[30px] w-auto rounded-[6px] px-3 text-[13px]" />
           <ThemeToggle />
         </div>
       </header>
       <IdleGuard />
 
-      <main className="relative z-10 min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8">
-        <div className="mx-auto grid h-full max-w-[1200px] gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="flex min-h-0 flex-col overflow-hidden">
-            <div className="shrink-0 pb-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[14px] text-[var(--color-text-secondary)] tabular-nums">
+      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8 lg:overflow-hidden">
+        <div className="mx-auto grid max-w-[1200px] gap-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+          <section className="flex min-w-0 flex-col lg:min-h-0 lg:overflow-hidden">
+            <div className="shrink-0 pb-5">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] tabular-nums text-[var(--color-text-muted)]">
                     Step {showBuilder ? stepIndex + 2 : 1} of {STEPS.length + 1}
                   </p>
-                  <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] md:text-large-title">Build your verified talent profile</h1>
+                  <h1 className="mt-1 text-large-title text-[var(--color-text-primary)]">Build your verified talent profile</h1>
                   {boothVisit?.path === "full" && (
-                    <p className="mt-2 text-[17px] text-[var(--color-text-secondary)]">
+                    <p className="mt-1.5 text-[13px] text-[var(--color-text-secondary)]">
                       Your profile stays anonymous until a recruiter sends you a bid.
                     </p>
                   )}
                 </div>
                 {showBuilder && (
-                  <div className="text-right">
-                    <div className="text-[13px] text-[var(--color-text-secondary)]">Profile completion</div>
-                    <div className="text-[28px] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{completion}%</div>
-                  </div>
+                  <p className="text-[13px] text-[var(--color-text-secondary)]">
+                    Profile completion <span className="font-medium tabular-nums text-[var(--color-text-primary)]">{completion}%</span>
+                  </p>
                 )}
               </div>
-              <div className="mb-5 h-1 overflow-hidden rounded-full bg-[var(--color-bg-secondary)]" aria-hidden>
+              <div className="mb-4 h-0.5 overflow-hidden bg-[var(--color-border-subtle)]" aria-hidden>
                 <div
-                  className="h-full rounded-full bg-[var(--color-accent)] transition-transform duration-500 ease-out origin-left"
+                  className="h-full origin-left bg-[var(--color-accent)] transition-transform duration-150 ease-[var(--ease-out)] motion-reduce:transition-none"
                   style={{ transform: `scaleX(${(showBuilder ? stepIndex + 2 : 1) / (STEPS.length + 1)})` }}
                 />
               </div>
               {showBuilder && (
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <div className="flex gap-1 overflow-x-auto pb-1">
                   {STEPS.map((step, index) => {
-                    const Icon = step.icon;
                     const active = index === stepIndex;
                     const complete = index < stepIndex;
                     return (
@@ -712,14 +703,15 @@ export default function TalentProfileBuilderPage() {
                         key={step.id}
                         type="button"
                         onClick={() => setStepIndex(index)}
+                        aria-current={active ? "step" : undefined}
                         className={cn(
-                          "flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color] duration-150",
+                          "flex h-[30px] shrink-0 items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                           active
-                            ? "bg-[var(--color-text-primary)] text-[var(--color-bg-primary)]"
-                            : "bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                            ? "bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]"
+                            : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                         )}
                       >
-                        {complete ? <CheckCircle2 className="h-4 w-4 text-[var(--color-verified)]" strokeWidth={1.75} /> : <Icon className="h-4 w-4" strokeWidth={1.75} />}
+                        {complete ? <Check className="h-3.5 w-3.5 text-[var(--color-text-muted)]" strokeWidth={2} aria-hidden /> : null}
                         {step.label}
                       </button>
                     );
@@ -728,7 +720,7 @@ export default function TalentProfileBuilderPage() {
               )}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+            <div className="pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               {onboardingMode === "choice" && (
                 <ChoiceScreen onManual={chooseManualFlow} onResume={chooseResumeFlow} />
               )}
@@ -745,37 +737,33 @@ export default function TalentProfileBuilderPage() {
               )}
 
               {showBuilder && (
-              <motion.div key={currentStep.id} variants={fadeUp} initial="hidden" animate="visible">
+              <div key={currentStep.id}>
                 {resumeReviewActive && (
-                  <div className="mb-4 rounded-[14px] border border-emerald-500/30 bg-emerald-500/10 p-4">
-                    <div className="flex items-start gap-3">
-                      <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-verified)]" />
+                  <Panel className="mb-4">
+                    <div className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" strokeWidth={2} aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-emerald-600">
+                        <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
                           Resume imported successfully. Please review and complete any missing information before continuing.
                         </p>
                         <ExtractedInformation
                           rows={extractedInfoRows(form, resumeParseResult?.extracted_profile ?? null)}
                         />
                         {resumeWarnings.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2">
+                          <div className="mt-3 flex flex-wrap gap-1.5">
                             {resumeWarnings.map((warning) => (
-                              <span
-                                key={warning}
-                                className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-600"
-                              >
+                              <Chip key={warning} className="h-auto min-h-5 max-w-full whitespace-normal py-0.5">
                                 {warning}
-                              </span>
+                              </Chip>
                             ))}
                           </div>
                         )}
                       </div>
                     </div>
-                  </div>
+                  </Panel>
                 )}
                 {currentStep.id === "identity" && (
                   <StepCard
-                    icon={GraduationCap}
                     title="Basic identity"
                     description="These are normal profile fields. No AI needed."
                   >
@@ -785,14 +773,10 @@ export default function TalentProfileBuilderPage() {
                       <Field label="Degree" value={form.degree} onChange={(value) => updateForm({ degree: value })} placeholder="e.g. BS Computer Science" review={reviewStatusForField("degree", form.degree, resumeParseResult)} />
                       <Field label="Graduation year" value={form.graduationYear} onChange={(value) => updateForm({ graduationYear: value })} placeholder="2026" type="number" review={reviewStatusForField("graduation_year", form.graduationYear, resumeParseResult)} />
                       <Field label="GPA (required)" inputMode="decimal" value={form.gpa} onChange={(value) => updateForm({ gpa: value })} placeholder="3.5" type="number" review={reviewStatusForField("gpa", form.gpa, resumeParseResult)} />
-                      <label className="block">
-                        <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
-                          GPA scale (required)
-                        </span>
+                      <KitField label="GPA scale (required)" id="ob-gpa-scale">
                         <select
                           value={form.gpaScale}
                           onChange={(event) => updateForm({ gpaScale: event.target.value })}
-                          className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
                         >
                           {GPA_SCALES.map((scale) => (
                             <option key={scale} value={scale}>
@@ -800,38 +784,40 @@ export default function TalentProfileBuilderPage() {
                             </option>
                           ))}
                         </select>
-                      </label>
+                      </KitField>
                     </div>
                   </StepCard>
                 )}
 
                 {currentStep.id === "role" && (
                   <StepCard
-                    icon={Briefcase}
                     title="Target role"
                     description="Choose the role family your assessment should calibrate around."
                   >
                     <div className="grid gap-3 md:grid-cols-2">
-                      {ROLE_CARDS.map((item) => (
-                        <button
-                          key={item.role}
-                          type="button"
-                          aria-pressed={form.targetRole === item.role}
-                          onClick={() => updateForm({ targetRole: item.role })}
-                          className={cn(
-                            "rounded-card p-4 text-left transition-[background-color,box-shadow] duration-150",
-                            form.targetRole === item.role
-                              ? "bg-[var(--color-bg-primary)] shadow-[inset_0_0_0_2px_var(--color-accent)]"
-                              : "bg-[var(--color-bg-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)]"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="font-bold text-[var(--color-text-primary)]">{item.role}</div>
-                            {form.targetRole === item.role && <Check className="h-4 w-4 text-[var(--color-accent-ink)]" aria-hidden />}
-                          </div>
-                          <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.focus}</p>
-                        </button>
-                      ))}
+                      {ROLE_CARDS.map((item) => {
+                        const selected = form.targetRole === item.role;
+                        return (
+                          <button
+                            key={item.role}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => updateForm({ targetRole: item.role })}
+                            className={cn(
+                              "rounded-[8px] border p-3.5 text-left transition-[background-color,border-color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                              selected
+                                ? "border-[var(--color-accent)] bg-[var(--color-bg-subtle)]"
+                                : "border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-bg-subtle)]"
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="text-[14px] font-medium text-[var(--color-text-primary)]">{item.role}</div>
+                              {selected && <Check className="h-4 w-4 shrink-0 text-[var(--color-accent-ink)]" strokeWidth={2} aria-hidden />}
+                            </div>
+                            <p className="mt-1 text-[13px] leading-5 text-[var(--color-text-secondary)]">{item.focus}</p>
+                          </button>
+                        );
+                      })}
                     </div>
                     <div className="mt-5 grid gap-4 md:grid-cols-2">
                       <SelectField label="Experience level" value={form.experienceLevel} values={EXPERIENCE_LEVELS} onChange={(value) => updateForm({ experienceLevel: value })} review={reviewStatusForField("experience_level", form.experienceLevel, resumeParseResult)} />
@@ -845,21 +831,19 @@ export default function TalentProfileBuilderPage() {
 
                 {currentStep.id === "skills" && (
                   <StepCard
-                    icon={Code2}
                     title="Skills and tech stack"
                     description="Select what you have used hands-on. AI can suggest missing role-fit signals."
                     action={
-                      <button type="button" disabled={aiState === "loading"} onClick={() => void runAiAssist("skills")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
+                      <Button variant="secondary" size="sm" loading={aiState === "loading"} onClick={() => void runAiAssist("skills")}>
                         Improve with AI
-                      </button>
+                      </Button>
                     }
                   >
                     <div className="space-y-5">
                       {SKILL_GROUPS.map((group) => (
                         <div key={group.label}>
                           <div className="mb-2 text-[13px] font-medium text-[var(--color-text-primary)]">{group.label}</div>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1.5">
                             {group.skills.map((skill) => (
                               <SkillChip key={skill} label={skill} active={form.skills.includes(skill)} onClick={() => toggleSkill(skill)} />
                             ))}
@@ -877,12 +861,11 @@ export default function TalentProfileBuilderPage() {
                           placeholder="Add custom skill"
                           aria-label="Add custom skill"
                           name="customSkill"
-                          className="min-w-0 flex-1 rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] outline-none transition-[border-color,box-shadow] focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
+                          className={cn(fieldControlClass, "h-[30px] min-w-0 flex-1 text-[13px]")}
                         />
-                        <button type="button" onClick={addCustomSkill} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-4 text-[15px] font-medium text-white transition-[transform,background-color] active:scale-[0.97]">
-                          <Plus className="h-4 w-4" />
+                        <Button variant="primary" onClick={addCustomSkill}>
                           Add
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </StepCard>
@@ -890,14 +873,12 @@ export default function TalentProfileBuilderPage() {
 
                 {currentStep.id === "projects" && (
                   <StepCard
-                    icon={FolderOpen}
                     title="Projects and evidence"
                     description="Give the assessment useful context without making the profile feel like a chat transcript."
                     action={
-                      <button type="button" onClick={() => void runAiAssist("project")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
+                      <Button variant="secondary" size="sm" loading={aiState === "loading"} onClick={() => void runAiAssist("project")}>
                         Improve with AI
-                      </button>
+                      </Button>
                     }
                   >
                     <div className="grid gap-4">
@@ -918,92 +899,67 @@ export default function TalentProfileBuilderPage() {
 
                 {currentStep.id === "blueprint" && (
                   <StepCard
-                    icon={Brain}
                     title="AI assessment blueprint"
                     description="This is how your profile will guide the RAG-backed assessment."
                     action={
-                      <button type="button" onClick={() => void runAiAssist("blueprint")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[var(--color-bg-primary)] px-3.5 text-[14px] font-medium text-[var(--color-accent-ink)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-colors hover:bg-[var(--color-bg-subtle)] disabled:opacity-60">
-                        {aiState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Wand2 className="h-4 w-4" aria-hidden />}
+                      <Button variant="secondary" size="sm" loading={aiState === "loading"} onClick={() => void runAiAssist("blueprint")}>
                         Generate Blueprint
-                      </button>
+                      </Button>
                     }
                   >
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <ul className="grid gap-x-6 md:grid-cols-2">
                       {focusItems.map((item) => (
-                        <div key={item} className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                          <div className="flex items-start gap-3">
-                            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent-ink)]" />
-                            <div>
-                              <div className="font-bold text-[var(--color-text-primary)]">{item}</div>
-                              <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">
-                                Retrieved questions and rubrics should prioritize evidence from your selected role, stack, and project.
-                              </p>
-                            </div>
+                        <li key={item} className="flex items-start gap-2.5 border-b border-[var(--color-border-subtle)] py-3">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-text-muted)]" strokeWidth={2} aria-hidden />
+                          <div className="min-w-0">
+                            <div className="text-[14px] font-medium text-[var(--color-text-primary)]">{item}</div>
+                            <p className="mt-0.5 text-[13px] leading-5 text-[var(--color-text-secondary)]">
+                              Retrieved questions and rubrics should prioritize evidence from your selected role, stack, and project.
+                            </p>
                           </div>
-                        </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </StepCard>
                 )}
-              </motion.div>
+              </div>
               )}
             </div>
 
             {showBuilder && (
-            <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-card)] p-4 md:p-5">
+            <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)] pt-4">
               {(profileError || profileNotice) && (
                 <div
                   role={profileError ? "alert" : undefined}
-                  className={cn(
-                    "mb-3 rounded-[12px] border px-4 py-3 text-[13px] font-semibold",
-                    profileError
-                      ? "border-red-500/30 bg-red-500/10 text-red-500"
-                      : "border-emerald-500/30 bg-emerald-500/10 text-[var(--color-verified)]"
-                  )}
+                  className="mb-3 flex items-start gap-2 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)]"
                 >
-                  {profileError ?? profileNotice}
+                  {profileError ? (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error)]" strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" strokeWidth={2} aria-hidden />
+                  )}
+                  <span className="min-w-0">{profileError ?? profileNotice}</span>
                 </div>
               )}
               <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={goBack}
-                  disabled={stepIndex === 0 || isSavingProfile}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] text-[var(--color-text-secondary)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowLeft className="h-4 w-4" />
+                <Button variant="secondary" onClick={goBack} disabled={stepIndex === 0 || isSavingProfile}>
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                   Back
-                </button>
+                </Button>
                 {currentStep.id === "blueprint" ? (
                   <div className="flex flex-wrap justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveProfile("/dashboard/student")}
-                      disabled={isSavingProfile}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSavingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                    <Button variant="secondary" onClick={() => void handleSaveProfile("/dashboard/student")} loading={isSavingProfile}>
                       Save Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveProfile("/dashboard/student/interview/prep")}
-                      disabled={isSavingProfile}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isSavingProfile ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+                    </Button>
+                    <Button variant="primary" onClick={() => void handleSaveProfile("/dashboard/student/interview/prep")} loading={isSavingProfile}>
                       Save & Start Assessment
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={goNext}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] hover:bg-[var(--color-accent-hover)]"
-                  >
+                  <Button variant="primary" onClick={goNext}>
                     Next
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                  </Button>
                 )}
               </div>
             </div>
@@ -1011,55 +967,49 @@ export default function TalentProfileBuilderPage() {
           </section>
 
           {showBuilder && (
-          <aside className="hidden min-h-0 flex-col overflow-hidden rounded-card bg-[var(--color-bg-secondary)] lg:flex">
-            <div className="p-5 pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[17px] font-semibold">Live Talent Preview</h2>
+          <aside className="flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto">
+            <Panel title="Live Talent Preview" meta={`${completion}%`}>
+              <div className="mb-4 h-0.5 overflow-hidden bg-[var(--color-border-subtle)]" aria-hidden>
+                <div className="h-full origin-left bg-[var(--color-accent)] transition-transform duration-150 ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `scaleX(${completion / 100})` }} />
               </div>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--color-bg-subtle)]">
-                <div className="h-full origin-left rounded-full bg-[var(--color-accent)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${completion / 100})` }} />
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">
               <PreviewBlock label="Target Role" value={form.targetRole || "Not selected"} />
               <PreviewBlock label="Experience" value={form.experienceLevel || "Not set"} />
-              <div className="mb-5">
-                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Tech Stack</div>
-                <div className="flex flex-wrap gap-2">
+              <div className="mb-4">
+                <div className="mb-1.5 text-[12.5px] text-[var(--color-text-muted)]">Tech Stack</div>
+                <div className="flex flex-wrap gap-1.5">
                   {form.skills.length ? form.skills.slice(0, 10).map((skill) => (
-                    <span key={skill} className="inline-flex items-center gap-1 rounded-full bg-[var(--color-bg-primary)] px-3 py-1 text-[13px] text-[var(--color-text-primary)]">
+                    <Chip key={skill}>
                       {skill}
-                      <button type="button" onClick={() => toggleSkill(skill)} aria-label={`Remove ${skill}`}>
-                        <X className="h-3 w-3" />
+                      <button type="button" onClick={() => toggleSkill(skill)} aria-label={`Remove ${skill}`} className="-mr-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">
+                        <X className="h-3 w-3" aria-hidden />
                       </button>
-                    </span>
-                  )) : <span className="text-sm text-[var(--color-text-muted)]">No skills selected</span>}
+                    </Chip>
+                  )) : <span className="text-[13px] text-[var(--color-text-muted)]">No skills selected</span>}
                 </div>
               </div>
-              <div className="mb-5">
-                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Assessment Focus</div>
-                <ul className="space-y-2">
+              <div className="mb-4">
+                <div className="mb-1.5 text-[12.5px] text-[var(--color-text-muted)]">Assessment Focus</div>
+                <ul className="space-y-1.5">
                   {focusItems.slice(0, 5).map((item) => (
-                    <li key={item} className="flex gap-2 text-sm text-[var(--color-text-secondary)]">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" />
+                    <li key={item} className="flex gap-2 text-[13px] text-[var(--color-text-secondary)]">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]" strokeWidth={2} aria-hidden />
                       {item}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mb-5 rounded-[14px] bg-[var(--color-bg-primary)] p-4">
-                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Missing Fields</div>
+              <div className="mb-4">
+                <div className="mb-1.5 text-[12.5px] text-[var(--color-text-muted)]">Missing Fields</div>
                 {missing.length ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {missing.slice(0, 6).map((field) => (
-                      <span key={field} className="rounded-full bg-[var(--color-warning-light)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-warning)]">
+                      <Chip key={field} dot>
                         {field}
-                      </span>
+                      </Chip>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm font-semibold text-[var(--color-verified)]">Profile is ready to save.</p>
+                  <p className="text-[13px] text-[var(--color-text-primary)]">Profile is ready to save.</p>
                 )}
               </div>
               <AICopilotCard
@@ -1080,7 +1030,7 @@ export default function TalentProfileBuilderPage() {
                   fallback_notice: aiState === "fallback" ? aiMessage : null,
                 }}
               />
-            </div>
+            </Panel>
           </aside>
           )}
         </div>
@@ -1090,71 +1040,71 @@ export default function TalentProfileBuilderPage() {
 }
 
 function StepCard({
-  icon: Icon,
   title,
   description,
   action,
   children,
 }: {
-  icon: typeof GraduationCap;
   title: string;
   description: string;
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-card bg-[var(--color-bg-secondary)] p-5 md:p-7">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex gap-3">
-          <Icon className="mt-1 h-5 w-5 shrink-0 text-[var(--color-text-secondary)]" strokeWidth={1.75} aria-hidden />
-          <div>
-            <h2 className="text-title text-[var(--color-text-primary)]">{title}</h2>
-            <p className="mt-1 max-w-2xl text-[15px] leading-6 text-[var(--color-text-secondary)]">{description}</p>
-          </div>
+    <Panel>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-title text-[var(--color-text-primary)]">{title}</h2>
+          <p className="mt-1 max-w-2xl text-[13px] leading-5 text-[var(--color-text-secondary)]">{description}</p>
         </div>
         {action}
       </div>
       {children}
-    </div>
+    </Panel>
   );
 }
 
 function ChoiceScreen({ onManual, onResume }: { onManual: () => void; onResume: () => void }) {
+  const options = [
+    {
+      title: "Upload Resume",
+      body: "Extract profile fields from a PDF or DOCX, then review and edit before saving.",
+      onSelect: onResume,
+    },
+    {
+      title: "Enter Details Manually",
+      body: "Continue with the existing onboarding form and fill each section yourself.",
+      onSelect: onManual,
+    },
+  ];
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="visible" className="mx-auto flex h-full max-w-3xl items-center">
-      <div className="w-full">
-        <div className="mb-6">
-          <h2 className="text-title text-[var(--color-text-primary)]">How do you want to start?</h2>
-          <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
-            Upload your resume to pre-fill the form, or enter your details manually.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <button
-            type="button"
-            onClick={onResume}
-            className="rounded-tile bg-[var(--color-bg-secondary)] p-7 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.98]"
-          >
-            <Upload className="mb-6 h-7 w-7 text-[var(--color-accent-ink)]" strokeWidth={1.5} />
-            <div className="text-[21px] font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">Upload Resume</div>
-            <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
-              Extract profile fields from a PDF or DOCX, then review and edit before saving.
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={onManual}
-            className="rounded-tile bg-[var(--color-bg-secondary)] p-7 text-left transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.98]"
-          >
-            <FileText className="mb-6 h-7 w-7 text-[var(--color-accent-ink)]" strokeWidth={1.5} />
-            <div className="text-[21px] font-semibold tracking-[-0.01em] text-[var(--color-text-primary)]">Enter Details Manually</div>
-            <p className="mt-2 text-[15px] leading-6 text-[var(--color-text-secondary)]">
-              Continue with the existing onboarding form and fill each section yourself.
-            </p>
-          </button>
-        </div>
+    <div className="max-w-2xl">
+      <div className="mb-5">
+        <h2 className="text-title text-[var(--color-text-primary)]">How do you want to start?</h2>
+        <p className="mt-1 text-[13px] leading-5 text-[var(--color-text-secondary)]">
+          Upload your resume to pre-fill the form, or enter your details manually.
+        </p>
       </div>
-    </motion.div>
+      <div role="group" aria-label="How do you want to start?" className="flex flex-col gap-2">
+        {options.map((option) => (
+          <button
+            key={option.title}
+            type="button"
+            onClick={option.onSelect}
+            className="group flex items-start gap-3 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-left transition-[background-color,border-color] duration-150 ease-[var(--ease-out)] hover:bg-[var(--color-bg-subtle)] motion-reduce:transition-none"
+          >
+            <span
+              aria-hidden
+              className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-[var(--color-border-strong,var(--color-border))] bg-[var(--color-surface)] group-hover:border-[var(--color-accent)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[14px] font-medium text-[var(--color-text-primary)]">{option.title}</span>
+              <span className="mt-0.5 block text-[13px] leading-5 text-[var(--color-text-secondary)]">{option.body}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -1174,15 +1124,13 @@ function ResumeUploadScreen({
   onManual: () => void;
 }) {
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="visible" className="mx-auto flex h-full max-w-3xl items-center">
-      <div className="w-full rounded-tile bg-[var(--color-bg-secondary)] p-6 md:p-8">
-        <div className="mb-6 flex items-start gap-3">
-          <div>
-            <h2 className="text-title text-[var(--color-text-primary)]">Upload Resume</h2>
-            <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">PDF or DOCX, max 5MB</p>
-          </div>
+    <div className="max-w-2xl">
+      <Panel>
+        <div className="mb-4">
+          <h2 className="text-title text-[var(--color-text-primary)]">Upload Resume</h2>
+          <p className="mt-1 text-[13px] leading-5 text-[var(--color-text-secondary)]">PDF or DOCX, max 5MB</p>
         </div>
-        <label className="block rounded-card border border-dashed border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5">
+        <label className="block rounded-[8px] border border-dashed border-[var(--color-border)] bg-[var(--color-bg-primary)] p-4">
           <span className="mb-2 block text-[13px] font-medium text-[var(--color-text-primary)]">
             Resume file
           </span>
@@ -1191,43 +1139,36 @@ function ResumeUploadScreen({
             accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             disabled={state === "loading"}
             onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
-            className="block w-full text-sm text-[var(--color-text-secondary)] file:mr-4 file:rounded-full file:border-0 file:bg-[var(--color-accent)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[var(--color-text-inverse)]"
+            className="block w-full min-w-0 text-[13px] text-[var(--color-text-secondary)] file:mr-3 file:h-[30px] file:rounded-[6px] file:border file:border-[var(--color-border)] file:bg-[var(--color-surface)] file:px-3 file:text-[13px] file:font-medium file:text-[var(--color-text-primary)]"
           />
-          {file && <span className="mt-3 block text-sm font-semibold text-[var(--color-text-primary)]">{file.name}</span>}
+          {file && <span className="mt-3 block break-all text-[13px] font-medium text-[var(--color-text-primary)]">{file.name}</span>}
         </label>
         {state === "loading" && (
-          <div className="mt-4 flex items-center gap-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)]">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent-ink)]" />
-            Reading resume and extracting profile...
-          </div>
+          <p role="status" className="mt-4 text-[13px] text-[var(--color-text-secondary)]">
+            Reading resume and extracting profile.
+          </p>
         )}
         {error && (
-          <div className="mt-4 rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300" role="alert">
-            {error}
+          <div role="alert" className="mt-4 flex items-start gap-2 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[13px] text-[var(--color-text-primary)]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-error)]" strokeWidth={1.75} aria-hidden />
+            <span className="min-w-0">{error}</span>
           </div>
         )}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            onClick={onManual}
-            disabled={state === "loading"}
-            className="h-11 rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97] disabled:opacity-60"
-          >
+          <Button variant="secondary" onClick={onManual} disabled={state === "loading"}>
             Enter Details Manually
-          </button>
-          <button
-            type="button"
-            onClick={onParse}
-            disabled={!file || state === "loading"}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {state === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          </Button>
+          <Button variant="primary" onClick={onParse} disabled={!file} loading={state === "loading"}>
             Upload & Parse
-          </button>
+          </Button>
         </div>
-      </div>
-    </motion.div>
+      </Panel>
+    </div>
   );
+}
+
+function fieldId(label: string): string {
+  return `ob-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
 function Field({
@@ -1250,11 +1191,15 @@ function Field({
   inputMode?: "text" | "decimal" | "numeric" | "url";
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
-        {label}
-        <FieldReviewBadge review={review} />
-      </span>
+    <KitField
+      id={fieldId(label)}
+      label={
+        <>
+          {label}
+          <FieldReviewBadge review={review} />
+        </>
+      }
+    >
       <input
         type={type}
         value={value}
@@ -1263,9 +1208,8 @@ function Field({
         autoComplete={autoComplete}
         inputMode={inputMode}
         spellCheck={type === "url" ? false : undefined}
-        className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
       />
-    </label>
+    </KitField>
   );
 }
 
@@ -1283,16 +1227,15 @@ function TextArea({
   rows: number;
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 block text-[13px] font-medium text-[var(--color-text-primary)]">{label}</span>
+    <KitField id={fieldId(label)} label={label}>
       <textarea
         value={value}
         rows={rows}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full resize-none rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] leading-6 text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
+        className="resize-none"
       />
-    </label>
+    </KitField>
   );
 }
 
@@ -1310,37 +1253,36 @@ function SelectField({
   review?: FieldReviewStatus;
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--color-text-primary)]">
-        {label}
-        <FieldReviewBadge review={review} />
-      </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-control border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3.5 py-2.5 text-[15px] text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent)] focus:shadow-[var(--shadow-focus)]"
-      >
+    <KitField
+      id={fieldId(label)}
+      label={
+        <>
+          {label}
+          <FieldReviewBadge review={review} />
+        </>
+      }
+    >
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
         {values.map((item) => (
           <option key={item} value={item}>
             {item}
           </option>
         ))}
       </select>
-    </label>
+    </KitField>
   );
 }
 
+/** Review state reads as a quiet note; colour sits on the glyph only. */
 function FieldReviewBadge({ review }: { review?: FieldReviewStatus }) {
   if (!review) return null;
-  const toneClass =
-    review.tone === "ok"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
-      : review.tone === "missing"
-        ? "border-amber-500/30 bg-amber-500/10 text-amber-600"
-        : "border-orange-500/30 bg-orange-500/10 text-orange-600";
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal", toneClass)}>
-      {review.tone === "ok" ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+    <span className="ml-2 inline-flex items-center gap-1 text-[12px] font-normal text-[var(--color-text-secondary)]">
+      {review.tone === "ok" ? (
+        <Check className="h-3 w-3 text-[var(--color-verified)]" strokeWidth={2} aria-hidden />
+      ) : (
+        <AlertTriangle className="h-3 w-3 text-[var(--color-warning)]" strokeWidth={1.75} aria-hidden />
+      )}
       {review.label}
     </span>
   );
@@ -1348,23 +1290,21 @@ function FieldReviewBadge({ review }: { review?: FieldReviewStatus }) {
 
 function ExtractedInformation({ rows }: { rows: Array<{ label: string; value: string }> }) {
   return (
-    <div className="mt-4 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-3">
-      <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">
-        Extracted Information
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-3">
+      <div className="mb-1.5 text-[12.5px] text-[var(--color-text-muted)]">Extracted Information</div>
+      <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row) => {
           const present = Boolean(row.value.trim());
           return (
-            <div key={row.label} className="flex items-start gap-2 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-sm">
+            <div key={row.label} className="flex min-w-0 items-start gap-2 border-b border-[var(--color-border-subtle)] py-2 text-[13px]">
               {present ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-verified)]" />
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-verified)]" strokeWidth={2} aria-hidden />
               ) : (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-warning)]" strokeWidth={1.75} aria-hidden />
               )}
               <div className="min-w-0">
-                <div className="text-[13px] text-[var(--color-text-secondary)]">{row.label}</div>
-                <div className={cn("truncate font-semibold", present ? "text-[var(--color-text-primary)]" : "text-amber-600")}>
+                <div className="text-[12.5px] text-[var(--color-text-muted)]">{row.label}</div>
+                <div className={cn("truncate", present ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-secondary)]")}>
                   {present ? row.value : `${row.label} missing`}
                 </div>
               </div>
@@ -1383,10 +1323,10 @@ function SkillChip({ label, active, onClick }: { label: string; active: boolean;
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "h-9 rounded-full px-3.5 text-[14px] font-medium transition-colors duration-150",
+        "inline-flex h-[26px] items-center rounded-full border px-2.5 text-[13px] transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
         active
-          ? "bg-[var(--color-text-primary)] text-[var(--color-bg-primary)]"
-          : "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-[var(--color-bg-subtle)]"
+          ? "border-[var(--color-accent)] bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)]"
+          : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
       )}
     >
       {label}
@@ -1396,9 +1336,9 @@ function SkillChip({ label, active, onClick }: { label: string; active: boolean;
 
 function PreviewBlock({ label, value }: { label: string; value: string }) {
   return (
-    <div className="mb-5">
-      <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
-      <div className="mt-1 text-base font-bold text-[var(--color-text-primary)]">{value}</div>
+    <div className="mb-4">
+      <div className="text-[12.5px] text-[var(--color-text-muted)]">{label}</div>
+      <div className="mt-0.5 text-[14px] font-medium text-[var(--color-text-primary)]">{value}</div>
     </div>
   );
 }
@@ -1419,31 +1359,26 @@ function AICopilotCard({
   onAddSkill: (skill: string) => void;
 }) {
   return (
-    <div className="rounded-[14px] bg-[var(--color-bg-primary)] p-4">
+    <div className="border-t border-[var(--color-border-subtle)] pt-4">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="text-[15px] font-semibold text-[var(--color-text-primary)]">Suggestions</div>
-        </div>
+        <h3 className="text-[13px] font-semibold text-[var(--color-text-primary)]">Suggestions</h3>
         {aiResponse && (
-          <span className="rounded-full bg-[var(--color-bg-primary)] px-2.5 py-1 text-[10px] font-bold text-[var(--color-text-muted)]">
-            {providerLabel(aiResponse.provider_metadata)}
-            {aiResponse.provider_metadata.fallback_used ? " fallback" : ""}
-          </span>
+          <Chip>{aiResponse.provider_metadata.fallback_used ? "Sample" : providerLabel(aiResponse.provider_metadata)}</Chip>
         )}
       </div>
-      <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
+      <p className="mt-2 text-[13px] leading-5 text-[var(--color-text-secondary)]">
         {aiState === "loading"
-          ? "AI analyzing your role, stack, and evidence..."
+          ? "Reading your role, stack, and evidence."
           : aiMessage || "Select your role and skills, then use AI to refine suggestions or generate your assessment blueprint."}
       </p>
       {suggestions.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {suggestions.map((skill) => (
             <button
               key={skill}
               type="button"
               onClick={() => onAddSkill(skill)}
-              className="rounded-full bg-[var(--color-bg-secondary)] px-2.5 py-1 text-[13px] font-medium text-[var(--color-accent-ink)]"
+              className="inline-flex h-[26px] items-center rounded-full border border-[var(--color-border)] px-2.5 text-[13px] text-[var(--color-accent-ink)] transition-[background-color] duration-150 ease-[var(--ease-out)] hover:bg-[var(--color-bg-subtle)] active:scale-[0.98] motion-reduce:transition-none"
             >
               + {skill}
             </button>
@@ -1451,16 +1386,10 @@ function AICopilotCard({
         </div>
       )}
       {aiResponse && (
-        <button
-          type="button"
-          onClick={onApply}
-          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white active:scale-[0.97] transition-transform"
-        >
-          <Check className="h-3.5 w-3.5" />
+        <Button variant="secondary" size="sm" onClick={onApply} className="mt-3">
           Apply AI suggestions
-        </button>
+        </Button>
       )}
-      {aiState === "error" && <p className="mt-2 text-xs font-semibold text-red-500">{aiMessage}</p>}
     </div>
   );
 }

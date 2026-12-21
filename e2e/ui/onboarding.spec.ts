@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 test("choice step", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Enter Details Manually/ })).toBeVisible();
   await expect(page.getByText(/Step \d+ of \d+/).first()).toBeVisible();
+  await expectCleanScreen(page, { width: 390 });
 });
 
 test("manual path", async ({ page }) => {

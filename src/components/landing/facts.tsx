@@ -14,7 +14,7 @@ const FACTS: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Send,
     title: "Requests, not applications",
-    body: "Recruiters send interview requests with the role and salary range. You accept or decline.",
+    body: "Recruiters find you by your marked answers and ask you to interview. You accept or decline.",
   },
 ];
 

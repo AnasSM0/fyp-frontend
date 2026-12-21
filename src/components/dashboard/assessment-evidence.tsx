@@ -59,7 +59,7 @@ export function IntegrityEvidenceList({ evidence }: { evidence: IntegrityEvidenc
             )}
           />
           <div>
-            <div className="text-[12px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+            <div className="text-[12px] font-bold text-[var(--color-text-muted)]">
               {TYPE_LABEL[item.type] ?? item.type} · {item.severity}
             </div>
             <p className="mt-1 text-[13px] leading-5 text-[var(--color-text-secondary)]">{item.explanation}</p>

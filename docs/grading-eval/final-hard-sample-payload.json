@@ -1,0 +1,480 @@
+{
+  "mode": "free_tier_batch_v1",
+  "profile": {
+    "target_role": "Full Stack Developer",
+    "experience_level": "Student / Early Career",
+    "tech_stack": [
+      "React",
+      "FastAPI",
+      "PostgreSQL"
+    ],
+    "skills": [
+      "REST APIs",
+      "React",
+      "SQL"
+    ]
+  },
+  "session": {
+    "session_id": "grading-eval-batch-1",
+    "target_role": "Full Stack Developer",
+    "experience_level": "Student / Early Career",
+    "selected_difficulty": "intermediate",
+    "total_questions": 7
+  },
+  "integrity_summary": {
+    "integrity_score": 100,
+    "risk_level": "low",
+    "suspicious_event_count": null,
+    "summary": "No suspicious browser or webcam integrity events were recorded."
+  },
+  "questions": [
+    {
+      "question": {
+        "question_id": "hard-health-padded",
+        "assessment_question_id": "hard-health-padded",
+        "display_order": 1,
+        "order_index": 0,
+        "question_text": "Design liveness and readiness health endpoints for an API service that depends on PostgreSQL and Redis. Explain what each endpoint checks, what statuses they return, and how orchestrators use them.",
+        "question_type": "system_design",
+        "question_mode": "system_design",
+        "category": "system_design",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "liveness vs readiness",
+          "dependency ping",
+          "503 Service Unavailable",
+          "lightweight check"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Separates shallow process liveness (200 OK without external calls) from rea [truncated]",
+          "adequate": "Defines /health and /ready endpoints that report 200 when healthy and 503 w [truncated]",
+          "poor": "Runs heavy queries on liveness probes causing orchestrators to restart heal [truncated]"
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "For this I would design liveness vs readiness endpoints. Liveness and readiness are both important health checks for an API service with PostgreSQL and Redis dependencies. There would be a dependency ping, 503 Service Unavailable and 200 OK status codes, and a lightweight check. Orchestrators like Kubernetes use liveness probes and readiness probes, together with load balancers, for high availability and fault tolerance. There is a trade-off between latency and reliability, and monitoring and observability are also key parts of the design.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-password-partial",
+        "assessment_question_id": "hard-password-partial",
+        "display_order": 2,
+        "order_index": 1,
+        "question_text": "Why must user passwords be stored using a slow salted adaptive hash such as bcrypt or Argon2 rather than reversible encryption or plain SHA-256?",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "technical_fundamentals",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "one-way hashing",
+          "per-user salt",
+          "work factor",
+          "brute-force resistance"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Explains that hashing is one-way so leaked databases cannot decrypt passwor [truncated]",
+          "adequate": "Distinguishes irreversible hashing from encryption and mentions salting or [truncated]",
+          "poor": "Suggests AES encryption with a shared key or plain unsalted MD5/SHA-256 for passwords."
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "Encryption is two-way: whoever holds the key can turn the stored values back into plain passwords, and the key usually lives on the same servers as the database, so one breach exposes every password. A hash is one-way, so there is nothing to decrypt; at login you hash what the user typed and compare it with the stored hash. Each user also gets a random salt that is hashed together with the password and stored next to the hash. Because of the salt, two users with the same password get different hashes, and precomputed rainbow tables become useless, since the attacker would need a separate table for every salt. bcrypt and Argon2 do the salting for you and keep the salt inside the hash string.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-redis-short",
+        "assessment_question_id": "hard-redis-short",
+        "display_order": 3,
+        "order_index": 2,
+        "question_text": "Candidates update their headline and skills via PATCH /candidate/profile, see a 200 success response, yet refreshing their public profile still shows the old headline for up to 10 minutes. Inspecting the service shows a 600-second Redis cache on GET. What is missing, and what subtle t [truncated]",
+        "question_type": "scenario",
+        "question_mode": "scenario",
+        "category": "debugging",
+        "difficulty": "intermediate",
+        "expected_concepts": [
+          "cache invalidation",
+          "post-commit deletion",
+          "race condition",
+          "key consistency"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Notices PATCH forgets to delete the cached key, deletes the Redis key only [truncated]",
+          "adequate": "Adds cache key deletion in the profile update handler after saving to the database.",
+          "poor": "Suggests setting Redis TTL to 1 second, effectively neutralizing the cache."
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "The write path never evicts the stored copy, so readers get the old headline until the 10-minute expiry. In the PATCH handler, drop the profile's Redis entry (the same key string the GET builds), and do it only once Postgres has durably saved the change.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-isolation-offtopic",
+        "assessment_question_id": "hard-isolation-offtopic",
+        "display_order": 4,
+        "order_index": 3,
+        "question_text": "How do READ COMMITTED and REPEATABLE READ isolation levels behave differently in PostgreSQL when concurrent transactions commit changes while a multi-statement transaction is running?",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "technical_fundamentals",
+        "difficulty": "intermediate",
+        "expected_concepts": [
+          "statement-level snapshot",
+          "transaction-level snapshot",
+          "non-repeatable reads",
+          "serialization error"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Explains that READ COMMITTED takes a fresh snapshot per statement (allowing [truncated]",
+          "adequate": "Distinguishes per-statement versus per-transaction visibility and mentions [truncated]",
+          "poor": "Claims PostgreSQL allows dirty reads in READ COMMITTED or confuses isolatio [truncated]"
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "When two transactions in PostgreSQL try to change the same row at the same time, there are two main ways to handle it. With pessimistic locking you run SELECT ... FOR UPDATE inside the transaction, which locks the row, so the second transaction has to wait until the first one commits or rolls back, and then it reads the new value. This fits high contention, for example many requests updating the same wallet balance, but you must keep the transaction short. With optimistic locking you add a version column. You read the row with its version, and when you update you run UPDATE ... SET balance = ..., version = version + 1 WHERE id = ... AND version = <the version you read>. If another transaction committed first, the version has changed, so zero rows are updated and the API returns 409 Conflict or retries. This fits low contention, or a user editing a form for a long time, because nothing is locked while they think.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-storage-partial",
+        "assessment_question_id": "hard-storage-partial",
+        "display_order": 5,
+        "order_index": 4,
+        "question_text": "Compare localStorage, sessionStorage, and HttpOnly cookies for storing session tokens and user preferences in the browser. Which storage choice best protects authentication tokens from cross-site scripting, and why?",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "technical_fundamentals",
+        "difficulty": "intermediate",
+        "expected_concepts": [
+          "HttpOnly cookies",
+          "XSS exposure",
+          "CSRF awareness",
+          "storage lifetime"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Compares scope, persistence, and JS accessibility across all three, explain [truncated]",
+          "adequate": "Identifies HttpOnly cookies as safer against XSS than localStorage and dist [truncated]",
+          "poor": "Claims localStorage is encrypted or inaccessible to third-party scripts run [truncated]"
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "localStorage keeps data per origin with no expiry, so it survives closing the browser. sessionStorage is also per origin but scoped to a single tab and cleared when that tab closes. HttpOnly cookies are set by the server with an expiry it chooses and are sent with every request to the API. For the session token the HttpOnly cookie is the safest choice against XSS, so that is where I would keep it, with the Secure flag. Since the browser attaches cookies to requests automatically, the cookie should also be SameSite=Lax or Strict, or paired with a CSRF token. User preferences such as theme or language are not sensitive, so localStorage is fine for them, and sessionStorage suits per-tab state like a half-filled form.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-cors-offtopic",
+        "assessment_question_id": "hard-cors-offtopic",
+        "display_order": 6,
+        "order_index": 5,
+        "question_text": "Why does a browser block a Next.js page on localhost:3000 from reading responses from an API on localhost:8000 unless CORS headers are configured, and what happens during a preflight request?",
+        "question_type": "text",
+        "question_mode": "text",
+        "category": "role_specific",
+        "difficulty": "beginner",
+        "expected_concepts": [
+          "same-origin policy",
+          "Access-Control-Allow-Origin",
+          "OPTIONS preflight",
+          "browser enforcement"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Full-stack auth flow rubric: technical accuracy: 35.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-fullstack-auth-flow-001",
+            "rubric_title": "Full-stack auth flow rubric",
+            "category": "auth-integration",
+            "expected_concepts": [
+              "route protection",
+              "JWT/session handling",
+              "role checks",
+              "backend guard",
+              "frontend redirect"
+            ],
+            "scoring_bullets": [
+              "technical accuracy: 35.0",
+              "security reasoning: 25.0",
+              "edge cases: 15.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-fullstack-auth-flow-001",
+          "category": "auth-integration",
+          "expected_concepts": [
+            "route protection",
+            "JWT/session handling"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Explains that the browser enforces the same-origin policy across different [truncated]",
+          "adequate": "Identifies CORS headers as a server configuration needed for cross-origin b [truncated]",
+          "poor": "Claims CORS is a server firewall block or confuses CORS with user authentication."
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "This is about cross-site request forgery. When the user is logged in to the API on localhost:8000, the browser stores the session cookie for that site and attaches it automatically to every request sent there, no matter which page started the request. So a malicious page on another origin can contain a hidden form that POSTs to localhost:8000/profile/delete, and the server sees a valid cookie and treats it as a real request from the user. The attack works because the browser adds the cookie by itself; the attacker never needs to see the cookie. To protect against it, set the session cookie with SameSite=Lax or Strict so the browser does not send it on cross-site requests, and add a CSRF token: the server puts a random token in the page or in a readable cookie, and the frontend sends it back in a header like X-CSRF-Token, which the server checks on every state-changing request. Checking the Origin or Referer header on the server is an extra layer.",
+        "code_text": null,
+        "code_run_summary": null,
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    },
+    {
+      "question": {
+        "question_id": "hard-intervals-short",
+        "assessment_question_id": "hard-intervals-short",
+        "display_order": 7,
+        "order_index": 6,
+        "question_text": "Write a function merge_intervals(intervals) that takes a list of [start, end] integer pairs and returns the merged intervals as a list sorted by start. Each pair has start <= end; the input can be in any order, can contain negative numbers, and can contain duplicate, nested or zero-le [truncated]",
+        "question_type": "coding",
+        "question_mode": "coding",
+        "category": "technical_fundamentals",
+        "difficulty": "intermediate",
+        "expected_concepts": [
+          "sorting by start",
+          "overlap comparison",
+          "max end merge",
+          "empty input handling"
+        ],
+        "must_have_concepts": [],
+        "compact_rubric": [
+          "Communication and debugging rubric: clarity: 30.0"
+        ],
+        "rubric_context": [
+          {
+            "rubric_id": "rubric-communication-debugging-001",
+            "rubric_title": "Communication and debugging rubric",
+            "category": "communication-debugging-rubric",
+            "expected_concepts": [
+              "structured reasoning",
+              "evidence gathering",
+              "clear tradeoffs",
+              "audience awareness"
+            ],
+            "scoring_bullets": [
+              "clarity: 30.0",
+              "debugging method: 30.0",
+              "tradeoff reasoning: 25.0"
+            ]
+          }
+        ],
+        "rubric": {
+          "rubric_id": "rubric-communication-debugging-001",
+          "category": "communication-debugging-rubric",
+          "expected_concepts": [
+            "structured reasoning",
+            "evidence gathering"
+          ]
+        },
+        "grade_guide": {
+          "excellent": "Sorts intervals by start time (O(n log n)), merges when current_start <= la [truncated]",
+          "adequate": "Implements sort-and-merge logic accurately, with minor edge misses on empty [truncated]",
+          "poor": "Fails to sort intervals first or compares only adjacent intervals from the unsorted input."
+        }
+      },
+      "answer": {
+        "answer_status": "answered",
+        "answer_text": "Order the pairs by their left edge, then sweep once: if the next pair begins at or before the right edge of the current block, stretch that block; otherwise close it and open a new one. O(n log n) for the ordering step.",
+        "code_text": "def merge_intervals(intervals):\n    pairs = sorted(intervals)\n    out = [list(pairs[0])]\n    for lo, hi in pairs[1:]:\n        if lo <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], hi)\n        else:\n            out.append([lo, hi])\n    return out",
+        "code_run_summary": {
+          "hidden_tests": {
+            "status": "failed",
+            "passed": 12,
+            "total": 13
+          }
+        },
+        "mcq_selected_option": null,
+        "mcq_is_correct": null,
+        "objective_result": null
+      }
+    }
+  ]
+}

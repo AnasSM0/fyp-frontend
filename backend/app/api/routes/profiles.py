@@ -39,7 +39,11 @@ def upsert_candidate_profile(
 ) -> CandidateProfile:
     profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
     if profile is None:
-        profile = CandidateProfile(user_id=current_user.id, **payload.model_dump())
+        values = payload.model_dump()
+        if current_user.is_booth_guest and "anonymous_until_bid" not in payload.model_fields_set:
+            # Booth visitors are shown to recruiters anonymously unless they opt out.
+            values["anonymous_until_bid"] = True
+        profile = CandidateProfile(user_id=current_user.id, **values)
         db.add(profile)
     else:
         # Only fields the client actually sent are changed, so a profile save

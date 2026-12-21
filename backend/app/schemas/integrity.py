@@ -77,4 +77,4 @@ class IntegritySummary(BaseModel):
     recommendation: str
     total_events: int
     total_duration_ms: int
-    penalty_breakdown: dict[str, int]
+    penalty_breakdown: dict[str, int | bool]

@@ -10,8 +10,10 @@ from app.models.user import User
 from app.schemas.auth import DemoLoginRequest, LoginRequest, SignupRequest, TokenResponse
 from app.schemas.user import UserRead
 from app.services.demo_accounts import (
+    DEMO_ADMIN_EMAIL,
     DEMO_CANDIDATE_EMAIL,
     DEMO_RECRUITER_EMAIL,
+    seed_admin_account,
     seed_demo_accounts,
 )
 
@@ -57,6 +59,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account has been disabled by an administrator",
+        )
     return token_for_user(user)
 
 
@@ -67,8 +74,12 @@ def demo_login(payload: DemoLoginRequest, db: Session = Depends(get_db)) -> Toke
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Demo login is disabled. Set ENABLE_DEMO_LOGIN=true for local demos.",
         )
-    seed_demo_accounts(db)
-    email = DEMO_CANDIDATE_EMAIL if payload.role == "candidate" else DEMO_RECRUITER_EMAIL
+    if payload.role == "admin":
+        seed_admin_account(db)
+        email = DEMO_ADMIN_EMAIL
+    else:
+        seed_demo_accounts(db)
+        email = DEMO_CANDIDATE_EMAIL if payload.role == "candidate" else DEMO_RECRUITER_EMAIL
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
         raise HTTPException(

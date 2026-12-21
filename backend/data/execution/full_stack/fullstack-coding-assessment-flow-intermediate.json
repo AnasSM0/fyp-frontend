@@ -1,0 +1,619 @@
+{
+  "kind": "class",
+  "class_name": "AssessmentFlow",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "question_ids",
+          "type": "list<string>"
+        }
+      ]
+    },
+    "current": {
+      "params": [],
+      "returns": "string"
+    },
+    "submit": {
+      "params": [
+        {
+          "name": "question_id",
+          "type": "string"
+        },
+        {
+          "name": "answer",
+          "type": "string"
+        }
+      ],
+      "returns": "string"
+    },
+    "progress": {
+      "params": [],
+      "returns": "object{answered:int,total:int,current_index:int,is_complete:bool}"
+    },
+    "answers": {
+      "params": [],
+      "returns": "list<string>"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class AssessmentFlow:\n    def __init__(self, question_ids):\n        pass\n\n    def current(self):\n        # Id of the question to answer now, or \"\" when every question is answered.\n        raise NotImplementedError(\"current\")\n\n    def submit(self, question_id, answer):\n        # Return \"accepted\", \"duplicate\", \"complete\", \"wrong_question\" or \"empty_answer\".\n        raise NotImplementedError(\"submit\")\n\n    def progress(self):\n        # Return {\"answered\": ..., \"total\": ..., \"current_index\": ..., \"is_complete\": ...}\n        raise NotImplementedError(\"progress\")\n\n    def answers(self):\n        raise NotImplementedError(\"answers\")\n",
+    "javascript": "class AssessmentFlow {\n  constructor(question_ids) {\n  }\n\n  current() {\n    // Id of the question to answer now, or \"\" when every question is answered.\n    throw new Error(\"not implemented\");\n  }\n\n  submit(question_id, answer) {\n    // Return \"accepted\", \"duplicate\", \"complete\", \"wrong_question\" or \"empty_answer\".\n    throw new Error(\"not implemented\");\n  }\n\n  progress() {\n    // Return { answered, total, current_index, is_complete }\n    throw new Error(\"not implemented\");\n  }\n\n  answers() {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "type Progress = { answered: number; total: number; current_index: number; is_complete: boolean };\n\nclass AssessmentFlow {\n  constructor(question_ids: string[]) {\n  }\n\n  current(): string {\n    // Id of the question to answer now, or \"\" when every question is answered.\n    throw new Error(\"not implemented\");\n  }\n\n  submit(question_id: string, answer: string): string {\n    // Return \"accepted\", \"duplicate\", \"complete\", \"wrong_question\" or \"empty_answer\".\n    throw new Error(\"not implemented\");\n  }\n\n  progress(): Progress {\n    throw new Error(\"not implemented\");\n  }\n\n  answers(): string[] {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ProgressResult(long answered, long total, long current_index, boolean is_complete)\npublic class AssessmentFlow {\n    public AssessmentFlow(List<String> questionIds) {\n    }\n\n    public String current() {\n        // Id of the question to answer now, or \"\" when every question is answered.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String submit(String questionId, String answer) {\n        // Return \"accepted\", \"duplicate\", \"complete\", \"wrong_question\" or \"empty_answer\".\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public ProgressResult progress() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<String> answers() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ProgressResult { long answered; long total; long current_index; bool is_complete; };\nclass AssessmentFlow {\npublic:\n    AssessmentFlow(std::vector<std::string> question_ids) {\n    }\n\n    std::string current() {\n        // Id of the question to answer now, or \"\" when every question is answered.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string submit(std::string question_id, std::string answer) {\n        // Return \"accepted\", \"duplicate\", \"complete\", \"wrong_question\" or \"empty_answer\".\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    ProgressResult progress() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::string> answers() {\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "answering advances to the next question",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q1"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "use an index"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q2"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 1,
+            "total": 3,
+            "current_index": 1,
+            "is_complete": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "double submit keeps the first answer",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "first"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "second"
+          ],
+          "expected": "duplicate"
+        },
+        {
+          "call": "answers",
+          "args": [],
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q2"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "out of order and unknown ids are rejected",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q3",
+            "x"
+          ],
+          "expected": "wrong_question"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "zz",
+            "x"
+          ],
+          "expected": "wrong_question"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q3",
+            " "
+          ],
+          "expected": "wrong_question"
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q1"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 0,
+            "total": 3,
+            "current_index": 0,
+            "is_complete": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "blank answers do not advance",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "   "
+          ],
+          "expected": "empty_answer"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            ""
+          ],
+          "expected": "empty_answer"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 0,
+            "total": 3,
+            "current_index": 0,
+            "is_complete": false
+          }
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "ok"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q2"
+        }
+      ]
+    },
+    {
+      "name": "finishing completes the session",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "a"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q2",
+            "b"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q3",
+            "c"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 3,
+            "total": 3,
+            "current_index": 3,
+            "is_complete": true
+          }
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q9",
+            "late"
+          ],
+          "expected": "complete"
+        },
+        {
+          "call": "answers",
+          "args": [],
+          "expected": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "resubmitting the last answer after completion is a duplicate",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "a1",
+              "a2"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "a1",
+            "x"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "a2",
+            "y"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "a2",
+            "y"
+          ],
+          "expected": "duplicate"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "a1",
+            "z"
+          ],
+          "expected": "duplicate"
+        },
+        {
+          "call": "answers",
+          "args": [],
+          "expected": [
+            "x",
+            "y"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "single question session",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "only"
+            ]
+          ]
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 0,
+            "total": 1,
+            "current_index": 0,
+            "is_complete": false
+          }
+        },
+        {
+          "call": "submit",
+          "args": [
+            "only",
+            "done"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 1,
+            "total": 1,
+            "current_index": 1,
+            "is_complete": true
+          }
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": ""
+        }
+      ]
+    },
+    {
+      "name": "answers are stored exactly as typed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "  keep spaces "
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q2",
+            "Line one\nline two"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "answers",
+          "args": [],
+          "expected": [
+            "  keep spaces ",
+            "Line one\nline two"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ids are case-sensitive",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "Q1",
+              "q1"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "x"
+          ],
+          "expected": "wrong_question"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "Q1",
+            "x"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q1"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "y"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 2,
+            "total": 2,
+            "current_index": 2,
+            "is_complete": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected submits leave progress unchanged",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "q1",
+              "q2",
+              "q3"
+            ]
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "a"
+          ],
+          "expected": "accepted"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q3",
+            "skip"
+          ],
+          "expected": "wrong_question"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q2",
+            " "
+          ],
+          "expected": "empty_answer"
+        },
+        {
+          "call": "submit",
+          "args": [
+            "q1",
+            "again"
+          ],
+          "expected": "duplicate"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 1,
+            "total": 3,
+            "current_index": 1,
+            "is_complete": false
+          }
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "q2"
+        }
+      ]
+    },
+    {
+      "name": "a new flow starts at the first question",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            [
+              "first",
+              "second",
+              "third",
+              "fourth"
+            ]
+          ]
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "first"
+        },
+        {
+          "call": "progress",
+          "args": [],
+          "expected": {
+            "answered": 0,
+            "total": 4,
+            "current_index": 0,
+            "is_complete": false
+          }
+        },
+        {
+          "call": "answers",
+          "args": [],
+          "expected": []
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class AssessmentFlow:\n    def __init__(self, question_ids):\n        self.question_ids = list(question_ids)\n        self.saved = []\n\n    def current(self):\n        index = len(self.saved)\n        return self.question_ids[index] if index < len(self.question_ids) else \"\"\n\n    def submit(self, question_id, answer):\n        if question_id in self.question_ids[: len(self.saved)]:\n            return \"duplicate\"\n        if len(self.saved) == len(self.question_ids):\n            return \"complete\"\n        if question_id != self.current():\n            return \"wrong_question\"\n        if not answer.strip(\" \"):\n            return \"empty_answer\"\n        self.saved.append(answer)\n        return \"accepted\"\n\n    def progress(self):\n        answered = len(self.saved)\n        total = len(self.question_ids)\n        return {\"answered\": answered, \"total\": total, \"current_index\": answered, \"is_complete\": answered == total}\n\n    def answers(self):\n        return list(self.saved)\n",
+    "javascript": "class AssessmentFlow {\n  constructor(question_ids) {\n    this.ids = [...question_ids];\n    this.saved = [];\n  }\n\n  current() {\n    return this.saved.length < this.ids.length ? this.ids[this.saved.length] : \"\";\n  }\n\n  submit(question_id, answer) {\n    if (this.ids.slice(0, this.saved.length).includes(question_id)) return \"duplicate\";\n    if (this.saved.length === this.ids.length) return \"complete\";\n    if (question_id !== this.current()) return \"wrong_question\";\n    if (answer.trim() === \"\") return \"empty_answer\";\n    this.saved.push(answer);\n    return \"accepted\";\n  }\n\n  progress() {\n    const answered = this.saved.length;\n    return { answered, total: this.ids.length, current_index: answered, is_complete: answered === this.ids.length };\n  }\n\n  answers() {\n    return [...this.saved];\n  }\n}\n",
+    "typescript": "type Progress = { answered: number; total: number; current_index: number; is_complete: boolean };\n\nclass AssessmentFlow {\n  private readonly ids: string[];\n  private readonly saved: string[] = [];\n  private readonly answeredIds = new Set<string>();\n\n  constructor(question_ids: string[]) {\n    this.ids = question_ids.slice();\n  }\n\n  current(): string {\n    return this.ids[this.saved.length] ?? \"\";\n  }\n\n  submit(question_id: string, answer: string): string {\n    if (this.answeredIds.has(question_id)) return \"duplicate\";\n    if (this.saved.length >= this.ids.length) return \"complete\";\n    if (this.ids[this.saved.length] !== question_id) return \"wrong_question\";\n    if (answer.trim().length === 0) return \"empty_answer\";\n    this.saved.push(answer);\n    this.answeredIds.add(question_id);\n    return \"accepted\";\n  }\n\n  progress(): Progress {\n    return {\n      answered: this.saved.length,\n      total: this.ids.length,\n      current_index: this.saved.length,\n      is_complete: this.saved.length === this.ids.length,\n    };\n  }\n\n  answers(): string[] {\n    return this.saved.slice();\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class AssessmentFlow {\n    private final List<String> ids;\n    private final List<String> saved = new ArrayList<>();\n\n    public AssessmentFlow(List<String> questionIds) {\n        this.ids = new ArrayList<>(questionIds);\n    }\n\n    public String current() {\n        return saved.size() < ids.size() ? ids.get(saved.size()) : \"\";\n    }\n\n    public String submit(String questionId, String answer) {\n        if (ids.subList(0, saved.size()).contains(questionId)) {\n            return \"duplicate\";\n        }\n        if (saved.size() == ids.size()) {\n            return \"complete\";\n        }\n        if (!questionId.equals(current())) {\n            return \"wrong_question\";\n        }\n        if (answer.strip().isEmpty()) {\n            return \"empty_answer\";\n        }\n        saved.add(answer);\n        return \"accepted\";\n    }\n\n    public ProgressResult progress() {\n        long answered = saved.size();\n        return new ProgressResult(answered, ids.size(), answered, answered == ids.size());\n    }\n\n    public List<String> answers() {\n        return new ArrayList<>(saved);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass AssessmentFlow {\n    std::vector<std::string> ids;\n    std::vector<std::string> saved;\n\npublic:\n    AssessmentFlow(std::vector<std::string> question_ids) : ids(question_ids) {}\n\n    std::string current() {\n        return saved.size() < ids.size() ? ids[saved.size()] : \"\";\n    }\n\n    std::string submit(std::string question_id, std::string answer) {\n        for (std::size_t i = 0; i < saved.size(); i++) {\n            if (ids[i] == question_id) return \"duplicate\";\n        }\n        if (saved.size() == ids.size()) return \"complete\";\n        if (question_id != ids[saved.size()]) return \"wrong_question\";\n        if (answer.find_first_not_of(' ') == std::string::npos) return \"empty_answer\";\n        saved.push_back(answer);\n        return \"accepted\";\n    }\n\n    ProgressResult progress() {\n        long answered = (long)saved.size();\n        return ProgressResult{answered, (long)ids.size(), answered, saved.size() == ids.size()};\n    }\n\n    std::vector<std::string> answers() {\n        return saved;\n    }\n};\n"
+  }
+}

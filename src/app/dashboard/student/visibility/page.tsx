@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Cpu, Eye, Globe2, Inbox, ShieldCheck, TrendingUp, Zap } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { AnonymityToggle } from "@/components/dashboard/anonymity-toggle";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
+import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
+import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { useAutoPublishPoll } from "@/lib/booth/use-auto-publish-poll";
 import {
   canUseEmbeddingDemoFallback,
   embeddingErrorMessage,
@@ -28,6 +34,8 @@ import {
   getCandidateInvites,
 } from "@/lib/api/invite-service";
 import { CandidateInvite } from "@/lib/api/types";
+import type { CandidateAvailabilityStatus } from "@/lib/api/types";
+import { getCandidateProfile, profileErrorMessage, updateCandidateProfile } from "@/lib/api/profile-service";
 
 type VisibilityLoadState = "loading" | "ready" | "fallback" | "error";
 type VisibilityActionState = "idle" | "publishing" | "rebuilding";
@@ -49,6 +57,36 @@ export default function StudentVisibilityPage() {
   const [loadState, setLoadState] = useState<VisibilityLoadState>("loading");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionState, setActionState] = useState<VisibilityActionState>("idle");
+  const [savedAvailability, setSavedAvailability] = useState<CandidateAvailabilityStatus | null>(null);
+  const boothVisit = useBoothVisit();
+  const shownAvailability = savedAvailability ?? availabilityStatus;
+
+  useEffect(() => {
+    let cancelled = false;
+    getCandidateProfile()
+      .then((profile) => {
+        if (!cancelled && profile?.availability_status) setSavedAvailability(profile.availability_status);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Recruiters read availability from the saved profile, so save it, not only the local store.
+  const changeAvailability = async (next: "open" | "interviewing" | "paused") => {
+    setAvailabilityStatus(next);
+    if (usingDemoFallback) return;
+    const previous = savedAvailability;
+    setSavedAvailability(next);
+    try {
+      const profile = await updateCandidateProfile({ availability_status: next });
+      setSavedAvailability(profile.availability_status);
+    } catch (error) {
+      setSavedAvailability(previous);
+      setStatusMessage(profileErrorMessage(error));
+    }
+  };
 
   const usingDemoFallback = loadState === "fallback";
   const pendingCount = backendInvites
@@ -152,17 +190,27 @@ export default function StudentVisibilityPage() {
     return status;
   };
 
-  const handlePublishVisibility = async () => {
-    if (actionState !== "idle") return;
+  // Booth quick path: the automatic publish can lag the report; same wait as the results page.
+  const awaitingAutoPublish =
+    boothVisit?.path === "quick" && loadState === "ready" && backendReport !== null && !backendReport.published;
+  const autoPublishExpired = useAutoPublishPoll(awaitingAutoPublish, (latest) => {
+    setBackendReport(latest);
+    publishProfile();
+    void refreshEmbeddingStatus().catch(() => null);
+  });
+
+  /** Resolves true when the profile ended up published. */
+  const handlePublishVisibility = async (): Promise<boolean> => {
+    if (actionState !== "idle") return false;
 
     if (!backendReport) {
       if (usingDemoFallback) {
         publishProfile();
         setStatusMessage("Demo fallback profile published locally because the backend is unavailable.");
-        return;
+        return true;
       }
       setStatusMessage("Complete assessment before publishing. No backend report is available yet.");
-      return;
+      return false;
     }
 
     setActionState("publishing");
@@ -173,13 +221,15 @@ export default function StudentVisibilityPage() {
       publishProfile();
       await refreshEmbeddingStatus().catch(() => null);
       setStatusMessage("Verified profile published. Recruiters can discover this backend report.");
+      return true;
     } catch (error) {
       if (canUseEvaluationDemoFallback(error)) {
         publishProfile();
         setStatusMessage("Backend unavailable. Demo fallback publish state saved locally.");
-      } else {
-        setStatusMessage(evaluationErrorMessage(error));
+        return true;
       }
+      setStatusMessage(evaluationErrorMessage(error));
+      return false;
     } finally {
       setActionState("idle");
     }
@@ -213,170 +263,165 @@ export default function StudentVisibilityPage() {
     }
   };
 
+  const rowButton =
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
+
   return (
-    <main className="mx-auto w-full max-w-[1080px] px-4 py-8 md:px-8">
-      <Breadcrumbs
-        backHref="/dashboard/student"
-        items={[
-          { label: "Student Dashboard", href: "/dashboard/student" },
-          { label: "Profile Visibility" },
-        ]}
-      />
-      <AnonymityToggle />
-
-      <section className="rounded-[20px] border border-[var(--color-border)] bg-white p-7 shadow-sm">
-        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[11px] font-bold text-[var(--color-accent)]">
-              <Globe2 className="h-3.5 w-3.5" />
-              Marketplace visibility
-            </div>
-            <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">Control how companies discover you</h1>
-            <p className="mt-3 max-w-2xl text-[15px] leading-7 text-[var(--color-text-secondary)]">
-              Profile visibility connects your verified AI assessment to recruiter discovery, leaderboard signals, and interview requests.
-            </p>
-          </div>
-          <MarketplaceStatusBadge status={effectiveProfilePublished ? "published" : "unpublished"} label={effectiveProfilePublished ? "Published" : "Unpublished"} />
-        </div>
-
-        {statusMessage && (
-          <div
-            role={loadState === "error" ? "alert" : undefined}
-            className={`mt-5 rounded-[12px] border px-4 py-3 text-[13px] font-semibold ${
-              loadState === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-700"
-                : "border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)]"
-            }`}
-          >
-            {statusMessage}
-          </div>
-        )}
-        <RagDebugPanel
-          title="Visibility And Embedding"
-          summary="Published report, provider, rubric, and search embedding metadata."
-          className="mt-5"
-          metadata={visibilityDebugMetadata}
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-8 px-4 py-8 md:px-8 md:py-10">
+      <div>
+        <Breadcrumbs
+          backHref="/dashboard/student"
+          items={[
+            { label: "Dashboard", href: "/dashboard/student" },
+            { label: "Profile visibility" },
+          ]}
         />
+        <PageTitle
+          title="Profile visibility"
+          description="Control how recruiters discover you: your published report, your name, and whether you are open to requests."
+          actions={
+            <MarketplaceStatusBadge
+              status={effectiveProfilePublished ? "published" : "unpublished"}
+              label={effectiveProfilePublished ? "Published" : "Unpublished"}
+            />
+          }
+        />
+      </div>
 
-        <div className="mt-7 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
-          <VisibilityCard icon={ShieldCheck} label="Published state" value={effectiveProfilePublished ? "Live" : "Hidden"} detail={effectiveProfilePublished ? "Recruiters can request you" : "Publish from results"} />
-          <VisibilityCard icon={Zap} label="Verified score" value={verifiedScore === null ? "--" : `${verifiedScore}`} detail={backendReport ? "Backend AI report" : usingDemoFallback ? "Demo fallback mode" : "No backend report yet"} />
-          <VisibilityCard icon={Eye} label="Recruiter views" value={recruiterViewValue} detail={usingDemoFallback ? "Demo fallback signals" : "Backend activity not loaded here"} />
-          <VisibilityCard icon={TrendingUp} label="Visibility score" value={backendReport || usingDemoFallback ? `${effectiveVisibilityScore}%` : "--"} detail={backendReport ? "Backend discovery readiness" : usingDemoFallback && assessmentComplete ? "Demo fallback readiness" : "Assessment needed"} />
-          <VisibilityCard icon={Cpu} label="Search embedding" value={embeddingReady ? "Ready" : "Missing"} detail={embeddingStatus?.embedding ? `${embeddingStatus.embedding.embedding_provider}/${embeddingStatus.embedding.embedding_model} (${embeddingStatus.embedding.embedding_dimensions}d)` : "Publish or rebuild"} />
-          <VisibilityCard icon={Inbox} label="Pending requests" value={String(pendingCount)} detail="Companies applying to you" />
+      <RecruiterSwitch
+        report={loadState === "loading" || loadState === "error" ? null : { published: effectiveProfilePublished }}
+        publish={handlePublishVisibility}
+        publishStalled={autoPublishExpired}
+      />
+
+      {statusMessage && (
+        <div
+          role={loadState === "error" ? "alert" : undefined}
+          className={
+            loadState === "error"
+              ? "rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300"
+              : "rounded-control bg-[var(--color-bg-secondary)] px-4 py-3 text-[14px] text-[var(--color-text-secondary)]"
+          }
+        >
+          {statusMessage}
         </div>
+      )}
 
-        <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_0.85fr]">
-          <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5">
-            <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">Availability</h2>
-            <p className="mt-1 text-[13px] leading-6 text-[var(--color-text-secondary)]">
-              This tells recruiters whether they should request an interview now.
-            </p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              {[
-                { id: "open", label: "Open" },
-                { id: "interviewing", label: "Interviewing" },
-                { id: "paused", label: "Paused" },
-              ].map((option) => (
-                <button
-                  key={option.id}
-                  onClick={() => setAvailabilityStatus(option.id as "open" | "interviewing" | "paused")}
-                  className={`rounded-[10px] border px-4 py-3 text-[13px] font-bold ${
-                    availabilityStatus === option.id
-                      ? "border-[var(--color-accent)] bg-white text-[var(--color-accent)]"
-                      : "border-[var(--color-border)] bg-white/70 text-[var(--color-text-secondary)]"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-[16px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] p-5">
-            <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">Public profile preview</h2>
-            <p className="mt-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">
-              Recruiters see your verified score, skill evidence, AI reasoning, and invitation status.
-            </p>
-            <div className="mt-3 rounded-[12px] border border-[var(--color-border)] bg-white/70 px-3 py-2 text-[12px] font-semibold text-[var(--color-text-secondary)]">
-              {loadState === "loading"
-                ? "Checking backend visibility..."
-                : embeddingReady
-                  ? "Backend discovery profile is indexed for semantic search."
-                  : effectiveProfilePublished
-                    ? "Profile is published. Rebuild discovery data if search embedding is missing."
-                    : "Publish your verified report before recruiter discovery."}
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              {!effectiveProfilePublished && backendReport && !meetsPublishThreshold && (
-                <div className="rounded-[10px] border border-[var(--color-border)] px-4 py-3 text-[13px] text-[var(--color-text-secondary)]">
-                  A verified score of {PUBLISH_MIN_VERIFIED_SCORE} or more is needed to publish. Your latest report scored{" "}
-                  {verifiedScore}. Retake the assessment to improve it.
-                </div>
-              )}
-              {!effectiveProfilePublished && (backendReport || usingDemoFallback) && meetsPublishThreshold && (
-                <button
-                  onClick={handlePublishVisibility}
-                  disabled={actionState !== "idle" || loadState === "loading" || loadState === "error"}
-                  className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  <Zap className="h-4 w-4" />
-                  {actionState === "publishing" ? "Publishing..." : "Publish Verified Profile"}
-                </button>
-              )}
-              {!effectiveProfilePublished && !backendReport && loadState === "ready" && (
-                <Link href="/dashboard/student/results" className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white">
-                  View AI Results to Publish
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
-              {effectiveProfilePublished && !embeddingReady && (
-                <button
-                  onClick={handleRebuildEmbedding}
-                  disabled={!canRebuildEmbedding || actionState !== "idle"}
-                  className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 py-3 text-[13px] font-bold text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Cpu className="h-4 w-4" />
-                  {actionState === "rebuilding" ? "Rebuilding..." : "Rebuild Discovery Profile"}
-                </button>
-              )}
-              {usingDemoFallback ? (
-                <Link href="/dashboard/company/candidate?candidateId=candidate-alex-chen" className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 py-3 text-[13px] font-bold text-[var(--color-text-primary)]">
-                  Preview Demo Recruiter View
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : (
-                <Link href="/dashboard/student/requests" className="inline-flex items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 py-3 text-[13px] font-bold text-[var(--color-text-primary)]">
-                  View Recruiter Requests
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] text-[var(--color-text-secondary)]">Discovery</h2>
+        <Card padding="md" className="!p-0">
+          <dl className="divide-y divide-[var(--color-border-subtle)]">
+            <SettingRow label="Published state" value={effectiveProfilePublished ? "Live" : "Hidden"} detail={effectiveProfilePublished ? "Recruiters can request you" : "Publish from your results"} />
+            <SettingRow label="Verified score" value={verifiedScore === null ? "–" : `${verifiedScore}`} detail={backendReport ? "From your latest report" : usingDemoFallback ? "Demo fallback mode" : "No report yet"} />
+            <SettingRow label="Visibility score" value={backendReport || usingDemoFallback ? `${effectiveVisibilityScore}%` : "–"} detail={backendReport ? "Discovery readiness" : usingDemoFallback && assessmentComplete ? "Demo fallback readiness" : "Assessment needed"} />
+            <SettingRow label="Recruiter views" value={recruiterViewValue} detail={usingDemoFallback ? "Demo fallback signals" : "Shown on the Activity page"} />
+            <SettingRow label="Search index" value={embeddingReady ? "Ready" : "Missing"} detail={embeddingStatus?.embedding ? `${embeddingStatus.embedding.embedding_provider}/${embeddingStatus.embedding.embedding_model} (${embeddingStatus.embedding.embedding_dimensions}d)` : "Publish or rebuild"} />
+            <SettingRow label="Pending requests" value={String(pendingCount)} detail="Companies asking to interview you" />
+          </dl>
+        </Card>
       </section>
-    </main>
+
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] text-[var(--color-text-secondary)]">Privacy</h2>
+        <AnonymityToggle />
+      </section>
+
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] text-[var(--color-text-secondary)]">Availability</h2>
+        <Card>
+          <p className="text-[15px] text-[var(--color-text-secondary)]">Tells recruiters whether to request an interview now.</p>
+          <div className="mt-4">
+            <SegmentedControl<"open" | "interviewing" | "paused">
+              ariaLabel="Availability"
+              value={shownAvailability as "open" | "interviewing" | "paused"}
+              onChange={(next) => void changeAvailability(next)}
+              options={[
+                { value: "open", label: "Open" },
+                { value: "interviewing", label: "Interviewing" },
+                { value: "paused", label: "Paused" },
+              ]}
+            />
+          </div>
+        </Card>
+      </section>
+
+      <section>
+        <h2 className="mb-2 px-1 text-[13px] text-[var(--color-text-secondary)]">Recruiter view</h2>
+        <Card>
+          <p className="text-[15px] leading-6 text-[var(--color-text-primary)]">
+            {loadState === "loading"
+              ? "Checking your visibility"
+              : embeddingReady
+                ? "Your profile is indexed for semantic search."
+                : effectiveProfilePublished
+                  ? "Your profile is published. Rebuild discovery data if the search index is missing."
+                  : "Publish your verified report so recruiters can find you."}
+          </p>
+          <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
+            Recruiters see your verified score, skill evidence and feedback, and whether you are open to requests.
+          </p>
+          {!effectiveProfilePublished && backendReport && !meetsPublishThreshold && (
+            <p className="mt-4 rounded-control bg-[var(--color-bg-secondary)] px-4 py-3 text-[14px] text-[var(--color-text-secondary)]">
+              A verified score of {PUBLISH_MIN_VERIFIED_SCORE} or more is needed to publish. Your latest report scored {verifiedScore}. Retake
+              the assessment to improve it.
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {!effectiveProfilePublished && (backendReport || usingDemoFallback) && meetsPublishThreshold && (
+              <button
+                onClick={() => void handlePublishVisibility()}
+                disabled={actionState !== "idle" || loadState === "loading" || loadState === "error"}
+                className={`${rowButton} bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]`}
+              >
+                {actionState === "publishing" ? "Publishing..." : "Publish Verified Profile"}
+              </button>
+            )}
+            {!effectiveProfilePublished && !backendReport && loadState === "ready" && (
+              <Link href="/dashboard/student/results" className={`${rowButton} bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]`}>
+                View AI Results to Publish
+              </Link>
+            )}
+            {effectiveProfilePublished && !embeddingReady && (
+              <button
+                onClick={handleRebuildEmbedding}
+                disabled={!canRebuildEmbedding || actionState !== "idle"}
+                className={`${rowButton} bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]`}
+              >
+                {actionState === "rebuilding" ? "Rebuilding..." : "Rebuild Discovery Profile"}
+              </button>
+            )}
+            {usingDemoFallback ? (
+              <Link href="/dashboard/company/candidate?candidateId=candidate-alex-chen" className={`${rowButton} bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]`}>
+                Preview Demo Recruiter View
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+              </Link>
+            ) : (
+              <Link href="/dashboard/student/requests" className={`${rowButton} bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]`}>
+                View Recruiter Requests
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+              </Link>
+            )}
+          </div>
+        </Card>
+      </section>
+
+      <RagDebugPanel
+        title="Visibility And Embedding"
+        summary="Published report, provider, rubric, and search embedding metadata."
+        metadata={visibilityDebugMetadata}
+      />
+    </div>
   );
 }
 
-function VisibilityCard({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: typeof Eye;
-  label: string;
-  value: string;
-  detail: string;
-}) {
+function SettingRow({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-      <Icon className="h-5 w-5 text-[var(--color-accent)]" />
-      <div className="mt-4 text-[24px] font-bold text-[var(--color-text-primary)]">{value}</div>
-      <div className="text-[12px] font-bold text-[var(--color-text-secondary)]">{label}</div>
-      <p className="mt-1 text-[12px] text-[var(--color-text-muted)]">{detail}</p>
+    <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+      <div className="min-w-0">
+        <dt className="text-[15px] text-[var(--color-text-primary)]">{label}</dt>
+        <p className="truncate text-[13px] text-[var(--color-text-secondary)]">{detail}</p>
+      </div>
+      <dd className="shrink-0 text-[17px] font-semibold tabular-nums text-[var(--color-text-primary)]">{value}</dd>
     </div>
   );
 }

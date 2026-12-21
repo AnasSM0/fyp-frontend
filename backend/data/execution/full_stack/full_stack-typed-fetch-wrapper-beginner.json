@@ -1,0 +1,198 @@
+{
+  "kind": "function",
+  "function_name": "check_response",
+  "signature": {
+    "params": [
+      {
+        "name": "status",
+        "type": "int"
+      },
+      {
+        "name": "body",
+        "type": "string"
+      }
+    ],
+    "returns": "object{ok:bool,status:int,data:string,message:string}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def check_response(status, body):\n    # Return {\"ok\": ..., \"status\": ..., \"data\": ..., \"message\": ...}\n    raise NotImplementedError(\"check_response\")\n",
+    "javascript": "function check_response(status, body) {\n  // Return { ok, status, data, message }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type FetchResult = { ok: boolean; status: number; data: string; message: string };\n\nfunction check_response(status: number, body: string): FetchResult {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(boolean ok, long status, String data, String message)\nclass Solution {\n    public Result check_response(long status, String body) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { bool ok; long status; std::string data; std::string message; };\nResult check_response(int64_t status, std::string body) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "200 returns the JSON body",
+      "args": [
+        200,
+        "{\"id\":7,\"name\":\"Ada\"}"
+      ],
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "data": "{\"id\":7,\"name\":\"Ada\"}",
+        "message": ""
+      }
+    },
+    {
+      "name": "404 error includes the body text",
+      "args": [
+        404,
+        "Not Found"
+      ],
+      "expected": {
+        "ok": false,
+        "status": 404,
+        "data": "",
+        "message": "HTTP 404: Not Found"
+      }
+    },
+    {
+      "name": "204 No Content has no data",
+      "args": [
+        204,
+        ""
+      ],
+      "expected": {
+        "ok": true,
+        "status": 204,
+        "data": "",
+        "message": ""
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "201 Created returns the body",
+      "args": [
+        201,
+        "{\"id\":42}"
+      ],
+      "expected": {
+        "ok": true,
+        "status": 201,
+        "data": "{\"id\":42}",
+        "message": ""
+      }
+    },
+    {
+      "name": "299 is still a success",
+      "args": [
+        299,
+        "[]"
+      ],
+      "expected": {
+        "ok": true,
+        "status": 299,
+        "data": "[]",
+        "message": ""
+      }
+    },
+    {
+      "name": "300 is not a success",
+      "args": [
+        300,
+        ""
+      ],
+      "expected": {
+        "ok": false,
+        "status": 300,
+        "data": "",
+        "message": "HTTP 300"
+      }
+    },
+    {
+      "name": "199 is not a success",
+      "args": [
+        199,
+        "early"
+      ],
+      "expected": {
+        "ok": false,
+        "status": 199,
+        "data": "",
+        "message": "HTTP 199: early"
+      }
+    },
+    {
+      "name": "500 with an empty body",
+      "args": [
+        500,
+        ""
+      ],
+      "expected": {
+        "ok": false,
+        "status": 500,
+        "data": "",
+        "message": "HTTP 500"
+      }
+    },
+    {
+      "name": "200 with an empty body has no data",
+      "args": [
+        200,
+        ""
+      ],
+      "expected": {
+        "ok": true,
+        "status": 200,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "204 ignores a stray body",
+      "args": [
+        204,
+        "{\"ignored\":true}"
+      ],
+      "expected": {
+        "ok": true,
+        "status": 204,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "401 keeps a JSON error body as text",
+      "args": [
+        401,
+        "{\"error\":\"token expired\"}"
+      ],
+      "expected": {
+        "ok": false,
+        "status": 401,
+        "data": "",
+        "message": "HTTP 401: {\"error\":\"token expired\"}"
+      }
+    },
+    {
+      "name": "503 with a plain-text body",
+      "args": [
+        503,
+        "Service Unavailable"
+      ],
+      "expected": {
+        "ok": false,
+        "status": 503,
+        "data": "",
+        "message": "HTTP 503: Service Unavailable"
+      }
+    }
+  ],
+  "reference": {
+    "python": "def check_response(status, body):\n    if 200 <= status <= 299:\n        data = \"\" if status == 204 or body == \"\" else body\n        return {\"ok\": True, \"status\": status, \"data\": data, \"message\": \"\"}\n    message = \"HTTP \" + str(status)\n    if body != \"\":\n        message += \": \" + body\n    return {\"ok\": False, \"status\": status, \"data\": \"\", \"message\": message}\n",
+    "javascript": "function check_response(status, body) {\n  if (status >= 200 && status <= 299) {\n    const data = status === 204 || body === \"\" ? \"\" : body;\n    return { ok: true, status, data, message: \"\" };\n  }\n  const message = body === \"\" ? `HTTP ${status}` : `HTTP ${status}: ${body}`;\n  return { ok: false, status, data: \"\", message };\n}\n",
+    "typescript": "type FetchResult = { ok: boolean; status: number; data: string; message: string };\n\nfunction check_response(status: number, body: string): FetchResult {\n  if (status >= 200 && status <= 299) {\n    const data = status === 204 || body === \"\" ? \"\" : body;\n    return { ok: true, status, data, message: \"\" };\n  }\n  const message = body === \"\" ? `HTTP ${status}` : `HTTP ${status}: ${body}`;\n  return { ok: false, status, data: \"\", message };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result check_response(long status, String body) {\n        if (status >= 200 && status <= 299) {\n            String data = (status == 204 || body.isEmpty()) ? \"\" : body;\n            return new Result(true, status, data, \"\");\n        }\n        String message = \"HTTP \" + status + (body.isEmpty() ? \"\" : \": \" + body);\n        return new Result(false, status, \"\", message);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult check_response(int64_t status, std::string body) {\n    if (status >= 200 && status <= 299) {\n        std::string data = (status == 204 || body.empty()) ? \"\" : body;\n        return Result{true, status, data, \"\"};\n    }\n    std::string message = \"HTTP \" + std::to_string(status);\n    if (!body.empty()) message += \": \" + body;\n    return Result{false, status, \"\", message};\n}\n"
+  }
+}

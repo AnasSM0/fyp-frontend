@@ -1,0 +1,1940 @@
+{
+  "kind": "class",
+  "class_name": "TokenBucket",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "max_capacity",
+          "type": "int"
+        },
+        {
+          "name": "refill_rate_per_sec",
+          "type": "float"
+        }
+      ]
+    },
+    "allow_request": {
+      "params": [
+        {
+          "name": "tokens",
+          "type": "int"
+        }
+      ],
+      "returns": "bool"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "import threading\n\n# Read the current time only with clock.now() (seconds, a float; it starts at 0). clock is\n# provided; it also has clock.sleep(seconds), clock.set_timeout(fn, ms) and clock.clear_timeout(id).\nclass TokenBucket:\n    def __init__(self, max_capacity, refill_rate_per_sec):\n        # The bucket starts full.\n        pass\n\n    def allow_request(self, tokens=1):\n        # Refill, then grant (and subtract) only if 1 <= tokens <= available; otherwise return False.\n        raise NotImplementedError(\"allow_request\")\n",
+    "javascript": "// Read the current time only with clock.now() (seconds; it starts at 0). clock is provided;\n// it also has clock.sleep(seconds), clock.setTimeout(fn, ms) and clock.clearTimeout(id).\nclass TokenBucket {\n  constructor(maxCapacity, refillRatePerSec) {\n    // The bucket starts full.\n  }\n\n  allow_request(tokens = 1) {\n    // Refill, then grant (and subtract) only if 1 <= tokens <= available; otherwise return false.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "// Provided global fake clock: clock.now() is the time in seconds (it starts at 0).\n// It also has sleep, setTimeout and clearTimeout.\ndeclare const clock: { now(): number };\n\nclass TokenBucket {\n  constructor(maxCapacity: number, refillRatePerSec: number) {\n    // The bucket starts full.\n  }\n\n  allow_request(tokens: number = 1): boolean {\n    // Refill, then grant (and subtract) only if 1 <= tokens <= available; otherwise return false.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Read the current time only with Clock.now() (seconds, a double; it starts at 0). Clock is provided;\n// it also has Clock.sleep(seconds), Clock.setTimeout(runnable, ms) and Clock.clearTimeout(id).\npublic class TokenBucket {\n    public TokenBucket(long maxCapacity, double refillRatePerSec) {\n        // The bucket starts full.\n    }\n\n    public synchronized boolean allow_request(long tokens) {\n        // Refill, then grant (and subtract) only if 1 <= tokens <= available; otherwise return false.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Read the current time only with Clock::now() (seconds, a double; it starts at 0). Clock is provided;\n// it also has Clock::sleep(seconds), Clock::set_timeout(fn, ms) and Clock::clear_timeout(id).\nclass TokenBucket {\npublic:\n    TokenBucket(int64_t max_capacity, double refill_rate_per_sec) {\n        // The bucket starts full.\n    }\n\n    bool allow_request(int64_t tokens = 1) {\n        // Refill, then grant (and subtract) only if 1 <= tokens <= available; otherwise return false.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "starts full and drains",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            1.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "refills over time",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            1.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "refill stops at capacity",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5,
+            2.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            5
+          ],
+          "expected": true
+        },
+        {
+          "advance": 10
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            5
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "fractional refill rate",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            0.5
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "partial tokens add up across small steps",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            4,
+            4.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            4
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "a denied request consumes nothing",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5,
+            1.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            4
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "more than capacity is always denied",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            1.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            4
+          ],
+          "expected": false
+        },
+        {
+          "advance": 100
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            4
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "zero or negative tokens are denied",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            1.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            -1
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            0
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "refill keeps counting through denied requests",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            0.5
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "zero refill rate never refills",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            0.0
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1000
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "just short of a full refill",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            10,
+            0.25
+          ]
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            10
+          ],
+          "expected": true
+        },
+        {
+          "advance": 39.75
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            10
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            10
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "one hundred fifty timed requests",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            2.0
+          ]
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        },
+        {
+          "advance": 0.25
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            3
+          ],
+          "expected": false
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "allow_request",
+          "args": [
+            1
+          ],
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "import threading\n\n\nclass TokenBucket:\n    def __init__(self, max_capacity, refill_rate_per_sec):\n        self.capacity = max_capacity\n        self.rate = refill_rate_per_sec\n        self.tokens = float(max_capacity)\n        self.last = clock.now()\n        self.lock = threading.Lock()\n\n    def allow_request(self, tokens=1):\n        with self.lock:\n            now = clock.now()\n            self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.rate)\n            self.last = now\n            if tokens < 1 or tokens > self.tokens:\n                return False\n            self.tokens -= tokens\n            return True\n",
+    "javascript": "class TokenBucket {\n  constructor(maxCapacity, refillRatePerSec) {\n    this.capacity = maxCapacity;\n    this.rate = refillRatePerSec;\n    this.tokens = maxCapacity;\n    this.last = clock.now();\n  }\n\n  allow_request(tokens = 1) {\n    const now = clock.now();\n    this.tokens = Math.min(this.capacity, this.tokens + (now - this.last) * this.rate);\n    this.last = now;\n    if (tokens < 1 || tokens > this.tokens) return false;\n    this.tokens -= tokens;\n    return true;\n  }\n}\n",
+    "typescript": "declare const clock: { now(): number };\n\nclass TokenBucket {\n  private tokens: number;\n  private last: number;\n\n  constructor(private capacity: number, private rate: number) {\n    this.tokens = capacity;\n    this.last = clock.now();\n  }\n\n  allow_request(tokens: number = 1): boolean {\n    const now = clock.now();\n    this.tokens = Math.min(this.capacity, this.tokens + (now - this.last) * this.rate);\n    this.last = now;\n    if (tokens < 1 || tokens > this.tokens) return false;\n    this.tokens -= tokens;\n    return true;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class TokenBucket {\n    private final long capacity;\n    private final double rate;\n    private double tokens;\n    private double last;\n\n    public TokenBucket(long maxCapacity, double refillRatePerSec) {\n        this.capacity = maxCapacity;\n        this.rate = refillRatePerSec;\n        this.tokens = maxCapacity;\n        this.last = Clock.now();\n    }\n\n    public synchronized boolean allow_request(long tokens) {\n        double now = Clock.now();\n        this.tokens = Math.min(capacity, this.tokens + (now - last) * rate);\n        last = now;\n        if (tokens < 1 || tokens > this.tokens) {\n            return false;\n        }\n        this.tokens -= tokens;\n        return true;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass TokenBucket {\n    double capacity;\n    double rate;\n    double tokens;\n    double last;\n    std::mutex lock;\n\npublic:\n    TokenBucket(int64_t max_capacity, double refill_rate_per_sec)\n        : capacity((double)max_capacity), rate(refill_rate_per_sec), tokens((double)max_capacity), last(Clock::now()) {}\n\n    bool allow_request(int64_t requested = 1) {\n        std::lock_guard<std::mutex> guard(lock);\n        double now = Clock::now();\n        tokens = std::min(capacity, tokens + (now - last) * rate);\n        last = now;\n        if (requested < 1 || (double)requested > tokens) return false;\n        tokens -= (double)requested;\n        return true;\n    }\n};\n"
+  }
+}

@@ -24,6 +24,8 @@ export const appConfig = {
     process.env.NEXT_PUBLIC_ENABLE_DEV_TOOLS,
     process.env.NODE_ENV === "development"
   ),
+  // Exhibition booth: start screen at /booth, guest sessions, Next visitor reset.
+  boothMode: parseBoolean(process.env.NEXT_PUBLIC_BOOTH_MODE, false),
   apiHealthTimeoutMs: parseNumber(process.env.NEXT_PUBLIC_API_HEALTH_TIMEOUT_MS, 2500),
   apiRequestTimeoutMs: parseNumber(process.env.NEXT_PUBLIC_API_REQUEST_TIMEOUT_MS, 30000),
   aiRequestTimeoutMs: parseNumber(process.env.NEXT_PUBLIC_AI_REQUEST_TIMEOUT_MS, 90000),

@@ -29,6 +29,7 @@ import {
   EvaluationCoachResponse,
   EvaluationReportDetail,
 } from "@/lib/api/types";
+import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +61,7 @@ interface QuestionFeedback {
   missing: string[];
   improve: string;
   codeRunner?: string | null;
+  coding?: CodingSplit | null;
 }
 
 const SCORE_LABELS: Record<ScoreKey, string> = {
@@ -245,6 +247,7 @@ function buildQuestionFeedback(report: EvaluationReportDetail): QuestionFeedback
       missing: missing.length ? missing : status === "answered" ? ["More specific evidence would strengthen this answer."] : ["A substantive answer was not provided."],
       improve: readString(question.improvement_advice, readString(evaluation.short_feedback, "Answer with clearer evidence, expected concepts, and tradeoffs.")),
       codeRunner: runMessage,
+      coding: codingSplit(question),
     };
   });
 }
@@ -376,7 +379,7 @@ export default function ImprovementPlanPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--color-bg-primary)] px-4 py-6 text-[var(--color-text-primary)] sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--color-bg-primary)] px-4 py-6 text-[var(--color-text-primary)] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
@@ -534,6 +537,15 @@ export default function ImprovementPlanPage() {
                             )}
                           </div>
                           <h3 className="font-bold leading-6">{question.question}</h3>
+                          {question.coding && (
+                            <p data-testid="coding-split" className="mt-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+                              {hiddenTestsLabel(question.coding)}
+                              {question.coding.aiPart !== null && <> · AI part: {question.coding.aiPart}/100</>}
+                              {!question.coding.notRun && question.coding.combined !== null && (
+                                <> · Combined (70% tests, 30% AI): {question.coding.combined}/100</>
+                              )}
+                            </p>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-3">
                           <span className="font-mono text-sm font-bold">{question.score}/100</span>
@@ -694,6 +706,6 @@ export default function ImprovementPlanPage() {
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

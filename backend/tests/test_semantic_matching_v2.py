@@ -153,3 +153,26 @@ def test_real_model_ranks_paraphrased_job_description() -> None:
     )
     assert ranked[0] == "backend"
     assert query.dimensions == PGVECTOR_DIMENSIONS
+
+
+@pytest.mark.slow
+def test_demo_queries_keep_their_top_results_with_thirty_samples(client: TestClient, db_session, monkeypatch) -> None:
+    """The defence demo script relies on these rankings with the real local encoder."""
+    local = FallbackEmbeddingProvider(LocalEmbeddingProvider("BAAI/bge-small-en-v1.5"), 64)
+    for target in (
+        "app.services.search_demo_seed.build_embedding_provider",
+        "app.services.candidate_search_service.build_embedding_provider",
+        "app.services.candidate_embedding_service.build_embedding_provider",
+    ):
+        monkeypatch.setattr(target, lambda: local)
+    seed_search_demo_data(db_session)
+    token = _recruiter_token(client)
+
+    def names(query: str) -> list[str]:
+        body = _search(client, token, query)
+        assert body["matching_mode"] == "vector"
+        return [item["full_name"] for item in body["items"]]
+
+    backend = names("built scalable server-side services")
+    assert set(backend[:2]) == {"Hamza Khan", "Ayesha Malik"}, backend[:5]
+    assert names("someone who builds accessible user interfaces")[0] == "Maya Iqbal"

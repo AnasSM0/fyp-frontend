@@ -48,12 +48,19 @@ def latest_published_report(db: Session, candidate_id: str) -> EvaluationReport 
     )
 
 
-def ensure_discoverable_candidate(db: Session, candidate_id: str) -> tuple[CandidateProfile, EvaluationReport]:
+def ensure_discoverable_candidate(
+    db: Session, candidate_id: str, viewer: User | None = None
+) -> tuple[CandidateProfile, EvaluationReport]:
+    from app.services.booth_service import visible_to_viewer
+
     profile = db.get(CandidateProfile, candidate_id)
-    if profile is None or not profile.profile_visibility:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Discoverable candidate not found")
     report = latest_published_report(db, candidate_id)
-    if report is None:
+    if (
+        profile is None
+        or not profile.profile_visibility
+        or not visible_to_viewer(viewer, profile.user, report)
+        or report is None
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Discoverable candidate not found")
     return profile, report
 
@@ -102,7 +109,7 @@ def saved_candidate_read(db: Session, saved: SavedCandidate) -> SavedCandidateRe
 
 
 def save_candidate(db: Session, recruiter: User, candidate_id: str) -> SavedCandidateRead:
-    profile, report = ensure_discoverable_candidate(db, candidate_id)
+    profile, report = ensure_discoverable_candidate(db, candidate_id, recruiter)
     existing = db.scalar(
         select(SavedCandidate).where(
             SavedCandidate.recruiter_id == recruiter.id,
@@ -194,7 +201,7 @@ def candidate_invite_read(invite: Invite) -> CandidateInviteRead:
 
 
 def create_invite(db: Session, recruiter: User, payload: InviteCreate) -> RecruiterInviteRead:
-    profile, report = ensure_discoverable_candidate(db, payload.candidate_id)
+    profile, report = ensure_discoverable_candidate(db, payload.candidate_id, recruiter)
     normalized = normalize_role_title(payload.role_title)
     duplicate = db.scalar(
         select(Invite).where(

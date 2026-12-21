@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Bookmark, BookmarkCheck, Crown, Loader2, Medal, ShieldCheck, Trophy, Users } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crown, EyeOff, Loader2, Medal, ShieldCheck, Trophy, Users } from "lucide-react";
 import { staggerContainer, staggerItem, fadeUp } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { candidateInitials, cn } from "@/lib/utils";
 import {
   getLeaderboard,
   recruiterMarketplaceErrorMessage,
@@ -13,6 +13,8 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { LeaderboardEntry, LeaderboardResponse } from "@/lib/api/types";
+import { OfflineGradingMarker } from "@/components/dashboard/offline-grading-marker";
+import { SampleBadge } from "@/components/dashboard/sample-badge";
 
 const PAGE_SIZE = 20;
 const DOMAIN_ORDER = ["global", "frontend", "backend", "full_stack", "ai_ml", "database", "general"];
@@ -22,9 +24,6 @@ const PODIUM_STYLE = [
   "border-orange-500/40 bg-gradient-to-b from-orange-500/15 to-transparent",
 ];
 
-function initials(name: string | null) {
-  return (name || "?").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-}
 
 export default function LeaderboardPage() {
   const [domain, setDomain] = useState("global");
@@ -137,8 +136,12 @@ export default function LeaderboardPage() {
                 <span className="text-[12px] font-semibold text-[var(--color-text-muted)]">{entry.domain_label}</span>
               </div>
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white">
-                  {initials(entry.full_name)}
+                <div
+                  role={candidateInitials(entry.full_name) ? undefined : "img"}
+                  aria-label={candidateInitials(entry.full_name) ? undefined : "Anonymous candidate"}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-[14px] font-bold text-white"
+                >
+                  {candidateInitials(entry.full_name) || <EyeOff className="h-4 w-4" strokeWidth={1.5} />}
                 </div>
                 <div>
                   <div className="text-[16px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>
@@ -146,6 +149,8 @@ export default function LeaderboardPage() {
                 </div>
               </div>
               <div className="mb-3 text-[32px] font-bold text-[var(--color-text-primary)]">{Math.round(entry.verified_score)}</div>
+              {entry.is_sample && <SampleBadge className="mb-3 mr-2 inline-block" />}
+              {entry.graded_offline && <OfflineGradingMarker className="mb-3 inline-block" />}
               <SkillList skills={entry.top_skills} />
               <EntryActions entry={entry} busy={busyId === entry.candidate_id} onToggle={toggleShortlist} />
             </motion.div>
@@ -169,7 +174,11 @@ export default function LeaderboardPage() {
               >
                 <div className="w-10 font-mono text-[18px] font-bold text-[var(--color-text-muted)]">#{entry.rank}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-bold text-[var(--color-text-primary)]">{entry.full_name ?? "Candidate"}</span>
+                    {entry.is_sample && <SampleBadge />}
+                    {entry.graded_offline && <OfflineGradingMarker />}
+                  </div>
                   <div className="text-[12px] text-[var(--color-text-muted)]">
                     {entry.target_role} · {entry.domain_label}
                   </div>

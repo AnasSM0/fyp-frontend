@@ -1,0 +1,232 @@
+{
+  "kind": "function",
+  "function_name": "advance_session",
+  "signature": {
+    "params": [
+      {
+        "name": "session",
+        "type": "object{answered:int,total_questions:int,current_order_index:int}"
+      },
+      {
+        "name": "answer",
+        "type": "object{text:string}"
+      }
+    ],
+    "returns": "object{accepted:bool,answered:int,current_order_index:int,is_complete:bool}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def advance_session(session, answer):\n    # session: {\"answered\", \"total_questions\", \"current_order_index\"}; answer: {\"text\"}\n    # Return {\"accepted\", \"answered\", \"current_order_index\", \"is_complete\"}\n    raise NotImplementedError(\"advance_session\")\n",
+    "javascript": "// session: { answered, total_questions, current_order_index }; answer: { text }\nfunction advance_session(session, answer) {\n  // Return { accepted, answered, current_order_index, is_complete }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type SessionState = { answered: number; total_questions: number; current_order_index: number };\ntype AnswerInput = { text: string };\ntype Advance = { accepted: boolean; answered: number; current_order_index: number; is_complete: boolean };\n\nfunction advance_session(session: SessionState, answer: AnswerInput): Advance {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Session(long answered, long total_questions, long current_order_index)\n// Provided: record Answer(String text)\n// Provided: record Result(boolean accepted, long answered, long current_order_index, boolean is_complete)\nclass Solution {\n    public Result advance_session(Session session, Answer answer) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Session { long answered; long total_questions; long current_order_index; };\n// Provided: struct Answer { std::string text; };\n// Provided: struct Result { bool accepted; long answered; long current_order_index; bool is_complete; };\nResult advance_session(Session session, Answer answer) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "advances an in-progress session",
+      "args": [
+        {
+          "answered": 1,
+          "total_questions": 3,
+          "current_order_index": 1
+        },
+        {
+          "text": "answer"
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 2,
+        "current_order_index": 2,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "marks complete on the final answer",
+      "args": [
+        {
+          "answered": 5,
+          "total_questions": 6,
+          "current_order_index": 5
+        },
+        {
+          "text": "answer"
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 6,
+        "current_order_index": 6,
+        "is_complete": true
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "first answer of a fresh session",
+      "args": [
+        {
+          "answered": 0,
+          "total_questions": 6,
+          "current_order_index": 0
+        },
+        {
+          "text": "my answer"
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 1,
+        "current_order_index": 1,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "blank answer is rejected",
+      "args": [
+        {
+          "answered": 2,
+          "total_questions": 6,
+          "current_order_index": 2
+        },
+        {
+          "text": "   "
+        }
+      ],
+      "expected": {
+        "accepted": false,
+        "answered": 2,
+        "current_order_index": 2,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "empty answer is rejected",
+      "args": [
+        {
+          "answered": 0,
+          "total_questions": 1,
+          "current_order_index": 0
+        },
+        {
+          "text": ""
+        }
+      ],
+      "expected": {
+        "accepted": false,
+        "answered": 0,
+        "current_order_index": 0,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "complete session rejects more answers",
+      "args": [
+        {
+          "answered": 6,
+          "total_questions": 6,
+          "current_order_index": 6
+        },
+        {
+          "text": "late answer"
+        }
+      ],
+      "expected": {
+        "accepted": false,
+        "answered": 6,
+        "current_order_index": 6,
+        "is_complete": true
+      }
+    },
+    {
+      "name": "single question session completes",
+      "args": [
+        {
+          "answered": 0,
+          "total_questions": 1,
+          "current_order_index": 0
+        },
+        {
+          "text": "done"
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 1,
+        "current_order_index": 1,
+        "is_complete": true
+      }
+    },
+    {
+      "name": "answer text with spaces around is accepted",
+      "args": [
+        {
+          "answered": 3,
+          "total_questions": 5,
+          "current_order_index": 3
+        },
+        {
+          "text": "  spaced  "
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 4,
+        "current_order_index": 4,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "second to last answer is not complete",
+      "args": [
+        {
+          "answered": 4,
+          "total_questions": 6,
+          "current_order_index": 4
+        },
+        {
+          "text": "x"
+        }
+      ],
+      "expected": {
+        "accepted": true,
+        "answered": 5,
+        "current_order_index": 5,
+        "is_complete": false
+      }
+    },
+    {
+      "name": "complete session with blank answer stays complete",
+      "args": [
+        {
+          "answered": 3,
+          "total_questions": 3,
+          "current_order_index": 3
+        },
+        {
+          "text": " "
+        }
+      ],
+      "expected": {
+        "accepted": false,
+        "answered": 3,
+        "current_order_index": 3,
+        "is_complete": true
+      }
+    }
+  ],
+  "reference": {
+    "python": "def advance_session(session, answer):\n    answered = session[\"answered\"]\n    total = session[\"total_questions\"]\n    index = session[\"current_order_index\"]\n    if answered >= total or not answer[\"text\"].strip(\" \"):\n        return {\"accepted\": False, \"answered\": answered, \"current_order_index\": index, \"is_complete\": answered == total}\n    return {\"accepted\": True, \"answered\": answered + 1, \"current_order_index\": index + 1,\n            \"is_complete\": answered + 1 == total}\n",
+    "javascript": "function advance_session(session, answer) {\n  const { answered, total_questions, current_order_index } = session;\n  if (answered >= total_questions || answer.text.trim() === \"\") {\n    return { accepted: false, answered, current_order_index, is_complete: answered === total_questions };\n  }\n  return {\n    accepted: true,\n    answered: answered + 1,\n    current_order_index: current_order_index + 1,\n    is_complete: answered + 1 === total_questions,\n  };\n}\n",
+    "typescript": "type SessionState = { answered: number; total_questions: number; current_order_index: number };\ntype AnswerInput = { text: string };\ntype Advance = { accepted: boolean; answered: number; current_order_index: number; is_complete: boolean };\n\nfunction advance_session(session: SessionState, answer: AnswerInput): Advance {\n  const next = { ...session };\n  const accepted = session.answered < session.total_questions && answer.text.trim().length > 0;\n  if (accepted) {\n    next.answered += 1;\n    next.current_order_index += 1;\n  }\n  return {\n    accepted,\n    answered: next.answered,\n    current_order_index: next.current_order_index,\n    is_complete: next.answered === next.total_questions,\n  };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result advance_session(Session session, Answer answer) {\n        long answered = session.answered();\n        long index = session.current_order_index();\n        boolean accepted = answered < session.total_questions() && !answer.text().isBlank();\n        if (accepted) {\n            answered++;\n            index++;\n        }\n        return new Result(accepted, answered, index, answered == session.total_questions());\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult advance_session(Session session, Answer answer) {\n    bool blank = answer.text.find_first_not_of(' ') == std::string::npos;\n    bool accepted = session.answered < session.total_questions && !blank;\n    long answered = session.answered + (accepted ? 1 : 0);\n    long index = session.current_order_index + (accepted ? 1 : 0);\n    return Result{accepted, answered, index, answered == session.total_questions};\n}\n"
+  }
+}

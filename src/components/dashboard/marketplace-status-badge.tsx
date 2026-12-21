@@ -1,16 +1,22 @@
-import { cn } from "@/lib/utils";
+import { StatusLabel, type GlyphStatus } from "@/components/ui/status-glyph";
 
-const STATUS_CLASSES: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  declined: "bg-rose-50 text-rose-700 border-rose-200",
-  published: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  unpublished: "bg-slate-50 text-slate-600 border-slate-200",
-  saved: "bg-violet-50 text-violet-700 border-violet-200",
-  open: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  interviewing: "bg-blue-50 text-blue-700 border-blue-200",
-  paused: "bg-slate-50 text-slate-600 border-slate-200",
+// Each marketplace status maps to one of the five glyph shapes.
+const STATUS_GLYPH: Record<string, GlyphStatus> = {
+  pending: "pending",
+  accepted: "published",
+  declined: "declined",
+  published: "published",
+  unpublished: "draft",
+  saved: "draft",
+  open: "published",
+  interviewing: "pending",
+  paused: "draft",
 };
+
+function toSentence(value: string) {
+  const text = value.replace(/[-_]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export function MarketplaceStatusBadge({
   status,
@@ -22,14 +28,8 @@ export function MarketplaceStatusBadge({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold capitalize",
-        STATUS_CLASSES[status] ?? "bg-slate-50 text-slate-600 border-slate-200",
-        className
-      )}
-    >
-      {label ?? status.replace(/-/g, " ")}
-    </span>
+    <StatusLabel status={STATUS_GLYPH[status] ?? "draft"} className={className}>
+      {toSentence(label ?? status)}
+    </StatusLabel>
   );
 }

@@ -118,7 +118,7 @@ def llm_answer(question: dict) -> tuple[str, str | None]:
     response = httpx.post(
         f"{settings.deepseek_base_url}/chat/completions",
         headers={"Authorization": f"Bearer {key}"},
-        json={"model": settings.deepseek_model, "messages": [{"role": "user", "content": prompt}], "max_tokens": 700},
+        json={"model": settings.deepseek_model, "messages": [{"role": "user", "content": prompt}], "max_tokens": 700, "thinking": {"type": "disabled"}},
         timeout=120,
     )
     response.raise_for_status()

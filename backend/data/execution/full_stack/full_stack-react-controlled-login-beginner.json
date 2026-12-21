@@ -1,0 +1,513 @@
+{
+  "kind": "class",
+  "class_name": "LoginForm",
+  "methods": {
+    "constructor": {
+      "params": []
+    },
+    "change": {
+      "params": [
+        {
+          "name": "field",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "string"
+        }
+      ],
+      "returns": "void"
+    },
+    "submit": {
+      "params": [],
+      "returns": "string"
+    },
+    "error": {
+      "params": [],
+      "returns": "string"
+    },
+    "submissions": {
+      "params": [],
+      "returns": "list<list<string>>"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class LoginForm:\n    def __init__(self):\n        pass\n\n    def change(self, field, value):\n        # field is \"email\" or \"password\": store value exactly as typed.\n        raise NotImplementedError(\"change\")\n\n    def submit(self):\n        # Validate; return the error message, or \"\" after calling on_submit.\n        raise NotImplementedError(\"submit\")\n\n    def error(self):\n        # The inline error message shown now (\"\" when none).\n        raise NotImplementedError(\"error\")\n\n    def submissions(self):\n        # Every on_submit call so far, as [email, password] pairs, in order.\n        raise NotImplementedError(\"submissions\")\n",
+    "javascript": "class LoginForm {\n  constructor() {\n  }\n\n  change(field, value) {\n    // field is \"email\" or \"password\": store value exactly as typed.\n    throw new Error(\"not implemented\");\n  }\n\n  submit() {\n    // Validate; return the error message, or \"\" after calling onSubmit.\n    throw new Error(\"not implemented\");\n  }\n\n  error() {\n    // The inline error message shown now (\"\" when none).\n    throw new Error(\"not implemented\");\n  }\n\n  submissions() {\n    // Every onSubmit call so far, as [email, password] pairs, in order.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "class LoginForm {\n  constructor() {\n  }\n\n  change(field: string, value: string): void {\n    // field is \"email\" or \"password\": store value exactly as typed.\n    throw new Error(\"not implemented\");\n  }\n\n  submit(): string {\n    // Validate; return the error message, or \"\" after calling onSubmit.\n    throw new Error(\"not implemented\");\n  }\n\n  error(): string {\n    // The inline error message shown now (\"\" when none).\n    throw new Error(\"not implemented\");\n  }\n\n  submissions(): string[][] {\n    // Every onSubmit call so far, as [email, password] pairs, in order.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class LoginForm {\n    public LoginForm() {\n    }\n\n    public void change(String field, String value) {\n        // field is \"email\" or \"password\": store value exactly as typed.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String submit() {\n        // Validate; return the error message, or \"\" after calling onSubmit.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String error() {\n        // The inline error message shown now (\"\" when none).\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<List<String>> submissions() {\n        // Every onSubmit call so far, as [email, password] pairs, in order.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass LoginForm {\npublic:\n    LoginForm() {\n    }\n\n    void change(std::string field, std::string value) {\n        // field is \"email\" or \"password\": store value exactly as typed.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string submit() {\n        // Validate; return the error message, or \"\" after calling on_submit.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string error() {\n        // The inline error message shown now (\"\" when none).\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::vector<std::string>> submissions() {\n        // Every on_submit call so far, as [email, password] pairs, in order.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "submitting an empty form shows one error",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Email and password are required"
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": "Email and password are required"
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "a filled form is submitted",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "ada@example.com"
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "hunter2"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": [
+            [
+              "ada@example.com",
+              "hunter2"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "nothing is shown before submit",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "missing password only",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "ada@example.com"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "missing email only",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "pw"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Email is required"
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": "Email is required"
+        }
+      ]
+    },
+    {
+      "name": "spaces-only fields count as empty",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "   "
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "  "
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Email and password are required"
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "email is trimmed but password is sent as typed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "  grace@example.com "
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            " secret "
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": [
+            [
+              "grace@example.com",
+              " secret "
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "typing clears the error",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Email and password are required"
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": "Email and password are required"
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "a"
+          ]
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "p"
+          ]
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": ""
+        }
+      ]
+    },
+    {
+      "name": "the latest value of a field wins",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "old@example.com"
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "x"
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "new@example.com"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": [
+            [
+              "new@example.com",
+              "x"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "each valid submit is recorded in order",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "a@x.io"
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "1"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "2"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": [
+            [
+              "a@x.io",
+              "1"
+            ],
+            [
+              "a@x.io",
+              "2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an invalid submit after a valid one is not recorded",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "a@x.io"
+          ]
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "1"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            ""
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "submissions",
+          "args": [],
+          "expected": [
+            [
+              "a@x.io",
+              "1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a valid submit clears an earlier error",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "change",
+          "args": [
+            "email",
+            "a@x.io"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": "Password is required"
+        },
+        {
+          "call": "change",
+          "args": [
+            "password",
+            "pw"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "call": "error",
+          "args": [],
+          "expected": ""
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class LoginForm:\n    def __init__(self):\n        self.values = {\"email\": \"\", \"password\": \"\"}\n        self.message = \"\"\n        self.sent = []\n\n    def change(self, field, value):\n        self.values[field] = value\n        self.message = \"\"\n\n    def submit(self):\n        email = self.values[\"email\"].strip(\" \")\n        password = self.values[\"password\"]\n        missing_email = email == \"\"\n        missing_password = password.strip(\" \") == \"\"\n        if missing_email and missing_password:\n            self.message = \"Email and password are required\"\n        elif missing_email:\n            self.message = \"Email is required\"\n        elif missing_password:\n            self.message = \"Password is required\"\n        else:\n            self.message = \"\"\n            self.sent.append([email, password])\n        return self.message\n\n    def error(self):\n        return self.message\n\n    def submissions(self):\n        return [list(pair) for pair in self.sent]\n",
+    "javascript": "class LoginForm {\n  constructor() {\n    this.values = { email: \"\", password: \"\" };\n    this.message = \"\";\n    this.sent = [];\n  }\n\n  change(field, value) {\n    this.values[field] = value;\n    this.message = \"\";\n  }\n\n  submit() {\n    const email = this.values.email.trim();\n    const password = this.values.password;\n    const noEmail = email === \"\";\n    const noPassword = password.trim() === \"\";\n    if (noEmail && noPassword) this.message = \"Email and password are required\";\n    else if (noEmail) this.message = \"Email is required\";\n    else if (noPassword) this.message = \"Password is required\";\n    else {\n      this.message = \"\";\n      this.sent.push([email, password]);\n    }\n    return this.message;\n  }\n\n  error() {\n    return this.message;\n  }\n\n  submissions() {\n    return this.sent.map((pair) => [...pair]);\n  }\n}\n",
+    "typescript": "class LoginForm {\n  private values: Record<string, string> = { email: \"\", password: \"\" };\n  private message = \"\";\n  private sent: string[][] = [];\n\n  change(field: string, value: string): void {\n    this.values[field] = value;\n    this.message = \"\";\n  }\n\n  submit(): string {\n    const email = this.values.email.trim();\n    const password = this.values.password;\n    const noEmail = email === \"\";\n    const noPassword = password.trim() === \"\";\n    if (noEmail && noPassword) this.message = \"Email and password are required\";\n    else if (noEmail) this.message = \"Email is required\";\n    else if (noPassword) this.message = \"Password is required\";\n    else {\n      this.message = \"\";\n      this.sent.push([email, password]);\n    }\n    return this.message;\n  }\n\n  error(): string {\n    return this.message;\n  }\n\n  submissions(): string[][] {\n    return this.sent.map((pair) => [...pair]);\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class LoginForm {\n    private String email = \"\";\n    private String password = \"\";\n    private String message = \"\";\n    private final List<List<String>> sent = new ArrayList<>();\n\n    public LoginForm() {\n    }\n\n    public void change(String field, String value) {\n        if (field.equals(\"email\")) {\n            email = value;\n        } else {\n            password = value;\n        }\n        message = \"\";\n    }\n\n    public String submit() {\n        String cleanEmail = email.strip();\n        boolean noEmail = cleanEmail.isEmpty();\n        boolean noPassword = password.strip().isEmpty();\n        if (noEmail && noPassword) {\n            message = \"Email and password are required\";\n        } else if (noEmail) {\n            message = \"Email is required\";\n        } else if (noPassword) {\n            message = \"Password is required\";\n        } else {\n            message = \"\";\n            sent.add(List.of(cleanEmail, password));\n        }\n        return message;\n    }\n\n    public String error() {\n        return message;\n    }\n\n    public List<List<String>> submissions() {\n        return new ArrayList<>(sent);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass LoginForm {\n    std::string email, password, message;\n    std::vector<std::vector<std::string>> sent;\n\n    static std::string trim(const std::string& s) {\n        std::size_t first = s.find_first_not_of(' ');\n        if (first == std::string::npos) return \"\";\n        return s.substr(first, s.find_last_not_of(' ') - first + 1);\n    }\n\npublic:\n    LoginForm() {}\n\n    void change(std::string field, std::string value) {\n        if (field == \"email\") email = value;\n        else password = value;\n        message = \"\";\n    }\n\n    std::string submit() {\n        std::string clean_email = trim(email);\n        bool no_email = clean_email.empty();\n        bool no_password = trim(password).empty();\n        if (no_email && no_password) message = \"Email and password are required\";\n        else if (no_email) message = \"Email is required\";\n        else if (no_password) message = \"Password is required\";\n        else {\n            message = \"\";\n            sent.push_back({clean_email, password});\n        }\n        return message;\n    }\n\n    std::string error() {\n        return message;\n    }\n\n    std::vector<std::vector<std::string>> submissions() {\n        return sent;\n    }\n};\n"
+  }
+}

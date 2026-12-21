@@ -1,4 +1,5 @@
 import { EvaluationReportDetail, ProviderMetadata } from "@/lib/api/types";
+import { scoreBand } from "@/lib/ui/score";
 import { normalizeProviderMetadata } from "@/lib/candidate-view-adapters";
 
 export interface ResultsDisplayData {
@@ -50,17 +51,13 @@ function readStringArray(value: unknown, fallback: string[] = []): string[] {
 }
 
 function scoreGradient(score: number): string {
-  if (score >= 80) return "from-violet-500 to-indigo-500";
-  if (score >= 60) return "from-amber-500 to-orange-500";
-  return "from-rose-500 to-red-500";
+  if (score >= 80) return "bg-[var(--color-accent)]";
+  if (score >= 60) return "bg-[var(--color-warning)]";
+  return "bg-rose-500";
 }
 
 function verdictForScore(score: number): string {
-  if (score >= 90) return "Excellent";
-  if (score >= 80) return "Strong";
-  if (score >= 65) return "Adequate";
-  if (score >= 45) return "Needs Work";
-  return "Insufficient";
+  return scoreBand(score).name;
 }
 
 function readinessForScore(score: number): string {

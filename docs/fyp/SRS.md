@@ -251,9 +251,9 @@ Priority: M = mandatory, S = should have. All requirements listed are implemente
 | --- | --- | --- |
 | NFR-SEC-01 | Passwords shall be stored only as bcrypt hashes. | `backend/app/core/security.py` |
 | NFR-SEC-02 | Authentication shall use signed JWTs (HS256) with a default lifetime of 120 minutes. | `backend/app/core/security.py`, `backend/app/core/config.py` |
-| NFR-SEC-03 | In production the API shall refuse to start when the JWT secret is the default or shorter than 32 characters, when demo login is enabled, or when the code runner is enabled. A hosted Vercel build counts as production. | `validate_runtime_settings` in `backend/app/core/config.py` |
+| NFR-SEC-03 | In production the API shall refuse to start when the JWT secret is the default or shorter than 32 characters, when demo login is enabled, or when `CODE_RUNNER_BACKEND` is anything other than `docker` or `off`. A hosted Vercel build counts as production. | `validate_runtime_settings` in `backend/app/core/config.py` |
 | NFR-SEC-04 | Rate limits shall apply per client (bearer token, else IP) over a 60-second sliding window: authentication 30, report generation and submit 6, AI chat, resume parse and coaching 20, code run 20, answer submission 60. Excess requests shall receive HTTP 429 with `Retry-After`. | `backend/app/core/rate_limit.py` |
-| NFR-SEC-05 | The Python code runner shall be disabled by default and shall refuse to run in production, because it is not an isolated sandbox. The child process shall not inherit environment secrets. | `code_runner_enabled`, `code_execution_service.py` |
+| NFR-SEC-05 | Candidate code shall run only in single-use Docker containers with no network, 256 MB memory, one CPU, 64 processes, a read-only root, a non-root user and no capabilities, removed after every run. `CODE_RUNNER_BACKEND=off` (hosts without Docker) shall turn running off; hidden tests and reference solutions shall never reach the browser. | `code_runner_backend`, `backend/app/services/sandbox/`, `docs/RUNNER.md` |
 | NFR-SEC-06 | In production a client shall not be able to choose the AI provider through a request header. | `test_production_ignores_client_selected_ai_provider` |
 | NFR-SEC-07 | Role checks shall be enforced by the backend on every route. The frontend route guard is a usability measure, not a security control. | `backend/app/api/deps.py`, `src/components/auth/auth-guard.tsx` |
 | NFR-SEC-08 | Developer tools (demo control, provider switcher) shall be hidden unless `devToolsEnabled` is set. | `src/app/layout.tsx` |
@@ -399,7 +399,7 @@ Role: A = any signed-in user, C = candidate, R = recruiter, P = public.
 
 1. Time: the project is bounded by the academic calendar of the final year.
 2. LLM: DeepSeek is the single required AI key. Stub evaluation exists only for offline rehearsal and must be presented as such (`docs/DEPLOYMENT.md` section 5).
-3. The Python code runner is not a sandbox. It must remain disabled on any public host.
+3. The code runner needs Docker on the API host. It runs on the demo laptop; the hosted (Vercel) deployment sets `CODE_RUNNER_BACKEND=off`.
 4. Vercel limits: 500 MB Python bundle and a configurable function duration of up to 1800 s.
 5. Embeddings: the model must be downloadable on first start, or pre-cached through `EMBEDDING_CACHE_DIR`.
 6. Single instance: the rate limiter keeps counters in process memory.

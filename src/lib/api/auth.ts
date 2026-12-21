@@ -26,7 +26,7 @@ export function getStoredApiUser(): BackendUser | null {
     if (
       typeof parsed.id === "string" &&
       typeof parsed.email === "string" &&
-      (parsed.role === "candidate" || parsed.role === "recruiter")
+      (parsed.role === "candidate" || parsed.role === "recruiter" || parsed.role === "admin")
     ) {
       return {
         id: parsed.id,

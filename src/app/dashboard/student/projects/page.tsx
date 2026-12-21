@@ -28,14 +28,14 @@ export default function StudentProjectsPage() {
   const projectQuality = (report?.report_json.project_quality ?? null) as { summary?: string; limitations?: string[] } | null;
 
   return (
-    <main className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/student" items={[{ label: "Student Dashboard", href: "/dashboard/student" }, { label: "Projects / Portfolio" }]} />
       <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Projects &amp; Portfolio</h1>
       <p className="mt-2 max-w-2xl text-[15px] text-[var(--color-text-secondary)]">
         What recruiters can open from your profile, and how the AI evaluator read your project evidence.
       </p>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-3 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><FolderOpen className="h-5 w-5 text-[var(--color-accent)]" /> Links</h2>
         {links.length === 0 ? (
           <p className="text-[13px] text-[var(--color-text-secondary)]">No portfolio links yet.</p>
@@ -53,7 +53,7 @@ export default function StudentProjectsPage() {
         </Link>
       </section>
 
-      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-white p-6">
+      <section className="mt-6 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6">
         <h2 className="mb-3 flex items-center gap-2 text-[16px] font-bold text-[var(--color-text-primary)]"><ShieldCheck className="h-5 w-5 text-[var(--color-accent)]" /> Project evidence in your report</h2>
         {projectQuality?.summary ? (
           <>
@@ -68,6 +68,6 @@ export default function StudentProjectsPage() {
           <p className="text-[13px] text-[var(--color-text-secondary)]">Complete an assessment to see how your project evidence was evaluated.</p>
         )}
       </section>
-    </main>
+    </div>
   );
 }

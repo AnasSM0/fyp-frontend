@@ -24,6 +24,8 @@ from app.schemas.leaderboard import (
 from app.services.assessment_service import normalize_profile_role
 from app.services.recruiter_marketplace_service import (
     discoverable_profiles_with_reports,
+    report_graded_offline,
+    report_is_sample,
     recruiter_active_invites,
     recruiter_shortlisted_ids,
 )
@@ -42,16 +44,21 @@ DOMAINS: dict[str, str] = {
 }
 
 
-def _sort_key(entry: tuple[CandidateProfile, EvaluationReport, str]):
-    _, report, _ = entry
+def report_sort_key(report: EvaluationReport):
     created = report.created_at.timestamp() if report.created_at else 0
     return (-round(report.verified_score or 0, 2), -round(report.ai_test_score or 0, 2), created, report.id)
 
 
-def ranked_entries(db: Session, domain: str = "global") -> list[tuple[CandidateProfile, EvaluationReport, str]]:
+def _sort_key(entry: tuple[CandidateProfile, EvaluationReport, str]):
+    return report_sort_key(entry[1])
+
+
+def ranked_entries(
+    db: Session, domain: str = "global", viewer: User | None = None
+) -> list[tuple[CandidateProfile, EvaluationReport, str]]:
     entries = [
         (profile, report, normalize_profile_role(profile))
-        for profile, report in discoverable_profiles_with_reports(db)
+        for profile, report in discoverable_profiles_with_reports(db, viewer)
     ]
     if domain != "global":
         entries = [entry for entry in entries if entry[2] == domain]
@@ -72,7 +79,7 @@ def leaderboard(
     page_size: int = 20,
 ) -> LeaderboardResponse:
     domain_key = normalize_domain(domain)
-    entries = ranked_entries(db, domain_key)
+    entries = ranked_entries(db, domain_key, recruiter)
     safe_page = max(1, page)
     safe_size = min(100, max(1, page_size))
     start = (safe_page - 1) * safe_size
@@ -97,6 +104,8 @@ def leaderboard(
                 summary=display_text(report.recruiter_summary, profile, revealed),
                 is_shortlisted=profile.id in shortlisted,
                 invite_status=invite.status if invite else None,
+                graded_offline=report_graded_offline(report),
+                is_sample=report_is_sample(report),
             )
         )
     return LeaderboardResponse(

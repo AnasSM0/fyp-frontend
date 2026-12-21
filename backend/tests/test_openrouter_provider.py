@@ -300,7 +300,7 @@ def test_batch_prompt_includes_role_specific_interviewer_and_code_review_framing
     openrouter = provider()
     seen = {}
 
-    def fake_chat(*, model, prompt, max_tokens, system_prompt=None):
+    def fake_chat(*, model, prompt, max_tokens, system_prompt=None, temperature=None):
         seen["system_prompt"] = system_prompt
         seen["prompt"] = prompt
         return COMPACT_BATCH_JSON

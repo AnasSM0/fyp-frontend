@@ -7,7 +7,7 @@ import type { RecruiterAnalytics } from "@/lib/api/types";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="rounded-[14px] border border-[var(--color-border)] bg-white p-5">
+    <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
       <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</p>
       <p className="mt-2 text-[28px] font-bold text-[var(--color-text-primary)]">{value}</p>
       {detail && <p className="mt-1 text-[12px] text-[var(--color-text-secondary)]">{detail}</p>}
@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
   const pct = (value: number | null | undefined) => (value == null ? "-" : `${Math.round(value)}%`);
 
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Analytics" }]} />
       <div>
         <h1 className="text-[28px] font-bold text-[var(--color-text-primary)]">Recruiter Analytics</h1>
@@ -55,7 +55,7 @@ export default function AnalyticsPage() {
             />
           </section>
           {data.top_search_terms.length > 0 && (
-            <section className="rounded-[14px] border border-[var(--color-border)] bg-white p-5">
+            <section className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-5">
               <h2 className="mb-3 text-[15px] font-bold text-[var(--color-text-primary)]">What you search for most</h2>
               <div className="flex flex-wrap gap-2">
                 {data.top_search_terms.map((term) => (
@@ -66,6 +66,6 @@ export default function AnalyticsPage() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

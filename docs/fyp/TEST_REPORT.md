@@ -132,22 +132,20 @@ Limits: three queries over a small seeded set is a sanity check, not a retrieval
 
 | Area | Test | Result |
 | --- | --- | --- |
-| Code runner escape routes | `test_runner_rejects_known_escape_routes` (9 cases: `importlib`, `sys.modules`, `ctypes`, `builtins`, `__subclasses__`, `__builtins__` indexing, `getattr`, `__globals__`) | Rejected |
-| Code runner, normal use | `test_runner_allows_normal_solutions` (4 cases) | Allowed |
-| Secrets in the child process | `test_runner_child_environment_drops_secrets` | Child receives no API keys, database URL or JWT secret |
-| Runner default | `test_code_runner_is_disabled_by_default` | Off unless `CODE_RUNNER_ENABLED=true` |
-| Production startup guards | `test_production_refuses_unsafe_settings` (4 cases: default JWT secret, short secret, demo login on, code runner on); `test_production_accepts_safe_settings` | Startup raises an error for each unsafe setting |
+| Code runner isolation (Docker, `pytest -m docker`) | `test_network_is_blocked`, `test_memory_cap`, `test_fork_bomb_contained`, `test_write_outside_work_fails`, `test_infinite_loop_times_out_within_7s`, `test_container_removed_after_run` in `test_sandbox_docker.py` | No network, 256 MB cap, 64 pids, read-only root, run killed on timeout, container removed |
+| Hidden tests never reach the candidate | `test_question_payload_has_no_hidden_or_reference`, `test_report_payload_has_no_hidden_inputs`, `test_ai_prompt_never_carries_hidden_tests` in `test_code_runner_api.py` | No hidden inputs, expected values or reference code in any candidate response |
+| Runner setting | `test_code_runner_backend_defaults_to_docker_and_refuses_unknown` | `CODE_RUNNER_BACKEND` is `docker` (default) or `off`; anything else is refused |
+| Production startup guards | `test_production_refuses_unsafe_settings` (3 cases: default JWT secret, short secret, demo login on); `test_production_accepts_safe_settings` | Startup raises an error for each unsafe setting |
 | Demo login | `test_demo_login_returns_404_when_disabled` | 404 when disabled |
 | AI provider selection | `test_production_ignores_client_selected_ai_provider` | `X-AI-Provider` header ignored in production |
 | Integrity severity | `test_client_severity_is_ignored_and_server_types_rejected` | Severity is decided on the server |
 | Rate limits | `test_auth_is_limited_per_client_and_other_routes_are_not` | 31st auth request in a minute returns 429 with `Retry-After`; other clients and routes unaffected |
 | Anonymity | `test_anonymous_profile_revealed_only_to_bidding_recruiter`; Playwright `anonymity.spec.ts` | Two recruiters, one bids: only the bidder sees the name; the other sees "Candidate #XXXXXX" before and after |
 | Authorization | role-guard tests in `test_phase1.py`, `test_recruiter_marketplace.py`, `test_marketplace.py`, `test_integrity.py`, `test_code_execution.py` | Wrong role or non-owner is rejected |
-| Hidden test cases | `test_question_response_hides_private_test_cases` | Candidate cannot read private tests |
 
 Rate limit rules in `backend/app/core/rate_limit.py`: authentication 30 per minute per client; AI report generation and answer submission to the evaluator 6 per minute; AI chat and resume parsing 20 per minute; code execution 20 per minute; answer submission 60 per minute. The limiter is in-process (see Section 9).
 
-The code runner remains **not a sandbox**. The denylist reduces known escape routes and the child runs with an empty environment, but the runner must stay disabled on any public host. Production startup refuses to run with it enabled.
+Candidate code runs only in locked, single-use Docker containers (no network, capped memory, CPU and processes, read-only root, non-root user, no capabilities); the old subprocess runner is gone. Hosts without Docker, such as Vercel, set `CODE_RUNNER_BACKEND=off`: Run Code then reports the runner offline and coding answers are scored by the AI only. See `docs/RUNNER.md`.
 
 ## 8. Functional end-to-end evidence
 

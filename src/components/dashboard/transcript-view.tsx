@@ -2,12 +2,13 @@
 
 import { CheckCircle2, CornerDownRight, MessageSquareQuote, XCircle } from "lucide-react";
 import type { CandidateTranscript, TranscriptItem } from "@/lib/api/types";
+import { codingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { cn } from "@/lib/utils";
 
 function Meter({ label, value }: { label: string; value: number | null | undefined }) {
   return (
     <div className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+      <div className="text-[10px] font-bold text-[var(--color-text-muted)]">{label}</div>
       <div className="mt-1 text-[18px] font-bold text-[var(--color-text-primary)]">{value == null ? "-" : Math.round(value)}</div>
     </div>
   );
@@ -41,9 +42,10 @@ export function CommunicationSummary({ summary }: { summary: CandidateTranscript
 function TranscriptEntry({ item }: { item: TranscriptItem }) {
   const analysis = item.communication_analysis;
   const run = item.verified_run_result;
+  const coding = codingSplit(item);
   return (
     <article className={cn("rounded-[14px] border border-[var(--color-border)] p-4", item.kind === "follow_up" && "ml-6 border-dashed")}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[var(--color-text-muted)]">
         {item.kind === "follow_up" ? (
           <span className="inline-flex items-center gap-1 text-[var(--color-accent)]">
             <CornerDownRight className="h-3.5 w-3.5" /> Follow-up
@@ -70,6 +72,12 @@ function TranscriptEntry({ item }: { item: TranscriptItem }) {
           {run.passed_count === run.total_count ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
           Server-verified tests: {run.passed_count}/{run.total_count} passed ({run.runtime_ms} ms)
         </div>
+      )}
+      {coding && (
+        <p data-testid="coding-split" className="mt-2 text-[12px] font-semibold text-[var(--color-text-secondary)] tabular-nums">
+          {hiddenTestsLabel(coding)}
+          {coding.aiPart !== null && <> · AI part {coding.aiPart}/100</>}
+        </p>
       )}
       {item.feedback && <p className="mt-3 text-[13px] leading-6 text-[var(--color-text-secondary)]"><span className="font-bold">AI evaluation: </span>{item.feedback}</p>}
       {analysis.analyzed && (

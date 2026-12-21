@@ -1,0 +1,2267 @@
+{
+  "kind": "function",
+  "function_name": "run_bounded",
+  "signature": {
+    "params": [
+      {
+        "name": "jobs",
+        "type": "list<object{duration_ms:int,fails:bool}>"
+      },
+      {
+        "name": "max_concurrency",
+        "type": "int"
+      }
+    ],
+    "returns": "list<object{status:string,start_ms:int,end_ms:int}>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def run_bounded(jobs, max_concurrency):\n    # jobs: [{\"duration_ms\": int, \"fails\": bool}, ...]\n    # Return one {\"status\": \"ok\" | \"error\", \"start_ms\": int, \"end_ms\": int} per job, in input order.\n    pass\n",
+    "javascript": "function run_bounded(jobs, maxConcurrency) {\n  // jobs: [{ duration_ms, fails }, ...]\n  // Return one { status: \"ok\" | \"error\", start_ms, end_ms } per job, in input order.\n}\n",
+    "typescript": "type Job = { duration_ms: number; fails: boolean };\ntype JobResult = { status: string; start_ms: number; end_ms: number };\n\nfunction run_bounded(jobs: Job[], maxConcurrency: number): JobResult[] {\n  // Return one result per job, in input order; status is \"ok\" or \"error\".\n  return [];\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record JobsItem(long duration_ms, boolean fails)\n//           record ResultItem(String status, long start_ms, long end_ms)\nclass Solution {\n    public List<ResultItem> run_bounded(List<JobsItem> jobs, long maxConcurrency) {\n        // Return one result per job, in input order; status is \"ok\" or \"error\".\n        return new ArrayList<>();\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct JobsItem { long duration_ms; bool fails; };\n//           struct ResultItem { std::string status; long start_ms; long end_ms; };\nstd::vector<ResultItem> run_bounded(std::vector<JobsItem> jobs, int64_t max_concurrency) {\n    // Return one result per job, in input order; status is \"ok\" or \"error\".\n    return {};\n}\n"
+  },
+  "examples": [
+    {
+      "name": "two workers",
+      "args": [
+        [
+          {
+            "duration_ms": 300,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 200,
+            "fails": true
+          },
+          {
+            "duration_ms": 50,
+            "fails": false
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 300
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "error",
+          "start_ms": 100,
+          "end_ms": 300
+        },
+        {
+          "status": "ok",
+          "start_ms": 300,
+          "end_ms": 350
+        }
+      ]
+    },
+    {
+      "name": "one worker runs jobs back to back",
+      "args": [
+        [
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 200,
+            "fails": false
+          },
+          {
+            "duration_ms": 50,
+            "fails": true
+          }
+        ],
+        1
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "ok",
+          "start_ms": 100,
+          "end_ms": 300
+        },
+        {
+          "status": "error",
+          "start_ms": 300,
+          "end_ms": 350
+        }
+      ]
+    },
+    {
+      "name": "concurrency below one is rejected",
+      "args": [
+        [
+          {
+            "duration_ms": 10,
+            "fails": false
+          }
+        ],
+        0
+      ],
+      "raises": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "no jobs",
+      "args": [
+        [],
+        3
+      ],
+      "expected": []
+    },
+    {
+      "name": "more workers than jobs",
+      "args": [
+        [
+          {
+            "duration_ms": 5,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": true
+          },
+          {
+            "duration_ms": 15,
+            "fails": false
+          }
+        ],
+        10
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 5
+        },
+        {
+          "status": "error",
+          "start_ms": 0,
+          "end_ms": 10
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 15
+        }
+      ]
+    },
+    {
+      "name": "every job fails",
+      "args": [
+        [
+          {
+            "duration_ms": 40,
+            "fails": true
+          },
+          {
+            "duration_ms": 30,
+            "fails": true
+          },
+          {
+            "duration_ms": 20,
+            "fails": true
+          },
+          {
+            "duration_ms": 10,
+            "fails": true
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "status": "error",
+          "start_ms": 0,
+          "end_ms": 40
+        },
+        {
+          "status": "error",
+          "start_ms": 0,
+          "end_ms": 30
+        },
+        {
+          "status": "error",
+          "start_ms": 30,
+          "end_ms": 50
+        },
+        {
+          "status": "error",
+          "start_ms": 40,
+          "end_ms": 50
+        }
+      ]
+    },
+    {
+      "name": "zero-length jobs",
+      "args": [
+        [
+          {
+            "duration_ms": 0,
+            "fails": false
+          },
+          {
+            "duration_ms": 0,
+            "fails": true
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 0,
+            "fails": false
+          }
+        ],
+        1
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 0
+        },
+        {
+          "status": "error",
+          "start_ms": 0,
+          "end_ms": 0
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "ok",
+          "start_ms": 100,
+          "end_ms": 100
+        }
+      ]
+    },
+    {
+      "name": "negative concurrency is rejected",
+      "args": [
+        [
+          {
+            "duration_ms": 10,
+            "fails": false
+          },
+          {
+            "duration_ms": 20,
+            "fails": false
+          }
+        ],
+        -2
+      ],
+      "raises": true
+    },
+    {
+      "name": "equal durations",
+      "args": [
+        [
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "ok",
+          "start_ms": 100,
+          "end_ms": 200
+        },
+        {
+          "status": "ok",
+          "start_ms": 100,
+          "end_ms": 200
+        },
+        {
+          "status": "ok",
+          "start_ms": 200,
+          "end_ms": 300
+        }
+      ]
+    },
+    {
+      "name": "one long job and many short ones",
+      "args": [
+        [
+          {
+            "duration_ms": 1000,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": true
+          },
+          {
+            "duration_ms": 10,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": false
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 1000
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 10
+        },
+        {
+          "status": "error",
+          "start_ms": 10,
+          "end_ms": 20
+        },
+        {
+          "status": "ok",
+          "start_ms": 20,
+          "end_ms": 30
+        },
+        {
+          "status": "ok",
+          "start_ms": 30,
+          "end_ms": 40
+        }
+      ]
+    },
+    {
+      "name": "slot freed by a later job",
+      "args": [
+        [
+          {
+            "duration_ms": 500,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 50,
+            "fails": false
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 500
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 100
+        },
+        {
+          "status": "ok",
+          "start_ms": 100,
+          "end_ms": 200
+        },
+        {
+          "status": "ok",
+          "start_ms": 200,
+          "end_ms": 300
+        },
+        {
+          "status": "ok",
+          "start_ms": 300,
+          "end_ms": 350
+        }
+      ]
+    },
+    {
+      "name": "large batch",
+      "args": [
+        [
+          {
+            "duration_ms": 1,
+            "fails": false
+          },
+          {
+            "duration_ms": 38,
+            "fails": false
+          },
+          {
+            "duration_ms": 75,
+            "fails": false
+          },
+          {
+            "duration_ms": 12,
+            "fails": true
+          },
+          {
+            "duration_ms": 49,
+            "fails": false
+          },
+          {
+            "duration_ms": 86,
+            "fails": false
+          },
+          {
+            "duration_ms": 23,
+            "fails": false
+          },
+          {
+            "duration_ms": 60,
+            "fails": false
+          },
+          {
+            "duration_ms": 97,
+            "fails": false
+          },
+          {
+            "duration_ms": 34,
+            "fails": false
+          },
+          {
+            "duration_ms": 71,
+            "fails": true
+          },
+          {
+            "duration_ms": 8,
+            "fails": false
+          },
+          {
+            "duration_ms": 45,
+            "fails": false
+          },
+          {
+            "duration_ms": 82,
+            "fails": false
+          },
+          {
+            "duration_ms": 19,
+            "fails": false
+          },
+          {
+            "duration_ms": 56,
+            "fails": false
+          },
+          {
+            "duration_ms": 93,
+            "fails": false
+          },
+          {
+            "duration_ms": 30,
+            "fails": true
+          },
+          {
+            "duration_ms": 67,
+            "fails": false
+          },
+          {
+            "duration_ms": 4,
+            "fails": false
+          },
+          {
+            "duration_ms": 41,
+            "fails": false
+          },
+          {
+            "duration_ms": 78,
+            "fails": false
+          },
+          {
+            "duration_ms": 15,
+            "fails": false
+          },
+          {
+            "duration_ms": 52,
+            "fails": false
+          },
+          {
+            "duration_ms": 89,
+            "fails": true
+          },
+          {
+            "duration_ms": 26,
+            "fails": false
+          },
+          {
+            "duration_ms": 63,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 37,
+            "fails": false
+          },
+          {
+            "duration_ms": 74,
+            "fails": false
+          },
+          {
+            "duration_ms": 11,
+            "fails": false
+          },
+          {
+            "duration_ms": 48,
+            "fails": true
+          },
+          {
+            "duration_ms": 85,
+            "fails": false
+          },
+          {
+            "duration_ms": 22,
+            "fails": false
+          },
+          {
+            "duration_ms": 59,
+            "fails": false
+          },
+          {
+            "duration_ms": 96,
+            "fails": false
+          },
+          {
+            "duration_ms": 33,
+            "fails": false
+          },
+          {
+            "duration_ms": 70,
+            "fails": false
+          },
+          {
+            "duration_ms": 7,
+            "fails": true
+          },
+          {
+            "duration_ms": 44,
+            "fails": false
+          },
+          {
+            "duration_ms": 81,
+            "fails": false
+          },
+          {
+            "duration_ms": 18,
+            "fails": false
+          },
+          {
+            "duration_ms": 55,
+            "fails": false
+          },
+          {
+            "duration_ms": 92,
+            "fails": false
+          },
+          {
+            "duration_ms": 29,
+            "fails": false
+          },
+          {
+            "duration_ms": 66,
+            "fails": true
+          },
+          {
+            "duration_ms": 3,
+            "fails": false
+          },
+          {
+            "duration_ms": 40,
+            "fails": false
+          },
+          {
+            "duration_ms": 77,
+            "fails": false
+          },
+          {
+            "duration_ms": 14,
+            "fails": false
+          },
+          {
+            "duration_ms": 51,
+            "fails": false
+          },
+          {
+            "duration_ms": 88,
+            "fails": false
+          },
+          {
+            "duration_ms": 25,
+            "fails": true
+          },
+          {
+            "duration_ms": 62,
+            "fails": false
+          },
+          {
+            "duration_ms": 99,
+            "fails": false
+          },
+          {
+            "duration_ms": 36,
+            "fails": false
+          },
+          {
+            "duration_ms": 73,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": false
+          },
+          {
+            "duration_ms": 47,
+            "fails": false
+          },
+          {
+            "duration_ms": 84,
+            "fails": true
+          },
+          {
+            "duration_ms": 21,
+            "fails": false
+          },
+          {
+            "duration_ms": 58,
+            "fails": false
+          },
+          {
+            "duration_ms": 95,
+            "fails": false
+          },
+          {
+            "duration_ms": 32,
+            "fails": false
+          },
+          {
+            "duration_ms": 69,
+            "fails": false
+          },
+          {
+            "duration_ms": 6,
+            "fails": false
+          },
+          {
+            "duration_ms": 43,
+            "fails": true
+          },
+          {
+            "duration_ms": 80,
+            "fails": false
+          },
+          {
+            "duration_ms": 17,
+            "fails": false
+          },
+          {
+            "duration_ms": 54,
+            "fails": false
+          },
+          {
+            "duration_ms": 91,
+            "fails": false
+          },
+          {
+            "duration_ms": 28,
+            "fails": false
+          },
+          {
+            "duration_ms": 65,
+            "fails": false
+          },
+          {
+            "duration_ms": 2,
+            "fails": true
+          },
+          {
+            "duration_ms": 39,
+            "fails": false
+          },
+          {
+            "duration_ms": 76,
+            "fails": false
+          },
+          {
+            "duration_ms": 13,
+            "fails": false
+          },
+          {
+            "duration_ms": 50,
+            "fails": false
+          },
+          {
+            "duration_ms": 87,
+            "fails": false
+          },
+          {
+            "duration_ms": 24,
+            "fails": false
+          },
+          {
+            "duration_ms": 61,
+            "fails": true
+          },
+          {
+            "duration_ms": 98,
+            "fails": false
+          },
+          {
+            "duration_ms": 35,
+            "fails": false
+          },
+          {
+            "duration_ms": 72,
+            "fails": false
+          },
+          {
+            "duration_ms": 9,
+            "fails": false
+          },
+          {
+            "duration_ms": 46,
+            "fails": false
+          },
+          {
+            "duration_ms": 83,
+            "fails": false
+          },
+          {
+            "duration_ms": 20,
+            "fails": true
+          },
+          {
+            "duration_ms": 57,
+            "fails": false
+          },
+          {
+            "duration_ms": 94,
+            "fails": false
+          },
+          {
+            "duration_ms": 31,
+            "fails": false
+          },
+          {
+            "duration_ms": 68,
+            "fails": false
+          },
+          {
+            "duration_ms": 5,
+            "fails": false
+          },
+          {
+            "duration_ms": 42,
+            "fails": false
+          },
+          {
+            "duration_ms": 79,
+            "fails": true
+          },
+          {
+            "duration_ms": 16,
+            "fails": false
+          },
+          {
+            "duration_ms": 53,
+            "fails": false
+          },
+          {
+            "duration_ms": 90,
+            "fails": false
+          },
+          {
+            "duration_ms": 27,
+            "fails": false
+          },
+          {
+            "duration_ms": 64,
+            "fails": false
+          },
+          {
+            "duration_ms": 1,
+            "fails": false
+          },
+          {
+            "duration_ms": 38,
+            "fails": true
+          },
+          {
+            "duration_ms": 75,
+            "fails": false
+          },
+          {
+            "duration_ms": 12,
+            "fails": false
+          },
+          {
+            "duration_ms": 49,
+            "fails": false
+          },
+          {
+            "duration_ms": 86,
+            "fails": false
+          },
+          {
+            "duration_ms": 23,
+            "fails": false
+          },
+          {
+            "duration_ms": 60,
+            "fails": false
+          },
+          {
+            "duration_ms": 97,
+            "fails": true
+          },
+          {
+            "duration_ms": 34,
+            "fails": false
+          },
+          {
+            "duration_ms": 71,
+            "fails": false
+          },
+          {
+            "duration_ms": 8,
+            "fails": false
+          },
+          {
+            "duration_ms": 45,
+            "fails": false
+          },
+          {
+            "duration_ms": 82,
+            "fails": false
+          },
+          {
+            "duration_ms": 19,
+            "fails": false
+          },
+          {
+            "duration_ms": 56,
+            "fails": true
+          },
+          {
+            "duration_ms": 93,
+            "fails": false
+          },
+          {
+            "duration_ms": 30,
+            "fails": false
+          },
+          {
+            "duration_ms": 67,
+            "fails": false
+          },
+          {
+            "duration_ms": 4,
+            "fails": false
+          },
+          {
+            "duration_ms": 41,
+            "fails": false
+          },
+          {
+            "duration_ms": 78,
+            "fails": false
+          },
+          {
+            "duration_ms": 15,
+            "fails": true
+          },
+          {
+            "duration_ms": 52,
+            "fails": false
+          },
+          {
+            "duration_ms": 89,
+            "fails": false
+          },
+          {
+            "duration_ms": 26,
+            "fails": false
+          },
+          {
+            "duration_ms": 63,
+            "fails": false
+          },
+          {
+            "duration_ms": 100,
+            "fails": false
+          },
+          {
+            "duration_ms": 37,
+            "fails": false
+          },
+          {
+            "duration_ms": 74,
+            "fails": true
+          },
+          {
+            "duration_ms": 11,
+            "fails": false
+          },
+          {
+            "duration_ms": 48,
+            "fails": false
+          },
+          {
+            "duration_ms": 85,
+            "fails": false
+          },
+          {
+            "duration_ms": 22,
+            "fails": false
+          },
+          {
+            "duration_ms": 59,
+            "fails": false
+          },
+          {
+            "duration_ms": 96,
+            "fails": false
+          },
+          {
+            "duration_ms": 33,
+            "fails": true
+          },
+          {
+            "duration_ms": 70,
+            "fails": false
+          },
+          {
+            "duration_ms": 7,
+            "fails": false
+          },
+          {
+            "duration_ms": 44,
+            "fails": false
+          },
+          {
+            "duration_ms": 81,
+            "fails": false
+          },
+          {
+            "duration_ms": 18,
+            "fails": false
+          },
+          {
+            "duration_ms": 55,
+            "fails": false
+          },
+          {
+            "duration_ms": 92,
+            "fails": true
+          },
+          {
+            "duration_ms": 29,
+            "fails": false
+          },
+          {
+            "duration_ms": 66,
+            "fails": false
+          },
+          {
+            "duration_ms": 3,
+            "fails": false
+          },
+          {
+            "duration_ms": 40,
+            "fails": false
+          },
+          {
+            "duration_ms": 77,
+            "fails": false
+          },
+          {
+            "duration_ms": 14,
+            "fails": false
+          },
+          {
+            "duration_ms": 51,
+            "fails": true
+          },
+          {
+            "duration_ms": 88,
+            "fails": false
+          },
+          {
+            "duration_ms": 25,
+            "fails": false
+          },
+          {
+            "duration_ms": 62,
+            "fails": false
+          },
+          {
+            "duration_ms": 99,
+            "fails": false
+          },
+          {
+            "duration_ms": 36,
+            "fails": false
+          },
+          {
+            "duration_ms": 73,
+            "fails": false
+          },
+          {
+            "duration_ms": 10,
+            "fails": true
+          },
+          {
+            "duration_ms": 47,
+            "fails": false
+          },
+          {
+            "duration_ms": 84,
+            "fails": false
+          },
+          {
+            "duration_ms": 21,
+            "fails": false
+          },
+          {
+            "duration_ms": 58,
+            "fails": false
+          },
+          {
+            "duration_ms": 95,
+            "fails": false
+          },
+          {
+            "duration_ms": 32,
+            "fails": false
+          },
+          {
+            "duration_ms": 69,
+            "fails": true
+          },
+          {
+            "duration_ms": 6,
+            "fails": false
+          },
+          {
+            "duration_ms": 43,
+            "fails": false
+          },
+          {
+            "duration_ms": 80,
+            "fails": false
+          },
+          {
+            "duration_ms": 17,
+            "fails": false
+          },
+          {
+            "duration_ms": 54,
+            "fails": false
+          },
+          {
+            "duration_ms": 91,
+            "fails": false
+          },
+          {
+            "duration_ms": 28,
+            "fails": true
+          },
+          {
+            "duration_ms": 65,
+            "fails": false
+          },
+          {
+            "duration_ms": 2,
+            "fails": false
+          },
+          {
+            "duration_ms": 39,
+            "fails": false
+          },
+          {
+            "duration_ms": 76,
+            "fails": false
+          },
+          {
+            "duration_ms": 13,
+            "fails": false
+          },
+          {
+            "duration_ms": 50,
+            "fails": false
+          },
+          {
+            "duration_ms": 87,
+            "fails": true
+          },
+          {
+            "duration_ms": 24,
+            "fails": false
+          },
+          {
+            "duration_ms": 61,
+            "fails": false
+          },
+          {
+            "duration_ms": 98,
+            "fails": false
+          },
+          {
+            "duration_ms": 35,
+            "fails": false
+          },
+          {
+            "duration_ms": 72,
+            "fails": false
+          },
+          {
+            "duration_ms": 9,
+            "fails": false
+          },
+          {
+            "duration_ms": 46,
+            "fails": true
+          },
+          {
+            "duration_ms": 83,
+            "fails": false
+          },
+          {
+            "duration_ms": 20,
+            "fails": false
+          },
+          {
+            "duration_ms": 57,
+            "fails": false
+          },
+          {
+            "duration_ms": 94,
+            "fails": false
+          },
+          {
+            "duration_ms": 31,
+            "fails": false
+          },
+          {
+            "duration_ms": 68,
+            "fails": false
+          },
+          {
+            "duration_ms": 5,
+            "fails": true
+          },
+          {
+            "duration_ms": 42,
+            "fails": false
+          },
+          {
+            "duration_ms": 79,
+            "fails": false
+          },
+          {
+            "duration_ms": 16,
+            "fails": false
+          },
+          {
+            "duration_ms": 53,
+            "fails": false
+          },
+          {
+            "duration_ms": 90,
+            "fails": false
+          },
+          {
+            "duration_ms": 27,
+            "fails": false
+          },
+          {
+            "duration_ms": 64,
+            "fails": true
+          }
+        ],
+        7
+      ],
+      "expected": [
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 1
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 38
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 75
+        },
+        {
+          "status": "error",
+          "start_ms": 0,
+          "end_ms": 12
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 49
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 86
+        },
+        {
+          "status": "ok",
+          "start_ms": 0,
+          "end_ms": 23
+        },
+        {
+          "status": "ok",
+          "start_ms": 1,
+          "end_ms": 61
+        },
+        {
+          "status": "ok",
+          "start_ms": 12,
+          "end_ms": 109
+        },
+        {
+          "status": "ok",
+          "start_ms": 23,
+          "end_ms": 57
+        },
+        {
+          "status": "error",
+          "start_ms": 38,
+          "end_ms": 109
+        },
+        {
+          "status": "ok",
+          "start_ms": 49,
+          "end_ms": 57
+        },
+        {
+          "status": "ok",
+          "start_ms": 57,
+          "end_ms": 102
+        },
+        {
+          "status": "ok",
+          "start_ms": 57,
+          "end_ms": 139
+        },
+        {
+          "status": "ok",
+          "start_ms": 61,
+          "end_ms": 80
+        },
+        {
+          "status": "ok",
+          "start_ms": 75,
+          "end_ms": 131
+        },
+        {
+          "status": "ok",
+          "start_ms": 80,
+          "end_ms": 173
+        },
+        {
+          "status": "error",
+          "start_ms": 86,
+          "end_ms": 116
+        },
+        {
+          "status": "ok",
+          "start_ms": 102,
+          "end_ms": 169
+        },
+        {
+          "status": "ok",
+          "start_ms": 109,
+          "end_ms": 113
+        },
+        {
+          "status": "ok",
+          "start_ms": 109,
+          "end_ms": 150
+        },
+        {
+          "status": "ok",
+          "start_ms": 113,
+          "end_ms": 191
+        },
+        {
+          "status": "ok",
+          "start_ms": 116,
+          "end_ms": 131
+        },
+        {
+          "status": "ok",
+          "start_ms": 131,
+          "end_ms": 183
+        },
+        {
+          "status": "error",
+          "start_ms": 131,
+          "end_ms": 220
+        },
+        {
+          "status": "ok",
+          "start_ms": 139,
+          "end_ms": 165
+        },
+        {
+          "status": "ok",
+          "start_ms": 150,
+          "end_ms": 213
+        },
+        {
+          "status": "ok",
+          "start_ms": 165,
+          "end_ms": 265
+        },
+        {
+          "status": "ok",
+          "start_ms": 169,
+          "end_ms": 206
+        },
+        {
+          "status": "ok",
+          "start_ms": 173,
+          "end_ms": 247
+        },
+        {
+          "status": "ok",
+          "start_ms": 183,
+          "end_ms": 194
+        },
+        {
+          "status": "error",
+          "start_ms": 191,
+          "end_ms": 239
+        },
+        {
+          "status": "ok",
+          "start_ms": 194,
+          "end_ms": 279
+        },
+        {
+          "status": "ok",
+          "start_ms": 206,
+          "end_ms": 228
+        },
+        {
+          "status": "ok",
+          "start_ms": 213,
+          "end_ms": 272
+        },
+        {
+          "status": "ok",
+          "start_ms": 220,
+          "end_ms": 316
+        },
+        {
+          "status": "ok",
+          "start_ms": 228,
+          "end_ms": 261
+        },
+        {
+          "status": "ok",
+          "start_ms": 239,
+          "end_ms": 309
+        },
+        {
+          "status": "error",
+          "start_ms": 247,
+          "end_ms": 254
+        },
+        {
+          "status": "ok",
+          "start_ms": 254,
+          "end_ms": 298
+        },
+        {
+          "status": "ok",
+          "start_ms": 261,
+          "end_ms": 342
+        },
+        {
+          "status": "ok",
+          "start_ms": 265,
+          "end_ms": 283
+        },
+        {
+          "status": "ok",
+          "start_ms": 272,
+          "end_ms": 327
+        },
+        {
+          "status": "ok",
+          "start_ms": 279,
+          "end_ms": 371
+        },
+        {
+          "status": "ok",
+          "start_ms": 283,
+          "end_ms": 312
+        },
+        {
+          "status": "error",
+          "start_ms": 298,
+          "end_ms": 364
+        },
+        {
+          "status": "ok",
+          "start_ms": 309,
+          "end_ms": 312
+        },
+        {
+          "status": "ok",
+          "start_ms": 312,
+          "end_ms": 352
+        },
+        {
+          "status": "ok",
+          "start_ms": 312,
+          "end_ms": 389
+        },
+        {
+          "status": "ok",
+          "start_ms": 316,
+          "end_ms": 330
+        },
+        {
+          "status": "ok",
+          "start_ms": 327,
+          "end_ms": 378
+        },
+        {
+          "status": "ok",
+          "start_ms": 330,
+          "end_ms": 418
+        },
+        {
+          "status": "error",
+          "start_ms": 342,
+          "end_ms": 367
+        },
+        {
+          "status": "ok",
+          "start_ms": 352,
+          "end_ms": 414
+        },
+        {
+          "status": "ok",
+          "start_ms": 364,
+          "end_ms": 463
+        },
+        {
+          "status": "ok",
+          "start_ms": 367,
+          "end_ms": 403
+        },
+        {
+          "status": "ok",
+          "start_ms": 371,
+          "end_ms": 444
+        },
+        {
+          "status": "ok",
+          "start_ms": 378,
+          "end_ms": 388
+        },
+        {
+          "status": "ok",
+          "start_ms": 388,
+          "end_ms": 435
+        },
+        {
+          "status": "error",
+          "start_ms": 389,
+          "end_ms": 473
+        },
+        {
+          "status": "ok",
+          "start_ms": 403,
+          "end_ms": 424
+        },
+        {
+          "status": "ok",
+          "start_ms": 414,
+          "end_ms": 472
+        },
+        {
+          "status": "ok",
+          "start_ms": 418,
+          "end_ms": 513
+        },
+        {
+          "status": "ok",
+          "start_ms": 424,
+          "end_ms": 456
+        },
+        {
+          "status": "ok",
+          "start_ms": 435,
+          "end_ms": 504
+        },
+        {
+          "status": "ok",
+          "start_ms": 444,
+          "end_ms": 450
+        },
+        {
+          "status": "error",
+          "start_ms": 450,
+          "end_ms": 493
+        },
+        {
+          "status": "ok",
+          "start_ms": 456,
+          "end_ms": 536
+        },
+        {
+          "status": "ok",
+          "start_ms": 463,
+          "end_ms": 480
+        },
+        {
+          "status": "ok",
+          "start_ms": 472,
+          "end_ms": 526
+        },
+        {
+          "status": "ok",
+          "start_ms": 473,
+          "end_ms": 564
+        },
+        {
+          "status": "ok",
+          "start_ms": 480,
+          "end_ms": 508
+        },
+        {
+          "status": "ok",
+          "start_ms": 493,
+          "end_ms": 558
+        },
+        {
+          "status": "error",
+          "start_ms": 504,
+          "end_ms": 506
+        },
+        {
+          "status": "ok",
+          "start_ms": 506,
+          "end_ms": 545
+        },
+        {
+          "status": "ok",
+          "start_ms": 508,
+          "end_ms": 584
+        },
+        {
+          "status": "ok",
+          "start_ms": 513,
+          "end_ms": 526
+        },
+        {
+          "status": "ok",
+          "start_ms": 526,
+          "end_ms": 576
+        },
+        {
+          "status": "ok",
+          "start_ms": 526,
+          "end_ms": 613
+        },
+        {
+          "status": "ok",
+          "start_ms": 536,
+          "end_ms": 560
+        },
+        {
+          "status": "error",
+          "start_ms": 545,
+          "end_ms": 606
+        },
+        {
+          "status": "ok",
+          "start_ms": 558,
+          "end_ms": 656
+        },
+        {
+          "status": "ok",
+          "start_ms": 560,
+          "end_ms": 595
+        },
+        {
+          "status": "ok",
+          "start_ms": 564,
+          "end_ms": 636
+        },
+        {
+          "status": "ok",
+          "start_ms": 576,
+          "end_ms": 585
+        },
+        {
+          "status": "ok",
+          "start_ms": 584,
+          "end_ms": 630
+        },
+        {
+          "status": "ok",
+          "start_ms": 585,
+          "end_ms": 668
+        },
+        {
+          "status": "error",
+          "start_ms": 595,
+          "end_ms": 615
+        },
+        {
+          "status": "ok",
+          "start_ms": 606,
+          "end_ms": 663
+        },
+        {
+          "status": "ok",
+          "start_ms": 613,
+          "end_ms": 707
+        },
+        {
+          "status": "ok",
+          "start_ms": 615,
+          "end_ms": 646
+        },
+        {
+          "status": "ok",
+          "start_ms": 630,
+          "end_ms": 698
+        },
+        {
+          "status": "ok",
+          "start_ms": 636,
+          "end_ms": 641
+        },
+        {
+          "status": "ok",
+          "start_ms": 641,
+          "end_ms": 683
+        },
+        {
+          "status": "error",
+          "start_ms": 646,
+          "end_ms": 725
+        },
+        {
+          "status": "ok",
+          "start_ms": 656,
+          "end_ms": 672
+        },
+        {
+          "status": "ok",
+          "start_ms": 663,
+          "end_ms": 716
+        },
+        {
+          "status": "ok",
+          "start_ms": 668,
+          "end_ms": 758
+        },
+        {
+          "status": "ok",
+          "start_ms": 672,
+          "end_ms": 699
+        },
+        {
+          "status": "ok",
+          "start_ms": 683,
+          "end_ms": 747
+        },
+        {
+          "status": "ok",
+          "start_ms": 698,
+          "end_ms": 699
+        },
+        {
+          "status": "error",
+          "start_ms": 699,
+          "end_ms": 737
+        },
+        {
+          "status": "ok",
+          "start_ms": 699,
+          "end_ms": 774
+        },
+        {
+          "status": "ok",
+          "start_ms": 707,
+          "end_ms": 719
+        },
+        {
+          "status": "ok",
+          "start_ms": 716,
+          "end_ms": 765
+        },
+        {
+          "status": "ok",
+          "start_ms": 719,
+          "end_ms": 805
+        },
+        {
+          "status": "ok",
+          "start_ms": 725,
+          "end_ms": 748
+        },
+        {
+          "status": "ok",
+          "start_ms": 737,
+          "end_ms": 797
+        },
+        {
+          "status": "error",
+          "start_ms": 747,
+          "end_ms": 844
+        },
+        {
+          "status": "ok",
+          "start_ms": 748,
+          "end_ms": 782
+        },
+        {
+          "status": "ok",
+          "start_ms": 758,
+          "end_ms": 829
+        },
+        {
+          "status": "ok",
+          "start_ms": 765,
+          "end_ms": 773
+        },
+        {
+          "status": "ok",
+          "start_ms": 773,
+          "end_ms": 818
+        },
+        {
+          "status": "ok",
+          "start_ms": 774,
+          "end_ms": 856
+        },
+        {
+          "status": "ok",
+          "start_ms": 782,
+          "end_ms": 801
+        },
+        {
+          "status": "error",
+          "start_ms": 797,
+          "end_ms": 853
+        },
+        {
+          "status": "ok",
+          "start_ms": 801,
+          "end_ms": 894
+        },
+        {
+          "status": "ok",
+          "start_ms": 805,
+          "end_ms": 835
+        },
+        {
+          "status": "ok",
+          "start_ms": 818,
+          "end_ms": 885
+        },
+        {
+          "status": "ok",
+          "start_ms": 829,
+          "end_ms": 833
+        },
+        {
+          "status": "ok",
+          "start_ms": 833,
+          "end_ms": 874
+        },
+        {
+          "status": "ok",
+          "start_ms": 835,
+          "end_ms": 913
+        },
+        {
+          "status": "error",
+          "start_ms": 844,
+          "end_ms": 859
+        },
+        {
+          "status": "ok",
+          "start_ms": 853,
+          "end_ms": 905
+        },
+        {
+          "status": "ok",
+          "start_ms": 856,
+          "end_ms": 945
+        },
+        {
+          "status": "ok",
+          "start_ms": 859,
+          "end_ms": 885
+        },
+        {
+          "status": "ok",
+          "start_ms": 874,
+          "end_ms": 937
+        },
+        {
+          "status": "ok",
+          "start_ms": 885,
+          "end_ms": 985
+        },
+        {
+          "status": "ok",
+          "start_ms": 885,
+          "end_ms": 922
+        },
+        {
+          "status": "error",
+          "start_ms": 894,
+          "end_ms": 968
+        },
+        {
+          "status": "ok",
+          "start_ms": 905,
+          "end_ms": 916
+        },
+        {
+          "status": "ok",
+          "start_ms": 913,
+          "end_ms": 961
+        },
+        {
+          "status": "ok",
+          "start_ms": 916,
+          "end_ms": 1001
+        },
+        {
+          "status": "ok",
+          "start_ms": 922,
+          "end_ms": 944
+        },
+        {
+          "status": "ok",
+          "start_ms": 937,
+          "end_ms": 996
+        },
+        {
+          "status": "ok",
+          "start_ms": 944,
+          "end_ms": 1040
+        },
+        {
+          "status": "error",
+          "start_ms": 945,
+          "end_ms": 978
+        },
+        {
+          "status": "ok",
+          "start_ms": 961,
+          "end_ms": 1031
+        },
+        {
+          "status": "ok",
+          "start_ms": 968,
+          "end_ms": 975
+        },
+        {
+          "status": "ok",
+          "start_ms": 975,
+          "end_ms": 1019
+        },
+        {
+          "status": "ok",
+          "start_ms": 978,
+          "end_ms": 1059
+        },
+        {
+          "status": "ok",
+          "start_ms": 985,
+          "end_ms": 1003
+        },
+        {
+          "status": "ok",
+          "start_ms": 996,
+          "end_ms": 1051
+        },
+        {
+          "status": "error",
+          "start_ms": 1001,
+          "end_ms": 1093
+        },
+        {
+          "status": "ok",
+          "start_ms": 1003,
+          "end_ms": 1032
+        },
+        {
+          "status": "ok",
+          "start_ms": 1019,
+          "end_ms": 1085
+        },
+        {
+          "status": "ok",
+          "start_ms": 1031,
+          "end_ms": 1034
+        },
+        {
+          "status": "ok",
+          "start_ms": 1032,
+          "end_ms": 1072
+        },
+        {
+          "status": "ok",
+          "start_ms": 1034,
+          "end_ms": 1111
+        },
+        {
+          "status": "ok",
+          "start_ms": 1040,
+          "end_ms": 1054
+        },
+        {
+          "status": "error",
+          "start_ms": 1051,
+          "end_ms": 1102
+        },
+        {
+          "status": "ok",
+          "start_ms": 1054,
+          "end_ms": 1142
+        },
+        {
+          "status": "ok",
+          "start_ms": 1059,
+          "end_ms": 1084
+        },
+        {
+          "status": "ok",
+          "start_ms": 1072,
+          "end_ms": 1134
+        },
+        {
+          "status": "ok",
+          "start_ms": 1084,
+          "end_ms": 1183
+        },
+        {
+          "status": "ok",
+          "start_ms": 1085,
+          "end_ms": 1121
+        },
+        {
+          "status": "ok",
+          "start_ms": 1093,
+          "end_ms": 1166
+        },
+        {
+          "status": "error",
+          "start_ms": 1102,
+          "end_ms": 1112
+        },
+        {
+          "status": "ok",
+          "start_ms": 1111,
+          "end_ms": 1158
+        },
+        {
+          "status": "ok",
+          "start_ms": 1112,
+          "end_ms": 1196
+        },
+        {
+          "status": "ok",
+          "start_ms": 1121,
+          "end_ms": 1142
+        },
+        {
+          "status": "ok",
+          "start_ms": 1134,
+          "end_ms": 1192
+        },
+        {
+          "status": "ok",
+          "start_ms": 1142,
+          "end_ms": 1237
+        },
+        {
+          "status": "ok",
+          "start_ms": 1142,
+          "end_ms": 1174
+        },
+        {
+          "status": "error",
+          "start_ms": 1158,
+          "end_ms": 1227
+        },
+        {
+          "status": "ok",
+          "start_ms": 1166,
+          "end_ms": 1172
+        },
+        {
+          "status": "ok",
+          "start_ms": 1172,
+          "end_ms": 1215
+        },
+        {
+          "status": "ok",
+          "start_ms": 1174,
+          "end_ms": 1254
+        },
+        {
+          "status": "ok",
+          "start_ms": 1183,
+          "end_ms": 1200
+        },
+        {
+          "status": "ok",
+          "start_ms": 1192,
+          "end_ms": 1246
+        },
+        {
+          "status": "ok",
+          "start_ms": 1196,
+          "end_ms": 1287
+        },
+        {
+          "status": "error",
+          "start_ms": 1200,
+          "end_ms": 1228
+        },
+        {
+          "status": "ok",
+          "start_ms": 1215,
+          "end_ms": 1280
+        },
+        {
+          "status": "ok",
+          "start_ms": 1227,
+          "end_ms": 1229
+        },
+        {
+          "status": "ok",
+          "start_ms": 1228,
+          "end_ms": 1267
+        },
+        {
+          "status": "ok",
+          "start_ms": 1229,
+          "end_ms": 1305
+        },
+        {
+          "status": "ok",
+          "start_ms": 1237,
+          "end_ms": 1250
+        },
+        {
+          "status": "ok",
+          "start_ms": 1246,
+          "end_ms": 1296
+        },
+        {
+          "status": "error",
+          "start_ms": 1250,
+          "end_ms": 1337
+        },
+        {
+          "status": "ok",
+          "start_ms": 1254,
+          "end_ms": 1278
+        },
+        {
+          "status": "ok",
+          "start_ms": 1267,
+          "end_ms": 1328
+        },
+        {
+          "status": "ok",
+          "start_ms": 1278,
+          "end_ms": 1376
+        },
+        {
+          "status": "ok",
+          "start_ms": 1280,
+          "end_ms": 1315
+        },
+        {
+          "status": "ok",
+          "start_ms": 1287,
+          "end_ms": 1359
+        },
+        {
+          "status": "ok",
+          "start_ms": 1296,
+          "end_ms": 1305
+        },
+        {
+          "status": "error",
+          "start_ms": 1305,
+          "end_ms": 1351
+        },
+        {
+          "status": "ok",
+          "start_ms": 1305,
+          "end_ms": 1388
+        },
+        {
+          "status": "ok",
+          "start_ms": 1315,
+          "end_ms": 1335
+        },
+        {
+          "status": "ok",
+          "start_ms": 1328,
+          "end_ms": 1385
+        },
+        {
+          "status": "ok",
+          "start_ms": 1335,
+          "end_ms": 1429
+        },
+        {
+          "status": "ok",
+          "start_ms": 1337,
+          "end_ms": 1368
+        },
+        {
+          "status": "ok",
+          "start_ms": 1351,
+          "end_ms": 1419
+        },
+        {
+          "status": "error",
+          "start_ms": 1359,
+          "end_ms": 1364
+        },
+        {
+          "status": "ok",
+          "start_ms": 1364,
+          "end_ms": 1406
+        },
+        {
+          "status": "ok",
+          "start_ms": 1368,
+          "end_ms": 1447
+        },
+        {
+          "status": "ok",
+          "start_ms": 1376,
+          "end_ms": 1392
+        },
+        {
+          "status": "ok",
+          "start_ms": 1385,
+          "end_ms": 1438
+        },
+        {
+          "status": "ok",
+          "start_ms": 1388,
+          "end_ms": 1478
+        },
+        {
+          "status": "ok",
+          "start_ms": 1392,
+          "end_ms": 1419
+        },
+        {
+          "status": "error",
+          "start_ms": 1406,
+          "end_ms": 1470
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "import heapq\n\n\ndef run_bounded(jobs, max_concurrency):\n    if max_concurrency < 1:\n        raise ValueError(\"max_concurrency must be at least 1\")\n    running = []  # end times of the jobs currently running\n    results = []\n    for job in jobs:\n        start = heapq.heappop(running) if len(running) >= max_concurrency else 0\n        end = start + job[\"duration_ms\"]\n        heapq.heappush(running, end)\n        results.append({\"status\": \"error\" if job[\"fails\"] else \"ok\", \"start_ms\": start, \"end_ms\": end})\n    return results\n",
+    "javascript": "function run_bounded(jobs, maxConcurrency) {\n  if (maxConcurrency < 1) throw new RangeError(\"maxConcurrency must be at least 1\");\n  const slots = []; // when each worker is next free\n  return jobs.map((job) => {\n    if (slots.length < maxConcurrency) slots.push(0);\n    let earliest = 0;\n    for (let i = 1; i < slots.length; i++) if (slots[i] < slots[earliest]) earliest = i;\n    const start = slots[earliest];\n    const end = start + job.duration_ms;\n    slots[earliest] = end;\n    return { status: job.fails ? \"error\" : \"ok\", start_ms: start, end_ms: end };\n  });\n}\n",
+    "typescript": "type Job = { duration_ms: number; fails: boolean };\ntype JobResult = { status: string; start_ms: number; end_ms: number };\n\nfunction run_bounded(jobs: Job[], maxConcurrency: number): JobResult[] {\n  if (maxConcurrency < 1) throw new RangeError(\"maxConcurrency must be at least 1\");\n  const slots: number[] = []; // when each worker is next free\n  return jobs.map((job) => {\n    if (slots.length < maxConcurrency) slots.push(0);\n    let earliest = 0;\n    for (let i = 1; i < slots.length; i++) if (slots[i] < slots[earliest]) earliest = i;\n    const start = slots[earliest];\n    const end = start + job.duration_ms;\n    slots[earliest] = end;\n    return { status: job.fails ? \"error\" : \"ok\", start_ms: start, end_ms: end };\n  });\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<ResultItem> run_bounded(List<JobsItem> jobs, long maxConcurrency) {\n        if (maxConcurrency < 1) {\n            throw new IllegalArgumentException(\"maxConcurrency must be at least 1\");\n        }\n        PriorityQueue<Long> running = new PriorityQueue<>();\n        List<ResultItem> results = new ArrayList<>();\n        for (JobsItem job : jobs) {\n            long start = running.size() >= maxConcurrency ? running.poll() : 0L;\n            long end = start + job.duration_ms();\n            running.add(end);\n            results.add(new ResultItem(job.fails() ? \"error\" : \"ok\", start, end));\n        }\n        return results;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::vector<ResultItem> run_bounded(std::vector<JobsItem> jobs, int64_t max_concurrency) {\n    if (max_concurrency < 1) throw std::invalid_argument(\"max_concurrency must be at least 1\");\n    std::priority_queue<long, std::vector<long>, std::greater<long>> running;\n    std::vector<ResultItem> results;\n    for (const JobsItem& job : jobs) {\n        long start = 0;\n        if (static_cast<int64_t>(running.size()) >= max_concurrency) {\n            start = running.top();\n            running.pop();\n        }\n        long end = start + job.duration_ms;\n        running.push(end);\n        results.push_back(ResultItem{job.fails ? \"error\" : \"ok\", start, end});\n    }\n    return results;\n}\n"
+  }
+}

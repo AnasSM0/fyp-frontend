@@ -75,12 +75,12 @@ Checks:
 - Report generation with live DeepSeek.
 
 **What changes for local use:**
-- **Backend `.env`:** copy the new lines from `backend/.env.example`: `APP_ENV`, `ENABLE_DEMO_LOGIN=true` and `CODE_RUNNER_ENABLED=true`. Without them, demo login and the code runner are off.
+- **Backend `.env`:** copy the new lines from `backend/.env.example`: `APP_ENV` and `ENABLE_DEMO_LOGIN=true`. Without the second, demo login is off. (Superseded for the code runner: the setting is now `CODE_RUNNER_BACKEND=docker` or `off`, default `docker`; see `docs/RUNNER.md`.)
 - **Frontend:** to rehearse offline, set `NEXT_PUBLIC_DEMO_FALLBACK=true` in `.env.local` (see the root `.env.example`).
 - **Database:** run `alembic upgrade head`.
 - **Existing candidates:** those with no GPA must add it before assessing or publishing.
 
-**Code runner, still open:** it is still not a real sandbox. The denylist is tighter, the child process no longer inherits secrets, and it is off by default, but it must stay disabled on any public host. Production startup refuses to run with it enabled.
+**Code runner, still open:** it is still not a real sandbox. The denylist is tighter, the child process no longer inherits secrets, and it is off by default, but it must stay disabled on any public host. Production startup refuses to run with it enabled. (Closed since: the subprocess runner was replaced by locked Docker containers, see `docs/RUNNER.md`.)
 
 ---
 

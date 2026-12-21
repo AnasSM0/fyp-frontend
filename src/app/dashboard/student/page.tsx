@@ -2,22 +2,17 @@
 
 import { getMyRank, recruiterMarketplaceErrorMessage, respondToBid } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateRank } from "@/lib/api/types";
+import { isFinishedSessionStatus } from "@/lib/api/types";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  BadgeCheck,
-  BarChart3,
   Eye,
-  Inbox,
   Search,
-  ShieldCheck,
-  Trophy,
-  Sparkles,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import { JourneyChecklist } from "@/components/dashboard/journey-checklist";
+import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/ui/page-title";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
 import { useMarketplaceStore } from "@/store/useMarketplaceStore";
 import {
@@ -108,7 +103,7 @@ export default function StudentDashboardPage() {
   const dashboardActivity = backendActivityCards ?? (usingDemoFallback ? activityEvents : []);
   const effectiveProfileComplete = usingDemoFallback ? profileComplete : Boolean(backendProfileComplete);
   const effectiveAssessmentComplete =
-    usingDemoFallback ? assessmentComplete : backendSession?.session.status === "completed";
+    usingDemoFallback ? assessmentComplete : isFinishedSessionStatus(backendSession?.session.status);
   const effectiveReportReviewed = usingDemoFallback ? reportReviewed : Boolean(backendReport);
   const effectiveProfilePublished =
     backendReport?.published ??
@@ -135,14 +130,14 @@ export default function StudentDashboardPage() {
     ? String(Math.round(backendReport.verified_score))
     : usingDemoFallback && assessmentComplete
       ? "95"
-      : "--";
+      : "–";
   const scoreMetricDetail = backendReport
-    ? "Backend verified score"
+    ? "From your latest report"
     : usingDemoFallback && assessmentComplete
       ? "Demo fallback mode"
-      : backendDataReady
+      : backendDataReady || usingDemoFallback
         ? "No verified score yet"
-        : "Checking backend";
+        : "Loading";
 
   const [inviteActionError, setInviteActionError] = useState<string | null>(null);
   const handleDashboardInviteResponse = async (inviteId: string, status: "accepted" | "declined") => {
@@ -320,143 +315,136 @@ export default function StudentDashboardPage() {
     },
   ];
 
+  const statusLine = effectiveProfilePublished
+    ? "Your profile is published and visible to recruiters"
+    : "Your profile is not published yet";
+
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-8 px-4 py-8 md:px-8">
-      <section className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
-        <div className="rounded-[20px] border border-[var(--color-border)] bg-[var(--color-card)] p-7 shadow-sm">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-verified)]/30 bg-[var(--color-verified)]/10 px-3 py-1.5 text-[12px] font-bold text-[var(--color-verified)]">
-            <BadgeCheck className="h-4 w-4" />
-            {effectiveProfilePublished ? "Profile live in marketplace" : "Marketplace setup in progress"}
-          </div>
-          <h1 className="max-w-2xl text-[32px] font-bold leading-tight text-[var(--color-text-primary)] md:text-[42px]">
-            Become discoverable verified talent.
-          </h1>
-          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-[var(--color-text-secondary)]">
-            HirdUp works in reverse: you prove your skills once, publish a verified profile, and companies request interviews with you.
-          </p>
-
-          {profileLoadMessage ? (
-            <div
-              className="mt-5 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-subtle)] px-4 py-3 text-[13px] font-semibold text-[var(--color-text-secondary)]"
-              role={profileLoadState === "error" ? "alert" : undefined}
-              aria-live="polite"
-            >
-              {profileLoadMessage}
-            </div>
-          ) : null}
-
-          <div className="mt-7 rounded-[16px] border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] p-5">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-widest text-[var(--color-accent)]">
-                  <Sparkles className="h-4 w-4" />
-                  Next best action
-                </div>
-                <h2 className="mt-2 text-[22px] font-bold text-[var(--color-text-primary)]">{nextAction.label}</h2>
-                <p className="mt-1 max-w-xl text-[14px] leading-6 text-[var(--color-text-secondary)]">
-                  {profileLoadState === "loading"
-                    ? "Checking your saved candidate profile..."
-                    : nextAction.description}
-                </p>
-              </div>
-              {nextAction.href ? (
-                <Link
-                  href={nextAction.href}
-                  aria-disabled={profileLoadState === "loading"}
-                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-5 py-3 text-[14px] font-bold text-white hover:bg-[var(--color-accent-hover)] ${
-                    profileLoadState === "loading" ? "pointer-events-none opacity-70" : ""
-                  }`}
-                >
-                  {profileLoadState === "loading" ? "Checking Profile" : nextAction.label}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={nextAction.action}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-5 py-3 text-[14px] font-bold text-white hover:bg-[var(--color-accent-hover)]"
-                >
-                  <Zap className="h-4 w-4" />
-                  {nextAction.label}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-          <MetricCard icon={ShieldCheck} label="HirdUp Score" value={scoreMetricValue} detail={scoreMetricDetail} />
-          {rank?.published && (
-            <MetricCard
-              icon={Trophy}
-              label="Leaderboard Rank"
-              value={`#${rank.domain_rank}`}
-              detail={`in ${rank.domain_label} of ${rank.domain_total} · #${rank.global_rank} overall (top ${Math.max(1, Math.round(100 - (rank.percentile ?? 0) + 1))}%)`}
+    <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
+      <PageTitle
+        title="Dashboard"
+        description={
+          <span className="flex items-center gap-2">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${effectiveProfilePublished ? "bg-[var(--color-verified)]" : "bg-[var(--color-text-muted)]"}`}
+              aria-hidden
             />
-          )}
-          <MetricCard icon={Eye} label="Activity Signals" value={String(effectiveRecruiterViews)} detail={effectiveProfilePublished ? "Backend activity feed" : "Publish to boost"} />
-          <MetricCard icon={Inbox} label="Pending Requests" value={String(pendingInvites.length)} detail="Companies applying to you" />
+            {statusLine}
+          </span>
+        }
+      />
+
+      {profileLoadMessage ? (
+        <div
+          className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-3 text-[13px] text-[var(--color-text-secondary)]"
+          role={profileLoadState === "error" ? "alert" : undefined}
+          aria-live="polite"
+        >
+          {profileLoadMessage}
         </div>
+      ) : null}
+
+      <section className="flex flex-col gap-5 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:flex-row md:items-center md:justify-between">
+        <div>
+          <div className="text-[13px] text-[var(--color-text-secondary)]">Next step</div>
+          <h2 className="mt-1 text-title text-[var(--color-text-primary)]">{nextAction.label}</h2>
+          <p className="mt-1 max-w-xl text-[14px] leading-6 text-[var(--color-text-secondary)]">
+            {profileLoadState === "loading" ? "Checking your saved candidate profile" : nextAction.description}
+          </p>
+        </div>
+        {nextAction.href ? (
+          <Button href={nextAction.href} disabled={profileLoadState === "loading"} className="shrink-0">
+            {profileLoadState === "loading" ? "Checking Profile" : nextAction.label}
+          </Button>
+        ) : (
+          <Button onClick={nextAction.action} className="shrink-0">
+            {nextAction.label}
+          </Button>
+        )}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard
+          label="Verified score"
+          value={scoreMetricValue}
+          unit={scoreMetricValue !== "–" ? "/100" : undefined}
+          detail={scoreMetricDetail}
+        />
+        {rank?.published ? (
+          <MetricCard
+            label="Leaderboard rank"
+            value={`#${rank.domain_rank}`}
+            unit={`of ${rank.domain_total}`}
+            detail={`In ${rank.domain_label}. #${rank.global_rank} overall, top ${Math.max(1, Math.round(100 - (rank.percentile ?? 0) + 1))}%`}
+          />
+        ) : (
+          <MetricCard label="Leaderboard rank" value="–" detail="Shown once your profile is published" />
+        )}
+        <MetricCard
+          label="Activity signals"
+          value={String(effectiveRecruiterViews)}
+          detail={effectiveProfilePublished ? "Views and search matches" : "Publish your profile to collect them"}
+        />
+        <MetricCard label="Pending requests" value={String(pendingInvites.length)} detail="Interview requests to answer" />
+      </section>
+
+      <section className="grid items-start gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         <JourneyChecklist title="Marketplace readiness" items={checklistItems} />
 
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-          <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+          <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">Profile Visibility</h2>
-              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">How discoverable you are to recruiters right now.</p>
+              <h2 className="text-[17px] font-semibold text-[var(--color-text-primary)]">Profile visibility</h2>
+              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">How discoverable you are to recruiters right now</p>
             </div>
             <MarketplaceStatusBadge status={effectiveProfilePublished ? "published" : "unpublished"} label={effectiveProfilePublished ? "Published" : "Unpublished"} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <VisibilityStat label="Visibility score" value={backendReport || usingDemoFallback ? `${effectiveVisibilityScore}%` : "--"} />
-            <VisibilityStat label="Search embedding" value={embeddingStatus?.has_embedding ? "Ready" : "Missing"} />
-            <VisibilityStat label="Availability" value={backendProfile?.availability_status ?? availabilityStatus} />
-          </div>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <Link href="/dashboard/student/visibility" className="inline-flex flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white hover:bg-[var(--color-accent-hover)]">
+          <dl className="grid grid-cols-3 divide-x divide-[var(--color-border-subtle)] rounded-[14px] bg-[var(--color-bg-secondary)]">
+            <VisibilityStat label="Visibility score" value={backendReport || usingDemoFallback ? `${effectiveVisibilityScore}%` : "–"} />
+            <VisibilityStat label="Search index" value={embeddingStatus?.has_embedding ? "Ready" : "Missing"} />
+            <VisibilityStat label="Availability" value={toSentence(backendProfile?.availability_status ?? availabilityStatus)} />
+          </dl>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <Link href="/dashboard/student/visibility" className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-4 text-[14px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
               Manage Visibility
-              <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/dashboard/student/results" className="inline-flex flex-1 items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] px-4 py-3 text-[13px] font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]">
+            <Link href="/dashboard/student/results" className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-4 text-[14px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
               View Report
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-          <div className="mb-5 flex items-center justify-between gap-4">
+      <section className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+          <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">Recruiter Requests</h2>
-              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Companies request interviews with you after reviewing verified evidence.</p>
+              <h2 className="text-[17px] font-semibold text-[var(--color-text-primary)]">Recruiter requests</h2>
+              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Companies request interviews after reviewing your evidence</p>
             </div>
-            <Link href="/dashboard/student/requests" className="text-[13px] font-bold text-[var(--color-accent)] hover:underline">
+            <Link href="/dashboard/student/requests" className="shrink-0 text-[13px] font-medium text-[var(--color-accent-ink)] hover:underline">
               View all
             </Link>
           </div>
-          <div className="space-y-4">
-            {inviteActionError && <p className="text-[13px] font-semibold text-red-600">{inviteActionError}</p>}
+          <div className="space-y-3">
+            {inviteActionError && <p role="alert" className="text-[13px] text-rose-600">{inviteActionError}</p>}
             {pendingInvites.slice(0, 2).map((invite) => (
-              <article key={invite.id} className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
+              <article key={invite.id} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold text-[var(--color-text-primary)]">{"companyName" in invite ? invite.companyName : invite.company}</h3>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <h3 className="text-[14px] font-medium text-[var(--color-text-primary)]">{"companyName" in invite ? invite.companyName : invite.company}</h3>
                       <MarketplaceStatusBadge status={invite.status} />
                     </div>
-                    <p className="mt-1 text-[14px] font-semibold text-[var(--color-text-secondary)]">{"roleTitle" in invite ? invite.roleTitle : invite.role}</p>
-                    <p className="mt-2 text-[13px] leading-6 text-[var(--color-text-muted)]">{invite.message}</p>
-                    <p className="mt-2 text-[12px] font-bold text-[var(--color-text-secondary)]">{invite.salaryRange} - {invite.interviewWindow}</p>
+                    <p className="mt-0.5 text-[14px] text-[var(--color-text-secondary)]">{"roleTitle" in invite ? invite.roleTitle : invite.role}</p>
+                    <p className="mt-2 text-[13px] leading-6 text-[var(--color-text-secondary)]">{invite.message}</p>
+                    <p className="mt-2 text-[13px] text-[var(--color-text-secondary)] tabular-nums">{invite.salaryRange} · {invite.interviewWindow}</p>
                   </div>
-                  <div className="flex gap-2 md:w-[180px] md:flex-col">
-                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "accepted")} className="flex-1 rounded-[8px] bg-[var(--color-accent)] px-3 py-2 text-[12px] font-bold text-white">
+                  <div className="flex gap-2 md:w-[120px] md:flex-col">
+                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "accepted")} className="h-8 flex-1 rounded-full bg-[var(--color-accent)] px-3.5 text-[13px] font-medium text-white transition-[transform,background-color] duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.97]">
                       Accept
                     </button>
-                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "declined")} className="flex-1 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-[12px] font-bold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]">
+                    <button onClick={() => void handleDashboardInviteResponse(invite.id, "declined")} className="h-8 flex-1 rounded-full bg-[var(--color-card)] px-3.5 text-[13px] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
                       Decline
                     </button>
                   </div>
@@ -464,76 +452,86 @@ export default function StudentDashboardPage() {
               </article>
             ))}
             {pendingInvites.length === 0 && (
-              <div className="rounded-[14px] border border-dashed border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 text-center">
-                <p className="font-bold text-[var(--color-text-primary)]">No pending requests.</p>
-                <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Keep your verified profile published to attract recruiter activity.</p>
+              <div className="rounded-card border border-dashed border-[var(--color-border)] px-4 py-6 text-center">
+                <p className="text-[14px] font-medium text-[var(--color-text-primary)]">No pending requests</p>
+                <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Requests appear here once a recruiter finds your published profile.</p>
               </div>
             )}
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
+        <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+          <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[18px] font-bold text-[var(--color-text-primary)]">Marketplace Activity</h2>
-              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Signals that prove companies are discovering you.</p>
+              <h2 className="text-[17px] font-semibold text-[var(--color-text-primary)]">Activity</h2>
+              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Profile views and search matches from recruiters</p>
             </div>
-            <Link href="/dashboard/student/activity" className="text-[13px] font-bold text-[var(--color-accent)] hover:underline">
+            <Link href="/dashboard/student/activity" className="shrink-0 text-[13px] font-medium text-[var(--color-accent-ink)] hover:underline">
               Open
             </Link>
           </div>
-          <div className="space-y-3">
-            {dashboardActivity.slice(0, 4).map((event) => (
-              <div key={event.id} className="flex gap-3 rounded-[12px] bg-[var(--color-bg-secondary)] p-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-card)] text-[var(--color-accent)]">
-                  {event.type === "profile_view" ? <Eye className="h-4 w-4" /> : event.type === "semantic_match" ? <Search className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
-                </div>
-                <div>
-                  <div className="text-[13px] font-bold text-[var(--color-text-primary)]">{event.title}</div>
-                  <p className="mt-0.5 text-[12px] leading-5 text-[var(--color-text-secondary)]">{"description" in event ? event.description : event.detail}</p>
-                  <div className="mt-1 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{event.createdAt}</div>
-                </div>
-              </div>
-            ))}
-            {dashboardActivity.length === 0 && (
-              <div className="rounded-[14px] border border-dashed border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 text-center">
-                <p className="font-bold text-[var(--color-text-primary)]">No backend activity yet.</p>
-                <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Publish your verified profile to start collecting recruiter activity.</p>
-              </div>
-            )}
-          </div>
+          <ul className="divide-y divide-[var(--color-border)]">
+            {dashboardActivity.slice(0, 4).map((event) => {
+              const Icon = event.type === "profile_view" ? Eye : event.type === "semantic_match" ? Search : TrendingUp;
+              return (
+                <li key={event.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-text-muted)]" strokeWidth={1.5} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[14px] font-medium text-[var(--color-text-primary)]">{event.title}</span>
+                      <span className="shrink-0 text-[12px] text-[var(--color-text-secondary)] tabular-nums">{event.createdAt}</span>
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-5 text-[var(--color-text-secondary)]">{"description" in event ? event.description : event.detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {dashboardActivity.length === 0 && (
+            <div className="rounded-card border border-dashed border-[var(--color-border)] px-4 py-6 text-center">
+              <p className="text-[14px] font-medium text-[var(--color-text-primary)]">No activity yet</p>
+              <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">Publish your verified profile to start collecting recruiter activity.</p>
+            </div>
+          )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
+function toSentence(value: string) {
+  const text = value.replace(/[-_]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function MetricCard({
-  icon: Icon,
   label,
   value,
+  unit,
   detail,
 }: {
-  icon: typeof BarChart3;
   label: string;
   value: string;
+  unit?: string;
   detail: string;
 }) {
   return (
-    <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-5 shadow-sm">
-      <Icon className="h-5 w-5 text-[var(--color-accent)]" />
-      <div className="mt-4 text-[28px] font-bold text-[var(--color-text-primary)]">{value}</div>
-      <div className="text-[13px] font-bold text-[var(--color-text-secondary)]">{label}</div>
-      <p className="mt-1 text-[12px] text-[var(--color-text-muted)]">{detail}</p>
+    <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+      <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className="text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)]">{value}</span>
+        {unit ? <span className="text-[15px] text-[var(--color-text-secondary)] tabular-nums">{unit}</span> : null}
+      </div>
+      <p className="mt-2 text-[12px] text-[var(--color-text-muted)]">{detail}</p>
     </div>
   );
 }
 
 function VisibilityStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-4">
-      <div className="text-[20px] font-bold text-[var(--color-text-primary)]">{value}</div>
-      <div className="mt-1 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+    <div className="px-4 py-3">
+      <dt className="text-[12px] text-[var(--color-text-muted)]">{label}</dt>
+      <dd className="mt-1 text-[17px] font-semibold text-[var(--color-text-primary)]">{value}</dd>
     </div>
   );
 }

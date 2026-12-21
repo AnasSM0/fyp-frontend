@@ -1,0 +1,377 @@
+{
+  "kind": "function",
+  "function_name": "validate_profile_update",
+  "signature": {
+    "params": [
+      {
+        "name": "role",
+        "type": "string?"
+      },
+      {
+        "name": "skills",
+        "type": "list<string>?"
+      },
+      {
+        "name": "tech_stack",
+        "type": "list<string>?"
+      },
+      {
+        "name": "gpa",
+        "type": "float?"
+      },
+      {
+        "name": "availability_status",
+        "type": "string?"
+      }
+    ],
+    "returns": "object{status:int,errors:list<string>,fields:list<string>}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def validate_profile_update(role, skills, tech_stack, gpa, availability_status):\n    # A field that is None was not sent and stays unchanged.\n    # Return {\"status\": ..., \"errors\": [...], \"fields\": [...]}\n    raise NotImplementedError(\"validate_profile_update\")\n",
+    "javascript": "// A field that is null was not sent and stays unchanged.\nfunction validate_profile_update(role, skills, tech_stack, gpa, availability_status) {\n  // Return { status, errors, fields }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type UpdateResult = { status: number; errors: string[]; fields: string[] };\n\n// A field that is null was not sent and stays unchanged.\nfunction validate_profile_update(\n  role: string | null,\n  skills: string[] | null,\n  tech_stack: string[] | null,\n  gpa: number | null,\n  availability_status: string | null,\n): UpdateResult {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(long status, List<String> errors, List<String> fields)\n// A field that was not sent is an empty Optional.\nclass Solution {\n    public Result validate_profile_update(Optional<String> role, Optional<List<String>> skills,\n            Optional<List<String>> tech_stack, Optional<Double> gpa, Optional<String> availability_status) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { long status; std::vector<std::string> errors; std::vector<std::string> fields; };\n// A field that was not sent is std::nullopt.\nResult validate_profile_update(std::optional<std::string> role, std::optional<std::vector<std::string>> skills,\n                               std::optional<std::vector<std::string>> tech_stack, std::optional<double> gpa,\n                               std::optional<std::string> availability_status) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "full valid update",
+      "args": [
+        "Backend Developer",
+        [
+          "Python",
+          "SQL"
+        ],
+        [
+          "FastAPI",
+          "PostgreSQL"
+        ],
+        3.4,
+        "open"
+      ],
+      "expected": {
+        "status": 200,
+        "errors": [],
+        "fields": [
+          "role",
+          "skills",
+          "tech_stack",
+          "gpa",
+          "availability_status"
+        ]
+      }
+    },
+    {
+      "name": "gpa out of range",
+      "args": [
+        null,
+        null,
+        null,
+        4.5,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "gpa: must be between 0 and 4"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "partial update sends one field",
+      "args": [
+        null,
+        null,
+        null,
+        null,
+        "paused"
+      ],
+      "expected": {
+        "status": 200,
+        "errors": [],
+        "fields": [
+          "availability_status"
+        ]
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "nothing to update",
+      "args": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "body: no fields to update"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "gpa boundaries are allowed",
+      "args": [
+        "  Data Engineer ",
+        null,
+        null,
+        4.0,
+        null
+      ],
+      "expected": {
+        "status": 200,
+        "errors": [],
+        "fields": [
+          "role",
+          "gpa"
+        ]
+      }
+    },
+    {
+      "name": "gpa zero is allowed and negative is not",
+      "args": [
+        null,
+        [
+          "Go"
+        ],
+        null,
+        -0.01,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "gpa: must be between 0 and 4"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "role length is counted after trimming",
+      "args": [
+        "  rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr ",
+        null,
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        null,
+        null
+      ],
+      "expected": {
+        "status": 200,
+        "errors": [],
+        "fields": [
+          "role",
+          "tech_stack"
+        ]
+      }
+    },
+    {
+      "name": "role too long or blank",
+      "args": [
+        "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+        [
+          "skill0",
+          "skill1",
+          "skill2",
+          "skill3",
+          "skill4",
+          "skill5",
+          "skill6",
+          "skill7",
+          "skill8",
+          "skill9",
+          "skill10",
+          "skill11",
+          "skill12",
+          "skill13",
+          "skill14",
+          "skill15",
+          "skill16",
+          "skill17",
+          "skill18",
+          "skill19"
+        ],
+        null,
+        null,
+        "interviewing"
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "role: must be 1 to 80 characters"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "empty and oversized lists",
+      "args": [
+        null,
+        [],
+        [
+          "skill0",
+          "skill1",
+          "skill2",
+          "skill3",
+          "skill4",
+          "skill5",
+          "skill6",
+          "skill7",
+          "skill8",
+          "skill9",
+          "skill10",
+          "skill11",
+          "skill12",
+          "skill13",
+          "skill14",
+          "skill15",
+          "skill16",
+          "skill17",
+          "skill18",
+          "skill19",
+          "extra",
+          " "
+        ],
+        null,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "skills: must have 1 to 20 items",
+          "tech_stack: must have 1 to 20 items"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "blank item and case-insensitive duplicate",
+      "args": [
+        null,
+        [
+          "Python",
+          "  "
+        ],
+        [
+          "React",
+          "react "
+        ],
+        null,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "skills: items must not be empty",
+          "tech_stack: duplicate item"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "every field wrong in field order",
+      "args": [
+        "   ",
+        [
+          " "
+        ],
+        [
+          "Docker",
+          "DOCKER"
+        ],
+        5.0,
+        "busy"
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "role: must be 1 to 80 characters",
+          "skills: items must not be empty",
+          "tech_stack: duplicate item",
+          "gpa: must be between 0 and 4",
+          "availability_status: must be open, interviewing or paused"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "status is case-sensitive",
+      "args": [
+        "Engineer",
+        null,
+        null,
+        null,
+        "Open"
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "availability_status: must be open, interviewing or paused"
+        ],
+        "fields": []
+      }
+    },
+    {
+      "name": "gpa zero and twenty skills are allowed",
+      "args": [
+        null,
+        [
+          "skill0",
+          "skill1",
+          "skill2",
+          "skill3",
+          "skill4",
+          "skill5",
+          "skill6",
+          "skill7",
+          "skill8",
+          "skill9",
+          "skill10",
+          "skill11",
+          "skill12",
+          "skill13",
+          "skill14",
+          "skill15",
+          "skill16",
+          "skill17",
+          "skill18",
+          "skill19"
+        ],
+        [
+          "Linux"
+        ],
+        0.0,
+        null
+      ],
+      "expected": {
+        "status": 200,
+        "errors": [],
+        "fields": [
+          "skills",
+          "tech_stack",
+          "gpa"
+        ]
+      }
+    }
+  ],
+  "reference": {
+    "python": "STATUSES = {\"open\", \"interviewing\", \"paused\"}\n\n\ndef _list_error(name, items):\n    if not 1 <= len(items) <= 20:\n        return f\"{name}: must have 1 to 20 items\"\n    cleaned = [item.strip(\" \") for item in items]\n    if \"\" in cleaned:\n        return f\"{name}: items must not be empty\"\n    if len({item.lower() for item in cleaned}) < len(cleaned):\n        return f\"{name}: duplicate item\"\n    return None\n\n\ndef validate_profile_update(role, skills, tech_stack, gpa, availability_status):\n    values = [(\"role\", role), (\"skills\", skills), (\"tech_stack\", tech_stack), (\"gpa\", gpa),\n              (\"availability_status\", availability_status)]\n    sent = [name for name, value in values if value is not None]\n    if not sent:\n        return {\"status\": 422, \"errors\": [\"body: no fields to update\"], \"fields\": []}\n    errors = []\n    if role is not None and not 1 <= len(role.strip(\" \")) <= 80:\n        errors.append(\"role: must be 1 to 80 characters\")\n    for name, items in ((\"skills\", skills), (\"tech_stack\", tech_stack)):\n        if items is not None:\n            error = _list_error(name, items)\n            if error:\n                errors.append(error)\n    if gpa is not None and not 0 <= gpa <= 4:\n        errors.append(\"gpa: must be between 0 and 4\")\n    if availability_status is not None and availability_status not in STATUSES:\n        errors.append(\"availability_status: must be open, interviewing or paused\")\n    if errors:\n        return {\"status\": 422, \"errors\": errors, \"fields\": []}\n    return {\"status\": 200, \"errors\": [], \"fields\": sent}\n",
+    "javascript": "function listError(name, items) {\n  if (items.length < 1 || items.length > 20) return `${name}: must have 1 to 20 items`;\n  const cleaned = items.map((item) => item.replace(/^ +| +$/g, \"\"));\n  if (cleaned.some((item) => item === \"\")) return `${name}: items must not be empty`;\n  if (new Set(cleaned.map((item) => item.toLowerCase())).size < cleaned.length) return `${name}: duplicate item`;\n  return null;\n}\n\nfunction validate_profile_update(role, skills, tech_stack, gpa, availability_status) {\n  const values = { role, skills, tech_stack, gpa, availability_status };\n  const sent = Object.keys(values).filter((name) => values[name] !== null);\n  if (sent.length === 0) return { status: 422, errors: [\"body: no fields to update\"], fields: [] };\n  const errors = [];\n  if (role !== null) {\n    const length = role.trim().length;\n    if (length < 1 || length > 80) errors.push(\"role: must be 1 to 80 characters\");\n  }\n  for (const [name, items] of [[\"skills\", skills], [\"tech_stack\", tech_stack]]) {\n    if (items !== null) {\n      const error = listError(name, items);\n      if (error) errors.push(error);\n    }\n  }\n  if (gpa !== null && (gpa < 0 || gpa > 4)) errors.push(\"gpa: must be between 0 and 4\");\n  if (availability_status !== null && ![\"open\", \"interviewing\", \"paused\"].includes(availability_status)) {\n    errors.push(\"availability_status: must be open, interviewing or paused\");\n  }\n  if (errors.length > 0) return { status: 422, errors, fields: [] };\n  return { status: 200, errors: [], fields: sent };\n}\n",
+    "typescript": "type UpdateResult = { status: number; errors: string[]; fields: string[] };\n\nfunction checkList(name: string, items: string[]): string | null {\n  if (items.length === 0 || items.length > 20) return name + \": must have 1 to 20 items\";\n  const seen = new Set<string>();\n  let duplicate = false;\n  for (const raw of items) {\n    const item = raw.trim();\n    if (item === \"\") return name + \": items must not be empty\";\n    if (seen.has(item.toLowerCase())) duplicate = true;\n    seen.add(item.toLowerCase());\n  }\n  return duplicate ? name + \": duplicate item\" : null;\n}\n\nfunction validate_profile_update(\n  role: string | null,\n  skills: string[] | null,\n  tech_stack: string[] | null,\n  gpa: number | null,\n  availability_status: string | null,\n): UpdateResult {\n  const fields: string[] = [];\n  if (role !== null) fields.push(\"role\");\n  if (skills !== null) fields.push(\"skills\");\n  if (tech_stack !== null) fields.push(\"tech_stack\");\n  if (gpa !== null) fields.push(\"gpa\");\n  if (availability_status !== null) fields.push(\"availability_status\");\n  if (fields.length === 0) return { status: 422, errors: [\"body: no fields to update\"], fields: [] };\n  const errors: string[] = [];\n  if (role !== null && (role.trim() === \"\" || role.trim().length > 80)) errors.push(\"role: must be 1 to 80 characters\");\n  const skillsError = skills === null ? null : checkList(\"skills\", skills);\n  if (skillsError !== null) errors.push(skillsError);\n  const stackError = tech_stack === null ? null : checkList(\"tech_stack\", tech_stack);\n  if (stackError !== null) errors.push(stackError);\n  if (gpa !== null && !(gpa >= 0 && gpa <= 4)) errors.push(\"gpa: must be between 0 and 4\");\n  if (availability_status !== null && availability_status !== \"open\" && availability_status !== \"interviewing\"\n      && availability_status !== \"paused\") {\n    errors.push(\"availability_status: must be open, interviewing or paused\");\n  }\n  return errors.length > 0 ? { status: 422, errors, fields: [] } : { status: 200, errors, fields };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    private static String listError(String name, List<String> items) {\n        if (items.size() < 1 || items.size() > 20) {\n            return name + \": must have 1 to 20 items\";\n        }\n        Set<String> seen = new HashSet<>();\n        boolean duplicate = false;\n        for (String raw : items) {\n            String item = raw.strip();\n            if (item.isEmpty()) {\n                return name + \": items must not be empty\";\n            }\n            if (!seen.add(item.toLowerCase(Locale.ROOT))) {\n                duplicate = true;\n            }\n        }\n        return duplicate ? name + \": duplicate item\" : null;\n    }\n\n    public Result validate_profile_update(Optional<String> role, Optional<List<String>> skills,\n            Optional<List<String>> tech_stack, Optional<Double> gpa, Optional<String> availability_status) {\n        List<String> fields = new ArrayList<>();\n        if (role.isPresent()) fields.add(\"role\");\n        if (skills.isPresent()) fields.add(\"skills\");\n        if (tech_stack.isPresent()) fields.add(\"tech_stack\");\n        if (gpa.isPresent()) fields.add(\"gpa\");\n        if (availability_status.isPresent()) fields.add(\"availability_status\");\n        if (fields.isEmpty()) {\n            return new Result(422, List.of(\"body: no fields to update\"), List.of());\n        }\n        List<String> errors = new ArrayList<>();\n        if (role.isPresent()) {\n            int length = role.get().strip().length();\n            if (length < 1 || length > 80) errors.add(\"role: must be 1 to 80 characters\");\n        }\n        if (skills.isPresent()) {\n            String error = listError(\"skills\", skills.get());\n            if (error != null) errors.add(error);\n        }\n        if (tech_stack.isPresent()) {\n            String error = listError(\"tech_stack\", tech_stack.get());\n            if (error != null) errors.add(error);\n        }\n        if (gpa.isPresent() && (gpa.get() < 0 || gpa.get() > 4)) {\n            errors.add(\"gpa: must be between 0 and 4\");\n        }\n        if (availability_status.isPresent()\n                && !Set.of(\"open\", \"interviewing\", \"paused\").contains(availability_status.get())) {\n            errors.add(\"availability_status: must be open, interviewing or paused\");\n        }\n        if (!errors.isEmpty()) {\n            return new Result(422, errors, List.of());\n        }\n        return new Result(200, errors, fields);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstatic std::string trim_spaces(const std::string& s) {\n    std::size_t first = s.find_first_not_of(' ');\n    if (first == std::string::npos) return \"\";\n    return s.substr(first, s.find_last_not_of(' ') - first + 1);\n}\n\nstatic std::string list_error(const std::string& name, const std::vector<std::string>& items) {\n    if (items.empty() || items.size() > 20) return name + \": must have 1 to 20 items\";\n    std::set<std::string> seen;\n    bool duplicate = false;\n    for (const auto& raw : items) {\n        std::string item = trim_spaces(raw);\n        if (item.empty()) return name + \": items must not be empty\";\n        for (char& c : item) c = (char)std::tolower((unsigned char)c);\n        if (!seen.insert(item).second) duplicate = true;\n    }\n    return duplicate ? name + \": duplicate item\" : \"\";\n}\n\nResult validate_profile_update(std::optional<std::string> role, std::optional<std::vector<std::string>> skills,\n                               std::optional<std::vector<std::string>> tech_stack, std::optional<double> gpa,\n                               std::optional<std::string> availability_status) {\n    std::vector<std::string> fields;\n    if (role) fields.push_back(\"role\");\n    if (skills) fields.push_back(\"skills\");\n    if (tech_stack) fields.push_back(\"tech_stack\");\n    if (gpa) fields.push_back(\"gpa\");\n    if (availability_status) fields.push_back(\"availability_status\");\n    if (fields.empty()) return Result{422, {\"body: no fields to update\"}, {}};\n    std::vector<std::string> errors;\n    if (role) {\n        std::size_t length = trim_spaces(*role).size();\n        if (length < 1 || length > 80) errors.push_back(\"role: must be 1 to 80 characters\");\n    }\n    if (skills) {\n        std::string error = list_error(\"skills\", *skills);\n        if (!error.empty()) errors.push_back(error);\n    }\n    if (tech_stack) {\n        std::string error = list_error(\"tech_stack\", *tech_stack);\n        if (!error.empty()) errors.push_back(error);\n    }\n    if (gpa && (*gpa < 0 || *gpa > 4)) errors.push_back(\"gpa: must be between 0 and 4\");\n    if (availability_status && *availability_status != \"open\" && *availability_status != \"interviewing\"\n        && *availability_status != \"paused\") {\n        errors.push_back(\"availability_status: must be open, interviewing or paused\");\n    }\n    if (!errors.empty()) return Result{422, errors, {}};\n    return Result{200, {}, fields};\n}\n"
+  }
+}

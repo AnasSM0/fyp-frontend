@@ -139,7 +139,11 @@ def _paste_evidence(db: Session, session: AssessmentSession, answers: list[Asses
     events = db.scalars(
         select(IntegrityEvent).where(IntegrityEvent.session_id == session.id, IntegrityEvent.event_type == "PASTE_ATTEMPT")
     ).all()
-    pasted = sum(int((event.details_json or {}).get("pasted_chars") or 0) for event in events)
+    pasted = sum(
+        int((event.details_json or {}).get("pasted_chars") or 0)
+        for event in events
+        if not (event.details_json or {}).get("blocked")
+    )
     written = sum(len(_answer_body(answer)) for answer in answers)
     if pasted < MIN_PASTED_CHARS or written == 0:
         return None

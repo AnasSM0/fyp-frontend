@@ -33,6 +33,13 @@ from app.schemas.evaluation import (
     EvaluationReportDetail,
 )
 from app.services.assessment_service import session_for_user
+from app.services.code_execution_service import (
+    TESTS_NOT_RUN_NOTE,
+    execution_spec,
+    full_run_budget_s,
+    hidden_tests_prompt_summary,
+    run_hidden_tests,
+)
 from app.services.ai_provider import (
     FallbackAIProvider,
     ProviderOutputError,
@@ -44,6 +51,10 @@ from app.services.ai_provider_factory import build_ai_provider
 from app.services.integrity_service import integrity_penalty_for_score, integrity_summary_for_session
 from app.services.scoring_service import (
     aggregate_answer_scores,
+    combined_coding_score,
+    evaluation_ai_score,
+    hidden_tests_record,
+    is_runnable_coding,
     SCORE_VERSION,
     GPARequiredError,
     calculate_verified_score,
@@ -514,7 +525,9 @@ def answer_directly_addresses_question(answer, tokens: set[str]) -> bool:
     question_tokens = meaningful_tokens(question.question_text, *(question.expected_concepts or []))
     if not question_tokens:
         return True
-    return len(tokens.intersection(question_tokens)) >= 2
+    # Zero shared meaningful words is off-topic; a single shared word is not enough evidence on its own
+    # (the grader's own "off_topic" flag covers the subtler cases).
+    return bool(tokens.intersection(question_tokens))
 
 
 def append_cap(applied: list[dict], cap: int, reason: str) -> None:
@@ -528,11 +541,30 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
     tokens = set(answer_tokens(answer_text))
     word_count = len(answer_tokens(answer_text))
     applied: list[dict] = []
-    flags: list[str] = list(compact.generic_answer_flags if compact is not None else [])
-    evidence_found: list[str] = list(compact.evidence_found if compact is not None else [])
+    flags: list[str] = list((compact.generic_answer_flags if compact is not None else None) or [])
+    # Normalise so a casing/whitespace slip still matches.
+    model_flags = {str(flag).strip().lower() for flag in flags}
+    evidence_found: list[str] = list((compact.evidence_found if compact is not None else None) or [])
+    is_coding_question = str(getattr(answer.assessment_question, "question_type", "") or "").lower() == "coding"
+    feedback_summary = (
+        compact.feedback_summary
+        if compact is not None and compact.feedback_summary
+        else evaluation.short_feedback
+    )
 
     if not evidence_found and answer_text:
         evidence_found.append(trim_text(answer_text, 160) or "")
+
+    # An objective (MCQ) answer is scored by the option checked, not by its text: the
+    # text-quality caps and the model's flags and suggested cap never apply to it.
+    if objective_result_for(answer) is not None:
+        return {
+            "cap": None,
+            "applied_score_caps": [],
+            "generic_answer_flags": [],
+            "evidence_found": [item for item in dict.fromkeys(evidence_found) if item],
+            "feedback_summary": feedback_summary,
+        }
 
     if not code_text and normalized_answer in WEAK_ANSWER_TEXTS:
         append_cap(applied, 25, "blank_idk_or_skipped")
@@ -546,7 +578,7 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, 65, "generic_answer_with_limited_specific_evidence")
         flags.append("generic")
 
-    if answer_requires_example(answer) and not any(marker in normalized_answer for marker in EXAMPLE_MARKERS):
+    if answer_requires_example(answer) and not (code_text and is_coding_question) and not any(marker in normalized_answer for marker in EXAMPLE_MARKERS):
         append_cap(applied, 75, "missing_required_concrete_example")
         flags.append("missing_example")
 
@@ -554,7 +586,9 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, 80, "missing_tradeoffs_for_design_question")
         flags.append("missing_tradeoffs")
 
-    if answer_text and not answer_directly_addresses_question(answer, tokens) and not code_text:
+    if answer_text and not code_text and (
+        "off_topic" in model_flags or not answer_directly_addresses_question(answer, tokens)
+    ):
         append_cap(applied, 60, "answer_does_not_directly_address_question")
         flags.append("off_topic")
 
@@ -562,11 +596,6 @@ def deterministic_answer_score_caps(answer, evaluation: AIAnswerEvaluation, comp
         append_cap(applied, int(compact.suggested_score_cap), "model_suggested_score_cap")
 
     cap_value = min([item["cap"] for item in applied], default=None)
-    feedback_summary = (
-        compact.feedback_summary
-        if compact is not None and compact.feedback_summary
-        else evaluation.short_feedback
-    )
     return {
         "cap": cap_value,
         "applied_score_caps": applied,
@@ -639,6 +668,81 @@ def session_question_answers(session: AssessmentSession) -> list:
         answers_by_question_id.get(question.id) or synthetic_skipped_answer(session, question)
         for question in sorted(session.questions, key=lambda item: item.order_index)
     ]
+
+
+def retry_unrun_hidden_tests(db: Session, answers) -> None:
+    """Run once more the hidden tests a submit could not run (runner offline, busy or
+    over the submit budget), this time with a full run's budget, so code that is
+    merely slow is judged (a timeout is failed) instead of escaping to AI-only.
+    Still not run: the question is scored by the AI only and the report says so
+    (``code_tests_for``).
+
+    Everything the runs need is read first and the transaction is ended before
+    waiting on Docker, so no connection sits idle in a transaction meanwhile."""
+    jobs = []
+    for answer in answers:
+        if getattr(answer, "id", None) is None:  # a skipped question has no stored answer
+            continue
+        metadata = dict(answer.answer_metadata or {})
+        record = metadata.get("hidden_tests")
+        if isinstance(record, dict) and record.get("status") != "not_run":
+            continue
+        spec = execution_spec(answer.assessment_question)
+        code = (answer.code_text or "").strip()
+        if spec is None or not code:
+            continue
+        # No record at all: the process died before the submit stored one (answers
+        # stored today get a "not_run" record with the answer). Without a record the
+        # language is known only when the question offers one; never guess it.
+        language = record.get("language") if isinstance(record, dict) else _only_language(spec)
+        if language not in spec.languages:
+            continue
+        jobs.append((answer, answer.id, metadata, spec, language, code))
+    if not jobs:
+        return
+    db.commit()
+    results = []
+    for answer, answer_id, metadata, spec, language, code in jobs:
+        retried = run_hidden_tests(spec, language, code, budget_s=full_run_budget_s(language))
+        logger.info(
+            "[REPORT_HIDDEN_TESTS_RETRY] answer_id=%s language=%s status=%s passed=%s total=%s",
+            answer_id,
+            language,
+            retried["status"],
+            retried["passed"],
+            retried["total"],
+        )
+        results.append((answer, metadata, retried))
+    for answer, metadata, retried in results:
+        answer.answer_metadata = {**metadata, "hidden_tests": retried}
+    db.commit()
+
+
+def _only_language(spec) -> str | None:
+    return spec.languages[0] if len(spec.languages) == 1 else None
+
+
+def code_tests_for(answer) -> dict | None:
+    """A runnable coding answer's hidden-test summary for the report: counts only. Code
+    with no record at all (its run never finished and could not be retried) shows as
+    not run."""
+    record = (getattr(answer, "answer_metadata", None) or {}).get("hidden_tests")
+    if not isinstance(record, dict):
+        spec = execution_spec(answer.assessment_question) if getattr(answer, "assessment_question", None) else None
+        if spec is None or not (getattr(answer, "code_text", None) or "").strip():
+            return None
+        record = {"status": "not_run", "passed": 0, "total": len(spec.examples) + len(spec.hidden), "language": None}
+    not_run = record.get("status") == "not_run"
+    summary = {
+        "status": record.get("status"),
+        "passed": record.get("passed"),
+        "total": record.get("total"),
+        "language": record.get("language"),
+        "ai_only": not_run,
+    }
+    if not_run:
+        summary["note"] = TESTS_NOT_RUN_NOTE
+    return summary
 
 
 def frozen_session_questions(session: AssessmentSession) -> list:
@@ -748,6 +852,22 @@ def validate_batch_ai_question_ids(
     return missing_question_ids
 
 
+def coding_row_fields(answer, ai_score: int) -> dict:
+    """Test counts and the 70/30 combination for a runnable coding question's report
+    row; counts only, never per-test names. Tests not run (or none to run) show as
+    None and the combined score is the AI score."""
+    if not is_runnable_coding(answer):
+        return {}
+    record = hidden_tests_record(answer)
+    ran = bool(record) and record.get("status") != "not_run" and int(record.get("total") or 0) > 0
+    return {
+        "tests_passed": record.get("passed") if ran else None,
+        "tests_total": record.get("total") if ran else None,
+        "ai_part": ai_score,
+        "combined": combined_coding_score(record, ai_score),
+    }
+
+
 def question_wise_scores(
     answers,
     evaluations: list[AIAnswerEvaluation],
@@ -768,17 +888,8 @@ def question_wise_scores(
             "question_kind": getattr(answer.assessment_question, "kind", None) or "planned",
             "difficulty": answer.assessment_question.difficulty,
             "question_type": answer.assessment_question.question_type,
-            "score": int(
-                round(
-                    (
-                        evaluation.technical_accuracy
-                        + evaluation.problem_solving
-                        + evaluation.communication_clarity
-                        + evaluation.reasoning_depth
-                        + evaluation.code_quality
-                    )
-                    / 5
-                )
+            "score": coding_row_fields(answer, evaluation_ai_score(evaluation)).get(
+                "combined", evaluation_ai_score(evaluation)
             ),
             "answer_status": answer.ai_evaluation.get("answer_status", answer_status_for(answer)),
             "strengths": evaluation.expected_concepts_covered,
@@ -786,6 +897,8 @@ def question_wise_scores(
             "improvement_advice": evaluation.short_feedback,
             "evaluation": evaluation.model_dump(),
             "objective_result": objective_result_for(answer),
+            "code_tests": code_tests_for(answer),
+            **coding_row_fields(answer, evaluation_ai_score(evaluation)),
             "missing_concepts": answer.ai_evaluation.get("missing_concepts", evaluation.missing_concepts),
             "evidence_found": answer.ai_evaluation.get("evidence_found", []),
             "generic_answer_flags": answer.ai_evaluation.get("generic_answer_flags", []),
@@ -1204,9 +1317,12 @@ def compact_string_list(values, *, limit: int, item_max_chars: int = 80) -> list
     return result
 
 
-def compact_code_run_summary(latest_run_result) -> dict | None:
+def compact_code_run_summary(latest_run_result, hidden_tests=None) -> dict | None:
+    """The examples run (when Run was pressed on the submitted code) and the server's
+    hidden-test result for the AI prompt: status and counts only for the hidden tests."""
+    hidden = hidden_tests_prompt_summary(hidden_tests)
     if not isinstance(latest_run_result, dict):
-        return None
+        return {"hidden_tests": hidden} if hidden is not None else None
     failed = []
     for item in latest_run_result.get("test_results") or []:
         if isinstance(item, dict) and not item.get("passed"):
@@ -1228,6 +1344,7 @@ def compact_code_run_summary(latest_run_result) -> dict | None:
         "runtime_ms": latest_run_result.get("runtime_ms"),
         "message": trim_text(latest_run_result.get("message"), 160),
         "failed_tests": failed,
+        **({"hidden_tests": hidden} if hidden is not None else {}),
     }
 
 
@@ -1292,8 +1409,24 @@ def compressed_question_rubric(answer) -> dict:
         "question_type": question.question_type,
         "expected_concepts": compact_string_list(question.expected_concepts or [], limit=5, item_max_chars=70),
         "scoring_keys": compact_string_list(list(rubric.keys()) if isinstance(rubric, dict) else [], limit=5),
-        "execution_supported": execution.get("execution_supported") if isinstance(execution, dict) else None,
+        "execution_supported": is_runnable_coding(answer),
     }
+
+
+GRADE_GUIDE_BANDS = ("excellent", "adequate", "poor")
+GRADE_GUIDE_MAX_CHARS = 160
+GRADE_GUIDE_COMPRESSED_MAX_CHARS = 90
+
+
+def grade_guide_from_rubric(scoring_rubric, max_chars: int) -> dict[str, str]:
+    if not isinstance(scoring_rubric, dict):
+        return {}
+    guide = {}
+    for band in GRADE_GUIDE_BANDS:
+        text = trim_text(scoring_rubric.get(band), max_chars) if isinstance(scoring_rubric.get(band), str) else None
+        if text:
+            guide[band] = text
+    return guide
 
 
 def build_batch_evaluation_payload(
@@ -1312,45 +1445,51 @@ def build_batch_evaluation_payload(
         objective_result = objective_result_for(answer)
         rubric_context = compact_rubric_context_items(rubrics)
         primary_rubric = (rubric_context[:1] or [generic_compact_rubric(answer)])[0]
+        grade_guide = grade_guide_from_rubric(question.scoring_rubric, GRADE_GUIDE_MAX_CHARS)
+        question_payload = {
+            "question_id": answer.assessment_question_id,
+            "assessment_question_id": answer.assessment_question_id,
+            "display_order": answer.order_index + 1,
+            "order_index": answer.order_index,
+            "question_text": trim_text(question.question_text, QUESTION_PROMPT_MAX_CHARS),
+            "question_type": question.question_type,
+            "question_mode": question.question_type,
+            "category": question.category,
+            "difficulty": question.difficulty,
+            "expected_concepts": compact_string_list(
+                question.expected_concepts or [], limit=5, item_max_chars=70
+            ),
+            "must_have_concepts": compact_string_list(
+                (question.scoring_rubric or {}).get("must_have_concepts", [])
+                if isinstance(question.scoring_rubric, dict)
+                else [],
+                limit=5,
+                item_max_chars=70,
+            ),
+            "compact_rubric": compact_rubric_bullets(rubrics),
+            "rubric_context": rubric_context,
+            "rubric": {
+                "rubric_id": primary_rubric.get("rubric_id"),
+                "category": primary_rubric.get("category"),
+                "expected_concepts": compact_string_list(
+                    primary_rubric.get("expected_concepts") or [],
+                    limit=3,
+                    item_max_chars=45,
+                ),
+            },
+        }
+        if grade_guide:
+            question_payload["grade_guide"] = grade_guide
         questions.append(
             {
-                "question": {
-                    "question_id": answer.assessment_question_id,
-                    "assessment_question_id": answer.assessment_question_id,
-                    "display_order": answer.order_index + 1,
-                    "order_index": answer.order_index,
-                    "question_text": trim_text(question.question_text, QUESTION_PROMPT_MAX_CHARS),
-                    "question_type": question.question_type,
-                    "question_mode": question.question_type,
-                    "category": question.category,
-                    "difficulty": question.difficulty,
-                    "expected_concepts": compact_string_list(
-                        question.expected_concepts or [], limit=5, item_max_chars=70
-                    ),
-                    "must_have_concepts": compact_string_list(
-                        (question.scoring_rubric or {}).get("must_have_concepts", [])
-                        if isinstance(question.scoring_rubric, dict)
-                        else [],
-                        limit=5,
-                        item_max_chars=70,
-                    ),
-                    "compact_rubric": compact_rubric_bullets(rubrics),
-                    "rubric_context": rubric_context,
-                    "rubric": {
-                        "rubric_id": primary_rubric.get("rubric_id"),
-                        "category": primary_rubric.get("category"),
-                        "expected_concepts": compact_string_list(
-                            primary_rubric.get("expected_concepts") or [],
-                            limit=3,
-                            item_max_chars=45,
-                        ),
-                    },
-                },
+                "question": question_payload,
                 "answer": {
                     "answer_status": answer_status_for(answer),
                     "answer_text": trim_text(answer.answer_text, ANSWER_PROMPT_MAX_CHARS),
                     "code_text": trim_text(answer.code_text, CODE_PROMPT_MAX_CHARS, preserve_whitespace=True),
-                    "code_run_summary": compact_code_run_summary(answer_metadata.get("latest_run_result")),
+                    "code_run_summary": compact_code_run_summary(
+                        answer_metadata.get("latest_run_result"), answer_metadata.get("hidden_tests")
+                    ),
                     "mcq_selected_option": answer_metadata.get("selected_option_id"),
                     "mcq_is_correct": objective_result.get("is_correct") if objective_result else None,
                     "objective_result": objective_result,
@@ -1385,7 +1524,9 @@ def strongly_compress_batch_payload(payload: dict) -> dict:
         question["question_text"] = trim_text(question.get("question_text"), QUESTION_PROMPT_MAX_CHARS)
         question["expected_concepts"] = compact_string_list(question.get("expected_concepts") or [], limit=4, item_max_chars=45)
         question["must_have_concepts"] = compact_string_list(question.get("must_have_concepts") or [], limit=4, item_max_chars=45)
-        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=2, item_max_chars=90)
+        question["compact_rubric"] = compact_string_list(question.get("compact_rubric") or [], limit=1, item_max_chars=70)
+        if isinstance(question.get("grade_guide"), dict):
+            question["grade_guide"] = grade_guide_from_rubric(question["grade_guide"], GRADE_GUIDE_COMPRESSED_MAX_CHARS)
         question["rubric_context"] = compact_rubric_context_items(question.get("rubric_context") or [])[:1]
         primary_rubric = (question.get("rubric_context") or [{}])[0]
         question["rubric"] = {
@@ -1494,6 +1635,33 @@ def fallback_batch_evaluation(answer, status_label: str) -> AIAnswerEvaluation:
         short_feedback="No AI question evaluation was returned for this question; conservative low score applied.",
         transcript_evidence=["Missing question-wise batch evaluation."],
     )
+
+
+def grade_answer_from_batch(
+    answer,
+    compact_evaluation: AICompactQuestionEvaluation | None,
+) -> tuple[str, AIAnswerEvaluation, dict]:
+    """Grade one answer exactly as the live batch report does.
+
+    Returns (status_label, capped_evaluation, cap_metadata). Shared with the
+    measuring harness so both score through the same code path.
+    """
+    original_status = answer_status_for(answer)
+    objective_result = objective_result_for(answer)
+    if objective_result is not None:
+        status_label = "answered"
+        evaluation = objective_answer_evaluation(answer, objective_result)
+    elif original_status in {"skipped", "insufficient_response"}:
+        status_label = original_status
+        evaluation = insufficient_answer_evaluation(answer, status_label)
+    elif compact_evaluation is None:
+        status_label = "insufficient_response"
+        evaluation = fallback_batch_evaluation(answer, status_label)
+    else:
+        status_label = compact_status_to_report_status(compact_evaluation.answer_status)
+        evaluation = compact_question_to_answer_evaluation(compact_evaluation)
+    evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, compact_evaluation)
+    return status_label, evaluation, cap_metadata
 
 
 def project_quality_from_batch(profile: CandidateProfile, draft: AIBatchEvaluationDraft) -> AIProjectQualityEvaluation:
@@ -1685,11 +1853,12 @@ def generate_batched_evaluation_report(
     if (
         settings.ai_required_for_evaluation
         and not settings.allow_stub_evaluation
+        and not getattr(settings, "booth_mode", False)  # booth grades with a labelled stub instead
         and provider_metadata.actual_provider == "stub"
     ):
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Real AI evaluation is required, but no real AI provider completed the batch evaluation.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_provider_unavailable_detail(provider_metadata, rate_limited=False, settings=settings),
         )
 
     # --- Response parse + validation phase ---
@@ -1705,22 +1874,8 @@ def generate_batched_evaluation_report(
     ]
     missing_batch_question_ids = list(dict.fromkeys([*missing_batch_question_ids, *validated_missing_question_ids]))
     for answer in answers:
-        original_status = answer_status_for(answer)
         compact_evaluation = batch_evaluations.get(answer.assessment_question_id)
-        objective_result = objective_result_for(answer)
-        if objective_result is not None:
-            status_label = "answered"
-            evaluation = objective_answer_evaluation(answer, objective_result)
-        elif original_status in {"skipped", "insufficient_response"}:
-            status_label = original_status
-            evaluation = insufficient_answer_evaluation(answer, status_label)
-        elif compact_evaluation is None:
-            status_label = "insufficient_response"
-            evaluation = fallback_batch_evaluation(answer, status_label)
-        else:
-            status_label = compact_status_to_report_status(compact_evaluation.answer_status)
-            evaluation = compact_question_to_answer_evaluation(compact_evaluation)
-        evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, compact_evaluation)
+        status_label, evaluation, cap_metadata = grade_answer_from_batch(answer, compact_evaluation)
         rubric_context = rubric_contexts[len(answer_evaluations)]
         answer.ai_evaluation = {
             **(answer.ai_evaluation or {}),
@@ -1799,6 +1954,7 @@ def generate_batched_evaluation_report(
         "role_fit_summary": draft.role_fit_summary,
         "improvement_plan": [item.model_dump() for item in draft.improvement_plan],
         "ai_test_score": aggregate_scores["ai_test_score"],
+        "coding_score": aggregate_scores["coding_score"],
         "technical_score": aggregate_scores["technical_score"],
         "communication_score": aggregate_scores["communication_score"],
         "problem_solving_score": aggregate_scores["problem_solving_score"],
@@ -1902,6 +2058,7 @@ def _generate_evaluation_report_unlocked(
     provider: FallbackAIProvider | None = None,
     provider_name: str | None = None,
 ) -> EvaluationReport:
+    retry_unrun_hidden_tests(db, session_question_answers(session))
     if settings.batch_evaluation_enabled:
         return generate_batched_evaluation_report(
             db,
@@ -1922,7 +2079,13 @@ def _generate_evaluation_report_unlocked(
     rubric_contexts: list[AIRubricContext] = []
     for answer in answers:
         status_label = answer_status_for(answer)
-        if status_label in {"skipped", "insufficient_response"}:
+        objective_result = objective_result_for(answer)
+        if objective_result is not None:
+            # Scored by the option checked, as in the batch path; never by the AI reading its text.
+            status_label = "answered"
+            rubric_context = retrieve_answer_rubric_context(db, profile, answer)
+            evaluation = objective_answer_evaluation(answer, objective_result)
+        elif status_label in {"skipped", "insufficient_response"}:
             rubric_context = empty_rubric_context(enabled=get_settings().enable_rag_evaluation, warning=status_label)
             evaluation = insufficient_answer_evaluation(answer, status_label)
         else:
@@ -1930,6 +2093,7 @@ def _generate_evaluation_report_unlocked(
             evaluation = ai_provider.evaluate_answer(profile, answer, rubric_context)
         evaluation, cap_metadata = apply_deterministic_score_caps(answer, evaluation, None)
         answer.ai_evaluation = {
+            **({"objective_result": objective_result} if objective_result is not None else {}),
             **evaluation.model_dump(),
             **rubric_metadata_for_answer(rubric_context),
             "answer_status": status_label,
@@ -1959,7 +2123,11 @@ def _generate_evaluation_report_unlocked(
         integrity_score=integrity_score,
     )
     final_draft = ai_provider.generate_final_report(
-        profile, answers, answer_evaluations, project_quality, aggregate_scores
+        profile,
+        answers,
+        answer_evaluations,
+        project_quality,
+        {key: value for key, value in aggregate_scores.items() if key != "coding_score"},
     )
     recruiter_summary = final_draft.recruiter_summary
     if integrity_summary.risk_level in {"moderate", "high"}:
@@ -1973,6 +2141,7 @@ def _generate_evaluation_report_unlocked(
     report_json = {
         "provider_metadata": provider_metadata.model_dump(),
         "ai_test_score": aggregate_scores["ai_test_score"],
+        "coding_score": aggregate_scores["coding_score"],
         "technical_score": aggregate_scores["technical_score"],
         "communication_score": aggregate_scores["communication_score"],
         "problem_solving_score": aggregate_scores["problem_solving_score"],
@@ -2288,7 +2457,10 @@ def publish_report(db: Session, report: EvaluationReport) -> EvaluationReport:
     # Reports scored under an older formula are brought up to date first.
     if report.candidate is not None:
         rescore_report(report, report.candidate)
-    if (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
+    from app.services.booth_service import booth_guest_skips_publish_minimum
+
+    guest_exempt = booth_guest_skips_publish_minimum(report.candidate.user if report.candidate is not None else None)
+    if not guest_exempt and (report.verified_score or 0) < PUBLISH_MIN_VERIFIED_SCORE:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(

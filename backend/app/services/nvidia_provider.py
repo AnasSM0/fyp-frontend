@@ -11,6 +11,7 @@ from app.schemas.evaluation import (
     AIProjectQualityEvaluation,
     AIRubricContext,
 )
+from app.services.code_execution_service import sanitized_scoring_rubric
 from app.services.ai_provider import (
     ProviderOutputError,
     ProviderState,
@@ -56,6 +57,7 @@ class NVIDIAProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         record, started_perf = start_ai_call(
             purpose=purpose,
@@ -72,7 +74,7 @@ class NVIDIAProvider:
                 completion = self.client.chat.completions.create(
                     model=self.state.model,
                     messages=[{"role": "user", "content": prompt}],
-                    temperature=0.2,
+                    temperature=0.2 if temperature is None else temperature,
                     top_p=0.95,
                     max_tokens=max_tokens,
                     extra_body={
@@ -129,12 +131,14 @@ class NVIDIAProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         prompt_with_json = (
             f"{prompt}\n\n"
             "Return ONLY one valid JSON object matching the requested schema. "
             "Do not include markdown, code fences, explanations, prose, or hidden reasoning."
         )
+        extra = {} if temperature is None else {"temperature": temperature}
         raw = self._generate_json(
             prompt_with_json,
             enable_thinking=enable_thinking,
@@ -143,6 +147,7 @@ class NVIDIAProvider:
             purpose=purpose,
             question_count=question_count,
             answer_count=answer_count,
+            **extra,
         )
         return parse_structured_output(raw, schema_type)
 
@@ -166,7 +171,7 @@ Skills: {profile.skills}
 Tech stack: {profile.tech_stack}
 Question: {question.question_text}
 Expected concepts: {question.expected_concepts}
-Rubric: {question.scoring_rubric}
+Rubric: {sanitized_scoring_rubric(question)}
 Retrieved rubric context: {rubric_guidance}
 Answer: {answer.answer_text}
 Code: {answer.code_text}
@@ -326,4 +331,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

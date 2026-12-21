@@ -49,6 +49,10 @@ DURATION_EVENT_TYPES = {
     "TAB_HIDDEN",
 }
 DEDUP_WINDOW_MS = 2000
+CAMERA_OFF_INTEGRITY_CAP = 80
+# Camera-off reasons that may be stored more than once per session.
+CAMERA_DENIED_REPEATABLE_REASONS = {"stopped"}
+CAMERA_OFF_SUMMARY = " The camera was off for part or all of this assessment."
 
 
 def normalized_now() -> datetime:
@@ -89,12 +93,19 @@ def is_duplicate_event(
     existing_events: list[IntegrityEvent],
     event_type: str,
     occurred_at: datetime,
+    details: dict | None = None,
 ) -> IntegrityEvent | None:
     for event in reversed(existing_events):
         existing_at = normalize_dt(event.occurred_at)
         delta_ms = abs((existing_at - occurred_at).total_seconds() * 1000)
         if event.event_type == event_type and delta_ms <= DEDUP_WINDOW_MS:
             return event
+    if event_type == "CAMERA_DENIED":
+        reason = (details or {}).get("reason")
+        if reason not in CAMERA_DENIED_REPEATABLE_REASONS:
+            for event in existing_events:
+                if event.event_type == "CAMERA_DENIED" and (event.details_json or {}).get("reason") == reason:
+                    return event
     return None
 
 
@@ -107,7 +118,9 @@ def create_integrity_event(
     ensure_active_session(session)
     occurred_at = normalize_dt(payload.occurred_at)
     existing_events = existing_events_for_session(db, session.id)
-    duplicate = is_duplicate_event(existing_events, payload.event_type, occurred_at)
+    duplicate = is_duplicate_event(
+        existing_events, payload.event_type, occurred_at, payload.details_json
+    )
     if duplicate is not None:
         return duplicate
 
@@ -142,7 +155,9 @@ def create_integrity_events_batch(
         session_events = existing_cache[session.id]
         if not session_events:
             session_events.extend(existing_events_for_session(db, session.id))
-        duplicate = is_duplicate_event(session_events, item.event_type, occurred_at)
+        duplicate = is_duplicate_event(
+            session_events, item.event_type, occurred_at, item.details_json
+        )
         if duplicate is not None:
             ignored_duplicates += 1
             continue
@@ -207,6 +222,10 @@ def summarize_integrity_events(events: list[IntegrityEvent]) -> IntegritySummary
 
     total_penalty = sum(severity_penalties.values()) + repeated_penalty + duration_penalty
     integrity_score = max(0, min(100, 100 - total_penalty))
+    camera_off = events_by_type.get("CAMERA_DENIED", 0) > 0
+    camera_off_cap = camera_off and integrity_score > CAMERA_OFF_INTEGRITY_CAP
+    if camera_off_cap:
+        integrity_score = CAMERA_OFF_INTEGRITY_CAP
 
     if integrity_score >= 95:
         risk_level = "clean"
@@ -248,6 +267,9 @@ def summarize_integrity_events(events: list[IntegrityEvent]) -> IntegritySummary
         summary = "High integrity risk detected from severe or repeated signals."
         recommendation = "Manual review recommended before treating this assessment as verified."
 
+    if events and camera_off:
+        summary += CAMERA_OFF_SUMMARY
+
     return IntegritySummary(
         integrity_score=integrity_score,
         risk_level=risk_level,
@@ -265,6 +287,7 @@ def summarize_integrity_events(events: list[IntegrityEvent]) -> IntegritySummary
             "repeated": repeated_penalty,
             "duration": duration_penalty,
             "total": total_penalty,
+            "camera_off_cap": camera_off_cap,
         },
     )
 

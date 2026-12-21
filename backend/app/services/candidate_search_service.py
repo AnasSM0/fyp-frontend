@@ -7,6 +7,7 @@ from collections import OrderedDict
 from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
+from app.services.booth_service import visible_to_viewer
 from app.services.identity_service import bid_candidate_ids, display_name, display_text
 from app.services.skill_tags_service import verified_skill_names
 from app.core.config import get_settings
@@ -244,7 +245,11 @@ def search_candidates(db: Session, user: User, request: CandidateSearchRequest) 
     provider = build_embedding_provider()
     query_embedding = provider.embed_query(request.query)
     revealed = bid_candidate_ids(db, user.id)
-    candidates = [row for row in newest_embeddings(db) if candidate_passes_filters(row, request)]
+    candidates = [
+        row
+        for row in newest_embeddings(db)
+        if candidate_passes_filters(row, request) and visible_to_viewer(user, row.candidate.user, row.report)
+    ]
     results: list[CandidateSearchResult] = []
     fallback_mode = query_embedding.fallback_used
     for embedding in candidates:

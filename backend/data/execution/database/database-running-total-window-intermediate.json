@@ -1,0 +1,375 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE payments (\n  id integer PRIMARY KEY,\n  customer_id integer NOT NULL,\n  paid_at timestamp NOT NULL,\n  amount numeric(10, 2) NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "two customers accumulate separately",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (1, 100, TIMESTAMP '2024-01-01 10:00:00', 20.00),\n  (2, 200, TIMESTAMP '2024-01-01 11:00:00', 5.00),\n  (3, 100, TIMESTAMP '2024-01-02 09:00:00', 15.50),\n  (4, 200, TIMESTAMP '2024-01-03 09:00:00', 7.25),\n  (5, 100, TIMESTAMP '2024-01-04 18:30:00', 4.50);\n",
+      "expected_rows": [
+        [
+          1,
+          100,
+          20.0,
+          20.0
+        ],
+        [
+          3,
+          100,
+          15.5,
+          35.5
+        ],
+        [
+          5,
+          100,
+          4.5,
+          40.0
+        ],
+        [
+          2,
+          200,
+          5.0,
+          5.0
+        ],
+        [
+          4,
+          200,
+          7.25,
+          12.25
+        ]
+      ]
+    },
+    {
+      "name": "ids out of time order follow paid_at",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (10, 1, TIMESTAMP '2024-03-05 12:00:00', 1.00),\n  (11, 1, TIMESTAMP '2024-03-01 12:00:00', 10.00),\n  (12, 1, TIMESTAMP '2024-03-03 12:00:00', 100.00);\n",
+      "expected_rows": [
+        [
+          11,
+          1,
+          10.0,
+          10.0
+        ],
+        [
+          12,
+          1,
+          100.0,
+          110.0
+        ],
+        [
+          10,
+          1,
+          1.0,
+          111.0
+        ]
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "same paid_at accumulates one payment at a time by id",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (3, 1, TIMESTAMP '2024-02-01 09:00:00', 10.00),\n  (4, 1, TIMESTAMP '2024-02-01 09:00:00', 5.00),\n  (1, 1, TIMESTAMP '2024-01-31 09:00:00', 2.00),\n  (5, 1, TIMESTAMP '2024-02-02 09:00:00', 1.00);\n",
+      "expected_rows": [
+        [
+          1,
+          1,
+          2.0,
+          2.0
+        ],
+        [
+          3,
+          1,
+          10.0,
+          12.0
+        ],
+        [
+          4,
+          1,
+          5.0,
+          17.0
+        ],
+        [
+          5,
+          1,
+          1.0,
+          18.0
+        ]
+      ]
+    },
+    {
+      "name": "three payments at the same moment",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (9, 7, TIMESTAMP '2024-05-05 05:05:05', 3.00),\n  (7, 7, TIMESTAMP '2024-05-05 05:05:05', 1.00),\n  (8, 7, TIMESTAMP '2024-05-05 05:05:05', 2.00),\n  (6, 8, TIMESTAMP '2024-05-05 05:05:05', 50.00);\n",
+      "expected_rows": [
+        [
+          7,
+          7,
+          1.0,
+          1.0
+        ],
+        [
+          8,
+          7,
+          2.0,
+          3.0
+        ],
+        [
+          9,
+          7,
+          3.0,
+          6.0
+        ],
+        [
+          6,
+          8,
+          50.0,
+          50.0
+        ]
+      ]
+    },
+    {
+      "name": "refunds lower the running total",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (1, 5, TIMESTAMP '2024-06-01 10:00:00', 40.00),\n  (2, 5, TIMESTAMP '2024-06-02 10:00:00', -15.00),\n  (3, 5, TIMESTAMP '2024-06-03 10:00:00', -30.00),\n  (4, 5, TIMESTAMP '2024-06-04 10:00:00', 6.00);\n",
+      "expected_rows": [
+        [
+          1,
+          5,
+          40.0,
+          40.0
+        ],
+        [
+          2,
+          5,
+          -15.0,
+          25.0
+        ],
+        [
+          3,
+          5,
+          -30.0,
+          -5.0
+        ],
+        [
+          4,
+          5,
+          6.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "single payment",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (42, 3, TIMESTAMP '2024-07-07 07:07:07', 99.99);\n",
+      "expected_rows": [
+        [
+          42,
+          3,
+          99.99,
+          99.99
+        ]
+      ]
+    },
+    {
+      "name": "no payments returns no rows",
+      "expected_rows": []
+    },
+    {
+      "name": "interleaved customers with ties",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (1, 1, TIMESTAMP '2024-08-01 00:00:00', 1.10),\n  (2, 2, TIMESTAMP '2024-08-01 00:00:00', 2.20),\n  (3, 1, TIMESTAMP '2024-08-01 00:00:00', 3.30),\n  (4, 2, TIMESTAMP '2024-07-31 23:59:59', 4.40),\n  (5, 3, TIMESTAMP '2024-08-02 00:00:00', 5.50),\n  (6, 1, TIMESTAMP '2024-07-31 00:00:00', 6.60);\n",
+      "expected_rows": [
+        [
+          6,
+          1,
+          6.6,
+          6.6
+        ],
+        [
+          1,
+          1,
+          1.1,
+          7.7
+        ],
+        [
+          3,
+          1,
+          3.3,
+          11.0
+        ],
+        [
+          4,
+          2,
+          4.4,
+          4.4
+        ],
+        [
+          2,
+          2,
+          2.2,
+          6.6
+        ],
+        [
+          5,
+          3,
+          5.5,
+          5.5
+        ]
+      ]
+    },
+    {
+      "name": "same customer id as another payment id",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (2, 1, TIMESTAMP '2024-09-01 10:00:00', 8.00),\n  (1, 2, TIMESTAMP '2024-09-01 10:00:00', 9.00),\n  (3, 2, TIMESTAMP '2024-09-01 09:00:00', 0.50);\n",
+      "expected_rows": [
+        [
+          2,
+          1,
+          8.0,
+          8.0
+        ],
+        [
+          3,
+          2,
+          0.5,
+          0.5
+        ],
+        [
+          1,
+          2,
+          9.0,
+          9.5
+        ]
+      ]
+    },
+    {
+      "name": "twenty payments in one month",
+      "seed_sql": "INSERT INTO payments (id, customer_id, paid_at, amount) VALUES\n  (1, 2, TIMESTAMP '2024-10-08 12:00:00', 1.01),\n  (2, 1, TIMESTAMP '2024-10-15 12:00:00', 2.02),\n  (3, 2, TIMESTAMP '2024-10-22 12:00:00', 3.03),\n  (4, 1, TIMESTAMP '2024-10-01 12:00:00', 4.04),\n  (5, 2, TIMESTAMP '2024-10-08 12:00:00', 5.05),\n  (6, 1, TIMESTAMP '2024-10-15 12:00:00', 6.06),\n  (7, 2, TIMESTAMP '2024-10-22 12:00:00', 7.07),\n  (8, 1, TIMESTAMP '2024-10-01 12:00:00', 8.08),\n  (9, 2, TIMESTAMP '2024-10-08 12:00:00', 9.09),\n  (10, 1, TIMESTAMP '2024-10-15 12:00:00', 10.10),\n  (11, 2, TIMESTAMP '2024-10-22 12:00:00', 11.11),\n  (12, 1, TIMESTAMP '2024-10-01 12:00:00', 12.12),\n  (13, 2, TIMESTAMP '2024-10-08 12:00:00', 13.13),\n  (14, 1, TIMESTAMP '2024-10-15 12:00:00', 14.14),\n  (15, 2, TIMESTAMP '2024-10-22 12:00:00', 15.15),\n  (16, 1, TIMESTAMP '2024-10-01 12:00:00', 16.16),\n  (17, 2, TIMESTAMP '2024-10-08 12:00:00', 17.17),\n  (18, 1, TIMESTAMP '2024-10-15 12:00:00', 18.18),\n  (19, 2, TIMESTAMP '2024-10-22 12:00:00', 19.19),\n  (20, 1, TIMESTAMP '2024-10-01 12:00:00', 20.20);\n",
+      "expected_rows": [
+        [
+          1,
+          2,
+          1.01,
+          1.01
+        ],
+        [
+          5,
+          2,
+          5.05,
+          6.06
+        ],
+        [
+          9,
+          2,
+          9.09,
+          15.15
+        ],
+        [
+          13,
+          2,
+          13.13,
+          28.28
+        ],
+        [
+          17,
+          2,
+          17.17,
+          45.45
+        ],
+        [
+          3,
+          2,
+          3.03,
+          48.48
+        ],
+        [
+          7,
+          2,
+          7.07,
+          55.55
+        ],
+        [
+          11,
+          2,
+          11.11,
+          66.66
+        ],
+        [
+          15,
+          2,
+          15.15,
+          81.81
+        ],
+        [
+          19,
+          2,
+          19.19,
+          101.0
+        ],
+        [
+          4,
+          1,
+          4.04,
+          4.04
+        ],
+        [
+          8,
+          1,
+          8.08,
+          12.12
+        ],
+        [
+          12,
+          1,
+          12.12,
+          24.24
+        ],
+        [
+          16,
+          1,
+          16.16,
+          40.4
+        ],
+        [
+          20,
+          1,
+          20.2,
+          60.6
+        ],
+        [
+          2,
+          1,
+          2.02,
+          62.62
+        ],
+        [
+          6,
+          1,
+          6.06,
+          68.68
+        ],
+        [
+          10,
+          1,
+          10.1,
+          78.78
+        ],
+        [
+          14,
+          1,
+          14.14,
+          92.92
+        ],
+        [
+          18,
+          1,
+          18.18,
+          111.1
+        ]
+      ]
+    }
+  ],
+  "reference": {
+    "sql": "SELECT id,\n       customer_id,\n       amount,\n       SUM(amount) OVER (PARTITION BY customer_id ORDER BY paid_at, id) AS running_total\nFROM payments\n"
+  }
+}

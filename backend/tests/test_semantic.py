@@ -294,7 +294,7 @@ def test_search_demo_seed_is_idempotent_and_searchable(client: TestClient, db_se
     seed_search_demo_data(db_session)
     seed_search_demo_data(db_session)
     embeddings = db_session.scalars(select(CandidateEmbedding)).all()
-    assert len(embeddings) == 5
+    assert len(embeddings) == 30
     recruiter = signup(client, "seed-search-recruiter@example.com", "recruiter")
     response = client.post(
         "/search/candidates",

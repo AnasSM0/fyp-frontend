@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Mona_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { DemoControl } from "@/components/providers/demo-control";
-import { PageTransition } from "@/components/ui/page-transition";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ProviderSwitcher } from "@/components/dev/provider-switcher";
 import { appConfig } from "@/lib/config";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const monaSans = Mona_Sans({
   subsets: ["latin"],
+  variable: "--font-mona",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "HirdUp - AI-Powered Reverse Hiring",
-  description: "AI-powered skill verification and reverse hiring for the next generation of talent.",
+  title: "HirdUp - Verified skills, reverse hiring",
+  description: "Students prove their skills in an assessed technical interview. Recruiters find them by verified score and request interviews.",
 };
 
 export default function RootLayout({
@@ -31,23 +33,21 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased light scroll-smooth`}
+      className={`${monaSans.variable} ${plexMono.variable} h-full antialiased motion-safe:scroll-smooth`}
       suppressHydrationWarning
     >
       <body 
-        className="min-h-full flex flex-col bg-bg-primary text-text-primary selection:bg-accent-light selection:text-accent-hover font-sans overflow-x-hidden"
+        className="min-h-full flex flex-col bg-bg-primary text-text-primary selection:bg-accent-light selection:text-accent-hover font-sans tabular-nums overflow-x-hidden"
         suppressHydrationWarning
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem
+          defaultTheme="dark"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <DemoProvider>
-            <PageTransition>
-              {children}
-            </PageTransition>
+            <MotionProvider>{children}</MotionProvider>
             {appConfig.devToolsEnabled && (
               <>
                 <DemoControl />

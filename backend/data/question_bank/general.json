@@ -353,7 +353,7 @@
     "tech_stack": ["Data Structures", "Stacks"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function is_valid_brackets(s) in a language of your choice that takes a string containing only (), [], and {} characters and returns true if every bracket is closed in the proper matching order.",
+    "question_text": "Write a function is_valid_brackets(s) that takes a string made only of the characters ( ) [ ] { } and returns true if every bracket is closed by a bracket of the same type in the correct order, and false otherwise. A closing bracket with no open bracket to match, or an open bracket left unclosed at the end, makes the string invalid. The empty string is valid (true). Examples: \"()[]{}\" and \"{[]}\" are valid; \"([)]\" is not.",
     "expected_concepts": ["stack push and pop", "closing-to-opening map", "empty stack check", "O(n) linear pass"],
     "scoring_rubric": {
       "requires_code": true,
@@ -371,7 +371,7 @@
     "tech_stack": ["Data Structures", "Hash Tables"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function two_sum(nums, target) that takes an integer array and a target integer and returns the two distinct indices whose values sum to target in O(n) average time.",
+    "question_text": "Write a function two_sum(nums, target) that takes a list of integers and a target integer and returns a list of two different 0-based indices [i, j] with nums[i] + nums[j] == target. Every input has at least one such pair; if several pairs work, any one is accepted, and the two indices may be in either order. Values can be negative, zero or repeated and fit in a 64-bit integer, and the same index may not be used twice: for [3, 2, 4] with target 6 the answer is [1, 2], not [0, 0]. Aim for O(n) average time.",
     "expected_concepts": ["complement lookup", "hash map value-to-index", "single pass", "distinct index check"],
     "scoring_rubric": {
       "requires_code": true,
@@ -389,7 +389,7 @@
     "tech_stack": ["Data Structures", "Strings"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a function top_k_words(text, k) that normalizes text to lowercase, ignores basic punctuation, counts word frequencies, and returns the k most frequent words ordered by descending frequency.",
+    "question_text": "Write a function top_k_words(text, k) that returns the k most frequent words in text. Lowercase the text first; a word is a maximal run of the letters a-z, and every other character (spaces, tabs, newlines, punctuation) separates words, so \"Hello,\" and \"hello\" are the same word. Order the result by count, highest first, breaking ties by the word in alphabetical (ascending) order. If there are fewer than k distinct words, return all of them; return an empty list when k <= 0 or when the text contains no words. Example: top_k_words(\"the cat and the hat\", 2) returns [\"the\", \"and\"].",
     "expected_concepts": ["token normalization", "frequency hash map", "sorting or min-heap", "edge cases empty or k <= 0"],
     "scoring_rubric": {
       "requires_code": true,
@@ -839,7 +839,7 @@
     "tech_stack": ["Data Structures", "Intervals"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a function merge_intervals(intervals) that takes a list of [start, end] pairs in arbitrary order and returns a sorted list with all overlapping or touching intervals merged.",
+    "question_text": "Write a function merge_intervals(intervals) that takes a list of [start, end] integer pairs and returns the merged intervals as a list sorted by start. Each pair has start <= end; the input can be in any order, can contain negative numbers, and can contain duplicate, nested or zero-length intervals (such as [7, 7]). Endpoints are inclusive, so intervals that overlap or touch merge into one: [1, 4] and [4, 5] become [1, 5], while intervals that share no point, such as [1, 3] and [5, 6], stay separate. An empty list returns an empty list.",
     "expected_concepts": ["sorting by start", "overlap comparison", "max end merge", "empty input handling"],
     "scoring_rubric": {
       "requires_code": true,
@@ -857,11 +857,11 @@
     "tech_stack": ["Data Structures", "Caching"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Implement an LRUCache class initialized with a positive integer capacity, providing get(key) and put(key, value) methods that both operate in O(1) average time and evict the least recently used entry when full.",
+    "question_text": "Implement a class LRUCache with a constructor LRUCache(capacity), where capacity >= 1, and two methods. get(key) returns the value stored for key, or -1 if key is not in the cache. put(key, value) inserts or updates key and returns nothing. Keys are integers (possibly zero or negative) and values are integers >= 0. A get that finds its key, and every put (including an update of an existing key), make that key the most recently used; a get that misses changes nothing. When put adds a new key while the cache already holds capacity keys, first evict the least recently used key; updating an existing key never evicts anything. Both methods should run in O(1) average time.",
     "expected_concepts": ["hash map plus doubly linked list", "sentinel head/tail nodes", "recency promotion on get and put", "capacity eviction"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Implements O(1) get and put using a map plus doubly linked list (or OrderedDict), updates recency on both get hits and put overwrites, and cleanly evicts the LRU tail key on overflow.",
+      "excellent": "Implements O(1) get and put using a map plus doubly linked list (or an insertion-ordered map such as OrderedDict, LinkedHashMap or a JavaScript Map), updates recency on both get hits and put overwrites, and cleanly evicts the LRU tail key on overflow.",
       "adequate": "Supports O(1) operations and eviction correctly, with minor pointer edge cases or forgetting to refresh recency on put of an existing key.",
       "poor": "Uses O(n) array scanning or fails to evict the least recently used key accurately."
     },
@@ -875,11 +875,11 @@
     "tech_stack": ["Data Structures", "Trees"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a function level_order(root) that traverses a binary tree level by level from top to bottom and returns a list of lists containing each level's node values from left to right.",
+    "question_text": "Write a function level_order(values) that returns the values of a binary tree level by level: a list of lists, one per level from top to bottom, each holding that level's node values from left to right. The tree arrives in level order as a list of integers and nulls (None in Python, null in JavaScript, TypeScript and Java's List<Long>, std::nullopt in C++'s std::vector<std::optional<long>>): the first value is the root, then each existing node's left and right child in turn, with null marking a missing child. Children of a missing node are not listed, and the list ends at the last real node (no trailing nulls). An empty list is an empty tree and returns an empty list. Example: [1, 2, null, 3, 4, 5] is root 1 with left child 2 and no right child; 2 has children 3 and 4; 5 is the left child of 3 (a missing node's children are skipped, not padded with nulls). The result is [[1], [2], [3, 4], [5]]. Every starter provides a TreeNode type and a build_tree (buildTree in JavaScript, TypeScript and Java) helper that turns the list into nodes; traverse those nodes with a queue.",
     "expected_concepts": ["FIFO queue", "level size snapshot", "null root guard", "O(n) traversal"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Handles a null root returning [], uses a FIFO queue and captures len(queue) per iteration to group each level cleanly in O(n) time and space.",
+      "excellent": "Handles a null root returning [], uses a FIFO queue and captures the queue size per iteration to group each level cleanly in O(n) time and space.",
       "adequate": "Produces correct level-by-level grouped lists using a queue, with minor verbosity or null-handling oversight.",
       "poor": "Returns a flat list without grouping levels or performs depth-first traversal without tracking depth."
     },
@@ -1325,7 +1325,7 @@
     "tech_stack": ["Data Structures", "Graphs"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a function build_order(tasks, dependencies) that takes a list of task names and directed pairs [prereq, task], returning a valid topological execution order or raising/returning an error if a dependency cycle exists.",
+    "question_text": "Write a function build_order(nodes, edges) that orders tasks so that every task comes after its prerequisites. nodes is a list of distinct task names; edges is a list of [prereq, task] pairs naming tasks from nodes, meaning prereq must come before task, and the same pair may appear more than once. Return a list containing every task in nodes exactly once, including tasks that appear in no pair, in an order where each prereq comes before its task; when several orders are valid, any of them is accepted. An empty nodes list returns an empty list. If the dependencies contain a cycle, including a task that depends on itself, throw/raise an error instead of returning an order.",
     "expected_concepts": ["Kahn's BFS in-degree or 3-color DFS", "cycle detection", "disconnected tasks included", "O(V + E) complexity"],
     "scoring_rubric": {
       "requires_code": true,
@@ -1343,12 +1343,12 @@
     "tech_stack": ["Data Structures", "Trees"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Implement a Trie class supporting insert(word), search(word), starts_with(prefix), and delete(word), ensuring delete unmarks word completion and prunes orphaned child nodes without affecting overlapping words.",
-    "expected_concepts": ["TrieNode children map and is_end", "recursive or stack pruning on delete", "shared prefix preservation", "empty string edge case"],
+    "question_text": "Implement a class Trie (its constructor takes no arguments) that stores words made of the lowercase letters a-z, with four methods. insert(word) stores word and returns nothing; inserting a word that is already stored changes nothing. search(word) returns true if word itself is stored. starts_with(prefix) returns true if at least one stored word begins with prefix; prefix is never empty. remove(word) deletes word and returns true if it was stored, or returns false and changes nothing if it was not. Removing a word must not affect other words that share its letters (removing \"car\" keeps \"cart\", removing \"cart\" keeps \"car\"), and must prune nodes that no stored word needs any more, so starts_with never reports a prefix that only a removed word had. The empty string is a valid word for insert, search and remove. (The method is called remove rather than delete because delete is a reserved word in C++.)",
+    "expected_concepts": ["TrieNode children map and is_end", "recursive or stack pruning on remove", "shared prefix preservation", "empty string edge case"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Implements all four methods cleanly, preserves shared prefixes when deleting (e.g., deleting 'car' keeps 'cart', deleting 'cart' keeps 'car'), and prunes childless non-terminal nodes.",
-      "adequate": "Implements insert, search, starts_with, and unmarks is_end on delete, though leaves unused empty nodes behind.",
+      "excellent": "Implements all four methods cleanly, preserves shared prefixes when removing (e.g., removing 'car' keeps 'cart', removing 'cart' keeps 'car'), and prunes childless non-terminal nodes.",
+      "adequate": "Implements insert, search and starts_with, and unmarks is_end on remove, but leaves unused empty nodes behind, so starts_with still reports prefixes of removed words.",
       "poor": "Deletes shared prefix nodes and breaks overlapping words, or confuses starts_with with full-word search."
     },
     "time_limit_seconds": 900,
@@ -1361,12 +1361,12 @@
     "tech_stack": ["Concurrency", "Data Structures"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Implement a thread-safe TokenBucket class initialized with max_capacity and refill_rate_per_sec, providing allow_request(tokens=1) that refills tokens using monotonic time, caps at capacity, and atomically grants or denies requests.",
+    "question_text": "Implement a class TokenBucket(max_capacity, refill_rate_per_sec), where max_capacity is an integer >= 1 and refill_rate_per_sec is a number >= 0 that may be fractional (such as 0.5) or 0. The bucket starts full. allow_request(tokens) first refills the bucket by the seconds elapsed since the previous refill times refill_rate_per_sec, never above max_capacity (partial tokens accumulate). Then, if 1 <= tokens <= the tokens available, it subtracts tokens and returns true; otherwise it returns false and removes nothing, so a request for 0 or fewer tokens, or for more than max_capacity, is always denied. Tests always pass tokens explicitly. Read the time only from the provided fake clock, which starts at 0 seconds and moves only when a test advances it: clock.now() in Python, JavaScript and TypeScript, Clock.now() in Java and Clock::now() in C++, each returning seconds as a float/double. Never read the system clock. Make allow_request atomic (use a lock where your language has threads); the tests call it from one thread, so explain your thread safety in the approach note.",
     "expected_concepts": ["monotonic clock elapsed time", "lazy token refill", "mutex lock synchronization", "capacity clamping"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Acquires a mutex lock, computes elapsed time using a monotonic clock, lazily refills tokens clamped to max_capacity, validates tokens > 0, and atomically deducts when sufficient.",
-      "adequate": "Implements lazy refill and capacity clamping accurately, with minor gaps such as using wall clock instead of monotonic clock or missing lock.",
+      "excellent": "Acquires a lock where the language has threads, computes elapsed time from the provided monotonic clock, lazily refills tokens clamped to max_capacity, validates tokens > 0, and atomically deducts when sufficient.",
+      "adequate": "Implements lazy refill and capacity clamping accurately, with minor gaps such as a missing lock (in a language with threads) or no validation of the requested token count.",
       "poor": "Spawns background timers without locking or lets token count grow past max_capacity."
     },
     "time_limit_seconds": 900,

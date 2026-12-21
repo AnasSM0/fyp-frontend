@@ -1,0 +1,940 @@
+{
+  "kind": "class",
+  "class_name": "CircuitBreaker",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "failure_threshold",
+          "type": "int"
+        },
+        {
+          "name": "recovery_timeout_seconds",
+          "type": "int"
+        }
+      ]
+    },
+    "call": {
+      "params": [
+        {
+          "name": "operation",
+          "type": "callback<int>"
+        }
+      ],
+      "returns": "string"
+    },
+    "state": {
+      "params": [],
+      "returns": "string"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "# Read the current time with clock.now() (seconds, a float). clock is provided;\n# it also has clock.sleep(seconds), clock.set_timeout(fn, ms) and clock.clear_timeout(id).\nclass CircuitBreaker:\n    def __init__(self, failure_threshold, recovery_timeout_seconds):\n        pass\n\n    def call(self, operation):\n        # Return \"ok\" (operation() returned), \"failed\" (it raised) or \"rejected\" (circuit open).\n        return \"rejected\"\n\n    def state(self):\n        # Return \"closed\", \"open\" or \"half_open\".\n        return \"closed\"\n",
+    "javascript": "// Read the current time with clock.now() (seconds). clock is provided; it also has\n// clock.sleep(seconds), clock.setTimeout(fn, ms) and clock.clearTimeout(id).\nclass CircuitBreaker {\n  constructor(failureThreshold, recoveryTimeoutSeconds) {\n  }\n\n  call(operation) {\n    // Return \"ok\" (operation() returned), \"failed\" (it threw) or \"rejected\" (circuit open).\n    return \"rejected\";\n  }\n\n  state() {\n    // Return \"closed\", \"open\" or \"half_open\".\n    return \"closed\";\n  }\n}\n",
+    "typescript": "// Provided global fake clock (seconds). Also has sleep, setTimeout and clearTimeout.\ndeclare const clock: { now(): number };\n\nclass CircuitBreaker {\n  constructor(failureThreshold: number, recoveryTimeoutSeconds: number) {\n  }\n\n  call(operation: () => number): string {\n    // Return \"ok\" (operation() returned), \"failed\" (it threw) or \"rejected\" (circuit open).\n    return \"rejected\";\n  }\n\n  state(): string {\n    // Return \"closed\", \"open\" or \"half_open\".\n    return \"closed\";\n  }\n}\n",
+    "java": "import java.util.*;\nimport java.util.function.Supplier;\n\n// Read the current time with Clock.now() (seconds, a double). Clock is provided; it also\n// has Clock.sleep(seconds), Clock.setTimeout(runnable, ms) and Clock.clearTimeout(id).\npublic class CircuitBreaker {\n    public CircuitBreaker(long failureThreshold, long recoveryTimeoutSeconds) {\n    }\n\n    public String call(Supplier<Long> operation) {\n        // Return \"ok\" (operation.get() returned), \"failed\" (it threw) or \"rejected\" (circuit open).\n        return \"rejected\";\n    }\n\n    public String state() {\n        // Return \"closed\", \"open\" or \"half_open\".\n        return \"closed\";\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Read the current time with Clock::now() (seconds, a double). Clock is provided; it also\n// has Clock::sleep(seconds), Clock::set_timeout(fn, ms) and Clock::clear_timeout(id).\nclass CircuitBreaker {\npublic:\n    CircuitBreaker(int64_t failure_threshold, int64_t recovery_timeout_seconds) {\n    }\n\n    std::string call(std::function<long()> operation) {\n        // Return \"ok\" (operation() returned), \"failed\" (it threw) or \"rejected\" (circuit open).\n        return \"rejected\";\n    }\n\n    std::string state() {\n        // Return \"closed\", \"open\" or \"half_open\".\n        return \"closed\";\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "opens after consecutive failures",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            30
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        }
+      ]
+    },
+    {
+      "name": "successful probe closes the circuit",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "advance": 9
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        }
+      ]
+    },
+    {
+      "name": "failed probe reopens the circuit",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 10
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "advance": 9
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "success resets the failure count",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            5
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        }
+      ]
+    },
+    {
+      "name": "rejected calls do not extend the timeout",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 5
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "advance": 5
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        }
+      ]
+    },
+    {
+      "name": "timeout boundary",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            4
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 3.5
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        }
+      ]
+    },
+    {
+      "name": "reopening restarts the timer",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 10
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 9.5
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "advance": 0.5
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        }
+      ]
+    },
+    {
+      "name": "closing resets the threshold",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            5
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 5
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        }
+      ]
+    },
+    {
+      "name": "fresh breaker is closed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5,
+            60
+          ]
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        }
+      ]
+    },
+    {
+      "name": "long wait before the probe",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            60
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 3600
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "ok"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "closed"
+        }
+      ]
+    },
+    {
+      "name": "many calls while open",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            1
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "half_open"
+        }
+      ]
+    },
+    {
+      "name": "failures spread over time still count",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            20
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 100
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "advance": 100
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 1,
+              "returns": 1
+            }
+          ],
+          "expected": "failed"
+        },
+        {
+          "call": "state",
+          "args": [],
+          "expected": "open"
+        },
+        {
+          "advance": 19
+        },
+        {
+          "call": "call",
+          "args": [
+            {
+              "$callback": "fails_then",
+              "fail_times": 0,
+              "returns": 1
+            }
+          ],
+          "expected": "rejected"
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class CircuitBreaker:\n    def __init__(self, failure_threshold, recovery_timeout_seconds):\n        self.failure_threshold = failure_threshold\n        self.recovery_timeout_seconds = recovery_timeout_seconds\n        self.failures = 0\n        self.opened_at = None\n\n    def state(self):\n        if self.opened_at is None:\n            return \"closed\"\n        if clock.now() - self.opened_at >= self.recovery_timeout_seconds:\n            return \"half_open\"\n        return \"open\"\n\n    def call(self, operation):\n        state = self.state()\n        if state == \"open\":\n            return \"rejected\"\n        try:\n            operation()\n        except Exception:\n            if state == \"half_open\":\n                self.opened_at = clock.now()\n            else:\n                self.failures += 1\n                if self.failures >= self.failure_threshold:\n                    self.opened_at = clock.now()\n            return \"failed\"\n        self.failures = 0\n        self.opened_at = None\n        return \"ok\"\n",
+    "javascript": "class CircuitBreaker {\n  constructor(failureThreshold, recoveryTimeoutSeconds) {\n    this.failureThreshold = failureThreshold;\n    this.recoveryTimeoutSeconds = recoveryTimeoutSeconds;\n    this.failures = 0;\n    this.openedAt = null;\n  }\n\n  state() {\n    if (this.openedAt === null) return \"closed\";\n    return clock.now() - this.openedAt >= this.recoveryTimeoutSeconds ? \"half_open\" : \"open\";\n  }\n\n  call(operation) {\n    const state = this.state();\n    if (state === \"open\") return \"rejected\";\n    try {\n      operation();\n    } catch (error) {\n      if (state === \"half_open\") {\n        this.openedAt = clock.now();\n      } else {\n        this.failures += 1;\n        if (this.failures >= this.failureThreshold) this.openedAt = clock.now();\n      }\n      return \"failed\";\n    }\n    this.failures = 0;\n    this.openedAt = null;\n    return \"ok\";\n  }\n}\n",
+    "typescript": "declare const clock: { now(): number };\n\nclass CircuitBreaker {\n  private failures = 0;\n  private openedAt: number | null = null;\n\n  constructor(private failureThreshold: number, private recoveryTimeoutSeconds: number) {}\n\n  state(): string {\n    if (this.openedAt === null) return \"closed\";\n    return clock.now() - this.openedAt >= this.recoveryTimeoutSeconds ? \"half_open\" : \"open\";\n  }\n\n  call(operation: () => number): string {\n    const state = this.state();\n    if (state === \"open\") return \"rejected\";\n    try {\n      operation();\n    } catch (error) {\n      if (state === \"half_open\") {\n        this.openedAt = clock.now();\n      } else {\n        this.failures += 1;\n        if (this.failures >= this.failureThreshold) this.openedAt = clock.now();\n      }\n      return \"failed\";\n    }\n    this.failures = 0;\n    this.openedAt = null;\n    return \"ok\";\n  }\n}\n",
+    "java": "import java.util.*;\nimport java.util.function.Supplier;\n\npublic class CircuitBreaker {\n    private final long failureThreshold;\n    private final long recoveryTimeoutSeconds;\n    private long failures = 0;\n    private Double openedAt = null;\n\n    public CircuitBreaker(long failureThreshold, long recoveryTimeoutSeconds) {\n        this.failureThreshold = failureThreshold;\n        this.recoveryTimeoutSeconds = recoveryTimeoutSeconds;\n    }\n\n    public String state() {\n        if (openedAt == null) {\n            return \"closed\";\n        }\n        return Clock.now() - openedAt >= recoveryTimeoutSeconds ? \"half_open\" : \"open\";\n    }\n\n    public String call(Supplier<Long> operation) {\n        String state = state();\n        if (state.equals(\"open\")) {\n            return \"rejected\";\n        }\n        try {\n            operation.get();\n        } catch (RuntimeException error) {\n            if (state.equals(\"half_open\")) {\n                openedAt = Clock.now();\n            } else {\n                failures++;\n                if (failures >= failureThreshold) {\n                    openedAt = Clock.now();\n                }\n            }\n            return \"failed\";\n        }\n        failures = 0;\n        openedAt = null;\n        return \"ok\";\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass CircuitBreaker {\n    int64_t failure_threshold;\n    int64_t recovery_timeout_seconds;\n    int64_t failures = 0;\n    std::optional<double> opened_at;\n\npublic:\n    CircuitBreaker(int64_t failure_threshold, int64_t recovery_timeout_seconds)\n        : failure_threshold(failure_threshold), recovery_timeout_seconds(recovery_timeout_seconds) {}\n\n    std::string state() {\n        if (!opened_at) return \"closed\";\n        return Clock::now() - *opened_at >= recovery_timeout_seconds ? \"half_open\" : \"open\";\n    }\n\n    std::string call(std::function<long()> operation) {\n        std::string current = state();\n        if (current == \"open\") return \"rejected\";\n        try {\n            operation();\n        } catch (const std::exception&) {\n            if (current == \"half_open\") {\n                opened_at = Clock::now();\n            } else {\n                failures++;\n                if (failures >= failure_threshold) opened_at = Clock::now();\n            }\n            return \"failed\";\n        }\n        failures = 0;\n        opened_at.reset();\n        return \"ok\";\n    }\n};\n"
+  }
+}

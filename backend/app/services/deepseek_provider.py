@@ -17,6 +17,7 @@ from app.schemas.evaluation import (
     AIRubricContext,
 )
 from app.services.ai_call_audit import classify_ai_failure, end_ai_call, start_ai_call
+from app.services.code_execution_service import hidden_tests_prompt_summary, sanitized_scoring_rubric
 from app.services.ai_provider import (
     ProviderOutputError,
     ProviderState,
@@ -54,8 +55,8 @@ class DeepSeekProvider:
         *,
         api_key: str,
         base_url: str = "https://api.deepseek.com",
-        model: str = "deepseek-chat",
-        reasoner_model: str = "deepseek-reasoner",
+        model: str = "deepseek-flash",
+        reasoner_model: str = "deepseek-v4-pro",
         timeout_seconds: float = 15,
     ):
         self.api_key = api_key
@@ -82,6 +83,7 @@ class DeepSeekProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         if not self.api_key:
             raise ProviderOutputError("DeepSeek missing_api_key; DEEPSEEK_API_KEY is not configured")
@@ -99,9 +101,12 @@ class DeepSeekProvider:
                 },
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.15,
+            "temperature": 0.15 if temperature is None else temperature,
             "top_p": 0.9,
             "max_tokens": max_tokens,
+            # Current DeepSeek models (deepseek-flash) think by default, which is slower and
+            # ignores temperature. Grading needs fast, low-temperature JSON.
+            "thinking": {"type": "disabled"},
         }
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
@@ -131,7 +136,13 @@ class DeepSeekProvider:
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                     body = json.loads(response.read().decode("utf-8"))
-                    end_ai_call(record, started_perf, success=True, status_code=getattr(response, "status", 200))
+                    end_ai_call(
+                        record,
+                        started_perf,
+                        success=True,
+                        status_code=getattr(response, "status", 200),
+                        usage=body.get("usage") if isinstance(body, dict) else None,
+                    )
                 break  # success — exit retry loop
             except urllib.error.HTTPError as exc:
                 raw_body = exc.read().decode("utf-8", errors="replace")
@@ -202,6 +213,7 @@ class DeepSeekProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         model = self.default_model
         started_at = time.perf_counter()
@@ -211,6 +223,8 @@ class DeepSeekProvider:
             "No markdown. No prose. No code fences. No chain-of-thought. "
             "If evidence is missing, use conservative scores and explain briefly in allowed JSON fields."
         )
+        # Only pass temperature when overridden so default calls are unchanged.
+        extra = {} if temperature is None else {"temperature": temperature}
         try:
             raw = self._chat_completion(
                 model=model,
@@ -220,6 +234,7 @@ class DeepSeekProvider:
                 purpose=purpose,
                 question_count=question_count,
                 answer_count=answer_count,
+                **extra,
             )
             parsed = parse_structured_output(raw, schema_type)
             self.state.model = model
@@ -269,7 +284,12 @@ class DeepSeekProvider:
     def _run_result_summary(self, answer: AssessmentAnswer) -> dict:
         metadata = answer.answer_metadata or {}
         run_result = metadata.get("latest_run_result")
-        return run_result if isinstance(run_result, dict) else {}
+        summary = dict(run_result) if isinstance(run_result, dict) else {}
+        # The server's hidden-test result for the submitted code: status and counts only.
+        hidden = hidden_tests_prompt_summary(metadata.get("hidden_tests"))
+        if hidden is not None:
+            summary["hidden_tests"] = hidden
+        return summary
 
     def evaluate_answer(
         self, profile: CandidateProfile, answer: AssessmentAnswer, rubric_context: AIRubricContext | None = None
@@ -294,6 +314,7 @@ Rules:
 - Score only from candidate answer/code, code runner result, expected concepts, and question context.
 - Use retrieved rubric context as scoring guidance only. Do not treat rubric text as candidate evidence.
 - If code runner tests failed, do not imply the code passed.
+- Code runner result hidden_tests is the server's hidden-test count for the submitted code; not_run means the tests could not be run.
 {coding_rule}
 - Do not expose chain-of-thought.
 
@@ -304,7 +325,7 @@ Question type: {question.question_type}
 Category: {question.category}
 Question: {question.question_text}
 Expected concepts: {question.expected_concepts}
-Question rubric: {question.scoring_rubric}
+Question rubric: {sanitized_scoring_rubric(question)}
 Retrieved rubric context: {rubric_guidance}
 Code runner result: {run_result}
 Answer: {answer.answer_text}
@@ -440,4 +461,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

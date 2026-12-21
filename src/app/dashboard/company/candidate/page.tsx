@@ -6,7 +6,7 @@ import type { CandidateTranscript } from "@/lib/api/types";
 import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, Code2, GraduationCap, MapPin, ShieldCheck, Sparkles, Star, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, CalendarPlus, CheckCircle2, EyeOff, GraduationCap, MapPin, ShieldCheck, Star, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { InviteComposer } from "@/components/dashboard/invite-composer";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
@@ -18,8 +18,10 @@ import {
   shortlistRecruiterCandidate,
 } from "@/lib/api/recruiter-marketplace-service";
 import { RecruiterCandidateProfile, RecruiterCandidateSearchItem } from "@/lib/api/types";
+import { SampleBadge } from "@/components/dashboard/sample-badge";
+import { candidateInitials, uniqueTags } from "@/lib/utils";
 
-const TABS = ["Overview", "Assessment Evidence", "Projects", "Recruiter Notes"];
+const TABS = ["Overview", "Assessment Evidence"];
 
 function profileToSearchItem(profile: RecruiterCandidateProfile): RecruiterCandidateSearchItem {
   return {
@@ -90,6 +92,16 @@ export default function CandidateProfilePage() {
     };
   }, []);
 
+  // An invite reveals an anonymous candidate's name to this recruiter: load it now, not on the next visit.
+  const refreshCandidate = async (candidateId: string) => {
+    try {
+      setCandidate(await getRecruiterCandidate(candidateId));
+      setTranscript(null); // Loaded again with the name when the tab opens.
+    } catch {
+      // The invite went through; the name shows on the next load.
+    }
+  };
+
   const toggleSaved = async () => {
     if (!candidate) return;
     setBusy(true);
@@ -111,42 +123,49 @@ export default function CandidateProfilePage() {
 
   if (error && !candidate) {
     return (
-      <main className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
+      <div className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
         <Breadcrumbs backHref="/dashboard/company/search" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover", href: "/dashboard/company/search" }, { label: "Candidate" }]} />
         <MarketplaceEmptyState icon={ShieldCheck} title="Candidate profile unavailable" description={error} actionHref="/dashboard/company/search" actionLabel="Back to Discover" />
-      </main>
+      </div>
     );
   }
 
   if (!candidate) {
-    return <main className="mx-auto w-full max-w-[1180px] px-4 py-8 text-[14px] font-semibold text-[var(--color-text-secondary)] md:px-8">Loading candidate profile...</main>;
+    return <div className="mx-auto w-full max-w-[1180px] px-4 py-8 text-[14px] font-semibold text-[var(--color-text-secondary)] md:px-8">Loading candidate profile...</div>;
   }
 
   const searchItem = profileToSearchItem(candidate);
   const invited = hasInvite || Boolean(inviteSentId);
   const report = candidate.latest_report;
+  const initials = candidate.identity_hidden ? "" : candidateInitials(candidate.full_name);
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company/search" backLabel="Back to Discover" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover", href: "/dashboard/company/search" }, { label: candidate.full_name || "Candidate" }]} />
 
-      {error && <div className="mb-4 rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-700">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300">{error}</div>}
 
-      <section className="rounded-[20px] border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="flex flex-col gap-5 md:flex-row">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent)]">
-              {(candidate.full_name || "C").split(" ").map((part) => part[0]).join("").slice(0, 2)}
+            <div
+              data-testid="candidate-avatar"
+              role={initials ? undefined : "img"}
+              aria-label={initials ? undefined : "Anonymous candidate"}
+              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] border border-[var(--color-border)] bg-[var(--color-accent-light)] text-[28px] font-bold text-[var(--color-accent-ink)]"
+            >
+              {initials || <EyeOff className="h-8 w-8" strokeWidth={1.5} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[34px] font-bold text-[var(--color-text-primary)]">{candidate.full_name || "Candidate"}</h1>
+                <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[var(--color-text-primary)] md:text-large-title">{candidate.full_name || "Candidate"}</h1>
                 {candidate.identity_hidden && (
                   <span className="rounded-full border border-[var(--color-border)] px-3 py-1 text-[11px] font-bold text-[var(--color-text-muted)]">
                     Anonymous: name revealed after you send a bid
                   </span>
                 )}
                 <MarketplaceStatusBadge status="published" label="Published" />
+                {candidate.is_sample && <SampleBadge />}
                 {isSaved && <MarketplaceStatusBadge status="saved" label="Shortlisted" />}
                 {invited && <MarketplaceStatusBadge status="pending" label="Invite sent" />}
               </div>
@@ -160,40 +179,47 @@ export default function CandidateProfilePage() {
             </div>
           </div>
 
-          <aside className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5">
+          <aside className="rounded-card bg-[var(--color-bg-secondary)] p-5">
             <div className="grid grid-cols-3 gap-3 text-center">
               <Score label="Verified" value={String(Math.round(candidate.verified_score ?? 0))} />
               <Score label="Profile" value={String(Math.round(candidate.profile_evidence_score))} />
               <Score label="Integrity" value={`-${Math.round(candidate.integrity_penalty)}`} />
             </div>
             <div className="mt-5 space-y-3">
-              <button disabled={invited} onClick={() => setInviteOpen(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-70">
+              <button disabled={invited} onClick={() => setInviteOpen(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-4 py-3 text-[13px] font-medium text-white hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-70 transition-[transform,background-color] active:scale-[0.97]">
                 {invited ? <CheckCircle2 className="h-4 w-4" /> : <CalendarPlus className="h-4 w-4" />}
                 {invited ? "Invite Sent" : "Invite to Interview"}
               </button>
-              <button disabled={busy} onClick={() => void toggleSaved()} className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] border border-[var(--color-border)] bg-white px-4 py-3 text-[13px] font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-primary)] disabled:cursor-not-allowed disabled:opacity-60">
+              <button disabled={busy} onClick={() => void toggleSaved()} className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 text-[13px] font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-primary)] disabled:cursor-not-allowed disabled:opacity-60 transition-[transform,background-color] active:scale-[0.97]">
                 {isSaved ? <X className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
                 {isSaved ? "Remove Shortlist" : "Save Profile"}
               </button>
-              {invited && <Link href="/dashboard/company/offers" className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-bold text-emerald-700">View in Requests <ArrowRight className="h-4 w-4" /></Link>}
+              {invited && <Link href="/dashboard/company/offers" className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] font-medium text-emerald-700 transition-[transform,background-color] active:scale-[0.97]">View in Requests <ArrowRight className="h-4 w-4" /></Link>}
             </div>
           </aside>
         </div>
       </section>
 
-      <nav className="mt-6 flex gap-2 overflow-x-auto border-b border-[var(--color-border)]">
+      <div role="tablist" aria-label="Profile sections" className="mt-6 flex gap-2 overflow-x-auto border-b border-[var(--color-border-subtle)]">
         {TABS.map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`shrink-0 px-4 py-3 text-[14px] font-bold ${activeTab === tab ? "border-b-2 border-[var(--color-accent)] text-[var(--color-accent)]" : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}>
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-[15px] font-medium transition-colors ${activeTab === tab ? "border-[var(--color-text-primary)] text-[var(--color-text-primary)]" : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}
+          >
             {tab}
           </button>
         ))}
-      </nav>
+      </div>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           {activeTab === "Overview" && (
             <>
-              <Panel title="Verified Insights" icon={Sparkles}>
+              <Panel title="Verified Insights" icon={ShieldCheck}>
                 <p className="text-[15px] leading-7 text-[var(--color-text-secondary)]">{report?.summary || "No report summary available."}</p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {(report?.strengths || []).map((item) => (
@@ -209,8 +235,8 @@ export default function CandidateProfilePage() {
               </Panel>
               <Panel title="Self-Reported Skills And Stack" icon={Star}>
                 <div className="flex flex-wrap gap-2">
-                  {[...candidate.skills, ...candidate.tech_stack].map((skill) => (
-                    <span key={skill} className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">{skill}</span>
+                  {uniqueTags(candidate.skills, candidate.tech_stack).map((skill) => (
+                    <span key={skill} className="rounded-full bg-[var(--color-bg-secondary)] px-3 py-1.5 text-[12px] font-bold text-[var(--color-text-secondary)]">{skill}</span>
                   ))}
                 </div>
               </Panel>
@@ -225,7 +251,7 @@ export default function CandidateProfilePage() {
                 </p>
                 <Link
                   href={`/dashboard/company/candidate/report?candidateId=${candidate.candidate_id}`}
-                  className="rounded-[10px] border border-[var(--color-border)] px-3 py-2 text-[12px] font-bold text-[var(--color-accent)]"
+                  className="rounded-full border border-[var(--color-border)] px-3 py-2 text-[12px] font-medium text-[var(--color-accent-ink)] transition-[transform,background-color] active:scale-[0.97]"
                 >
                   One-page technical report
                 </Link>
@@ -234,32 +260,16 @@ export default function CandidateProfilePage() {
               {!transcript && !transcriptError && <p className="text-[13px] text-[var(--color-text-muted)]">Loading transcript…</p>}
               {transcript && <TranscriptView transcript={transcript} />}
               <div className="mt-6">
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Integrity review</div>
+                <div className="mb-2 text-[13px] text-[var(--color-text-secondary)]">Integrity review</div>
                 <IntegrityEvidenceList evidence={report?.integrity_evidence} />
               </div>
-            </Panel>
-          )}
-
-          {activeTab === "Projects" && (
-            <Panel title="Profile Evidence" icon={Code2}>
-              <p className="text-[14px] leading-7 text-[var(--color-text-secondary)]">
-                Profile evidence score: {Math.round(candidate.profile_evidence_score)}. Project details are shown only when the candidate profile/report exposes safe summary data.
-              </p>
-            </Panel>
-          )}
-
-          {activeTab === "Recruiter Notes" && (
-            <Panel title="Recruiter Notes" icon={Bookmark}>
-              <p className="text-[14px] leading-7 text-[var(--color-text-secondary)]">
-                Private notes were skipped in this slice because the current database has no recruiter notes table. Shortlist and invite actions are persisted.
-              </p>
             </Panel>
           )}
         </div>
 
         <aside className="space-y-5">
-          <div className="rounded-[16px] border border-[var(--color-border)] bg-white p-5 shadow-sm">
-            <h2 className="text-[13px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">Profile Details</h2>
+          <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
+            <h2 className="text-[13px] text-[var(--color-text-secondary)]">Profile Details</h2>
             <div className="mt-4 space-y-4 text-[14px]">
               <Detail label="Degree" value={candidate.degree || "Not listed"} />
               <Detail label="Academic score" value={String(Math.round(candidate.academic_score))} />
@@ -270,28 +280,28 @@ export default function CandidateProfilePage() {
         </aside>
       </section>
 
-      <InviteComposer candidate={searchItem} open={inviteOpen} onClose={() => setInviteOpen(false)} onSent={(inviteId) => { setInviteSentId(inviteId); setHasInvite(true); }} />
-    </main>
+      <InviteComposer candidate={searchItem} open={inviteOpen} onClose={() => setInviteOpen(false)} onSent={(inviteId) => { setInviteSentId(inviteId); setHasInvite(true); void refreshCandidate(candidate.candidate_id); }} />
+    </div>
   );
 }
 
 function Score({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] bg-white p-3">
-      <div className="font-mono text-[20px] font-bold text-[var(--color-accent)]">{value}</div>
-      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+    <div className="rounded-[12px] bg-[var(--color-card)] p-3">
+      <div className="text-[22px] font-semibold tabular-nums text-[var(--color-text-primary)]">{value}</div>
+      <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
     </div>
   );
 }
 
-function Panel({ title, icon: Icon, children }: { title: string; icon: typeof Sparkles; children: React.ReactNode }) {
+function Panel({ title, icon: Icon, children }: { title: string; icon: typeof ShieldCheck; children: React.ReactNode }) {
   return (
-    <section className="rounded-[16px] border border-[var(--color-border)] bg-white p-6 shadow-sm">
+    <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
           <Icon className="h-5 w-5" />
         </div>
-        <h2 className="text-[20px] font-bold text-[var(--color-text-primary)]">{title}</h2>
+        <h2 className="text-title text-[var(--color-text-primary)]">{title}</h2>
       </div>
       {children}
     </section>

@@ -380,20 +380,20 @@
     "id": "frontend-debounce-helper-function-beginner",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["JavaScript", "TypeScript", "Timers"],
+    "tech_stack": ["Timers", "Closures", "Event Handling"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a TypeScript or JavaScript debounce function that takes a callback fn and a delay in milliseconds, and returns a new function that only runs fn after delay ms have passed since the most recent call. Preserve arguments passed to the returned function.",
-    "expected_concepts": ["closures", "setTimeout and clearTimeout", "argument forwarding", "debouncing"],
+    "question_text": "Implement debouncing as a Debouncer class, the testable form of a debounce(fn, delay) helper. The constructor takes delay_ms, an integer >= 1. call(value) is the debounced function: it cancels any run that is still pending and schedules the action to run delay_ms milliseconds after this call with this call's value, so a burst of calls runs the action once, with the last value. When the action runs, it appends its value to a log. pending() returns true while a run is scheduled and has not happened yet (false before any call and after the run). fired() returns the logged values in the order they ran (an empty list at first). Use only the provided fake timer, never real timers: clock.set_timeout(fn, ms) and clock.clear_timeout(id) in Python, clock.setTimeout(fn, ms) and clock.clearTimeout(id) in JavaScript and TypeScript, Clock.setTimeout(fn, ms) and Clock.clearTimeout(id) in Java, Clock::set_timeout(fn, ms) and Clock::clear_timeout(id) in C++; setting a timeout returns its id. Time moves only when the tests advance the clock, and a scheduled run happens exactly delay_ms after it was scheduled. Example: with delay_ms 100, call(\"r\"), then 50 ms later call(\"re\"); 99 ms after that fired() is still [] and pending() is true, and 1 ms later fired() is [\"re\"] and pending() is false.",
+    "expected_concepts": ["closures", "timer scheduling and cancellation", "argument forwarding", "debouncing"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Implements a clean closure storing the timer ID, clears any pending timer on each call, schedules fn with preserved arguments and this context, and handles edge cases cleanly.",
-      "adequate": "Uses clearTimeout and setTimeout inside a closure and forwards arguments to the wrapped callback.",
-      "poor": "Fails to clear the previous timer or invokes the callback immediately on every call."
+      "excellent": "Keeps the pending timer id in instance state, clears it on every call before scheduling a new run with the latest value, resets the pending state when the run happens, and uses only the provided fake timer.",
+      "adequate": "Cancels and reschedules the timer on each call and passes the latest value to the action.",
+      "poor": "Fails to cancel the previous timer, runs the action immediately on every call, or uses real timers."
     },
     "time_limit_seconds": 600,
     "follow_up_templates": [
-      "How would you add a cancel method to the returned function for component cleanup?"
+      "How would you add a cancel method so a component can drop a pending run when it unmounts?"
     ]
   },
   {
@@ -420,20 +420,20 @@
     "id": "frontend-filterable-table-component-beginner",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "HTML5"],
+    "tech_stack": ["Arrays", "Sorting", "Data Tables"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a React UserDirectory component that accepts an array of users with id, name, and role fields, renders a text input to filter users case-insensitively by name or role, and displays matching rows in a semantic HTML table or an empty message if none match.",
-    "expected_concepts": ["controlled input", "array filtering", "semantic table markup", "stable React keys"],
+    "question_text": "Write filter_users(users, query), the data logic behind a filterable user table (the table markup is not tested). users is a list of objects {id, name, role}: id is an integer, name and role are strings of ASCII letters, digits and spaces. Remove leading and trailing whitespace from query and lowercase it. A user matches if that text is a substring of their lowercased name or of their lowercased role; an empty or whitespace-only query matches every user. Return the ids of the matching users sorted by name compared case-insensitively (lowercase both names, then compare them character by character by character code, not with locale-aware collation), with equal lowercased names ordered by id ascending. Return an empty list when no user matches or users is empty. Do not modify the input list. Example: for users [{id: 1, name: \"Ada Lovelace\", role: \"Engineer\"}, {id: 2, name: \"grace hopper\", role: \"Admiral\"}, {id: 3, name: \"Alan Turing\", role: \"Engineer\"}], the query \"ENG\" returns [1, 3] and the query \"\" returns [1, 3, 2].",
+    "expected_concepts": ["case-insensitive matching", "input trimming", "multi-key sorting", "non-mutating array transforms"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Derives the filtered list cleanly during render without extra effect state, uses semantic table elements with th scope, keys rows by user.id, and renders a clear empty state.",
-      "adequate": "Implements working case-insensitive filtering with a controlled input and renders matching rows in a table.",
-      "poor": "Mutates the prop array, uses array indices as keys, or stores duplicate filtered state that drifts."
+      "excellent": "Normalises the query once (trim and lowercase), filters without mutating the input, sorts by lowercased name with id as the tie-break, and returns only the ids.",
+      "adequate": "Implements working case-insensitive filtering on name or role and returns the matching ids in name order.",
+      "poor": "Mutates the input list, forgets to trim or lowercase the query, or ignores the id tie-break."
     },
     "time_limit_seconds": 600,
     "follow_up_templates": [
-      "What happens if the query has leading or trailing spaces?"
+      "How would you keep this filter responsive for 50,000 rows while the user types?"
     ]
   },
   {
@@ -912,16 +912,16 @@
     "id": "frontend-use-local-storage-hook-intermediate",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "localStorage"],
+    "tech_stack": ["localStorage", "State Management", "Error Handling"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a generic TypeScript React hook useLocalStorage<T>(key, initialValue) that lazily reads and parses JSON from window.localStorage, falls back safely on SSR or malformed JSON, and persists updates whenever the setter is called.",
-    "expected_concepts": ["generic custom hook", "lazy useState initializer", "SSR window guard", "JSON try-catch"],
+    "question_text": "Write a StoredState class: the logic of a useLocalStorage(key, initial_value) hook, run against a fake storage instead of window.localStorage. The constructor takes storage (the fake storage's starting contents, a map from key to stored text), available (false when storage cannot be used, as during server-side rendering), key and initial_value. Values are integers, stored as their decimal text (\"42\", \"-7\"). Every starter provides parse_stored(text), which returns the integer, or throws/raises (ValueError in Python, Error in JavaScript and TypeScript, IllegalArgumentException in Java, std::invalid_argument in C++) if the text is malformed: anything other than an optional \"-\" followed by 1 to 15 digits with no leading zero. Treat that failure as a fallback, never a crash. Rules: (1) The constructor reads key once: if storage is available, key exists and parse_stored succeeds, the state is that value; otherwise (missing key, malformed text such as \"{bad\" or \"1.5\", or storage unavailable) the state is initial_value. The constructor never writes to storage, even when it falls back. (2) get() returns the current state without reading storage again. (3) set(value) sets the state and, if storage is available, stores the decimal text of value under key, replacing whatever was there. (4) remove() sets the state back to initial_value and, if storage is available, deletes key from storage. (5) storage_contents() returns everything the fake storage holds now, as a map from key to text. Keys other than key are never touched, and when storage is unavailable its contents never change. Example: StoredState({\"count\": \"42\"}, true, \"count\", 0).get() returns 42, and after set(43), storage_contents() returns {\"count\": \"43\"}.",
+    "expected_concepts": ["one-time initial read", "safe parsing with fallback", "storage availability guard", "write-through persistence"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Uses a lazy initializer, guards against typeof window === 'undefined', wraps JSON.parse and setItem in try/catch, supports functional updates, and returns a typed tuple.",
-      "adequate": "Implements typed read/write state synced with localStorage and handles missing or invalid JSON safely.",
-      "poor": "Reads localStorage unconditionally during SSR without guards or crashes on corrupted JSON strings."
+      "excellent": "Reads and parses the stored text once in the constructor inside a try/catch, falls back to initial_value without writing, guards every storage access on availability, writes the decimal text on set, deletes the key on remove, and leaves other keys untouched.",
+      "adequate": "Reads the stored value with a fallback for missing or malformed text and persists updates on set.",
+      "poor": "Crashes on malformed text, touches storage when it is unavailable, re-reads storage on every get, or writes the initial value during construction."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": [
@@ -932,16 +932,16 @@
     "id": "frontend-accessible-tabs-keyboard-component-intermediate",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "ARIA"],
+    "tech_stack": ["Accessibility", "ARIA", "Keyboard Navigation"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a React Tabs component in TypeScript accepting an array of items with id, label, and content. Implement tablist, tab, and tabpanel roles with aria-selected, aria-controls, and Left/Right arrow keyboard navigation between tabs.",
-    "expected_concepts": ["WAI-ARIA tabs pattern", "roving tabindex", "arrow key handling", "aria-selected and aria-controls"],
+    "question_text": "Write next_tab_index(disabled, active_index, key, orientation), the keyboard logic of an accessible tabs component (WAI-ARIA tabs pattern with automatic activation); the markup is not tested. disabled[i] is true when tab i is disabled; active_index is the index of the active tab, which is always enabled; key is the KeyboardEvent.key value pressed on the tab list (case-sensitive); orientation is \"horizontal\" or \"vertical\". Return the index of the tab that becomes active. In a horizontal tab list \"ArrowRight\" moves to the next enabled tab and \"ArrowLeft\" to the previous enabled tab; in a vertical one \"ArrowDown\" and \"ArrowUp\" do the same. Both directions wrap around (after the last tab comes the first, before the first comes the last) and skip disabled tabs; if no other tab is enabled, the active tab stays. \"Home\" goes to the first enabled tab and \"End\" to the last enabled tab, in either orientation. Any other key, including the arrow keys of the other orientation, leaves active_index unchanged. Example: next_tab_index([false, false, false, false], 0, \"ArrowLeft\", \"horizontal\") returns 3.",
+    "expected_concepts": ["WAI-ARIA tabs keyboard pattern", "wrap-around navigation", "skipping disabled tabs", "orientation-aware arrow keys"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Applies role=tablist, role=tab, role=tabpanel, links aria-controls and aria-labelledby, manages focus on ArrowLeft/ArrowRight with wraparound, and updates active panel cleanly.",
-      "adequate": "Renders accessible tab roles and attributes and handles click plus Left/Right arrow switching.",
-      "poor": "Uses plain divs without ARIA attributes or omits keyboard arrow navigation."
+      "excellent": "Maps the arrow keys to a direction by orientation, steps with wrap-around while skipping disabled tabs, handles Home and End, and returns the active index unchanged for any other key.",
+      "adequate": "Handles the arrow keys with wrap-around and Home/End for the given orientation.",
+      "poor": "Ignores disabled tabs, fails to wrap, or reacts to the arrow keys of the wrong orientation."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": [
@@ -952,20 +952,20 @@
     "id": "frontend-typed-api-fetch-wrapper-intermediate",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "Fetch API", "Error Handling"],
+    "tech_stack": ["HTTP", "API Clients", "Error Handling"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a typed async fetchJson<T>(url, options?) helper in TypeScript that supports an optional AbortSignal, rejects with a structured ApiError containing HTTP status on non-2xx responses, handles 204 No Content safely, and returns parsed JSON typed as T.",
-    "expected_concepts": ["TypeScript generics", "custom Error class", "204 empty body handling", "AbortSignal forwarding"],
+    "question_text": "Write normalize_response(status, content_type, body), the pure core of a typed fetchJson wrapper: it turns a raw HTTP response into a result object {outcome, status, data, message} without any network call, and never treats an empty body as JSON. status is the HTTP status code, content_type the Content-Type header (\"\" when absent) and body the response text. The media type is content_type up to its first \";\" (all of it if there is none), with surrounding spaces removed, lowercased; it is JSON if it equals \"application/json\" or ends with \"+json\". The result's status is always the input status. Rules, in order: (1) For status 200 to 299: if status is 204 or 205, or body is \"\", return outcome \"empty\" with data \"\" and message \"\" (never read the body). Otherwise, if the media type is JSON, return outcome \"ok\", data = body unchanged and message \"\". Otherwise return outcome \"error\", data \"\" and message \"unexpected content type: \" followed by the media type (for example \"unexpected content type: text/html\", or just \"unexpected content type: \" when the header is absent). (2) For any other status, return outcome \"error\", message \"HTTP \" followed by the status (for example \"HTTP 404\"), and data = body if the media type is JSON (the error body, for the caller), otherwise \"\". Example: normalize_response(200, \"application/json; charset=utf-8\", \"[1,2]\") returns {outcome: \"ok\", status: 200, data: \"[1,2]\", message: \"\"}.",
+    "expected_concepts": ["HTTP status classification", "204 and empty body handling", "content-type parsing", "structured API errors"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Forwards RequestInit and signal, checks response.ok to throw a typed ApiError with status and parsed error body, safely handles 204 responses without calling response.json(), and returns Promise<T>.",
-      "adequate": "Wraps fetch with generic return typing, checks response.ok, and throws a structured error on failure.",
-      "poor": "Assumes every response contains valid JSON or swallows non-2xx status responses."
+      "excellent": "Parses the media type once (split on ';', trim, lowercase), checks 204/205 and empty bodies before anything else, accepts application/json and +json types, and returns a consistent result shape with the exact messages for unexpected content types and non-2xx statuses.",
+      "adequate": "Classifies 2xx versus error statuses, handles 204 without reading the body, and returns the structured result.",
+      "poor": "Treats every 2xx body as JSON, ignores the content type, or loses the status on errors."
     },
     "time_limit_seconds": 720,
     "follow_up_templates": [
-      "How would you add a timeout using AbortSignal.timeout or a timer without overriding a caller-provided signal?"
+      "How would a fetch wrapper built on this function add a timeout without overriding the caller's own cancellation?"
     ]
   },
   {
@@ -1444,16 +1444,16 @@
     "id": "frontend-request-dedup-cache-utility-advanced",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["TypeScript", "Promises", "Caching"],
+    "tech_stack": ["Caching", "Concurrency", "Networking"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a TypeScript createDedupedFetcher(ttlMs) utility that caches successful GET responses by URL for ttlMs milliseconds and deduplicates simultaneous in-flight requests for the same URL so only one network fetch runs. Failed requests must not stay poisoned in the cache.",
-    "expected_concepts": ["in-flight promise map", "TTL cache expiration", "failure eviction", "TypeScript generics"],
+    "question_text": "Write a DedupedFetcher class, the logic of a createDedupedFetcher(ttl_ms) utility, with the network simulated by the tests: request(url) is a caller asking for url, and resolve(url, ok) is the network finishing that URL's fetch, successfully or not. The constructor takes ttl_ms, an integer >= 1. request(url) returns \"cache\" if a successful response for url is cached and still fresh (no fetch runs); otherwise \"joined\" if a fetch for url is already in flight (this caller shares it, so only one network fetch runs); otherwise \"fetch\" (a new fetch starts and is now in flight). resolve(url, ok) is only called while a fetch for url is in flight; it ends that fetch and returns how many request calls shared it (the one that returned \"fetch\" plus every \"joined\" one), whether ok is true or false. If ok is true, the response is cached at the current time; a failed fetch caches nothing, so the next request starts a new fetch. A cached response is fresh while fewer than ttl_ms milliseconds have passed since it was cached and expires at exactly ttl_ms; cache hits do not extend it, and time spent in flight does not count. URLs are compared as exact strings, and each URL has its own cache entry and in-flight fetch. Read the time only from the provided fake clock: clock.now() in Python, JavaScript and TypeScript, Clock.now() in Java, Clock::now() in C++ (seconds, starting at 0); clock.set_timeout (clock.setTimeout in JavaScript and TypeScript, Clock.setTimeout in Java, Clock::set_timeout in C++) is also available. Example: with ttl_ms 1000, request(\"/a\") returns \"fetch\", two more request(\"/a\") calls return \"joined\", resolve(\"/a\", true) returns 3, and request(\"/a\") then returns \"cache\".",
+    "expected_concepts": ["in-flight request map", "TTL cache expiration", "failure eviction", "request deduplication"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Maintains separate or well-structured in-flight and resolved cache maps, shares the pending Promise among concurrent callers, evicts on rejection so retries succeed, and enforces TTL expiration cleanly.",
-      "adequate": "Deduplicates concurrent calls via a pending Promise map and caches resolved values with a timestamp check.",
-      "poor": "Caches rejected Promises indefinitely or fails to deduplicate concurrent calls before the first resolves."
+      "excellent": "Keeps separate in-flight and cached maps, shares one in-flight entry among concurrent callers and counts them, caches only successes at the time they resolve, expires entries at exactly ttl_ms using the injected clock, and never caches a failure.",
+      "adequate": "Deduplicates concurrent requests through an in-flight map and caches successful responses with a timestamp check.",
+      "poor": "Caches failures, starts a second fetch while one is in flight, or measures freshness from the request time instead of the response time."
     },
     "time_limit_seconds": 900,
     "follow_up_templates": [
@@ -1464,16 +1464,16 @@
     "id": "frontend-focus-trap-modal-hook-advanced",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "Accessibility"],
+    "tech_stack": ["Accessibility", "Focus Management", "Keyboard Navigation"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a React hook useFocusTrap(containerRef, isOpen) in TypeScript that saves the previously focused element on open, cycles Tab and Shift+Tab within focusable elements inside containerRef, and restores focus to the trigger element when closed.",
-    "expected_concepts": ["keyboard focus trap", "Tab and Shift+Tab wrap", "focus restoration", "useEffect cleanup"],
+    "question_text": "Write a FocusTrap class, the logic of a useFocusTrap(containerRef, isOpen) hook for a modal, with the DOM simulated. The constructor takes container_id and elements, the container's descendants in DOM order, each {id, tabindex, disabled}. An element is focusable when it is not disabled and its tabindex is >= 0; tabindex -1 elements never receive focus from the trap. Tab order: elements with tabindex > 0 first, by ascending tabindex, with equal tabindex values kept in DOM order; then elements with tabindex 0 in DOM order. open(trigger_id) is called when the modal opens while trigger_id has focus: remember trigger_id and move focus to the first element in tab order. tab() moves focus to the next element in tab order, wrapping from the last to the first; shift_tab() moves to the previous one, wrapping from the first to the last. close() is called when the modal closes: focus returns to the remembered trigger. Each method returns the id that has focus afterwards (close returns the trigger's id). If no element is focusable, open, tab and shift_tab focus the container itself and return container_id. open is only called while the trap is closed and the other methods only while it is open; the trap can be opened again later with a new trigger, starting again from the first element. Example: for elements a, b and c, all with tabindex 0 and enabled, open(\"menu-btn\") returns \"a\", shift_tab() returns \"c\", and close() returns \"menu-btn\".",
+    "expected_concepts": ["keyboard focus trap", "tab order rules", "Tab and Shift+Tab wrap", "focus restoration"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Captures document.activeElement before trapping, queries non-disabled focusable descendants, wraps forward and backward Tab edges cleanly, handles zero focusable children gracefully, and restores focus on close.",
-      "adequate": "Traps Tab and Shift+Tab inside the container while open and restores previous focus on cleanup.",
-      "poor": "Allows Tab to escape to background elements or forgets to restore focus when closing."
+      "excellent": "Builds the tab order once (positive tabindex ascending with DOM order on ties, then tabindex 0 in DOM order, skipping disabled and negative tabindex), wraps in both directions, falls back to the container when nothing is focusable, and restores focus to the saved trigger on close.",
+      "adequate": "Cycles Tab and Shift+Tab through the focusable elements with wrap-around and restores the trigger on close.",
+      "poor": "Lets focus escape the list, includes disabled or tabindex -1 elements, or forgets the trigger."
     },
     "time_limit_seconds": 900,
     "follow_up_templates": [
@@ -1484,16 +1484,16 @@
     "id": "frontend-virtual-list-slice-component-advanced",
     "role": "frontend",
     "category": "technical_fundamentals",
-    "tech_stack": ["React", "TypeScript", "Performance"],
+    "tech_stack": ["Performance", "Virtualization", "Scrolling"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a fixed-row-height React VirtualList<T> component in TypeScript taking items, itemHeight, containerHeight, overscan, and renderItem props. Render only the visible slice plus overscan items positioned inside a full-height spacer container as the user scrolls.",
-    "expected_concepts": ["windowed rendering", "scroll offset math", "overscan buffer", "spacer container"],
+    "question_text": "Write visible_range(item_count, item_height, container_height, scroll_top, overscan), the windowing math behind a fixed-row-height virtual list component; rendering is not tested. All values are integers (pixels or rows): item_count >= 0, item_height >= 1, container_height >= 1, overscan >= 0, and scroll_top may be negative (overscroll bounce) or past the end. Row i occupies [i * item_height, (i + 1) * item_height). Steps: total_height = item_count * item_height; clamp scroll_top to the range 0 to max(0, total_height - container_height); with the clamped scroll_top, first = floor(scroll_top / item_height) and last = ceil((scroll_top + container_height) / item_height), so a row that starts exactly at the bottom edge is not visible; then start = max(0, first - overscan) and end = min(item_count, last + overscan). Return {start, end, offset_top, total_height}, where end is exclusive and offset_top = start * item_height (where the first rendered row sits inside the full-height spacer). An empty list returns all zeros. Example: visible_range(100, 50, 300, 500, 0) returns {start: 10, end: 16, offset_top: 500, total_height: 5000}.",
+    "expected_concepts": ["windowed rendering", "scroll offset math", "overscan buffer", "bounds clamping"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Computes startIndex and endIndex clamped to bounds with overscan, sets total height on an inner container, offsets visible items via transform or top, and avoids unnecessary wrapper allocations.",
-      "adequate": "Slices items dynamically based on scrollTop and itemHeight and positions them accurately inside a scrollable viewport.",
-      "poor": "Renders all items in the DOM or breaks scroll bar height proportionality."
+      "excellent": "Clamps scroll_top, computes the first and last visible rows with floor and ceiling division, widens by overscan and clamps to [0, item_count], and returns offset_top and total_height for the spacer.",
+      "adequate": "Computes start and end from scroll_top and item_height with overscan and returns the spacer height.",
+      "poor": "Renders every row, ignores overscan or clamping, or counts the row that starts exactly at the bottom edge as visible."
     },
     "time_limit_seconds": 900,
     "follow_up_templates": [

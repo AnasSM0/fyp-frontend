@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, Mail } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import { Breadcrumbs } from "@/components/dashboard/breadcrumbs";
 import { MarketplaceEmptyState } from "@/components/dashboard/marketplace-empty-state";
 import { MarketplaceStatusBadge } from "@/components/dashboard/marketplace-status-badge";
@@ -14,7 +15,6 @@ import {
   withdrawBid,
 } from "@/lib/api/recruiter-marketplace-service";
 import { CompanyReputation, InviteStatus, RecruiterInviteItem } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
 
 const TABS: { label: string; status: InviteStatus }[] = [
   { label: "Pending", status: "pending" },
@@ -78,40 +78,35 @@ export default function OffersPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Requests / Invites" }]} />
-      <section className="rounded-[18px] border border-[var(--color-border)] bg-white p-6 shadow-sm">
+      <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[11px] font-bold text-[var(--color-accent)]">
-              <Briefcase className="h-3.5 w-3.5" />
-              Companies apply to candidates
-            </div>
-            <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Requests / Invites</h1>
+            <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[var(--color-text-primary)] md:text-large-title">Requests / Invites</h1>
             <p className="mt-2 max-w-2xl text-[15px] leading-7 text-[var(--color-text-secondary)]">
               Track interview requests created by this recruiter account.
             </p>
           </div>
-          <Link href="/dashboard/company/search" className="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white">
+          <Link href="/dashboard/company/search" className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--color-accent)] px-4 py-3 text-[13px] font-medium text-white transition-[transform,background-color] active:scale-[0.97]">
             Send another invite
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </section>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((tab) => {
-          const count = invites.filter((invite) => invite.status === tab.status).length;
-          return (
-            <button key={tab.status} onClick={() => setActiveStatus(tab.status)} className={cn("rounded-full border px-4 py-2 text-[13px] font-bold transition-all", activeStatus === tab.status ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] text-[var(--color-accent)]" : "border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]")}>
-              {tab.label} ({count})
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedControl<InviteStatus>
+        ariaLabel="Filter requests by status"
+        value={activeStatus}
+        onChange={setActiveStatus}
+        options={TABS.map((tab) => ({
+          value: tab.status,
+          label: `${tab.label} (${invites.filter((invite) => invite.status === tab.status).length})`,
+        }))}
+      />
 
       {reputation && (
-        <section className="grid gap-3 rounded-[16px] border border-[var(--color-border)] bg-white p-4 text-[13px] sm:grid-cols-4">
+        <section className="grid gap-3 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-4 text-[13px] sm:grid-cols-4">
           <Info label="Bids (90 days)" value={String(reputation.bids_last_90_days)} />
           <Info label="Follow-up rate" value={reputation.response_rate != null ? `${Math.round(reputation.response_rate)}%` : "No accepted bids yet"} />
           <Info label="Median follow-up" value={reputation.median_response_hours != null ? `${Math.round(reputation.median_response_hours)} h` : "-"} />
@@ -120,14 +115,14 @@ export default function OffersPage() {
       )}
 
       <section className="space-y-4">
-        {loading && <div className="rounded-[16px] border border-[var(--color-border)] bg-white p-6 text-[14px] font-semibold text-[var(--color-text-secondary)]">Loading requests...</div>}
-        {error && <div className="rounded-[12px] border border-red-500/30 bg-red-500/10 p-4 text-[14px] text-red-600">{error}</div>}
+        {loading && <div className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 text-[14px] font-semibold text-[var(--color-text-secondary)]">Loading requests...</div>}
+        {error && <div role="alert" className="rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300">{error}</div>}
         {!loading && filtered.map((invite) => (
-          <article key={invite.id} className="rounded-[16px] border border-[var(--color-border)] bg-white p-5 shadow-sm">
+          <article key={invite.id} className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[20px] font-bold text-[var(--color-text-primary)]">{invite.candidate.full_name || "Candidate"}</h2>
+                  <h2 className="text-title text-[var(--color-text-primary)]">{invite.candidate.full_name || "Candidate"}</h2>
                   <MarketplaceStatusBadge status={invite.status} />
                 </div>
                 <p className="mt-1 text-[15px] font-semibold text-[var(--color-text-secondary)]">{invite.role_title} - {invite.candidate.university || "University not listed"}</p>
@@ -143,20 +138,20 @@ export default function OffersPage() {
               </div>
               <div className="flex flex-col gap-2 lg:w-[220px]">
                 {invite.status === "pending" && (
-                  <button type="button" disabled={busyId === invite.id} onClick={() => void act(invite, "withdraw")} className="rounded-[10px] border border-red-500/40 px-4 py-3 text-[13px] font-bold text-red-600 disabled:opacity-50">
+                  <button type="button" disabled={busyId === invite.id} onClick={() => void act(invite, "withdraw")} className="rounded-full border border-red-500/40 px-4 py-3 text-[13px] font-medium text-red-600 disabled:opacity-50 transition-[transform,background-color] active:scale-[0.97]">
                     Withdraw bid
                   </button>
                 )}
                 {invite.status === "accepted" && !invite.interview_confirmed_at && (
-                  <button type="button" disabled={busyId === invite.id} onClick={() => void act(invite, "confirm")} className="rounded-[10px] bg-emerald-600 px-4 py-3 text-[13px] font-bold text-white disabled:opacity-50">
+                  <button type="button" disabled={busyId === invite.id} onClick={() => void act(invite, "confirm")} className="rounded-full bg-[var(--color-accent)] px-4 py-3 text-[13px] font-medium text-white disabled:opacity-50 transition-[transform,background-color] active:scale-[0.97]">
                     Confirm interview
                   </button>
                 )}
-                {invite.interview_confirmed_at && <div className="rounded-[10px] bg-emerald-500/10 px-4 py-3 text-[13px] font-bold text-emerald-700">Interview confirmed</div>}
-                <Link href={`/dashboard/company/candidate?candidateId=${invite.candidate_id}`} className="inline-flex items-center justify-center rounded-[10px] bg-[var(--color-accent)] px-4 py-3 text-[13px] font-bold text-white">
+                {invite.interview_confirmed_at && <div className="rounded-full bg-emerald-500/10 px-4 py-3 text-[13px] font-medium text-[var(--color-verified)] transition-[transform,background-color] active:scale-[0.97]">Interview confirmed</div>}
+                <Link href={`/dashboard/company/candidate?candidateId=${invite.candidate_id}`} className="inline-flex items-center justify-center rounded-full bg-[var(--color-accent)] px-4 py-3 text-[13px] font-medium text-white transition-[transform,background-color] active:scale-[0.97]">
                   Open candidate
                 </Link>
-                <Link href="/dashboard/company/search" className="inline-flex items-center justify-center rounded-[10px] border border-[var(--color-border)] px-4 py-3 text-[13px] font-bold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]">
+                <Link href="/dashboard/company/search" className="inline-flex items-center justify-center rounded-full border border-[var(--color-border)] px-4 py-3 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)] transition-[transform,background-color] active:scale-[0.97]">
                   Continue discovery
                 </Link>
               </div>
@@ -168,14 +163,14 @@ export default function OffersPage() {
           <MarketplaceEmptyState icon={Mail} title={`No ${activeStatus} requests`} description="Send interview requests from Discover or candidate profiles. Their status will appear here." actionHref="/dashboard/company/search" actionLabel="Discover candidates" />
         )}
       </section>
-    </main>
+    </div>
   );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-muted)]">{label}</div>
+      <div className="text-[13px] text-[var(--color-text-secondary)]">{label}</div>
       <div className="mt-1 font-bold text-[var(--color-text-primary)]">{value}</div>
     </div>
   );

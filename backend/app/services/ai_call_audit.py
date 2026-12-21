@@ -152,6 +152,7 @@ def end_ai_call(
     status_code: int | None = None,
     failure_reason: str | None = None,
     retry_after_seconds: int | None = None,
+    usage: dict | None = None,
 ) -> None:
     record.duration_ms = int((time.perf_counter() - started_perf) * 1000)
     record.success = success
@@ -173,6 +174,22 @@ def end_ai_call(
         failure_reason,
         retry_after_seconds,
     )
+    usage = usage if isinstance(usage, dict) else {}
+    from app.services.ai_usage_service import record_ai_usage
+
+    record_ai_usage(
+        purpose=record.purpose,
+        provider=record.provider,
+        model=record.model,
+        success=success,
+        prompt_tokens=_int_or_none(usage.get("prompt_tokens")),
+        completion_tokens=_int_or_none(usage.get("completion_tokens")),
+        session_id=record.session_id,
+    )
+
+
+def _int_or_none(value) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def log_live_embedding_blocked(*, provider: str, model: str, purpose: str, caller: str) -> None:

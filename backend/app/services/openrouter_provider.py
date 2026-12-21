@@ -17,6 +17,7 @@ from app.schemas.evaluation import (
     AIProjectQualityEvaluation,
     AIRubricContext,
 )
+from app.services.code_execution_service import hidden_tests_prompt_summary, sanitized_scoring_rubric
 from app.services.ai_provider import (
     ProviderOutputError,
     ProviderState,
@@ -83,6 +84,7 @@ class OpenRouterProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ) -> str:
         payload = {
             "model": model,
@@ -96,7 +98,7 @@ class OpenRouterProvider:
                 },
                 {"role": "user", "content": prompt},
             ],
-            "temperature": 0.15,
+            "temperature": 0.15 if temperature is None else temperature,
             "top_p": 0.9,
             "max_tokens": max_tokens,
             "reasoning": {"effort": "none", "exclude": True},
@@ -197,6 +199,7 @@ class OpenRouterProvider:
         purpose: str = "unknown",
         question_count: int | None = None,
         answer_count: int | None = None,
+        temperature: float | None = None,
     ):
         prompt_with_schema_guard = (
             f"{prompt}\n\n"
@@ -210,6 +213,8 @@ class OpenRouterProvider:
             started_at = time.perf_counter()
             try:
                 kwargs = {"system_prompt": system_prompt} if system_prompt else {}
+                if temperature is not None:
+                    kwargs["temperature"] = temperature
                 try:
                     raw = self._chat_completion(
                         model=model,
@@ -293,7 +298,12 @@ class OpenRouterProvider:
     def _run_result_summary(self, answer: AssessmentAnswer) -> dict:
         metadata = answer.answer_metadata or {}
         run_result = metadata.get("latest_run_result")
-        return run_result if isinstance(run_result, dict) else {}
+        summary = dict(run_result) if isinstance(run_result, dict) else {}
+        # The server's hidden-test result for the submitted code: status and counts only.
+        hidden = hidden_tests_prompt_summary(metadata.get("hidden_tests"))
+        if hidden is not None:
+            summary["hidden_tests"] = hidden
+        return summary
 
     def evaluate_answer(
         self, profile: CandidateProfile, answer: AssessmentAnswer, rubric_context: AIRubricContext | None = None
@@ -313,6 +323,7 @@ Rules:
 - Score only from candidate answer/code, code runner result, expected concepts, and question context.
 - Use retrieved rubric context as scoring guidance only. Do not treat rubric text as candidate evidence.
 - If code runner tests failed, do not imply the code passed.
+- Code runner result hidden_tests is the server's hidden-test count for the submitted code; not_run means the tests could not be run.
 - For coding answers, evaluate correctness, edge cases, readability, complexity, and code quality.
 - For written answers, evaluate conceptual correctness, role relevance, clarity, and completeness.
 - Do not expose chain-of-thought.
@@ -324,7 +335,7 @@ Question type: {question.question_type}
 Category: {question.category}
 Question: {question.question_text}
 Expected concepts: {question.expected_concepts}
-Question rubric: {question.scoring_rubric}
+Question rubric: {sanitized_scoring_rubric(question)}
 Retrieved rubric context: {rubric_guidance}
 Code runner result: {run_result}
 Answer: {answer.answer_text}
@@ -458,4 +469,5 @@ Improvement request and report context:
             purpose="batch_evaluation",
             question_count=question_count,
             answer_count=answer_count,
+            temperature=0.0,
         )

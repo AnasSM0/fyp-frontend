@@ -1,0 +1,519 @@
+{
+  "kind": "class",
+  "class_name": "DebouncedValue",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "delay_ms",
+          "type": "int"
+        }
+      ]
+    },
+    "render": {
+      "params": [
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "delay_ms",
+          "type": "int"
+        }
+      ],
+      "returns": "string"
+    },
+    "current": {
+      "params": [],
+      "returns": "string"
+    },
+    "unmount": {
+      "params": [],
+      "returns": "void"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "# Provided fake timer (time only moves when the test advances it):\n#   clock.set_timeout(fn, ms) schedules fn() to run ms milliseconds from now and returns a timer id\n#   clock.clear_timeout(timer_id) cancels a scheduled run\n# Do not use real timers (threading, time.sleep).\nclass DebouncedValue:\n    def __init__(self, value, delay_ms):\n        # The first render (mount).\n        pass\n\n    def render(self, value, delay_ms):\n        # A re-render with new props; return the debounced value as it is now.\n        raise NotImplementedError(\"render\")\n\n    def current(self):\n        raise NotImplementedError(\"current\")\n\n    def unmount(self):\n        raise NotImplementedError(\"unmount\")\n",
+    "javascript": "// Provided fake timer (time only moves when the test advances it):\n//   clock.setTimeout(fn, ms) schedules fn() to run ms milliseconds from now and returns a timer id\n//   clock.clearTimeout(id) cancels a scheduled run\n// Do not use the real setTimeout/clearTimeout.\nclass DebouncedValue {\n  constructor(value, delay_ms) {\n    // The first render (mount).\n  }\n\n  render(value, delay_ms) {\n    // A re-render with new props; return the debounced value as it is now.\n    throw new Error(\"not implemented\");\n  }\n\n  current() {\n    throw new Error(\"not implemented\");\n  }\n\n  unmount() {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "// Provided fake timer (time only moves when the test advances it). Do not use the real\n// setTimeout/clearTimeout.\ndeclare const clock: {\n  setTimeout(fn: () => void, ms: number): number; // returns a timer id\n  clearTimeout(id: number): void;\n};\n\nclass DebouncedValue {\n  constructor(value: string, delay_ms: number) {\n    // The first render (mount).\n  }\n\n  render(value: string, delay_ms: number): string {\n    // A re-render with new props; return the debounced value as it is now.\n    throw new Error(\"not implemented\");\n  }\n\n  current(): string {\n    throw new Error(\"not implemented\");\n  }\n\n  unmount(): void {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided fake timer (time only moves when the test advances it):\n//   long Clock.setTimeout(Runnable fn, double ms) schedules fn to run ms milliseconds from now, returns a timer id\n//   void Clock.clearTimeout(long id) cancels a scheduled run\n// Do not use real timers (Thread.sleep, java.util.Timer).\npublic class DebouncedValue {\n    public DebouncedValue(String value, long delayMs) {\n        // The first render (mount).\n    }\n\n    public String render(String value, long delayMs) {\n        // A re-render with new props; return the debounced value as it is now.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public String current() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public void unmount() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided fake timer (time only moves when the test advances it):\n//   long Clock::set_timeout(std::function<void()> fn, double ms) schedules fn to run ms milliseconds\n//   from now and returns a timer id; void Clock::clear_timeout(long id) cancels a scheduled run.\n// Do not use real timers (std::this_thread::sleep_for, threads).\nclass DebouncedValue {\npublic:\n    DebouncedValue(std::string value, int64_t delay_ms) {\n        // The first render (mount).\n    }\n\n    std::string render(std::string value, int64_t delay_ms) {\n        // A re-render with new props; return the debounced value as it is now.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::string current() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    void unmount() {\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "a new value shows up after the delay",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "",
+            300
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "r",
+            300
+          ],
+          "expected": ""
+        },
+        {
+          "advance": 0.299
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "r"
+        }
+      ]
+    },
+    {
+      "name": "re-rendering with the same props does not restart the wait",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "a",
+            100
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "ab",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.06
+        },
+        {
+          "call": "render",
+          "args": [
+            "ab",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.039
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "a"
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "ab"
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "the initial value is shown at once and stays",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "init",
+            500
+          ]
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "init"
+        },
+        {
+          "advance": 10
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "init"
+        }
+      ]
+    },
+    {
+      "name": "typing restarts the wait and only the last value lands",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "",
+            250
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "h",
+            250
+          ],
+          "expected": ""
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "render",
+          "args": [
+            "he",
+            250
+          ],
+          "expected": ""
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "render",
+          "args": [
+            "hel",
+            250
+          ],
+          "expected": ""
+        },
+        {
+          "advance": 0.249
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": ""
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "hel"
+        }
+      ]
+    },
+    {
+      "name": "render returns the old value until the update lands",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "x",
+            200
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "y",
+            200
+          ],
+          "expected": "x"
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "render",
+          "args": [
+            "z",
+            200
+          ],
+          "expected": "x"
+        },
+        {
+          "advance": 0.199
+        },
+        {
+          "call": "render",
+          "args": [
+            "z",
+            200
+          ],
+          "expected": "x"
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "render",
+          "args": [
+            "z",
+            200
+          ],
+          "expected": "z"
+        }
+      ]
+    },
+    {
+      "name": "going back to the shown value cancels the pending update",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "a",
+            100
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "b",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "render",
+          "args": [
+            "a",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "a"
+        }
+      ]
+    },
+    {
+      "name": "changing only the delay restarts the wait with the new delay",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "a",
+            300
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "b",
+            300
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "render",
+          "args": [
+            "b",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.099
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "a"
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "b"
+        }
+      ]
+    },
+    {
+      "name": "unmount cancels the pending update",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "a",
+            100
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "b",
+            100
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "unmount",
+          "args": []
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "a"
+        }
+      ]
+    },
+    {
+      "name": "unmount after an update keeps the shown value",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "a",
+            50
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "b",
+            50
+          ],
+          "expected": "a"
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "unmount",
+          "args": []
+        },
+        {
+          "advance": 1
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "b"
+        }
+      ]
+    },
+    {
+      "name": "separate pauses land separately",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "",
+            100
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "x",
+            100
+          ],
+          "expected": ""
+        },
+        {
+          "advance": 0.2
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "x"
+        },
+        {
+          "call": "render",
+          "args": [
+            "y",
+            100
+          ],
+          "expected": "x"
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "y"
+        }
+      ]
+    },
+    {
+      "name": "clearing the input lands after the delay too",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            "query",
+            200
+          ]
+        },
+        {
+          "call": "render",
+          "args": [
+            "",
+            200
+          ],
+          "expected": "query"
+        },
+        {
+          "advance": 0.199
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": "query"
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "current",
+          "args": [],
+          "expected": ""
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class DebouncedValue:\n    def __init__(self, value, delay_ms):\n        self.shown = value\n        self.last_value = value\n        self.last_delay = delay_ms\n        self.timer = None\n\n    def render(self, value, delay_ms):\n        if value != self.last_value or delay_ms != self.last_delay:\n            self.last_value = value\n            self.last_delay = delay_ms\n            if self.timer is not None:\n                clock.clear_timeout(self.timer)\n            self.timer = clock.set_timeout(lambda: self._land(value), delay_ms)\n        return self.shown\n\n    def _land(self, value):\n        self.timer = None\n        self.shown = value\n\n    def current(self):\n        return self.shown\n\n    def unmount(self):\n        if self.timer is not None:\n            clock.clear_timeout(self.timer)\n            self.timer = None\n",
+    "javascript": "class DebouncedValue {\n  constructor(value, delay_ms) {\n    this.shown = value;\n    this.deps = [value, delay_ms];\n    this.timer = null;\n  }\n\n  render(value, delay_ms) {\n    if (value !== this.deps[0] || delay_ms !== this.deps[1]) {\n      this.deps = [value, delay_ms];\n      if (this.timer !== null) clock.clearTimeout(this.timer);\n      this.timer = clock.setTimeout(() => {\n        this.timer = null;\n        this.shown = value;\n      }, delay_ms);\n    }\n    return this.shown;\n  }\n\n  current() {\n    return this.shown;\n  }\n\n  unmount() {\n    if (this.timer !== null) clock.clearTimeout(this.timer);\n    this.timer = null;\n  }\n}\n",
+    "typescript": "declare const clock: {\n  setTimeout(fn: () => void, ms: number): number;\n  clearTimeout(id: number): void;\n};\n\nclass DebouncedValue {\n  private shown: string;\n  private lastValue: string;\n  private lastDelay: number;\n  private timer: number | null = null;\n\n  constructor(value: string, delay_ms: number) {\n    this.shown = value;\n    this.lastValue = value;\n    this.lastDelay = delay_ms;\n  }\n\n  render(value: string, delay_ms: number): string {\n    if (value !== this.lastValue || delay_ms !== this.lastDelay) {\n      this.lastValue = value;\n      this.lastDelay = delay_ms;\n      if (this.timer !== null) clock.clearTimeout(this.timer);\n      this.timer = clock.setTimeout(() => {\n        this.timer = null;\n        this.shown = value;\n      }, delay_ms);\n    }\n    return this.shown;\n  }\n\n  current(): string {\n    return this.shown;\n  }\n\n  unmount(): void {\n    if (this.timer !== null) clock.clearTimeout(this.timer);\n    this.timer = null;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class DebouncedValue {\n    private String shown;\n    private String lastValue;\n    private long lastDelay;\n    private long timer = -1;\n\n    public DebouncedValue(String value, long delayMs) {\n        shown = value;\n        lastValue = value;\n        lastDelay = delayMs;\n    }\n\n    public String render(String value, long delayMs) {\n        if (!value.equals(lastValue) || delayMs != lastDelay) {\n            lastValue = value;\n            lastDelay = delayMs;\n            if (timer >= 0) {\n                Clock.clearTimeout(timer);\n            }\n            timer = Clock.setTimeout(() -> {\n                timer = -1;\n                shown = value;\n            }, delayMs);\n        }\n        return shown;\n    }\n\n    public String current() {\n        return shown;\n    }\n\n    public void unmount() {\n        if (timer >= 0) {\n            Clock.clearTimeout(timer);\n            timer = -1;\n        }\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass DebouncedValue {\n    std::string shown, last_value;\n    int64_t last_delay;\n    long timer = -1;\n\npublic:\n    DebouncedValue(std::string value, int64_t delay_ms)\n        : shown(value), last_value(value), last_delay(delay_ms) {}\n\n    std::string render(std::string value, int64_t delay_ms) {\n        if (value != last_value || delay_ms != last_delay) {\n            last_value = value;\n            last_delay = delay_ms;\n            if (timer >= 0) Clock::clear_timeout(timer);\n            timer = Clock::set_timeout([this, value] {\n                timer = -1;\n                shown = value;\n            }, static_cast<double>(delay_ms));\n        }\n        return shown;\n    }\n\n    std::string current() {\n        return shown;\n    }\n\n    void unmount() {\n        if (timer >= 0) Clock::clear_timeout(timer);\n        timer = -1;\n    }\n};\n"
+  }
+}

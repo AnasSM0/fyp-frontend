@@ -48,12 +48,12 @@ export function useIntegrityEvents(sessionId: string | null, enabled: boolean) {
     []
   );
 
-  const flushIntegrityEvents = useCallback(async () => {
+  const flushIntegrityEvents = useCallback(async (options: { keepalive?: boolean } = {}) => {
     if (!queueRef.current.length) return;
     const events = queueRef.current.splice(0, queueRef.current.length);
 
     try {
-      await submitIntegrityEventsBatch({ events });
+      await submitIntegrityEventsBatch({ events }, options);
     } catch (error) {
       if (!canUseIntegrityDemoFallback(error)) {
         queueRef.current = [...events, ...queueRef.current].slice(0, 100);
@@ -71,11 +71,19 @@ export function useIntegrityEvents(sessionId: string | null, enabled: boolean) {
       if (document.hidden) recordIntegrityEvent("TAB_HIDDEN");
     };
     const onBlur = () => recordIntegrityEvent("WINDOW_BLUR");
-    const onPaste = (event: ClipboardEvent) =>
+    // A paste, copy or cut the page already blocked (and recorded) is not recorded a second time.
+    const onPaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented) return;
       recordIntegrityEvent("PASTE_ATTEMPT", {
         pasted_chars: event.clipboardData?.getData("text")?.length ?? 0,
       });
-    const onCopy = () => recordIntegrityEvent("COPY_ATTEMPT");
+    };
+    const onCopy = (event: ClipboardEvent) => {
+      if (event.defaultPrevented) return;
+      // Copying your own answer or the runner output is allowed and not an event.
+      if ((event.target as Element | null)?.closest?.("[data-integrity-allow-copy]")) return;
+      recordIntegrityEvent("COPY_ATTEMPT");
+    };
     const onContextMenu = () => recordIntegrityEvent("RIGHT_CLICK");
 
     document.addEventListener("visibilitychange", onVisibilityChange);

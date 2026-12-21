@@ -3013,9 +3013,7 @@
           "hardcoded UI with no data flow",
           "no explanation of failure states"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 900
       },
       "content": "Build a skill tag editor where users can add, remove, and validate skills before saving a profile.",
       "embedding_text": "Source type: coding_task. Role: Frontend Developer. Role family: frontend. Tech stack: React, TypeScript. Difficulty: intermediate. Category: component-design. Question type: coding. Summary: Build a skill tag editor where users can add, remove, and validate skills before saving a profile. Expected concepts: controlled input, array state, validation, deduplication, keyboard interactions. Tags: react, typescript, component. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -3083,9 +3081,7 @@
           "hardcoded UI with no data flow",
           "no explanation of failure states"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 900
       },
       "content": "Implement or describe a dashboard data loader that fetches profile, latest assessment, report, and invites with partial error handling.",
       "embedding_text": "Source type: coding_task. Role: Frontend Developer. Role family: frontend. Tech stack: Next.js, TypeScript, REST API. Difficulty: intermediate. Category: frontend-api. Question type: coding. Summary: Implement or describe a dashboard data loader that fetches profile, latest assessment, report, and invites with partial error handling. Expected concepts: parallel fetches, loading state, partial failure, typed responses, fallback. Tags: nextjs, dashboard, api. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -3097,22 +3093,20 @@
       "role": "Backend Developer",
       "specialization": "web",
       "tech_stack": [
-        "FastAPI",
-        "Pydantic",
-        "PostgreSQL"
+        "Validation",
+        "API Design"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "api-design",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Create a profile update endpoint with validation for GPA, skills, tech stack, and availability status.",
+      "task_description": "Write validate_profile(profile), the validation core of a candidate profile update endpoint: what a FastAPI handler with a Pydantic model checks before saving (no web framework is used or tested). profile is {gpa, skills, tech_stack, availability_status}: gpa is a number, skills and tech_stack are lists of strings, and availability_status is a string; every field is always present. A field is invalid when: gpa is below 0 or above 4 (0 and 4 are valid); skills or tech_stack is an empty list or has an item that is empty or only spaces; availability_status is not exactly \"open\", \"interviewing\" or \"paused\" (lowercase). Return {valid, errors}: errors lists the names of the invalid fields in the order gpa, skills, tech_stack, availability_status, and valid is true exactly when errors is empty. Java receives a Profile record and returns a Result record; C++ uses the Profile and Result structs. Example: {gpa: 4.7, skills: [], tech_stack: [], availability_status: \"open\"} gives {valid: false, errors: [\"gpa\", \"skills\", \"tech_stack\"]}.",
       "expected_concepts": [
-        "Pydantic validation",
-        "PATCH/PUT semantics",
-        "database update",
-        "error responses",
-        "role guard"
+        "field validation",
+        "range checks",
+        "allowed values",
+        "ordered error reporting"
       ],
       "scoring_rubric": {
         "technical_accuracy": 40,
@@ -3137,7 +3131,7 @@
         "license": "original",
         "role_family": "backend",
         "assessment_slot": "backend_api",
-        "expected_answer_outline": "Describe request/response models, validation, authorization, service boundaries, persistence, and error codes.",
+        "expected_answer_outline": "Check each field against its rule (GPA 0 to 4, non-empty lists without blank items, an allowed status) and report the invalid field names in a fixed order.",
         "excellent_answer_signals": [
           "clear API contract",
           "role-aware access control",
@@ -3153,75 +3147,10 @@
           "no authentication/authorization reasoning",
           "accepts invalid input silently"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(profile):\n    # Return {\"valid\": bool, \"errors\": [str, ...]} after validating GPA, skills, tech_stack, and availability_status.\n    pass",
-        "test_cases": [
-          {
-            "name": "Valid profile",
-            "args": [
-              {
-                "gpa": 3.4,
-                "skills": [
-                  "Python"
-                ],
-                "tech_stack": [
-                  "FastAPI"
-                ],
-                "availability_status": "open"
-              }
-            ],
-            "expected": {
-              "valid": true,
-              "errors": []
-            }
-          },
-          {
-            "name": "Invalid GPA and empty stack",
-            "args": [
-              {
-                "gpa": 4.7,
-                "skills": [],
-                "tech_stack": [],
-                "availability_status": "open"
-              }
-            ],
-            "expected": {
-              "valid": false,
-              "errors": [
-                "gpa",
-                "skills",
-                "tech_stack"
-              ]
-            }
-          },
-          {
-            "name": "Invalid availability",
-            "args": [
-              {
-                "gpa": 2.9,
-                "skills": [
-                  "API"
-                ],
-                "tech_stack": [
-                  "FastAPI"
-                ],
-                "availability_status": "busy"
-              }
-            ],
-            "expected": {
-              "valid": false,
-              "errors": [
-                "availability_status"
-              ]
-            }
-          }
-        ]
+        "time_limit_seconds": 900
       },
-      "content": "Create a profile update endpoint with validation for GPA, skills, tech stack, and availability status.",
-      "embedding_text": "Source type: coding_task. Role: Backend Developer. Role family: backend. Tech stack: FastAPI, Pydantic, PostgreSQL. Difficulty: intermediate. Category: api-design. Question type: coding. Summary: Create a profile update endpoint with validation for GPA, skills, tech stack, and availability status. Expected concepts: Pydantic validation, PATCH/PUT semantics, database update, error responses, role guard. Tags: fastapi, profile, api. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write validate_profile(profile), the validation core of a candidate profile update endpoint: what a FastAPI handler with a Pydantic model checks before saving (no web framework is used or tested). profile is {gpa, skills, tech_stack, availability_status}: gpa is a number, skills and tech_stack are lists of strings, and availability_status is a string; every field is always present. A field is invalid when: gpa is below 0 or above 4 (0 and 4 are valid); skills or tech_stack is an empty list or has an item that is empty or only spaces; availability_status is not exactly \"open\", \"interviewing\" or \"paused\" (lowercase). Return {valid, errors}: errors lists the names of the invalid fields in the order gpa, skills, tech_stack, availability_status, and valid is true exactly when errors is empty. Java receives a Profile record and returns a Result record; C++ uses the Profile and Result structs. Example: {gpa: 4.7, skills: [], tech_stack: [], availability_status: \"open\"} gives {valid: false, errors: [\"gpa\", \"skills\", \"tech_stack\"]}.",
+      "embedding_text": "Source type: coding_task. Role: Backend Developer. Role family: backend. Tech stack: Validation, API Design. Difficulty: intermediate. Category: api-design. Question type: coding. Summary: Validate a candidate profile update: GPA range, non-empty skills and tech stack, and an allowed availability status. Expected concepts: field validation, range checks, allowed values, ordered error reporting. Tags: fastapi, profile, api. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-fastapi-invite-001",
@@ -3230,21 +3159,20 @@
       "role": "Backend Developer",
       "specialization": "web",
       "tech_stack": [
-        "FastAPI",
-        "SQLAlchemy"
+        "Business Rules",
+        "Data Integrity"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "api-design",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Design an endpoint for recruiters to invite a candidate, preventing duplicate pending invites for the same role.",
+      "task_description": "Write can_invite(existing_invites, candidate_id, role_title), the duplicate check a recruiter invite endpoint runs before creating an invite (no web framework or database is used or tested). existing_invites is a list of {candidate_id, role_title, status} for invites already stored; status is one of \"pending\", \"accepted\", \"declined\" or \"withdrawn\" and is compared exactly. Role titles are compared after removing leading and trailing spaces and ignoring upper/lower case (spaces inside a title still count), the way HirdUp stores a normalized role title; candidate ids compare exactly. Return false when role_title is empty or only spaces, or when an existing invite has the same candidate_id, status \"pending\" and the same normalized role title; otherwise return true. Invites that were accepted, declined or withdrawn never block a new one. Java receives ExistingInvitesItem records; C++ uses the ExistingInvitesItem struct. Example: with existing_invites [{candidate_id: \"c1\", role_title: \"Backend Developer\", status: \"pending\"}], can_invite(existing_invites, \"c1\", \" backend developer\") returns false and can_invite(existing_invites, \"c1\", \"Frontend Developer\") returns true.",
       "expected_concepts": [
-        "role guard",
         "duplicate check",
-        "transaction",
         "status lifecycle",
-        "activity event"
+        "normalized comparison",
+        "input validation"
       ],
       "scoring_rubric": {
         "technical_accuracy": 40,
@@ -3268,7 +3196,7 @@
         "license": "original",
         "role_family": "backend",
         "assessment_slot": "backend_api",
-        "expected_answer_outline": "Describe request/response models, validation, authorization, service boundaries, persistence, and error codes.",
+        "expected_answer_outline": "Normalize the role title (trim, ignore case), reject a blank title, and block only when the same candidate already has a pending invite for that title.",
         "excellent_answer_signals": [
           "clear API contract",
           "role-aware access control",
@@ -3284,61 +3212,10 @@
           "no authentication/authorization reasoning",
           "accepts invalid input silently"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(existing_invites, candidate_id, role_title):\n    # Return True if a new invite can be created; False if a pending duplicate exists for the same candidate and role.\n    pass",
-        "test_cases": [
-          {
-            "name": "Blocks pending duplicate",
-            "args": [
-              [
-                {
-                  "candidate_id": "c1",
-                  "role_title": "Backend Developer",
-                  "status": "pending"
-                }
-              ],
-              "c1",
-              "Backend Developer"
-            ],
-            "expected": false
-          },
-          {
-            "name": "Allows accepted historical invite",
-            "args": [
-              [
-                {
-                  "candidate_id": "c1",
-                  "role_title": "Backend Developer",
-                  "status": "accepted"
-                }
-              ],
-              "c1",
-              "Backend Developer"
-            ],
-            "expected": true
-          },
-          {
-            "name": "Allows different role",
-            "args": [
-              [
-                {
-                  "candidate_id": "c1",
-                  "role_title": "Frontend Developer",
-                  "status": "pending"
-                }
-              ],
-              "c1",
-              "Backend Developer"
-            ],
-            "expected": true
-          }
-        ]
+        "time_limit_seconds": 900
       },
-      "content": "Design an endpoint for recruiters to invite a candidate, preventing duplicate pending invites for the same role.",
-      "embedding_text": "Source type: coding_task. Role: Backend Developer. Role family: backend. Tech stack: FastAPI, SQLAlchemy. Difficulty: intermediate. Category: api-design. Question type: coding. Summary: Design an endpoint for recruiters to invite a candidate, preventing duplicate pending invites for the same role. Expected concepts: role guard, duplicate check, transaction, status lifecycle, activity event. Tags: fastapi, invites. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write can_invite(existing_invites, candidate_id, role_title), the duplicate check a recruiter invite endpoint runs before creating an invite (no web framework or database is used or tested). existing_invites is a list of {candidate_id, role_title, status} for invites already stored; status is one of \"pending\", \"accepted\", \"declined\" or \"withdrawn\" and is compared exactly. Role titles are compared after removing leading and trailing spaces and ignoring upper/lower case (spaces inside a title still count), the way HirdUp stores a normalized role title; candidate ids compare exactly. Return false when role_title is empty or only spaces, or when an existing invite has the same candidate_id, status \"pending\" and the same normalized role title; otherwise return true. Invites that were accepted, declined or withdrawn never block a new one. Java receives ExistingInvitesItem records; C++ uses the ExistingInvitesItem struct. Example: with existing_invites [{candidate_id: \"c1\", role_title: \"Backend Developer\", status: \"pending\"}], can_invite(existing_invites, \"c1\", \" backend developer\") returns false and can_invite(existing_invites, \"c1\", \"Frontend Developer\") returns true.",
+      "embedding_text": "Source type: coding_task. Role: Backend Developer. Role family: backend. Tech stack: Business Rules, Data Integrity. Difficulty: intermediate. Category: api-design. Question type: coding. Summary: Decide whether a recruiter can invite a candidate, blocking a duplicate pending invite for the same normalized role title. Expected concepts: duplicate check, status lifecycle, normalized comparison, input validation. Tags: fastapi, invites. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-sql-pending-requests-001",
@@ -3347,21 +3224,21 @@
       "role": "Database Engineer",
       "specialization": "web",
       "tech_stack": [
+        "SQL",
         "PostgreSQL",
-        "SQL"
+        "Filtering"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "sql-query",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Write a query that returns a candidate's pending invite requests with company name, role title, salary range, and created time.",
+      "task_description": "Write one PostgreSQL SELECT query that returns a candidate's pending invite requests with company name, role title, salary range and created time. The tables are invites(id integer PRIMARY KEY, candidate_id integer NOT NULL, status text NOT NULL, company_name text NOT NULL, role_title text NOT NULL, salary_range text, created_at timestamp NOT NULL) and invite_query(candidate_id integer NOT NULL), which always holds exactly one row: the candidate whose invites to list (read it from the table; do not hard-code an id). status is always lowercase: 'pending', 'accepted', 'declined' or 'withdrawn', and only 'pending' rows are returned. Return the columns company_name, role_title, salary_range, created_at in that order; salary_range can be NULL and is returned as NULL, and created_at is the stored timestamp (do not format it). Sort newest first: created_at descending, then invite id descending for rows created at the same moment; row order is checked. A candidate with no pending invites gets no rows. Only these tables exist, and the query does not need now().",
       "expected_concepts": [
-        "joins",
         "status filtering",
-        "ordering",
-        "selected columns",
-        "foreign keys"
+        "parameter table",
+        "ordering with a tie-break",
+        "selected columns"
       ],
       "scoring_rubric": {
         "technical_accuracy": 40,
@@ -3385,7 +3262,7 @@
         "license": "original",
         "role_family": "database",
         "assessment_slot": "database_postgresql",
-        "expected_answer_outline": "Explain schema/query choices, constraints, indexes, transactions, and how data integrity is protected.",
+        "expected_answer_outline": "Filter invites by the candidate in invite_query and status 'pending', select the four columns, and order by created_at DESC then id DESC.",
         "excellent_answer_signals": [
           "appropriate constraints",
           "index-aware querying",
@@ -3401,79 +3278,10 @@
           "opaque storage without justification",
           "no protection against duplicate/stale data"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(invites, candidate_id):\n    # Return pending invites for candidate_id sorted newest first with company_name, role_title, salary_range, created_at.\n    pass",
-        "test_cases": [
-          {
-            "name": "Filters and sorts pending invites",
-            "args": [
-              [
-                {
-                  "candidate_id": "c1",
-                  "status": "pending",
-                  "company_name": "A",
-                  "role_title": "FE",
-                  "salary_range": "100k",
-                  "created_at": "2026-05-02"
-                },
-                {
-                  "candidate_id": "c1",
-                  "status": "accepted",
-                  "company_name": "B",
-                  "role_title": "BE",
-                  "salary_range": "120k",
-                  "created_at": "2026-05-03"
-                },
-                {
-                  "candidate_id": "c1",
-                  "status": "pending",
-                  "company_name": "C",
-                  "role_title": "FS",
-                  "salary_range": "130k",
-                  "created_at": "2026-05-04"
-                }
-              ],
-              "c1"
-            ],
-            "expected": [
-              {
-                "company_name": "C",
-                "role_title": "FS",
-                "salary_range": "130k",
-                "created_at": "2026-05-04"
-              },
-              {
-                "company_name": "A",
-                "role_title": "FE",
-                "salary_range": "100k",
-                "created_at": "2026-05-02"
-              }
-            ]
-          },
-          {
-            "name": "Rejects other candidate rows",
-            "args": [
-              [
-                {
-                  "candidate_id": "c2",
-                  "status": "pending",
-                  "company_name": "X",
-                  "role_title": "FE",
-                  "salary_range": "90k",
-                  "created_at": "2026-05-01"
-                }
-              ],
-              "c1"
-            ],
-            "expected": []
-          }
-        ]
+        "time_limit_seconds": 900
       },
-      "content": "Write a query that returns a candidate's pending invite requests with company name, role title, salary range, and created time.",
-      "embedding_text": "Source type: coding_task. Role: Database Engineer. Role family: database. Tech stack: PostgreSQL, SQL. Difficulty: intermediate. Category: sql-query. Question type: coding. Summary: Write a query that returns a candidate's pending invite requests with company name, role title, salary range, and created time. Expected concepts: joins, status filtering, ordering, selected columns, foreign keys. Tags: sql, requests. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write one PostgreSQL SELECT query that returns a candidate's pending invite requests with company name, role title, salary range and created time. The tables are invites(id integer PRIMARY KEY, candidate_id integer NOT NULL, status text NOT NULL, company_name text NOT NULL, role_title text NOT NULL, salary_range text, created_at timestamp NOT NULL) and invite_query(candidate_id integer NOT NULL), which always holds exactly one row: the candidate whose invites to list (read it from the table; do not hard-code an id). status is always lowercase: 'pending', 'accepted', 'declined' or 'withdrawn', and only 'pending' rows are returned. Return the columns company_name, role_title, salary_range, created_at in that order; salary_range can be NULL and is returned as NULL, and created_at is the stored timestamp (do not format it). Sort newest first: created_at descending, then invite id descending for rows created at the same moment; row order is checked. A candidate with no pending invites gets no rows. Only these tables exist, and the query does not need now().",
+      "embedding_text": "Source type: coding_task. Role: Database Engineer. Role family: database. Tech stack: SQL, PostgreSQL, Filtering. Difficulty: intermediate. Category: sql-query. Question type: coding. Summary: Query a candidate's pending invite requests with company name, role title, salary range and created time, newest first. Expected concepts: status filtering, parameter table, ordering with a tie-break, selected columns. Tags: sql, requests. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-sql-score-ranking-001",
@@ -3482,19 +3290,20 @@
       "role": "Database Engineer",
       "specialization": "web",
       "tech_stack": [
+        "SQL",
         "PostgreSQL",
-        "SQL"
+        "Sorting"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "sql-query",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Write a query to return the top published candidates by verified score for a selected role.",
+      "task_description": "Write one PostgreSQL SELECT query that returns the top published candidates by verified score for a selected role. The tables are candidates(id integer PRIMARY KEY, target_role text NOT NULL, published boolean NOT NULL, verified_score numeric(5,2) NOT NULL) and ranking_query(target_role text NOT NULL, max_rows integer NOT NULL), which always holds exactly one row: the role to rank and the most rows to return (at least 1); read both from the table. A candidate is listed when published is true and target_role equals the query's target_role exactly (case-sensitive, spaces included). Return the columns id, verified_score in that order, with verified_score as stored (no rounding or casting needed). Sort by verified_score descending, then id ascending; row order is checked. Return at most max_rows rows from the top of that order, so when candidates tie across the cut the lower id gets in; no qualifying candidate gives no rows. Only these tables exist.",
       "expected_concepts": [
         "WHERE filters",
-        "ORDER BY",
-        "LIMIT",
+        "ORDER BY with a tie-break",
+        "LIMIT from a parameter",
         "published flag",
         "role filtering"
       ],
@@ -3520,7 +3329,7 @@
         "license": "original",
         "role_family": "database",
         "assessment_slot": "database_postgresql",
-        "expected_answer_outline": "Explain schema/query choices, constraints, indexes, transactions, and how data integrity is protected.",
+        "expected_answer_outline": "Keep published candidates whose target_role equals the query role, order by verified_score DESC then id ASC, and limit to max_rows from ranking_query.",
         "excellent_answer_signals": [
           "appropriate constraints",
           "index-aware querying",
@@ -3536,69 +3345,10 @@
           "opaque storage without justification",
           "no protection against duplicate/stale data"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(candidates, role, limit):\n    # Return published candidates matching role, sorted by verified_score descending, capped by limit.\n    pass",
-        "test_cases": [
-          {
-            "name": "Ranks published role matches",
-            "args": [
-              [
-                {
-                  "id": "a",
-                  "target_role": "Full Stack Developer",
-                  "published": true,
-                  "verified_score": 81
-                },
-                {
-                  "id": "b",
-                  "target_role": "Full Stack Developer",
-                  "published": true,
-                  "verified_score": 94
-                },
-                {
-                  "id": "c",
-                  "target_role": "Frontend Developer",
-                  "published": true,
-                  "verified_score": 99
-                },
-                {
-                  "id": "d",
-                  "target_role": "Full Stack Developer",
-                  "published": false,
-                  "verified_score": 100
-                }
-              ],
-              "Full Stack Developer",
-              2
-            ],
-            "expected": [
-              "b",
-              "a"
-            ]
-          },
-          {
-            "name": "Handles empty matches",
-            "args": [
-              [
-                {
-                  "id": "a",
-                  "target_role": "Backend Developer",
-                  "published": true,
-                  "verified_score": 70
-                }
-              ],
-              "AI/ML Engineer",
-              3
-            ],
-            "expected": []
-          }
-        ]
+        "time_limit_seconds": 900
       },
-      "content": "Write a query to return the top published candidates by verified score for a selected role.",
-      "embedding_text": "Source type: coding_task. Role: Database Engineer. Role family: database. Tech stack: PostgreSQL, SQL. Difficulty: intermediate. Category: sql-query. Question type: coding. Summary: Write a query to return the top published candidates by verified score for a selected role. Expected concepts: WHERE filters, ORDER BY, LIMIT, published flag, role filtering. Tags: sql, leaderboard. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write one PostgreSQL SELECT query that returns the top published candidates by verified score for a selected role. The tables are candidates(id integer PRIMARY KEY, target_role text NOT NULL, published boolean NOT NULL, verified_score numeric(5,2) NOT NULL) and ranking_query(target_role text NOT NULL, max_rows integer NOT NULL), which always holds exactly one row: the role to rank and the most rows to return (at least 1); read both from the table. A candidate is listed when published is true and target_role equals the query's target_role exactly (case-sensitive, spaces included). Return the columns id, verified_score in that order, with verified_score as stored (no rounding or casting needed). Sort by verified_score descending, then id ascending; row order is checked. Return at most max_rows rows from the top of that order, so when candidates tie across the cut the lower id gets in; no qualifying candidate gives no rows. Only these tables exist.",
+      "embedding_text": "Source type: coding_task. Role: Database Engineer. Role family: database. Tech stack: SQL, PostgreSQL, Sorting. Difficulty: intermediate. Category: sql-query. Question type: coding. Summary: Query the top published candidates by verified score for a selected role, with a row limit. Expected concepts: WHERE filters, ORDER BY with a tie-break, LIMIT from a parameter, published flag, role filtering. Tags: sql, leaderboard. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-fullstack-assessment-flow-001",
@@ -3607,22 +3357,20 @@
       "role": "Full Stack Developer",
       "specialization": "web",
       "tech_stack": [
-        "React",
-        "FastAPI",
-        "PostgreSQL"
+        "State Machines",
+        "Session Progress"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "full-stack-integration",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Implement the flow where a candidate starts an assessment, receives a question, submits an answer, and advances to the next question.",
+      "task_description": "Write advance_session(session, answer), the step of the assessment flow that accepts one answer and moves the candidate to the next question (no web framework, database or UI is used or tested). session is {answered, total_questions, current_order_index}: answered is the number of saved answers, total_questions is at least 1, and current_order_index is the 0-based index of the current question, which always equals answered. answer is {text}. If the session is already complete (answered equals total_questions) or the answer text is empty or only spaces, the answer is rejected: return accepted false with answered and current_order_index unchanged and is_complete telling whether answered equals total_questions. Otherwise return {accepted: true, answered: answered + 1, current_order_index: current_order_index + 1, is_complete: true when the new answered equals total_questions}. Answer text with spaces around it is accepted. Do not change the input objects. Java receives Session and Answer records and returns a Result record; C++ uses the Session, Answer and Result structs. Example: advance_session({answered: 5, total_questions: 6, current_order_index: 5}, {text: \"answer\"}) returns {accepted: true, answered: 6, current_order_index: 6, is_complete: true}.",
       "expected_concepts": [
-        "session id",
-        "current question endpoint",
         "answer submission",
         "progress tracking",
-        "route transition"
+        "completion state",
+        "input validation"
       ],
       "scoring_rubric": {
         "technical_accuracy": 40,
@@ -3646,7 +3394,7 @@
         "license": "original",
         "role_family": "full_stack",
         "assessment_slot": "full_stack_integration",
-        "expected_answer_outline": "Connect frontend state, API contract, backend service behavior, database persistence, and user-facing fallback states.",
+        "expected_answer_outline": "Reject an answer when the session is complete or the text is blank; otherwise advance answered and the order index by one and report completion.",
         "excellent_answer_signals": [
           "end-to-end data flow",
           "clear API shape",
@@ -3663,52 +3411,10 @@
           "static frontend behavior presented as backend integration",
           "no persistence or error strategy"
         ],
-        "time_limit_seconds": 1200,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(session, answer):\n    # Return updated {answered, current_order_index, is_complete} after accepting one answer.\n    pass",
-        "test_cases": [
-          {
-            "name": "Advances in-progress session",
-            "args": [
-              {
-                "answered": 1,
-                "total_questions": 3,
-                "current_order_index": 1
-              },
-              {
-                "text": "answer"
-              }
-            ],
-            "expected": {
-              "answered": 2,
-              "current_order_index": 2,
-              "is_complete": false
-            }
-          },
-          {
-            "name": "Marks complete on final answer",
-            "args": [
-              {
-                "answered": 5,
-                "total_questions": 6,
-                "current_order_index": 5
-              },
-              {
-                "text": "answer"
-              }
-            ],
-            "expected": {
-              "answered": 6,
-              "current_order_index": 6,
-              "is_complete": true
-            }
-          }
-        ]
+        "time_limit_seconds": 1200
       },
-      "content": "Implement the flow where a candidate starts an assessment, receives a question, submits an answer, and advances to the next question.",
-      "embedding_text": "Source type: coding_task. Role: Full Stack Developer. Role family: full_stack. Tech stack: React, FastAPI, PostgreSQL. Difficulty: intermediate. Category: full-stack-integration. Question type: coding. Summary: Implement the flow where a candidate starts an assessment, receives a question, submits an answer, and advances to the next question. Expected concepts: session id, current question endpoint, answer submission, progress tracking, route transition. Tags: full-stack, assessment. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write advance_session(session, answer), the step of the assessment flow that accepts one answer and moves the candidate to the next question (no web framework, database or UI is used or tested). session is {answered, total_questions, current_order_index}: answered is the number of saved answers, total_questions is at least 1, and current_order_index is the 0-based index of the current question, which always equals answered. answer is {text}. If the session is already complete (answered equals total_questions) or the answer text is empty or only spaces, the answer is rejected: return accepted false with answered and current_order_index unchanged and is_complete telling whether answered equals total_questions. Otherwise return {accepted: true, answered: answered + 1, current_order_index: current_order_index + 1, is_complete: true when the new answered equals total_questions}. Answer text with spaces around it is accepted. Do not change the input objects. Java receives Session and Answer records and returns a Result record; C++ uses the Session, Answer and Result structs. Example: advance_session({answered: 5, total_questions: 6, current_order_index: 5}, {text: \"answer\"}) returns {accepted: true, answered: 6, current_order_index: 6, is_complete: true}.",
+      "embedding_text": "Source type: coding_task. Role: Full Stack Developer. Role family: full_stack. Tech stack: State Machines, Session Progress. Difficulty: intermediate. Category: full-stack-integration. Question type: coding. Summary: Accept one assessment answer and advance the session to the next question, rejecting blank answers and answers after completion. Expected concepts: answer submission, progress tracking, completion state, input validation. Tags: full-stack, assessment. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-fullstack-report-publish-001",
@@ -3774,9 +3480,7 @@
           "static frontend behavior presented as backend integration",
           "no persistence or error strategy"
         ],
-        "time_limit_seconds": 1200,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 1200
       },
       "content": "Design the frontend/backend interaction for publishing an AI evaluation report and making the candidate searchable.",
       "embedding_text": "Source type: coding_task. Role: Full Stack Developer. Role family: full_stack. Tech stack: Next.js, FastAPI, PostgreSQL. Difficulty: intermediate. Category: full-stack-integration. Question type: coding. Summary: Design the frontend/backend interaction for publishing an AI evaluation report and making the candidate searchable. Expected concepts: publish endpoint, visibility state, embedding rebuild, success feedback, error handling. Tags: full-stack, report, embedding. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -3843,9 +3547,7 @@
           "claims a fix without evidence",
           "ignores security or data-loss impact"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 900
       },
       "content": "A user logs in successfully but is redirected to the wrong dashboard. Diagnose the likely frontend/backend causes.",
       "embedding_text": "Source type: coding_task. Role: Full Stack Developer. Role family: full_stack. Tech stack: Next.js, FastAPI, JWT. Difficulty: intermediate. Category: debugging. Question type: debugging. Summary: A user logs in successfully but is redirected to the wrong dashboard. Diagnose the likely frontend/backend causes. Expected concepts: returned role, local state sync, token user payload, redirect logic, stale cache. Tags: debugging, auth. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -3913,9 +3615,7 @@
           "claims a fix without evidence",
           "ignores security or data-loss impact"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 900
       },
       "content": "Recruiter semantic search returns no candidates after a profile is published. Diagnose possible embedding, visibility, and query issues.",
       "embedding_text": "Source type: coding_task. Role: Backend Developer. Role family: backend. Tech stack: PostgreSQL, pgvector, FastAPI. Difficulty: intermediate. Category: debugging. Question type: debugging. Summary: Recruiter semantic search returns no candidates after a profile is published. Diagnose possible embedding, visibility, and query issues. Expected concepts: profile visibility, published report, embedding exists, vector dimensions, filters. Tags: debugging, pgvector, search. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -3982,9 +3682,7 @@
           "hallucinates infrastructure without requirements",
           "ignores privacy/security boundaries"
         ],
-        "time_limit_seconds": 1500,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 1500
       },
       "content": "Design the main entities and API flow for companies applying to candidates instead of candidates applying to jobs.",
       "embedding_text": "Source type: coding_task. Role: Full Stack Developer. Role family: full_stack. Tech stack: Next.js, FastAPI, PostgreSQL. Difficulty: advanced. Category: system-design. Question type: system_design. Summary: Design the main entities and API flow for companies applying to candidates instead of candidates applying to jobs. Expected concepts: candidate profile, recruiter invite, status lifecycle, activity feed, access control. Tags: system-design, marketplace. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -4051,9 +3749,7 @@
           "hallucinates infrastructure without requirements",
           "ignores privacy/security boundaries"
         ],
-        "time_limit_seconds": 1500,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 1500
       },
       "content": "Design how a RAG system selects role-specific assessment questions and rubrics for a candidate.",
       "embedding_text": "Source type: coding_task. Role: AI/ML Engineer. Role family: ai_ml. Tech stack: Embeddings, PostgreSQL, RAG. Difficulty: advanced. Category: system-design. Question type: system_design. Summary: Design how a RAG system selects role-specific assessment questions and rubrics for a candidate. Expected concepts: document schema, metadata filtering, vector search, reranking, fallback. Tags: rag, system-design. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -4119,9 +3815,7 @@
           "evaluates on training data only",
           "misses obvious leakage"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 900
       },
       "content": "Write pseudocode to train/test split a dataset, fit a classifier, and report precision, recall, F1, and confusion matrix.",
       "embedding_text": "Source type: coding_task. Role: AI/ML Engineer. Role family: ai_ml. Tech stack: Python, scikit-learn. Difficulty: intermediate. Category: model-evaluation. Question type: coding. Summary: Write pseudocode to train/test split a dataset, fit a classifier, and report precision, recall, F1, and confusion matrix. Expected concepts: train/test split, fit, predict, metrics, confusion matrix. Tags: machine-learning, python. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -4133,20 +3827,21 @@
       "role": "AI/ML Engineer",
       "specialization": "web",
       "tech_stack": [
-        "Python",
-        "Pandas"
+        "Data Cleaning",
+        "Normalization",
+        "Deduplication"
       ],
       "difficulty": "intermediate",
       "experience_level": "student",
       "category": "data-preprocessing",
       "question_type": "coding",
       "question_text": "",
-      "task_description": "Given a CSV of candidate profiles, write pandas steps to handle missing GPA, normalize skills, and remove duplicates.",
+      "task_description": "Write clean_skill_lists(profiles), which cleans the skill lists of candidate profiles loaded from a CSV export. Use plain lists, sets and loops: the Python runner has no pandas. profiles is a list of {id, skills}: id is a string and skills is comma-separated text, or null (None in Python, an empty Optional in Java, std::nullopt in C++) when the CSV cell was empty. Keep only the first profile with each id (ids compare exactly), in input order. For each kept profile, split skills on commas, remove leading and trailing spaces from each part and drop parts that are then empty; write each skill with its first character in upper case and every other character in lower case (ASCII, so \"next.js\" becomes \"Next.js\" and \"NODE.JS\" becomes \"Node.js\"); remove duplicates; and sort the skills by character code (plain string comparison, not locale-aware). Null skills give an empty list. Return a list of {id, skills}. Java receives ProfilesItem records and returns ResultItem records; C++ uses the ProfilesItem and ResultItem structs. Example: [{id: \"c1\", skills: \"python, react,Python\"}, {id: \"c1\", skills: \"ignored\"}, {id: \"c2\", skills: \"fastapi, React\"}] gives [{id: \"c1\", skills: [\"Python\", \"React\"]}, {id: \"c2\", skills: [\"Fastapi\", \"React\"]}].",
       "expected_concepts": [
         "missing values",
         "normalization",
         "deduplication",
-        "data types",
+        "sorting",
         "quality checks"
       ],
       "scoring_rubric": {
@@ -4171,7 +3866,7 @@
         "license": "original",
         "role_family": "ai_ml",
         "assessment_slot": "data_preprocessing",
-        "expected_answer_outline": "Clean data safely, handle missing values, preserve labels, and explain assumptions before modeling.",
+        "expected_answer_outline": "Keep the first profile per id, split skills on commas, trim and drop blanks, capitalize the first letter only, deduplicate, sort by character code, and turn missing skills into an empty list.",
         "excellent_answer_signals": [
           "explicit cleaning steps",
           "missing-value strategy",
@@ -4187,71 +3882,10 @@
           "uses target leakage",
           "destroys data without explanation"
         ],
-        "time_limit_seconds": 900,
-        "execution_supported": true,
-        "language": "python",
-        "function_name": "solve",
-        "starter_code": "def solve(profiles):\n    # Normalize comma-separated/lowercase skills into sorted unique title-case lists and remove duplicate ids.\n    pass",
-        "test_cases": [
-          {
-            "name": "Normalizes skills and removes duplicate ids",
-            "args": [
-              [
-                {
-                  "id": "c1",
-                  "skills": "python, react,Python"
-                },
-                {
-                  "id": "c1",
-                  "skills": "ignored"
-                },
-                {
-                  "id": "c2",
-                  "skills": [
-                    "fastapi",
-                    "React"
-                  ]
-                }
-              ]
-            ],
-            "expected": [
-              {
-                "id": "c1",
-                "skills": [
-                  "Python",
-                  "React"
-                ]
-              },
-              {
-                "id": "c2",
-                "skills": [
-                  "Fastapi",
-                  "React"
-                ]
-              }
-            ]
-          },
-          {
-            "name": "Handles missing skills",
-            "args": [
-              [
-                {
-                  "id": "c3",
-                  "skills": null
-                }
-              ]
-            ],
-            "expected": [
-              {
-                "id": "c3",
-                "skills": []
-              }
-            ]
-          }
-        ]
+        "time_limit_seconds": 900
       },
-      "content": "Given a CSV of candidate profiles, write pandas steps to handle missing GPA, normalize skills, and remove duplicates.",
-      "embedding_text": "Source type: coding_task. Role: AI/ML Engineer. Role family: ai_ml. Tech stack: Python, Pandas. Difficulty: intermediate. Category: data-preprocessing. Question type: coding. Summary: Given a CSV of candidate profiles, write pandas steps to handle missing GPA, normalize skills, and remove duplicates. Expected concepts: missing values, normalization, deduplication, data types, quality checks. Tags: pandas, data-cleaning. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
+      "content": "Write clean_skill_lists(profiles), which cleans the skill lists of candidate profiles loaded from a CSV export. Use plain lists, sets and loops: the Python runner has no pandas. profiles is a list of {id, skills}: id is a string and skills is comma-separated text, or null (None in Python, an empty Optional in Java, std::nullopt in C++) when the CSV cell was empty. Keep only the first profile with each id (ids compare exactly), in input order. For each kept profile, split skills on commas, remove leading and trailing spaces from each part and drop parts that are then empty; write each skill with its first character in upper case and every other character in lower case (ASCII, so \"next.js\" becomes \"Next.js\" and \"NODE.JS\" becomes \"Node.js\"); remove duplicates; and sort the skills by character code (plain string comparison, not locale-aware). Null skills give an empty list. Return a list of {id, skills}. Java receives ProfilesItem records and returns ResultItem records; C++ uses the ProfilesItem and ResultItem structs. Example: [{id: \"c1\", skills: \"python, react,Python\"}, {id: \"c1\", skills: \"ignored\"}, {id: \"c2\", skills: \"fastapi, React\"}] gives [{id: \"c1\", skills: [\"Python\", \"React\"]}, {id: \"c2\", skills: [\"Fastapi\", \"React\"]}].",
+      "embedding_text": "Source type: coding_task. Role: AI/ML Engineer. Role family: ai_ml. Tech stack: Data Cleaning, Normalization, Deduplication. Difficulty: intermediate. Category: data-preprocessing. Question type: coding. Summary: Clean candidate skill lists from a CSV export: split, trim, case-normalize, deduplicate and sort skills, and drop repeated ids. Expected concepts: missing values, normalization, deduplication, sorting, quality checks. Tags: pandas, data-cleaning. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
     },
     {
       "id": "task-communication-tradeoffs-001",
@@ -4313,9 +3947,7 @@
           "cannot explain reasoning",
           "claims unsupported facts"
         ],
-        "time_limit_seconds": 600,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 600
       },
       "content": "Explain to a non-technical stakeholder why semantic matching is better than keyword matching, including one limitation.",
       "embedding_text": "Source type: coding_task. Role: General Software Candidate. Role family: general. Tech stack: General. Difficulty: intermediate. Category: communication. Question type: communication. Summary: Explain to a non-technical stakeholder why semantic matching is better than keyword matching, including one limitation. Expected concepts: plain language, tradeoffs, limitation, example, clarity. Tags: communication, semantic-search. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."
@@ -4380,9 +4012,7 @@
           "cannot explain reasoning",
           "claims unsupported facts"
         ],
-        "time_limit_seconds": 600,
-        "execution_supported": false,
-        "execution_reason": "evaluated_by_rubric"
+        "time_limit_seconds": 600
       },
       "content": "You are unsure whether a bug is frontend or backend. Explain how you would communicate progress and next steps to your team.",
       "embedding_text": "Source type: coding_task. Role: General Software Candidate. Role family: general. Tech stack: General. Difficulty: intermediate. Category: communication. Question type: communication. Summary: You are unsure whether a bug is frontend or backend. Explain how you would communicate progress and next steps to your team. Expected concepts: honesty, next steps, evidence, ownership, clarity. Tags: communication, debugging. Follow-up intent: What would you test first? | What edge case could break this? | How would you improve this in production?."

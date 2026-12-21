@@ -1,0 +1,374 @@
+{
+  "kind": "function",
+  "function_name": "build_paginated_response",
+  "signature": {
+    "params": [
+      {
+        "name": "items",
+        "type": "list<int>"
+      },
+      {
+        "name": "total",
+        "type": "int"
+      },
+      {
+        "name": "page",
+        "type": "int"
+      },
+      {
+        "name": "page_size",
+        "type": "int"
+      }
+    ],
+    "returns": "object{items:list<int>,total:int,page:int,page_size:int,total_pages:int,has_next:bool,has_prev:bool}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def build_paginated_response(items, total, page, page_size):\n    # Return {\"items\", \"total\", \"page\", \"page_size\", \"total_pages\", \"has_next\", \"has_prev\"}\n    raise NotImplementedError(\"build_paginated_response\")\n",
+    "javascript": "function build_paginated_response(items, total, page, page_size) {\n  // Return { items, total, page, page_size, total_pages, has_next, has_prev }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type Page = {\n  items: number[];\n  total: number;\n  page: number;\n  page_size: number;\n  total_pages: number;\n  has_next: boolean;\n  has_prev: boolean;\n};\n\nfunction build_paginated_response(items: number[], total: number, page: number, page_size: number): Page {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(List<Long> items, long total, long page, long page_size,\n//                         long total_pages, boolean has_next, boolean has_prev)\nclass Solution {\n    public Result build_paginated_response(List<Long> items, long total, long page, long page_size) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { std::vector<long> items; long total; long page; long page_size;\n//                           long total_pages; bool has_next; bool has_prev; };\nResult build_paginated_response(std::vector<int64_t> items, int64_t total, int64_t page, int64_t page_size) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "last partial page",
+      "args": [
+        [
+          21,
+          22,
+          23
+        ],
+        23,
+        3,
+        10
+      ],
+      "expected": {
+        "items": [
+          21,
+          22,
+          23
+        ],
+        "total": 23,
+        "page": 3,
+        "page_size": 10,
+        "total_pages": 3,
+        "has_next": false,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "zero total gives zero pages",
+      "args": [
+        [],
+        0,
+        5,
+        20
+      ],
+      "expected": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 0,
+        "has_next": false,
+        "has_prev": false
+      }
+    },
+    {
+      "name": "page below 1 becomes page 1",
+      "args": [
+        [
+          1,
+          2
+        ],
+        2,
+        0,
+        10
+      ],
+      "expected": {
+        "items": [
+          1,
+          2
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 10,
+        "total_pages": 1,
+        "has_next": false,
+        "has_prev": false
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "middle page has both neighbours",
+      "args": [
+        [
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        50,
+        3,
+        5
+      ],
+      "expected": {
+        "items": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "total": 50,
+        "page": 3,
+        "page_size": 5,
+        "total_pages": 10,
+        "has_next": true,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "exact multiple of page size",
+      "args": [
+        [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        30,
+        2,
+        10
+      ],
+      "expected": {
+        "items": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "total": 30,
+        "page": 2,
+        "page_size": 10,
+        "total_pages": 3,
+        "has_next": true,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "page past the end is clamped to the last page",
+      "args": [
+        [],
+        45,
+        9,
+        20
+      ],
+      "expected": {
+        "items": [],
+        "total": 45,
+        "page": 3,
+        "page_size": 20,
+        "total_pages": 3,
+        "has_next": false,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "negative page becomes page 1",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        3,
+        -4,
+        25
+      ],
+      "expected": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "total": 3,
+        "page": 1,
+        "page_size": 25,
+        "total_pages": 1,
+        "has_next": false,
+        "has_prev": false
+      }
+    },
+    {
+      "name": "page size zero becomes 1",
+      "args": [
+        [
+          1
+        ],
+        3,
+        2,
+        0
+      ],
+      "expected": {
+        "items": [
+          1
+        ],
+        "total": 3,
+        "page": 2,
+        "page_size": 1,
+        "total_pages": 3,
+        "has_next": true,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "negative page size becomes 1",
+      "args": [
+        [
+          7
+        ],
+        1,
+        1,
+        -10
+      ],
+      "expected": {
+        "items": [
+          7
+        ],
+        "total": 1,
+        "page": 1,
+        "page_size": 1,
+        "total_pages": 1,
+        "has_next": false,
+        "has_prev": false
+      }
+    },
+    {
+      "name": "page size above 100 becomes 100",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        250,
+        3,
+        500
+      ],
+      "expected": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "total": 250,
+        "page": 3,
+        "page_size": 100,
+        "total_pages": 3,
+        "has_next": false,
+        "has_prev": true
+      }
+    },
+    {
+      "name": "negative total becomes 0",
+      "args": [
+        [],
+        -7,
+        1,
+        10
+      ],
+      "expected": {
+        "items": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 10,
+        "total_pages": 0,
+        "has_next": false,
+        "has_prev": false
+      }
+    },
+    {
+      "name": "single page has no neighbours",
+      "args": [
+        [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        5,
+        1,
+        10
+      ],
+      "expected": {
+        "items": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "total": 5,
+        "page": 1,
+        "page_size": 10,
+        "total_pages": 1,
+        "has_next": false,
+        "has_prev": false
+      }
+    },
+    {
+      "name": "very large total",
+      "args": [
+        [
+          101,
+          102
+        ],
+        1000000000000,
+        5,
+        100
+      ],
+      "expected": {
+        "items": [
+          101,
+          102
+        ],
+        "total": 1000000000000,
+        "page": 5,
+        "page_size": 100,
+        "total_pages": 10000000000,
+        "has_next": true,
+        "has_prev": true
+      }
+    }
+  ],
+  "reference": {
+    "python": "def build_paginated_response(items, total, page, page_size):\n    total = max(total, 0)\n    page_size = min(max(page_size, 1), 100)\n    total_pages = -(-total // page_size)\n    page = min(max(page, 1), max(total_pages, 1))\n    return {\n        \"items\": list(items),\n        \"total\": total,\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total_pages\": total_pages,\n        \"has_next\": page < total_pages,\n        \"has_prev\": page > 1,\n    }\n",
+    "javascript": "function build_paginated_response(items, total, page, page_size) {\n  const safeTotal = Math.max(total, 0);\n  const size = Math.min(Math.max(page_size, 1), 100);\n  const total_pages = Math.ceil(safeTotal / size);\n  const current = Math.min(Math.max(page, 1), Math.max(total_pages, 1));\n  return {\n    items: [...items],\n    total: safeTotal,\n    page: current,\n    page_size: size,\n    total_pages,\n    has_next: current < total_pages,\n    has_prev: current > 1,\n  };\n}\n",
+    "typescript": "type Page = {\n  items: number[];\n  total: number;\n  page: number;\n  page_size: number;\n  total_pages: number;\n  has_next: boolean;\n  has_prev: boolean;\n};\n\nfunction build_paginated_response(items: number[], total: number, page: number, page_size: number): Page {\n  const safeTotal = Math.max(total, 0);\n  const size = Math.min(Math.max(page_size, 1), 100);\n  const total_pages = Math.ceil(safeTotal / size);\n  const current = Math.min(Math.max(page, 1), Math.max(total_pages, 1));\n  return {\n    items: [...items],\n    total: safeTotal,\n    page: current,\n    page_size: size,\n    total_pages,\n    has_next: current < total_pages,\n    has_prev: current > 1,\n  };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result build_paginated_response(List<Long> items, long total, long page, long page_size) {\n        long safeTotal = Math.max(total, 0);\n        long size = Math.min(Math.max(page_size, 1), 100);\n        long totalPages = (safeTotal + size - 1) / size;\n        long current = Math.min(Math.max(page, 1), Math.max(totalPages, 1));\n        return new Result(new ArrayList<>(items), safeTotal, current, size, totalPages,\n                current < totalPages, current > 1);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult build_paginated_response(std::vector<int64_t> items, int64_t total, int64_t page, int64_t page_size) {\n    int64_t safe_total = std::max<int64_t>(total, 0);\n    int64_t size = std::min<int64_t>(std::max<int64_t>(page_size, 1), 100);\n    int64_t total_pages = (safe_total + size - 1) / size;\n    int64_t current = std::min<int64_t>(std::max<int64_t>(page, 1), std::max<int64_t>(total_pages, 1));\n    return Result{std::vector<long>(items.begin(), items.end()), safe_total, current, size, total_pages,\n                  current < total_pages, current > 1};\n}\n"
+  }
+}

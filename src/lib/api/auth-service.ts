@@ -1,13 +1,14 @@
 import { apiGet, apiPost } from "./client";
 import { ApiError } from "./errors";
+import { clearAllClientState } from "@/lib/client-reset";
 import { isDemoFallbackEnabled } from "./fallback";
-import { clearApiSession, setApiSession } from "./auth";
+import { setApiSession } from "./auth";
 import {
   AuthSession,
   AuthTokenResponse,
   BackendUser,
-  BackendUserRole,
   DemoLoginRequest,
+  MarketplaceRole,
   LoginRequest,
   SignupRequest,
 } from "./types";
@@ -38,7 +39,7 @@ export function authErrorMessage(error: unknown): string {
     if (error.status === 401) return "Invalid email or password.";
     if (error.status === 409) return "An account with this email already exists.";
     if (error.status === 422) return "Check the email, password, and selected role.";
-    if (error.status === 403) return "You do not have access to this auth action.";
+    if (error.status === 403) return error.message || "You do not have access to this auth action.";
     if (error.status === 404) return error.message || "Requested auth resource was not found.";
     if (error.status && error.status >= 500) return "Backend auth is temporarily unavailable.";
     return error.message || "Authentication failed.";
@@ -56,7 +57,7 @@ export async function login(payload: LoginRequest): Promise<AuthSession> {
   return persistAuthResponse(response);
 }
 
-export async function demoLogin(role: BackendUserRole): Promise<AuthSession> {
+export async function demoLogin(role: MarketplaceRole): Promise<AuthSession> {
   const response = await apiPost<AuthTokenResponse>(
     "/auth/demo-login",
     { role } satisfies DemoLoginRequest,
@@ -70,5 +71,6 @@ export async function getCurrentUser(): Promise<BackendUser> {
 }
 
 export function logout(): void {
-  clearApiSession();
+  // Full wipe, not only the token: drafts, session ids and the marketplace state belong to the visitor too.
+  clearAllClientState();
 }

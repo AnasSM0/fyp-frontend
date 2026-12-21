@@ -1,14 +1,14 @@
 "use client";
 
-import { VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
+import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
 import { PUBLISH_MIN_VERIFIED_SCORE } from "@/lib/config";
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import {
   CheckCircle2, TrendingUp, Brain, ChevronDown, ChevronUp,
-  ArrowRight, Zap, RefreshCw,
-  Share2, Target, Users
+  ArrowRight, RefreshCw,
+  Target, Users
 } from "lucide-react";
 import { useDemoState } from "@/components/providers/demo-provider";
 import { RagDebugPanel } from "@/components/debug/rag-debug-panel";
@@ -40,7 +40,13 @@ import {
   getAssessmentReportStatus,
   retryAssessmentReport,
 } from "@/lib/api/assessment-service";
+import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
+import { RecruiterSwitch } from "@/components/booth/recruiter-switch";
+import { useBoothVisit } from "@/lib/booth/use-booth-visit";
+import { useAutoPublishPoll } from "@/lib/booth/use-auto-publish-poll";
+import { codingSplit, CodingSplit, hiddenTestsLabel } from "@/lib/coding-split";
 import { reportToResultsDisplayData } from "@/lib/report-display-adapter";
+import { providerStatusText } from "@/lib/candidate-view-adapters";
 import {
   canUseProfileDemoFallback,
   getCandidateProfile,
@@ -95,7 +101,7 @@ function resultStatus(score: number) {
     return {
       label: "Passed",
       eligibility: "Eligible to publish",
-      tone: "text-violet-700 bg-violet-500/10 border-violet-500/25 dark:text-violet-300",
+      tone: "text-[var(--color-text-primary)] bg-[var(--color-bg-secondary)] border-transparent",
       summary: "You are hire-ready for junior roles, with clear areas to keep improving.",
     };
   }
@@ -107,7 +113,27 @@ function resultStatus(score: number) {
   };
 }
 
-function scoreExplanation(label: string, score: number): string {
+/**
+ * Same bands as the backend's integrity risk level (integrity_service.py), so the card never contradicts it.
+ * "No concerns" only when nothing was recorded: one copy attempt still scores 99.
+ */
+function integrityExplanation(score: number, eventCount: number | null): string {
+  if (eventCount === 0 || (eventCount === null && score >= 95)) return "No integrity concerns were recorded.";
+  if (score >= 85) return "Only minor integrity signals were recorded.";
+  if (score >= 70) return "Moderate integrity risk: recruiters may review the flags below.";
+  return "High integrity risk: recruiters will review the flags below before relying on your score.";
+}
+
+/** Integrity events in a report, or null when the report does not say. */
+function integrityEventCount(report: EvaluationReportDetail | null): number | null {
+  const byType = asRecord(asRecord(report?.report_json.integrity_summary).events_by_type);
+  const counts = Object.values(byType).filter((value): value is number => typeof value === "number");
+  if (!report?.report_json.integrity_summary) return null;
+  return counts.reduce((sum, value) => sum + value, 0);
+}
+
+function scoreExplanation(label: string, score: number, eventCount: number | null = null): string {
+  if (label === "Integrity" || label === "AI Integrity") return integrityExplanation(score, eventCount);
   const band = score >= 80 ? "strong" : score >= 60 ? "solid" : "needs more evidence";
   const explanations: Record<string, string> = {
     "Technical Accuracy": `Your technical answer quality is ${band}.`,
@@ -115,8 +141,6 @@ function scoreExplanation(label: string, score: number): string {
     "System Design": `Your design tradeoff and architecture evidence is ${band}.`,
     Communication: `Your explanation clarity is ${band}.`,
     "Code Quality": `Your code structure and implementation evidence is ${band}.`,
-    Integrity: `Your assessment integrity signal is ${band}.`,
-    "AI Integrity": `Your assessment integrity signal is ${band}.`,
   };
   return explanations[label] ?? `This area is ${band}.`;
 }
@@ -148,15 +172,19 @@ function questionReviews(
         evaluation.reasoning_depth,
         evaluation.code_quality,
       ].filter((value): value is number => typeof value === "number");
-      const score = clampScore(
+      const coding = codingSplit(question);
+      const aiScore = clampScore(
         scoreParts.length
           ? scoreParts.reduce((sum, value) => sum + value, 0) / scoreParts.length
           : data.overallScore,
         data.overallScore
       );
+      // A runnable coding question's score is the backend's 70% hidden tests + 30% AI.
+      const score = coding?.combined != null ? clampScore(coding.combined, aiScore) : aiScore;
       return {
         question: typeof question.question_text === "string" ? question.question_text : `Question ${index + 1}`,
         score,
+        coding,
         skill: typeof question.category === "string" ? question.category.replaceAll("_", " ") : "Assessment skill",
         wentWell: answerStatus === "answered"
           ? (covered.length ? covered.join(", ") : feedback)
@@ -178,6 +206,7 @@ function questionReviews(
     wentWell: item.summary,
     missing: item.ai,
     improve: "Use concrete examples, name tradeoffs, and connect the answer to the role.",
+    coding: null as CodingSplit | null,
   }));
 }
 
@@ -276,17 +305,18 @@ export default function ResultsPage() {
   const [publishState, setPublishState] = useState<PublishState>("idle");
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [openQ, setOpenQ] = useState<number | null>(null);
-  const [reportShared, setReportShared] = useState(false);
   const [reportCanRetry, setReportCanRetry] = useState(false);
   const [reportRetryAfterSeconds, setReportRetryAfterSeconds] = useState<number | null>(null);
   const [cooldownRemaining, setCooldownRemaining] = useState<number | null>(null);
   const [reportRetryNonce, setReportRetryNonce] = useState(0);
   const [reportDebugInfo, setReportDebugInfo] = useState<Record<string, unknown> | null>(null);
   const retryInFlightRef = useRef(false);
+  const boothVisit = useBoothVisit();
 
   const isDemoFallbackReport = reportLoadState === "fallback";
   const backendDisplayData = backendReport ? reportToResultsDisplayData(backendReport) : null;
   const data = backendDisplayData ?? (isDemoFallbackReport ? DEMO_PRESETS[performance] : null);
+  const providerLine = providerStatusText(backendDisplayData?.providerMetadata);
   const effectiveProfilePublished = backendReport ? backendReport.published : isDemoFallbackReport ? profilePublished : false;
   const ringColor = data ? (data.overallScore >= 80 ? "#8b5cf6" : data.overallScore >= 60 ? "#f59e0b" : "#f43f5e") : "#8b5cf6";
   // Verified Score = 70% AI assessment + 30% GPA - integrity penalty (backend scoring_service.py).
@@ -306,7 +336,7 @@ export default function ResultsPage() {
         {
           label: `Integrity: ${Math.round(backendReport.integrity_score)}/100`,
           weight: `-${backendReport.report_json.integrity_penalty ?? 0} pts`,
-          reasoning: "Tab switches, focus loss and paste events during the assessment can reduce the score by up to 15 points.",
+          reasoning: "Camera, copy and paste, focus and answer-speed flags during the assessment can reduce the score by up to 15 points.",
         },
       ]
     : data
@@ -469,6 +499,15 @@ export default function ResultsPage() {
     };
   }, [markReportReviewed, publishProfile, reportRetryNonce]);
 
+  // Booth quick path: the backend publishes right after the report is ready, which can lag the
+  // report itself (or fail quietly). Re-read for up to a minute, then offer a manual publish.
+  const awaitingAutoPublish =
+    boothVisit?.path === "quick" && reportLoadState === "ready" && backendReport !== null && !backendReport.published;
+  const autoPublishExpired = useAutoPublishPoll(awaitingAutoPublish, (latest) => {
+    setBackendReport(latest);
+    publishProfile();
+  });
+
   useEffect(() => {
     if (cooldownRemaining === null || cooldownRemaining <= 0) return;
     const timer = window.setInterval(() => {
@@ -501,8 +540,9 @@ export default function ResultsPage() {
     };
   }, []);
 
-  const handlePublishReport = async () => {
-    if (publishState === "publishing") return;
+  /** Resolves true when the profile ended up published. */
+  const handlePublishReport = async (): Promise<boolean> => {
+    if (publishState === "publishing") return false;
     setPublishState("publishing");
     setPublishMessage(null);
 
@@ -511,11 +551,11 @@ export default function ResultsPage() {
         publishProfile();
         setPublishState("success");
         setPublishMessage("Demo fallback profile published locally because the backend is unavailable.");
-        return;
+        return true;
       }
       setPublishState("error");
       setPublishMessage("No backend report is available to publish. Complete an assessment first.");
-      return;
+      return false;
     }
 
     try {
@@ -533,15 +573,17 @@ export default function ResultsPage() {
           setPublishMessage("Profile published. Discovery embedding status could not be refreshed.");
         }
       }
+      return true;
     } catch (error) {
       if (canUseEvaluationDemoFallback(error)) {
         publishProfile();
         setPublishState("success");
         setPublishMessage("Backend unavailable. Demo fallback publish state saved locally.");
-        return;
+        return true;
       }
       setPublishState("error");
       setPublishMessage(evaluationErrorMessage(error));
+      return false;
     }
   };
 
@@ -605,11 +647,11 @@ export default function ResultsPage() {
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-primary)] px-6 text-[var(--color-text-primary)]">
-        <div className="max-w-xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 text-center shadow-sm">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+        <div className="max-w-xl rounded-[14px] bg-[var(--color-bg-secondary)] p-8 text-center shadow-sm">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
             {isBusy ? <RefreshCw className="h-6 w-6 animate-spin" /> : <Brain className="h-6 w-6" />}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] md:text-large-title">{title}</h1>
           <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">{description}</p>
           {isBusy && (
             <div className="mt-2 space-y-1 text-sm leading-6 text-[var(--color-text-secondary)]">
@@ -667,7 +709,8 @@ export default function ResultsPage() {
 
   const status = resultStatus(data.overallScore);
   const primaryRoleFit = data.roleFit[0];
-  const marketplaceEligible = data.overallScore >= PUBLISH_MIN_VERIFIED_SCORE;
+  // Compare the unrounded backend score: the backend refuses to publish 59.6 even though it displays as 60.
+  const marketplaceEligible = (backendReport?.verified_score ?? data.overallScore) >= PUBLISH_MIN_VERIFIED_SCORE;
   const recommendedNextSteps = backendReport
     ? asStringArray(backendReport.report_json.recommended_improvements).slice(0, 4)
     : data.weaknesses.slice(0, 3);
@@ -711,7 +754,7 @@ export default function ResultsPage() {
           metadata={reportDebugMetadata}
         />
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="grid gap-8 lg:grid-cols-[260px_1fr] lg:items-center">
             <div className="mx-auto flex flex-col items-center text-center">
               <div className="relative">
@@ -733,8 +776,8 @@ export default function ResultsPage() {
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-mono text-5xl font-bold"><AnimatedCounter value={data.overallScore} /></span>
-                  <span className="text-xs font-semibold uppercase tracking-widest text-[var(--color-text-muted)]">/ 100</span>
+                  <span className="text-[56px] font-semibold leading-none tracking-[-0.03em] tabular-nums"><AnimatedCounter value={data.overallScore} /></span>
+                  <span className="text-[15px] text-[var(--color-text-secondary)] tabular-nums">/ 100</span>
                 </div>
               </div>
               <span className={`mt-4 rounded-full border px-3 py-1 text-xs font-bold ${status.tone}`}>
@@ -744,32 +787,33 @@ export default function ResultsPage() {
 
             <div className="space-y-6">
               <div>
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Assessment Result
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight md:text-5xl">
+                <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] md:text-[56px]">
                   You scored {data.overallScore}/100
                 </h1>
-                <p className="mt-4 max-w-3xl text-base leading-7 text-[var(--color-text-secondary)] md:text-lg">
+                <p className="mt-4 max-w-3xl text-[17px] leading-[1.47] text-[var(--color-text-secondary)] md:text-intro">
                   {status.summary} {data.summary}
                 </p>
+                {providerLine && (
+                  <p data-testid="provider-line" className="mt-3 text-[13px] text-[var(--color-text-secondary)]">
+                    {providerLine}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Role Fit</div>
-                  <div className="mt-2 text-lg font-bold">{primaryRoleFit?.role ?? candidateProfile?.target_role ?? "Verified candidate"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Role fit</div>
+                  <div className="mt-1 text-[17px] font-semibold">{primaryRoleFit?.role ?? candidateProfile?.target_role ?? "Verified candidate"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{primaryRoleFit ? `${primaryRoleFit.pct}% match` : "Based on your report"}</div>
                 </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Marketplace</div>
-                  <div className="mt-2 text-lg font-bold">{marketplaceEligible ? "Eligible" : "Retake recommended"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Marketplace</div>
+                  <div className="mt-1 text-[17px] font-semibold">{marketplaceEligible ? "Eligible" : "Retake recommended"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{status.eligibility}</div>
                 </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Profile Status</div>
-                  <div className="mt-2 text-lg font-bold">{effectiveProfilePublished ? "Published" : "Not published"}</div>
+                <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                  <div className="text-[13px] text-[var(--color-text-secondary)]">Profile status</div>
+                  <div className="mt-1 text-[17px] font-semibold">{effectiveProfilePublished ? "Published" : "Not published"}</div>
                   <div className="mt-1 text-sm text-[var(--color-text-secondary)]">
                     {effectiveProfilePublished ? "Visible to recruiters" : "Ready when you publish"}
                   </div>
@@ -779,46 +823,61 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <RecruiterSwitch
+          report={reportLoadState === "ready" || reportLoadState === "fallback" ? { published: effectiveProfilePublished } : null}
+          targetRole={candidateProfile?.target_role}
+          publish={handlePublishReport}
+          publishStalled={autoPublishExpired}
+        />
+
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
-            <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Score Breakdown</div>
-            <h2 className="mt-2 text-2xl font-bold">What your score means</h2>
+            <h2 className="text-title">What your score means</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {scoreBreakdown.map((item, index) => (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.04 }}
-                className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5"
-              >
+              <div key={item.label} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <span className="font-semibold">{item.label === "AI Integrity" ? "Integrity" : item.label}</span>
-                  <span className="font-mono text-lg font-bold text-[var(--color-accent)]"><AnimatedCounter value={item.score} />%</span>
+                  <span className="text-[17px] font-semibold tabular-nums text-[var(--color-text-primary)]"><AnimatedCounter value={item.score} />%</span>
                 </div>
-                <ScoreBar pct={item.score} color="from-violet-500 to-indigo-500" delay={index * 0.05} />
+                <ScoreBar pct={item.score} color="bg-[var(--color-accent)]" delay={index * 0.05} />
                 <p className="mt-3 text-sm leading-6 text-[var(--color-text-secondary)]">
-                  {scoreExplanation(item.label, item.score)}
+                  {scoreExplanation(item.label, item.score, integrityEventCount(backendReport))}
                 </p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
 
+        {backendReport && (
+          <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
+            <div className="mb-2">
+              <h2 className="text-title">Integrity flags</h2>
+            </div>
+            <p className="mb-4 text-sm leading-6 text-[var(--color-text-secondary)]">
+              Browser and camera events recorded during the assessment, then signals found in your answers. They are for review, not proof.
+            </p>
+            <IntegrityFlagList eventsByType={backendReport.report_json.integrity_summary?.events_by_type} />
+            {(backendReport.report_json.integrity_evidence?.length ?? 0) > 0 && (
+              <div className="mt-4">
+                <IntegrityEvidenceList evidence={backendReport.report_json.integrity_evidence} />
+              </div>
+            )}
+          </section>
+        )}
+
         <section className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
-              <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Skill Breakdown</div>
-              <h2 className="mt-2 text-2xl font-bold">Verified skills</h2>
+              <h2 className="text-title">Verified skills</h2>
             </div>
             <div className="space-y-5">
               {data.skills.map((skill, index) => (
                 <div key={skill.label}>
                   <div className="mb-2 flex justify-between gap-4">
                     <span className="text-sm font-semibold">{skill.label}</span>
-                    <span className="font-mono text-sm font-bold text-[var(--color-accent)]"><AnimatedCounter value={skill.pct} />%</span>
+                    <span className="text-[15px] font-semibold tabular-nums"><AnimatedCounter value={skill.pct} />%</span>
                   </div>
                   <ScoreBar pct={skill.pct} color={skill.color} delay={index * 0.05} />
                 </div>
@@ -826,27 +885,26 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6">
-              <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Role Fit</div>
-              <h2 className="mt-2 text-2xl font-bold">Best matching roles</h2>
+              <h2 className="text-title">Best matching roles</h2>
             </div>
             <div className="space-y-4">
               {data.roleFit.map((role, index) => (
-                <div key={role.role} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
+                <div key={role.role} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-3 flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                       <Target className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
                         <span className="truncate font-semibold">{role.role}</span>
-                        <span className="font-mono text-sm font-bold text-[var(--color-accent)]">{role.pct}%</span>
+                        <span className="font-mono text-sm font-bold text-[var(--color-accent-ink)]">{role.pct}%</span>
                       </div>
                       <div className="text-xs text-[var(--color-text-muted)]">{role.badge}</div>
                     </div>
                   </div>
-                  <ScoreBar pct={role.pct} color={index === 0 ? "from-violet-500 to-indigo-500" : "from-slate-400 to-slate-500"} delay={index * 0.08} />
+                  <ScoreBar pct={role.pct} color={index === 0 ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-secondary)]"} delay={index * 0.08} />
                 </div>
               ))}
             </div>
@@ -854,8 +912,8 @@ export default function ResultsPage() {
         </section>
 
         {backendReport && (
-          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
-            <h2 className="mb-1 text-xl font-bold">Skills verified in this assessment</h2>
+          <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
+            <h2 className="mb-1 text-title">Skills verified in this assessment</h2>
             <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
               Tagged automatically from your answers. Each tag links to the questions that showed it, and recruiters see the same list.
             </p>
@@ -865,7 +923,7 @@ export default function ResultsPage() {
 
         <section className="grid gap-6 lg:grid-cols-3">
           <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
+            <h2 className="mb-4 flex items-center gap-2 text-title">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
               Your Strengths
             </h2>
@@ -878,7 +936,7 @@ export default function ResultsPage() {
             </div>
           </div>
           <div className="rounded-3xl border border-amber-500/20 bg-amber-500/5 p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
+            <h2 className="mb-4 flex items-center gap-2 text-title">
               <TrendingUp className="h-5 w-5 text-amber-600 dark:text-amber-300" />
               Areas to Improve
             </h2>
@@ -890,8 +948,8 @@ export default function ResultsPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold">Recommended Next Steps</h2>
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 shadow-sm">
+            <h2 className="mb-4 text-title">Recommended Next Steps</h2>
             <div className="space-y-3">
               {recommendedNextSteps.length ? recommendedNextSteps.map((text, index) => (
                 <div key={index} className="flex gap-3 rounded-2xl bg-[var(--color-bg-secondary)] p-4 text-sm leading-6 text-[var(--color-text-secondary)]">
@@ -909,24 +967,33 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
           <div className="mb-6">
-            <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Question Review</div>
-            <h2 className="mt-2 text-2xl font-bold">How you performed question by question</h2>
+            <h2 className="text-title">How you performed question by question</h2>
           </div>
           <div className="space-y-4">
             {reviewItems.map((item, index) => {
               const open = openQ === index;
               return (
-                <div key={index} className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+                <div key={index} className="overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)]">
                   <button
+                    type="button"
+                    aria-expanded={open}
                     onClick={() => setOpenQ(open ? null : index)}
                     className="flex w-full items-start gap-4 px-5 py-4 text-left"
                   >
-                    <span className="mt-0.5 font-mono text-xs font-bold text-[var(--color-accent)]">Q{index + 1}</span>
-                    <span className="flex-1 text-sm font-semibold leading-6">{item.question}</span>
-                    <span className="shrink-0 font-mono text-sm font-bold text-[var(--color-accent)]">{item.score}/100</span>
-                    {open ? <ChevronUp className="mt-0.5 h-4 w-4 text-[var(--color-text-muted)]" /> : <ChevronDown className="mt-0.5 h-4 w-4 text-[var(--color-text-muted)]" />}
+                    <span className="mt-0.5 text-[13px] text-[var(--color-text-secondary)] tabular-nums">Q{index + 1}</span>
+                    <span className="flex-1">
+                      <span className="block text-sm font-semibold leading-6">{item.question}</span>
+                      {item.coding && (
+                        <span data-testid="coding-split" className="mt-1 block text-[13px] leading-5 text-[var(--color-text-secondary)] tabular-nums">
+                          {hiddenTestsLabel(item.coding)}
+                          {item.coding.aiPart !== null && <> · AI part {item.coding.aiPart}/100</>}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums">{item.score}/100</span>
+                    {open ? <ChevronUp className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden /> : <ChevronDown className="mt-0.5 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden />}
                   </button>
                   <AnimatePresence>
                     {open && (
@@ -939,19 +1006,19 @@ export default function ResultsPage() {
                       >
                         <div className="grid gap-4 p-5 md:grid-cols-2">
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Skill tested</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">Skill tested</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.skill}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">What went well</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">What went well</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.wentWell}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">What was missing</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">What was missing</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.missing}</p>
                           </div>
                           <div className="rounded-2xl bg-[var(--color-card)] p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">How to improve</div>
+                            <div className="text-[13px] text-[var(--color-text-secondary)]">How to improve</div>
                             <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{item.improve}</p>
                           </div>
                         </div>
@@ -965,22 +1032,21 @@ export default function ResultsPage() {
         </section>
 
         <section className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                 <Brain className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">How Your Score Was Calculated</div>
-                <h2 className="text-xl font-bold">Main score inputs</h2>
+                <h2 className="text-title">Main score inputs</h2>
               </div>
             </div>
             <div className="space-y-4">
               {decisionTrace.map((trace, index) => (
-                <div key={index} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
+                <div key={index} className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <span className="font-semibold">{trace.label}</span>
-                    <span className="text-xs font-bold text-[var(--color-accent)]">Weight {trace.weight}</span>
+                    <span className="text-xs font-bold text-[var(--color-accent-ink)]">Weight {trace.weight}</span>
                   </div>
                   <p className="text-sm leading-6 text-[var(--color-text-secondary)]">{trace.reasoning}</p>
                 </div>
@@ -988,39 +1054,38 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm md:p-8">
+          <div className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 md:p-8">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] text-[var(--color-accent-ink)]">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">Recruiter Preview</div>
-                <h2 className="text-xl font-bold">How recruiters will see this result</h2>
+                <h2 className="text-title">How recruiters will see this result</h2>
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Candidate</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Candidate</div>
                 <div className="mt-2 font-bold">{candidateProfile?.full_name ?? "Candidate"}</div>
                 <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{candidateProfile?.target_role ?? primaryRoleFit?.role ?? "Verified candidate"}</div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Verified Score</div>
-                <div className="mt-2 font-mono text-2xl font-bold text-[var(--color-accent)]">{data.overallScore}/100</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Verified score</div>
+                <div className="mt-2 font-mono text-2xl font-bold text-[var(--color-accent-ink)]">{data.overallScore}/100</div>
                 <div className="mt-1 text-sm text-[var(--color-text-secondary)]">{data.fit}</div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Strongest skills</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Strongest skills</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {(strongestSkills.length ? strongestSkills : data.strengths.slice(0, 2)).map((skill) => (
-                    <span key={skill} className="rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
+                    <span key={skill} className="rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-xs font-bold text-[var(--color-accent-ink)]">
                       {skill}
                     </span>
                   ))}
                 </div>
               </div>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Improvement areas</div>
+              <div className="rounded-[14px] bg-[var(--color-bg-secondary)] p-4">
+                <div className="text-[13px] text-[var(--color-text-secondary)]">Improvement areas</div>
                 <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">
                   {data.weaknesses.slice(0, 2).join(" ")}
                 </p>
@@ -1035,11 +1100,8 @@ export default function ResultsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center shadow-sm md:p-10">
-          <div className="text-xs font-bold uppercase tracking-widest text-[var(--color-accent)]">
-            {marketplaceEligible ? "Next step" : "Recommended action"}
-          </div>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">
+        <section className="min-w-0 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6 text-center md:p-10">
+          <h2 className="text-[28px] font-semibold tracking-[-0.02em] md:text-[40px]">
             {marketplaceEligible ? "Publish your verified profile" : "Improve and retake the assessment"}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)] md:text-base">
@@ -1051,7 +1113,7 @@ export default function ResultsPage() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={handlePublishReport}
+              onClick={() => void handlePublishReport()}
               disabled={
                 !marketplaceEligible ||
                 publishState === "publishing" ||
@@ -1060,29 +1122,19 @@ export default function ResultsPage() {
                 reportLoadState === "analyzing" ||
                 reportLoadState === "error"
               }
-              className="inline-flex items-center gap-2.5 rounded-2xl bg-[var(--color-accent)] px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--color-accent)] px-6 text-[17px] font-medium text-white transition-[transform,background-color] duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Zap className="h-4 w-4" />
               {publishState === "publishing" ? "Publishing..." : effectiveProfilePublished ? "Profile Published" : "Publish Profile"}
-              <ArrowRight className="h-4 w-4" />
             </motion.button>
-            <Link href="/dashboard/student/interview/prep" className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]">
-              <RefreshCw className="h-4 w-4" />
+            <Link href="/dashboard/student/interview/prep" className="inline-flex items-center gap-2.5 rounded-[14px] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]">
+              <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
               Retake Assessment
             </Link>
-            <Link href="/dashboard/student/results/post-mortem" className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-accent-border)] bg-[var(--color-accent-light)] px-6 py-3 text-sm font-bold text-[var(--color-accent)] transition-colors hover:bg-[var(--color-accent-soft)]">
-              <Brain className="h-4 w-4" />
+            <Link href="/dashboard/student/results/post-mortem" className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--color-bg-secondary)] px-6 text-[17px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]">
               Review Weak Areas
             </Link>
-            <button
-              onClick={() => setReportShared(true)}
-              className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-6 py-3 text-sm font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-accent-border)]"
-            >
-              <Share2 className="h-4 w-4" />
-              {reportShared ? "Share Link Ready" : "Share Report"}
-            </button>
           </div>
-          {(effectiveProfilePublished || reportShared || publishMessage) && (
+          {(effectiveProfilePublished || publishMessage) && (
             <div className="mt-6 flex flex-col items-center gap-4">
               <p className={`text-sm font-medium ${publishState === "error" ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                 {publishMessage ??
@@ -1090,14 +1142,14 @@ export default function ResultsPage() {
                     ? embeddingStatus?.has_embedding
                       ? "Your verified profile is visible to recruiters and discovery data is ready."
                       : "Your verified profile is visible to recruiters."
-                    : "Share link prepared.")}
+                    : null)}
               </p>
               {effectiveProfilePublished && (
                 <div className="flex flex-wrap justify-center gap-3">
-                  <Link href="/dashboard/student/visibility" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-200">
+                  <Link href="/dashboard/student/visibility" className="inline-flex h-10 items-center rounded-full bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white hover:bg-[var(--color-accent-hover)]">
                     Manage Profile Visibility
                   </Link>
-                  <Link href="/dashboard/student/requests" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-4 py-2 text-sm font-bold text-[var(--color-text-primary)] hover:border-[var(--color-accent-border)]">
+                  <Link href="/dashboard/student/requests" className="inline-flex h-10 items-center rounded-full bg-[var(--color-bg-secondary)] px-5 text-[15px] font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]">
                     Review Recruiter Requests
                   </Link>
                 </div>

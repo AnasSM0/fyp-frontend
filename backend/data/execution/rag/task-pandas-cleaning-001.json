@@ -1,0 +1,310 @@
+{
+  "kind": "function",
+  "function_name": "clean_skill_lists",
+  "signature": {
+    "params": [
+      {
+        "name": "profiles",
+        "type": "list<object{id:string,skills:string?}>"
+      }
+    ],
+    "returns": "list<object{id:string,skills:list<string>}>"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def clean_skill_lists(profiles):\n    # profiles: {\"id\", \"skills\"}; skills is comma-separated text, or None when missing.\n    # Return [{\"id\": ..., \"skills\": [...]}, ...]\n    raise NotImplementedError(\"clean_skill_lists\")\n",
+    "javascript": "// profiles: { id, skills }; skills is comma-separated text, or null when missing.\nfunction clean_skill_lists(profiles) {\n  // Return [{ id, skills: [...] }, ...]\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type RawProfile = { id: string; skills: string | null };\ntype CleanProfile = { id: string; skills: string[] };\n\nfunction clean_skill_lists(profiles: RawProfile[]): CleanProfile[] {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ProfilesItem(String id, Optional<String> skills)\n// Provided: record ResultItem(String id, List<String> skills)\n// Missing skills are an empty Optional.\nclass Solution {\n    public List<ResultItem> clean_skill_lists(List<ProfilesItem> profiles) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ProfilesItem { std::string id; std::optional<std::string> skills; };\n// Provided: struct ResultItem { std::string id; std::vector<std::string> skills; };\n// Missing skills are std::nullopt.\nstd::vector<ResultItem> clean_skill_lists(std::vector<ProfilesItem> profiles) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "normalizes skills and removes duplicate ids",
+      "args": [
+        [
+          {
+            "id": "c1",
+            "skills": "python, react,Python"
+          },
+          {
+            "id": "c1",
+            "skills": "ignored"
+          },
+          {
+            "id": "c2",
+            "skills": "fastapi, React"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "c1",
+          "skills": [
+            "Python",
+            "React"
+          ]
+        },
+        {
+          "id": "c2",
+          "skills": [
+            "Fastapi",
+            "React"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing skills become an empty list",
+      "args": [
+        [
+          {
+            "id": "c3",
+            "skills": null
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "c3",
+          "skills": []
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "empty parts are dropped",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": " , ,sql,, "
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Sql"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty text gives no skills",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": ""
+          },
+          {
+            "id": "b",
+            "skills": "   "
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": []
+        },
+        {
+          "id": "b",
+          "skills": []
+        }
+      ]
+    },
+    {
+      "name": "only the first letter is upper case",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": "next.js, NODE.JS, mAcHiNe LeArNiNg"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Machine learning",
+            "Next.js",
+            "Node.js"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "skills are sorted by character code",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": "go, C++, c#, Rust, aws, Bash"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Aws",
+            "Bash",
+            "C#",
+            "C++",
+            "Go",
+            "Rust"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicates differing only in case collapse",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": "SQL, sql, Sql, sQL"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "Sql"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "later profiles with a seen id are dropped",
+      "args": [
+        [
+          {
+            "id": "x",
+            "skills": null
+          },
+          {
+            "id": "y",
+            "skills": "Go"
+          },
+          {
+            "id": "x",
+            "skills": "Rust"
+          },
+          {
+            "id": "z",
+            "skills": "docker"
+          },
+          {
+            "id": "y",
+            "skills": "Java"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "x",
+          "skills": []
+        },
+        {
+          "id": "y",
+          "skills": [
+            "Go"
+          ]
+        },
+        {
+          "id": "z",
+          "skills": [
+            "Docker"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no profiles",
+      "args": [
+        []
+      ],
+      "expected": []
+    },
+    {
+      "name": "ids compare exactly",
+      "args": [
+        [
+          {
+            "id": "C1",
+            "skills": "go"
+          },
+          {
+            "id": "c1",
+            "skills": "rust"
+          },
+          {
+            "id": "C1 ",
+            "skills": "java"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "C1",
+          "skills": [
+            "Go"
+          ]
+        },
+        {
+          "id": "c1",
+          "skills": [
+            "Rust"
+          ]
+        },
+        {
+          "id": "C1 ",
+          "skills": [
+            "Java"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "single letter and digits",
+      "args": [
+        [
+          {
+            "id": "a",
+            "skills": "r, 3d, c, R"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "skills": [
+            "3d",
+            "C",
+            "R"
+          ]
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "def clean_skill_lists(profiles):\n    result, seen = [], set()\n    for profile in profiles:\n        if profile[\"id\"] in seen:\n            continue\n        seen.add(profile[\"id\"])\n        skills = set()\n        for part in (profile[\"skills\"] or \"\").split(\",\"):\n            part = part.strip(\" \")\n            if part:\n                skills.add(part[0].upper() + part[1:].lower())\n        result.append({\"id\": profile[\"id\"], \"skills\": sorted(skills)})\n    return result\n",
+    "javascript": "function clean_skill_lists(profiles) {\n  const seen = new Set();\n  const out = [];\n  for (const p of profiles) {\n    if (seen.has(p.id)) continue;\n    seen.add(p.id);\n    const skills = new Set();\n    for (const raw of (p.skills ?? \"\").split(\",\")) {\n      const s = raw.trim();\n      if (s) skills.add(s[0].toUpperCase() + s.slice(1).toLowerCase());\n    }\n    out.push({ id: p.id, skills: [...skills].sort() });\n  }\n  return out;\n}\n",
+    "typescript": "type RawProfile = { id: string; skills: string | null };\ntype CleanProfile = { id: string; skills: string[] };\n\nfunction formatSkill(s: string): string {\n  return s.charAt(0).toUpperCase() + s.substring(1).toLowerCase();\n}\n\nfunction clean_skill_lists(profiles: RawProfile[]): CleanProfile[] {\n  const byId = new Map<string, CleanProfile>();\n  for (const p of profiles) {\n    if (byId.has(p.id)) continue;\n    const parts = p.skills === null ? [] : p.skills.split(\",\").map((s) => s.trim()).filter((s) => s.length > 0);\n    const unique = Array.from(new Set(parts.map(formatSkill)));\n    unique.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));\n    byId.set(p.id, { id: p.id, skills: unique });\n  }\n  return Array.from(byId.values());\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<ResultItem> clean_skill_lists(List<ProfilesItem> profiles) {\n        List<ResultItem> result = new ArrayList<>();\n        Set<String> seen = new HashSet<>();\n        for (ProfilesItem p : profiles) {\n            if (!seen.add(p.id())) {\n                continue;\n            }\n            TreeSet<String> skills = new TreeSet<>();\n            if (p.skills().isPresent()) {\n                for (String part : p.skills().get().split(\",\", -1)) {\n                    String s = part.strip();\n                    if (!s.isEmpty()) {\n                        skills.add(s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1).toLowerCase(Locale.ROOT));\n                    }\n                }\n            }\n            result.add(new ResultItem(p.id(), new ArrayList<>(skills)));\n        }\n        return result;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::vector<ResultItem> clean_skill_lists(std::vector<ProfilesItem> profiles) {\n    std::vector<ResultItem> result;\n    std::set<std::string> seen;\n    for (const auto& p : profiles) {\n        if (!seen.insert(p.id).second) continue;\n        std::set<std::string> skills;\n        if (p.skills) {\n            std::stringstream in(*p.skills);\n            std::string part;\n            while (std::getline(in, part, ',')) {\n                std::size_t first = part.find_first_not_of(' ');\n                if (first == std::string::npos) continue;\n                std::string s = part.substr(first, part.find_last_not_of(' ') - first + 1);\n                for (char& c : s) c = (char)std::tolower((unsigned char)c);\n                s[0] = (char)std::toupper((unsigned char)s[0]);\n                skills.insert(s);\n            }\n        }\n        result.push_back(ResultItem{p.id, std::vector<std::string>(skills.begin(), skills.end())});\n    }\n    return result;\n}\n"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "kind": "function",
+  "function_name": "normalize_response",
+  "signature": {
+    "params": [
+      {
+        "name": "status",
+        "type": "int"
+      },
+      {
+        "name": "content_type",
+        "type": "string"
+      },
+      {
+        "name": "body",
+        "type": "string"
+      }
+    ],
+    "returns": "object{outcome:string,status:int,data:string,message:string}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def normalize_response(status, content_type, body):\n    # Return {\"outcome\": ..., \"status\": ..., \"data\": ..., \"message\": ...}\n    raise NotImplementedError(\"normalize_response\")\n",
+    "javascript": "function normalize_response(status, content_type, body) {\n  // Return { outcome, status, data, message }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type ApiResult = { outcome: string; status: number; data: string; message: string };\n\nfunction normalize_response(status: number, content_type: string, body: string): ApiResult {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(String outcome, long status, String data, String message)\nclass Solution {\n    public Result normalize_response(long status, String content_type, String body) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { std::string outcome; long status; std::string data; std::string message; };\nResult normalize_response(int64_t status, std::string content_type, std::string body) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "JSON body is passed through",
+      "args": [
+        200,
+        "application/json; charset=utf-8",
+        "{\"id\":1}"
+      ],
+      "expected": {
+        "outcome": "ok",
+        "status": 200,
+        "data": "{\"id\":1}",
+        "message": ""
+      }
+    },
+    {
+      "name": "204 No Content is empty",
+      "args": [
+        204,
+        "",
+        ""
+      ],
+      "expected": {
+        "outcome": "empty",
+        "status": 204,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "error status keeps a JSON error body",
+      "args": [
+        404,
+        "application/problem+json",
+        "{\"title\":\"Not Found\"}"
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 404,
+        "data": "{\"title\":\"Not Found\"}",
+        "message": "HTTP 404"
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "204 never reads its body",
+      "args": [
+        204,
+        "application/json",
+        "{}"
+      ],
+      "expected": {
+        "outcome": "empty",
+        "status": 204,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "205 counts as empty",
+      "args": [
+        205,
+        "application/json",
+        ""
+      ],
+      "expected": {
+        "outcome": "empty",
+        "status": 205,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "200 with an empty body is empty",
+      "args": [
+        200,
+        "application/json",
+        ""
+      ],
+      "expected": {
+        "outcome": "empty",
+        "status": 200,
+        "data": "",
+        "message": ""
+      }
+    },
+    {
+      "name": "media type is trimmed and case-insensitive",
+      "args": [
+        200,
+        "  Application/JSON ; charset=UTF-8",
+        "true"
+      ],
+      "expected": {
+        "outcome": "ok",
+        "status": 200,
+        "data": "true",
+        "message": ""
+      }
+    },
+    {
+      "name": "vendor +json type on 201",
+      "args": [
+        201,
+        "application/vnd.api+json",
+        "{\"data\":[]}"
+      ],
+      "expected": {
+        "outcome": "ok",
+        "status": 201,
+        "data": "{\"data\":[]}",
+        "message": ""
+      }
+    },
+    {
+      "name": "HTML on success is an error",
+      "args": [
+        200,
+        "text/html; charset=utf-8",
+        "<html></html>"
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 200,
+        "data": "",
+        "message": "unexpected content type: text/html"
+      }
+    },
+    {
+      "name": "missing content type on success",
+      "args": [
+        200,
+        "",
+        "hello"
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 200,
+        "data": "",
+        "message": "unexpected content type: "
+      }
+    },
+    {
+      "name": "server error with a text body",
+      "args": [
+        500,
+        "text/plain",
+        "Internal Server Error"
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 500,
+        "data": "",
+        "message": "HTTP 500"
+      }
+    },
+    {
+      "name": "304 is outside 2xx",
+      "args": [
+        304,
+        "",
+        ""
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 304,
+        "data": "",
+        "message": "HTTP 304"
+      }
+    },
+    {
+      "name": "JSON error type with an empty body",
+      "args": [
+        401,
+        "application/json",
+        ""
+      ],
+      "expected": {
+        "outcome": "error",
+        "status": 401,
+        "data": "",
+        "message": "HTTP 401"
+      }
+    }
+  ],
+  "reference": {
+    "python": "def normalize_response(status, content_type, body):\n    media = content_type.split(\";\", 1)[0].strip().lower()\n    is_json = media == \"application/json\" or media.endswith(\"+json\")\n    if 200 <= status <= 299:\n        if status in (204, 205) or body == \"\":\n            return {\"outcome\": \"empty\", \"status\": status, \"data\": \"\", \"message\": \"\"}\n        if is_json:\n            return {\"outcome\": \"ok\", \"status\": status, \"data\": body, \"message\": \"\"}\n        return {\"outcome\": \"error\", \"status\": status, \"data\": \"\",\n                \"message\": \"unexpected content type: \" + media}\n    return {\"outcome\": \"error\", \"status\": status, \"data\": body if is_json else \"\",\n            \"message\": \"HTTP \" + str(status)}\n",
+    "javascript": "function normalize_response(status, content_type, body) {\n  const media = content_type.split(\";\")[0].trim().toLowerCase();\n  const isJson = media === \"application/json\" || media.endsWith(\"+json\");\n  if (status >= 200 && status <= 299) {\n    if (status === 204 || status === 205 || body === \"\") {\n      return { outcome: \"empty\", status, data: \"\", message: \"\" };\n    }\n    if (isJson) return { outcome: \"ok\", status, data: body, message: \"\" };\n    return { outcome: \"error\", status, data: \"\", message: \"unexpected content type: \" + media };\n  }\n  return { outcome: \"error\", status, data: isJson ? body : \"\", message: \"HTTP \" + status };\n}\n",
+    "typescript": "type ApiResult = { outcome: string; status: number; data: string; message: string };\n\nfunction normalize_response(status: number, content_type: string, body: string): ApiResult {\n  const media = content_type.split(\";\")[0].trim().toLowerCase();\n  const isJson = media === \"application/json\" || media.endsWith(\"+json\");\n  if (status >= 200 && status <= 299) {\n    if (status === 204 || status === 205 || body === \"\") {\n      return { outcome: \"empty\", status, data: \"\", message: \"\" };\n    }\n    if (isJson) return { outcome: \"ok\", status, data: body, message: \"\" };\n    return { outcome: \"error\", status, data: \"\", message: \"unexpected content type: \" + media };\n  }\n  return { outcome: \"error\", status, data: isJson ? body : \"\", message: \"HTTP \" + status };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result normalize_response(long status, String content_type, String body) {\n        int semicolon = content_type.indexOf(';');\n        String media = (semicolon >= 0 ? content_type.substring(0, semicolon) : content_type)\n                .trim().toLowerCase(Locale.ROOT);\n        boolean isJson = media.equals(\"application/json\") || media.endsWith(\"+json\");\n        if (status >= 200 && status <= 299) {\n            if (status == 204 || status == 205 || body.isEmpty()) {\n                return new Result(\"empty\", status, \"\", \"\");\n            }\n            if (isJson) {\n                return new Result(\"ok\", status, body, \"\");\n            }\n            return new Result(\"error\", status, \"\", \"unexpected content type: \" + media);\n        }\n        return new Result(\"error\", status, isJson ? body : \"\", \"HTTP \" + status);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult normalize_response(int64_t status, std::string content_type, std::string body) {\n    std::string media = content_type.substr(0, content_type.find(';'));\n    std::size_t first = media.find_first_not_of(' ');\n    media = first == std::string::npos ? \"\" : media.substr(first, media.find_last_not_of(' ') - first + 1);\n    for (char& c : media) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));\n    bool is_json = media == \"application/json\" ||\n                   (media.size() >= 5 && media.compare(media.size() - 5, 5, \"+json\") == 0);\n    if (status >= 200 && status <= 299) {\n        if (status == 204 || status == 205 || body.empty()) return Result{\"empty\", status, \"\", \"\"};\n        if (is_json) return Result{\"ok\", status, body, \"\"};\n        return Result{\"error\", status, \"\", \"unexpected content type: \" + media};\n    }\n    return Result{\"error\", status, is_json ? body : \"\", \"HTTP \" + std::to_string(status)};\n}\n"
+  }
+}

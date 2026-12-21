@@ -1,0 +1,229 @@
+{
+  "kind": "function",
+  "function_name": "create_item",
+  "signature": {
+    "params": [
+      {
+        "name": "title",
+        "type": "string?"
+      },
+      {
+        "name": "price",
+        "type": "float?"
+      }
+    ],
+    "returns": "object{status:int,errors:list<string>,title:string,price:float}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def create_item(title, price):\n    # title and price are None when the field is missing from the request body.\n    # Return {\"status\": ..., \"errors\": [...], \"title\": ..., \"price\": ...}\n    raise NotImplementedError(\"create_item\")\n",
+    "javascript": "// title and price are null when the field is missing from the request body.\nfunction create_item(title, price) {\n  // Return { status, errors, title, price }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type CreateResult = { status: number; errors: string[]; title: string; price: number };\n\n// title and price are null when the field is missing from the request body.\nfunction create_item(title: string | null, price: number | null): CreateResult {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record Result(long status, List<String> errors, String title, double price)\n// A field missing from the request body is an empty Optional.\nclass Solution {\n    public Result create_item(Optional<String> title, Optional<Double> price) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct Result { long status; std::vector<std::string> errors; std::string title; double price; };\n// A field missing from the request body is std::nullopt.\nResult create_item(std::optional<std::string> title, std::optional<double> price) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "valid item is created",
+      "args": [
+        "Desk lamp",
+        24.5
+      ],
+      "expected": {
+        "status": 201,
+        "errors": [],
+        "title": "Desk lamp",
+        "price": 24.5
+      }
+    },
+    {
+      "name": "negative price is rejected",
+      "args": [
+        "Desk lamp",
+        -3.0
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "price: must be greater than 0"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "missing title is rejected",
+      "args": [
+        null,
+        10.25
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "title: field required"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "title is trimmed",
+      "args": [
+        "  Office chair  ",
+        149.99
+      ],
+      "expected": {
+        "status": 201,
+        "errors": [],
+        "title": "Office chair",
+        "price": 149.99
+      }
+    },
+    {
+      "name": "price zero is rejected",
+      "args": [
+        "Mug",
+        0.0
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "price: must be greater than 0"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "tiny positive price is accepted",
+      "args": [
+        "Sticker",
+        0.01
+      ],
+      "expected": {
+        "status": 201,
+        "errors": [],
+        "title": "Sticker",
+        "price": 0.01
+      }
+    },
+    {
+      "name": "spaces-only title is empty",
+      "args": [
+        "    ",
+        5.5
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "title: must not be empty"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "empty title is empty",
+      "args": [
+        "",
+        5.5
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "title: must not be empty"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "missing price is rejected",
+      "args": [
+        "Pen",
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "price: field required"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "both missing lists title first",
+      "args": [
+        null,
+        null
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "title: field required",
+          "price: field required"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "empty title and bad price list both",
+      "args": [
+        " ",
+        -0.5
+      ],
+      "expected": {
+        "status": 422,
+        "errors": [
+          "title: must not be empty",
+          "price: must be greater than 0"
+        ],
+        "title": "",
+        "price": 0.0
+      }
+    },
+    {
+      "name": "large price is kept exactly",
+      "args": [
+        "Server rack",
+        12999.75
+      ],
+      "expected": {
+        "status": 201,
+        "errors": [],
+        "title": "Server rack",
+        "price": 12999.75
+      }
+    },
+    {
+      "name": "inner spaces are kept",
+      "args": [
+        " USB  C hub ",
+        39.0
+      ],
+      "expected": {
+        "status": 201,
+        "errors": [],
+        "title": "USB  C hub",
+        "price": 39.0
+      }
+    }
+  ],
+  "reference": {
+    "python": "def create_item(title, price):\n    errors = []\n    clean = \"\"\n    if title is None:\n        errors.append(\"title: field required\")\n    else:\n        clean = title.strip(\" \")\n        if not clean:\n            errors.append(\"title: must not be empty\")\n    if price is None:\n        errors.append(\"price: field required\")\n    elif price <= 0:\n        errors.append(\"price: must be greater than 0\")\n    if errors:\n        return {\"status\": 422, \"errors\": errors, \"title\": \"\", \"price\": 0.0}\n    return {\"status\": 201, \"errors\": [], \"title\": clean, \"price\": price}\n",
+    "javascript": "function create_item(title, price) {\n  const errors = [];\n  let clean = \"\";\n  if (title === null) {\n    errors.push(\"title: field required\");\n  } else {\n    clean = title.trim();\n    if (clean === \"\") errors.push(\"title: must not be empty\");\n  }\n  if (price === null) errors.push(\"price: field required\");\n  else if (price <= 0) errors.push(\"price: must be greater than 0\");\n  if (errors.length > 0) return { status: 422, errors, title: \"\", price: 0 };\n  return { status: 201, errors: [], title: clean, price };\n}\n",
+    "typescript": "type CreateResult = { status: number; errors: string[]; title: string; price: number };\n\nfunction create_item(title: string | null, price: number | null): CreateResult {\n  const errors: string[] = [];\n  let clean = \"\";\n  if (title === null) {\n    errors.push(\"title: field required\");\n  } else {\n    clean = title.trim();\n    if (clean === \"\") errors.push(\"title: must not be empty\");\n  }\n  if (price === null) errors.push(\"price: field required\");\n  else if (price <= 0) errors.push(\"price: must be greater than 0\");\n  if (errors.length > 0 || price === null) return { status: 422, errors, title: \"\", price: 0 };\n  return { status: 201, errors: [], title: clean, price };\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public Result create_item(Optional<String> title, Optional<Double> price) {\n        List<String> errors = new ArrayList<>();\n        String clean = \"\";\n        if (title.isEmpty()) {\n            errors.add(\"title: field required\");\n        } else {\n            clean = title.get().strip();\n            if (clean.isEmpty()) {\n                errors.add(\"title: must not be empty\");\n            }\n        }\n        if (price.isEmpty()) {\n            errors.add(\"price: field required\");\n        } else if (price.get() <= 0) {\n            errors.add(\"price: must be greater than 0\");\n        }\n        if (!errors.isEmpty()) {\n            return new Result(422, errors, \"\", 0.0);\n        }\n        return new Result(201, errors, clean, price.get());\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult create_item(std::optional<std::string> title, std::optional<double> price) {\n    std::vector<std::string> errors;\n    std::string clean;\n    if (!title) {\n        errors.push_back(\"title: field required\");\n    } else {\n        std::size_t first = title->find_first_not_of(' ');\n        if (first != std::string::npos) clean = title->substr(first, title->find_last_not_of(' ') - first + 1);\n        if (clean.empty()) errors.push_back(\"title: must not be empty\");\n    }\n    if (!price) {\n        errors.push_back(\"price: field required\");\n    } else if (*price <= 0) {\n        errors.push_back(\"price: must be greater than 0\");\n    }\n    if (!errors.empty()) return Result{422, errors, \"\", 0.0};\n    return Result{201, {}, clean, *price};\n}\n"
+  }
+}

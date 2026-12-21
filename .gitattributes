@@ -1,0 +1,2 @@
+# Sandbox images bake these files in: shell continuations and harness sources need LF.
+backend/sandbox/** text eol=lf

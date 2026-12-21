@@ -45,6 +45,10 @@ class RecruiterCandidateSearchItem(BaseModel):
     has_active_invite: bool
     invite_status: InviteStatus | None = None
     latest_report_id: str | None = None
+    booth_note: str | None = None
+    is_you: bool = False
+    graded_offline: bool = False
+    is_sample: bool = False
 
 
 class RecruiterCandidateSearchResponse(BaseModel):
@@ -53,6 +57,14 @@ class RecruiterCandidateSearchResponse(BaseModel):
     page: int
     page_size: int
     matching_mode: MatchingMode
+
+
+class RecruiterProviderSummary(BaseModel):
+    """Which provider graded a report. Deliberately never carries raw provider warnings."""
+
+    actual_provider: str
+    fallback_used: bool = False
+    offline_reason: Literal["budget", "requested", "no_connection"] | None = None
 
 
 class RecruiterReportPreview(BaseModel):
@@ -66,6 +78,8 @@ class RecruiterReportPreview(BaseModel):
     question_feedback_preview: list[dict]
     verified_skills: list[dict] = Field(default_factory=list)
     integrity_evidence: list[dict] = Field(default_factory=list)
+    integrity_flags: dict[str, int] = Field(default_factory=dict)
+    provider_metadata: RecruiterProviderSummary | None = None
 
 
 class RecruiterCandidateProfileResponse(BaseModel):
@@ -90,6 +104,8 @@ class RecruiterCandidateProfileResponse(BaseModel):
     is_shortlisted: bool
     has_active_invite: bool
     invite_status: InviteStatus | None = None
+    graded_offline: bool = False
+    is_sample: bool = False
 
 
 class RecruiterInviteCreate(BaseModel):

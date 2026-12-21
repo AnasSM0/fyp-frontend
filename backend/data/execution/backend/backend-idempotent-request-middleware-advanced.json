@@ -1,0 +1,1482 @@
+{
+  "kind": "class",
+  "class_name": "IdempotencyStore",
+  "methods": {
+    "constructor": {
+      "params": []
+    },
+    "begin": {
+      "params": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "payload_hash",
+          "type": "string"
+        }
+      ],
+      "returns": "object{status:string,response:string}"
+    },
+    "complete": {
+      "params": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "response",
+          "type": "string"
+        }
+      ],
+      "returns": "void"
+    },
+    "fail": {
+      "params": [
+        {
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "returns": "void"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class IdempotencyStore:\n    def __init__(self):\n        pass\n\n    def begin(self, key, payload_hash):\n        # Return {\"status\": \"started\" | \"in_progress\" | \"replay\" | \"conflict\", \"response\": \"...\"}\n        return {\"status\": \"started\", \"response\": \"\"}\n\n    def complete(self, key, response):\n        pass\n\n    def fail(self, key):\n        pass\n",
+    "javascript": "class IdempotencyStore {\n  constructor() {\n  }\n\n  begin(key, payloadHash) {\n    // Return { status: \"started\" | \"in_progress\" | \"replay\" | \"conflict\", response: \"...\" }\n    return { status: \"started\", response: \"\" };\n  }\n\n  complete(key, response) {\n  }\n\n  fail(key) {\n  }\n}\n",
+    "typescript": "type BeginResult = { status: string; response: string };\n\nclass IdempotencyStore {\n  constructor() {\n  }\n\n  begin(key: string, payloadHash: string): BeginResult {\n    // status is \"started\", \"in_progress\", \"replay\" or \"conflict\".\n    return { status: \"started\", response: \"\" };\n  }\n\n  complete(key: string, response: string): void {\n  }\n\n  fail(key: string): void {\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record BeginResult(String status, String response)\npublic class IdempotencyStore {\n    public IdempotencyStore() {\n    }\n\n    public BeginResult begin(String key, String payloadHash) {\n        // status is \"started\", \"in_progress\", \"replay\" or \"conflict\".\n        return new BeginResult(\"started\", \"\");\n    }\n\n    public void complete(String key, String response) {\n    }\n\n    public void fail(String key) {\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct BeginResult { std::string status; std::string response; };\nclass IdempotencyStore {\npublic:\n    IdempotencyStore() {}\n\n    BeginResult begin(std::string key, std::string payload_hash) {\n        // status is \"started\", \"in_progress\", \"replay\" or \"conflict\".\n        return BeginResult{\"started\", \"\"};\n    }\n\n    void complete(std::string key, std::string response) {\n    }\n\n    void fail(std::string key) {\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "completed request is replayed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "order-1",
+            "created order 42"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h1"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "created order 42"
+          }
+        }
+      ]
+    },
+    {
+      "name": "different payload conflicts",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "order-1",
+            "created order 42"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h2"
+          ],
+          "expected": {
+            "status": "conflict",
+            "response": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "failure frees the key",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "fail",
+          "args": [
+            "order-1"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "order-1",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "duplicate while in progress",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "in_progress",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "k",
+            "done"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "done"
+          }
+        }
+      ]
+    },
+    {
+      "name": "other payload while in progress conflicts",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h2"
+          ],
+          "expected": {
+            "status": "conflict",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h1"
+          ],
+          "expected": {
+            "status": "in_progress",
+            "response": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "keys are independent",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "a",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "b",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "a",
+            "A"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "b",
+            "h"
+          ],
+          "expected": {
+            "status": "in_progress",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "b",
+            "B"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "a",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "A"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "b",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "B"
+          }
+        }
+      ]
+    },
+    {
+      "name": "retry after failure may use a new payload",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "fail",
+          "args": [
+            "k"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h2"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "k",
+            "second"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h2"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "second"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h1"
+          ],
+          "expected": {
+            "status": "conflict",
+            "response": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "replay is repeatable",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "k",
+            "r"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "r"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "r"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "r"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "r"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "r"
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty response is replayed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "complete",
+          "args": [
+            "k",
+            ""
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "x"
+          ],
+          "expected": {
+            "status": "conflict",
+            "response": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "repeated failures never stick",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "fail",
+          "args": [
+            "k"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "fail",
+          "args": [
+            "k"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "k",
+            "h"
+          ],
+          "expected": {
+            "status": "in_progress",
+            "response": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "many keys",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": []
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-0",
+            "hash-0"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-1",
+            "hash-1"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-2",
+            "hash-2"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-3",
+            "hash-3"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-4",
+            "hash-4"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-5",
+            "hash-5"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-6",
+            "hash-6"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-7",
+            "hash-7"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-8",
+            "hash-8"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-9",
+            "hash-9"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-10",
+            "hash-10"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-11",
+            "hash-11"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-12",
+            "hash-12"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-13",
+            "hash-13"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-14",
+            "hash-14"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-15",
+            "hash-15"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-16",
+            "hash-16"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-17",
+            "hash-17"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-18",
+            "hash-18"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-19",
+            "hash-19"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-20",
+            "hash-20"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-21",
+            "hash-21"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-22",
+            "hash-22"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-23",
+            "hash-23"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-24",
+            "hash-24"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-25",
+            "hash-25"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-26",
+            "hash-26"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-27",
+            "hash-27"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-28",
+            "hash-28"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-29",
+            "hash-29"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-0"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-1",
+            "response-1"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-2",
+            "response-2"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-3"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-4",
+            "response-4"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-5",
+            "response-5"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-6"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-7",
+            "response-7"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-8",
+            "response-8"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-9"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-10",
+            "response-10"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-11",
+            "response-11"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-12"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-13",
+            "response-13"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-14",
+            "response-14"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-15"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-16",
+            "response-16"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-17",
+            "response-17"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-18"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-19",
+            "response-19"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-20",
+            "response-20"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-21"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-22",
+            "response-22"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-23",
+            "response-23"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-24"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-25",
+            "response-25"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-26",
+            "response-26"
+          ]
+        },
+        {
+          "call": "fail",
+          "args": [
+            "key-27"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-28",
+            "response-28"
+          ]
+        },
+        {
+          "call": "complete",
+          "args": [
+            "key-29",
+            "response-29"
+          ]
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-0",
+            "hash-0"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-1",
+            "hash-1"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-1"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-2",
+            "hash-2"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-2"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-3",
+            "hash-3"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-4",
+            "hash-4"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-4"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-5",
+            "hash-5"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-5"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-6",
+            "hash-6"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-7",
+            "hash-7"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-7"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-8",
+            "hash-8"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-8"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-9",
+            "hash-9"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-10",
+            "hash-10"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-10"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-11",
+            "hash-11"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-11"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-12",
+            "hash-12"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-13",
+            "hash-13"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-13"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-14",
+            "hash-14"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-14"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-15",
+            "hash-15"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-16",
+            "hash-16"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-16"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-17",
+            "hash-17"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-17"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-18",
+            "hash-18"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-19",
+            "hash-19"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-19"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-20",
+            "hash-20"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-20"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-21",
+            "hash-21"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-22",
+            "hash-22"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-22"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-23",
+            "hash-23"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-23"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-24",
+            "hash-24"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-25",
+            "hash-25"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-25"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-26",
+            "hash-26"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-26"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-27",
+            "hash-27"
+          ],
+          "expected": {
+            "status": "started",
+            "response": ""
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-28",
+            "hash-28"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-28"
+          }
+        },
+        {
+          "call": "begin",
+          "args": [
+            "key-29",
+            "hash-29"
+          ],
+          "expected": {
+            "status": "replay",
+            "response": "response-29"
+          }
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class IdempotencyStore:\n    def __init__(self):\n        self.entries = {}  # key -> {\"hash\", \"done\", \"response\"}\n\n    def begin(self, key, payload_hash):\n        entry = self.entries.get(key)\n        if entry is None:\n            self.entries[key] = {\"hash\": payload_hash, \"done\": False, \"response\": \"\"}\n            return {\"status\": \"started\", \"response\": \"\"}\n        if entry[\"hash\"] != payload_hash:\n            return {\"status\": \"conflict\", \"response\": \"\"}\n        if not entry[\"done\"]:\n            return {\"status\": \"in_progress\", \"response\": \"\"}\n        return {\"status\": \"replay\", \"response\": entry[\"response\"]}\n\n    def complete(self, key, response):\n        entry = self.entries[key]\n        entry[\"done\"] = True\n        entry[\"response\"] = response\n\n    def fail(self, key):\n        self.entries.pop(key, None)\n",
+    "javascript": "class IdempotencyStore {\n  constructor() {\n    this.entries = new Map();\n  }\n\n  begin(key, payloadHash) {\n    const entry = this.entries.get(key);\n    if (entry === undefined) {\n      this.entries.set(key, { hash: payloadHash, done: false, response: \"\" });\n      return { status: \"started\", response: \"\" };\n    }\n    if (entry.hash !== payloadHash) return { status: \"conflict\", response: \"\" };\n    if (!entry.done) return { status: \"in_progress\", response: \"\" };\n    return { status: \"replay\", response: entry.response };\n  }\n\n  complete(key, response) {\n    const entry = this.entries.get(key);\n    entry.done = true;\n    entry.response = response;\n  }\n\n  fail(key) {\n    this.entries.delete(key);\n  }\n}\n",
+    "typescript": "type BeginResult = { status: string; response: string };\ntype Entry = { hash: string; done: boolean; response: string };\n\nclass IdempotencyStore {\n  private entries = new Map<string, Entry>();\n\n  begin(key: string, payloadHash: string): BeginResult {\n    const entry = this.entries.get(key);\n    if (entry === undefined) {\n      this.entries.set(key, { hash: payloadHash, done: false, response: \"\" });\n      return { status: \"started\", response: \"\" };\n    }\n    if (entry.hash !== payloadHash) return { status: \"conflict\", response: \"\" };\n    if (!entry.done) return { status: \"in_progress\", response: \"\" };\n    return { status: \"replay\", response: entry.response };\n  }\n\n  complete(key: string, response: string): void {\n    const entry = this.entries.get(key)!;\n    entry.done = true;\n    entry.response = response;\n  }\n\n  fail(key: string): void {\n    this.entries.delete(key);\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class IdempotencyStore {\n    private static final class Entry {\n        final String hash;\n        boolean done;\n        String response = \"\";\n\n        Entry(String hash) {\n            this.hash = hash;\n        }\n    }\n\n    private final Map<String, Entry> entries = new HashMap<>();\n\n    public IdempotencyStore() {\n    }\n\n    public BeginResult begin(String key, String payloadHash) {\n        Entry entry = entries.get(key);\n        if (entry == null) {\n            entries.put(key, new Entry(payloadHash));\n            return new BeginResult(\"started\", \"\");\n        }\n        if (!entry.hash.equals(payloadHash)) {\n            return new BeginResult(\"conflict\", \"\");\n        }\n        if (!entry.done) {\n            return new BeginResult(\"in_progress\", \"\");\n        }\n        return new BeginResult(\"replay\", entry.response);\n    }\n\n    public void complete(String key, String response) {\n        Entry entry = entries.get(key);\n        entry.done = true;\n        entry.response = response;\n    }\n\n    public void fail(String key) {\n        entries.remove(key);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass IdempotencyStore {\n    struct Entry {\n        std::string hash;\n        bool done = false;\n        std::string response;\n    };\n    std::unordered_map<std::string, Entry> entries;\n\npublic:\n    IdempotencyStore() {}\n\n    BeginResult begin(std::string key, std::string payload_hash) {\n        auto it = entries.find(key);\n        if (it == entries.end()) {\n            entries[key] = Entry{payload_hash, false, \"\"};\n            return BeginResult{\"started\", \"\"};\n        }\n        const Entry& entry = it->second;\n        if (entry.hash != payload_hash) return BeginResult{\"conflict\", \"\"};\n        if (!entry.done) return BeginResult{\"in_progress\", \"\"};\n        return BeginResult{\"replay\", entry.response};\n    }\n\n    void complete(std::string key, std::string response) {\n        Entry& entry = entries.at(key);\n        entry.done = true;\n        entry.response = response;\n    }\n\n    void fail(std::string key) {\n        entries.erase(key);\n    }\n};\n"
+  }
+}

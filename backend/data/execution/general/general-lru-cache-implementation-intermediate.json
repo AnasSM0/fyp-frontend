@@ -1,0 +1,4784 @@
+{
+  "kind": "class",
+  "class_name": "LRUCache",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "capacity",
+          "type": "int"
+        }
+      ]
+    },
+    "get": {
+      "params": [
+        {
+          "name": "key",
+          "type": "int"
+        }
+      ],
+      "returns": "int"
+    },
+    "put": {
+      "params": [
+        {
+          "name": "key",
+          "type": "int"
+        },
+        {
+          "name": "value",
+          "type": "int"
+        }
+      ],
+      "returns": "void"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class LRUCache:\n    def __init__(self, capacity):\n        # capacity >= 1\n        pass\n\n    def get(self, key):\n        # Return the value for key (values are >= 0), or -1 if key is not cached.\n        raise NotImplementedError(\"get\")\n\n    def put(self, key, value):\n        # Insert or update key; evict the least recently used key when over capacity.\n        raise NotImplementedError(\"put\")\n",
+    "javascript": "class LRUCache {\n  constructor(capacity) {\n    // capacity >= 1\n  }\n\n  get(key) {\n    // Return the value for key (values are >= 0), or -1 if key is not cached.\n    throw new Error(\"not implemented\");\n  }\n\n  put(key, value) {\n    // Insert or update key; evict the least recently used key when over capacity.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "class LRUCache {\n  constructor(capacity: number) {\n    // capacity >= 1\n  }\n\n  get(key: number): number {\n    // Return the value for key (values are >= 0), or -1 if key is not cached.\n    throw new Error(\"not implemented\");\n  }\n\n  put(key: number, value: number): void {\n    // Insert or update key; evict the least recently used key when over capacity.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class LRUCache {\n    public LRUCache(long capacity) {\n        // capacity >= 1\n    }\n\n    public long get(long key) {\n        // Return the value for key (values are >= 0), or -1 if key is not cached.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public void put(long key, long value) {\n        // Insert or update key; evict the least recently used key when over capacity.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass LRUCache {\npublic:\n    LRUCache(int64_t capacity) {\n        // capacity >= 1\n    }\n\n    int64_t get(int64_t key) {\n        // Return the value for key (values are >= 0), or -1 if key is not cached.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    void put(int64_t key, int64_t value) {\n        // Insert or update key; evict the least recently used key when over capacity.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "least recently used is evicted",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            4
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 4
+        }
+      ]
+    },
+    {
+      "name": "updating a key refreshes it",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 10
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "capacity one",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            100
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 100
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            200
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 200
+        }
+      ]
+    },
+    {
+      "name": "get on an empty cache",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": -1
+        }
+      ]
+    },
+    {
+      "name": "updating at capacity evicts nothing",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            20
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            10
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 10
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 20
+        }
+      ]
+    },
+    {
+      "name": "a miss does not change recency",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            9
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 3
+        }
+      ]
+    },
+    {
+      "name": "get refreshes recency",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            4
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 4
+        }
+      ]
+    },
+    {
+      "name": "zero values and negative keys",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            -1,
+            0
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            0
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "call": "put",
+          "args": [
+            -2,
+            5
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "call": "get",
+          "args": [
+            -2
+          ],
+          "expected": 5
+        }
+      ]
+    },
+    {
+      "name": "evicted key can come back",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            2
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            11
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 11
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 3
+        }
+      ]
+    },
+    {
+      "name": "six hundred mixed operations",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            20
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            367
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            476
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            480
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            104
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            36,
+            748
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            186
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            816
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            632
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            28,
+            1
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            220
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 480
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            203
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            991
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            369
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            149
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            16,
+            308
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            363
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            323
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            721
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            998
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            592
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            724
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 998
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            251
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            363
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            473
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            93
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            625
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            719
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            702
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            817
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": 323
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 480
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": 702
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            608
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            29
+          ],
+          "expected": 363
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            938
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 608
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": 748
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            444
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            865
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            464
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            499
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            298
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            30,
+            150
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            544
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 998
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            278
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            32
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            804
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 608
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 865
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": 308
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": 150
+        },
+        {
+          "call": "put",
+          "args": [
+            16,
+            280
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            512
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            22,
+            659
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": 659
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            863
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 278
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": 499
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": 251
+        },
+        {
+          "call": "put",
+          "args": [
+            30,
+            80
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            799
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            566
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            600
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            702
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 702
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 608
+        },
+        {
+          "call": "put",
+          "args": [
+            14,
+            913
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            991
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            561
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            359
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            24
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            415
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 544
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            36
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": 36
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            524
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            832
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": 748
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            160
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            38,
+            488
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": 251
+        },
+        {
+          "call": "put",
+          "args": [
+            38,
+            840
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            333
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": 748
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            644
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            36,
+            442
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            14,
+            491
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            875
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            425
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            314
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            124
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            800
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 832
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            573
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            485
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            274
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            9
+          ],
+          "expected": 124
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            622
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": 840
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            129
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            725
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            358
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 160
+        },
+        {
+          "call": "put",
+          "args": [
+            37,
+            2
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            439
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            698
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": 251
+        },
+        {
+          "call": "get",
+          "args": [
+            29
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            3
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            711
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 719
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            235
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": 485
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 3
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            439
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 3
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            862
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            661
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 661
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 832
+        },
+        {
+          "call": "put",
+          "args": [
+            28,
+            625
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            165
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 3
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            24
+          ],
+          "expected": 698
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            589
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 661
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            442
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            5,
+            614
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            961
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 160
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 832
+        },
+        {
+          "call": "get",
+          "args": [
+            9
+          ],
+          "expected": 711
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            964
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            14,
+            564
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            768
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 832
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            398
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            19
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            683
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            127
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            32
+          ],
+          "expected": 964
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            473
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            154
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            14
+          ],
+          "expected": 564
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 614
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": 961
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 832
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            240
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            628
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            851
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 398
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            25,
+            37
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            200
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            959
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            22,
+            481
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": 442
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            102
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            162
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            394
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            30,
+            260
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            165
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": 628
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            32
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": 481
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            60
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": 260
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            684
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            690
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": 473
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            731
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 614
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 60
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            289
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 394
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            246
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 289
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": 32
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            62
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            34
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": 473
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            482
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            800
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            853
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            655
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 853
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            520
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            25,
+            239
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 614
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            943
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 731
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            786
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            24
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            14
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            89
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            549
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            5,
+            713
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 713
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            717
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            204
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            787
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            787
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            292
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 89
+        },
+        {
+          "call": "put",
+          "args": [
+            28,
+            704
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "put",
+          "args": [
+            27,
+            831
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            24
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            173
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            692
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            65
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            124
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 853
+        },
+        {
+          "call": "put",
+          "args": [
+            22,
+            264
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            540
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            27,
+            206
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            167
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 731
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            620
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 731
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            961
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": 206
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            456
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            14,
+            444
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            785
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 785
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": 786
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            870
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            26
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            902
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            22,
+            220
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            205
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": 220
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            828
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": 828
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 853
+        },
+        {
+          "call": "put",
+          "args": [
+            25,
+            146
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            38
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            101
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": 205
+        },
+        {
+          "call": "put",
+          "args": [
+            20,
+            481
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            10
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": 101
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            694
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            487
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            25,
+            806
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": 124
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            426
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": 439
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            293
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            792
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": 220
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            951
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            733
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            771
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            94
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            998
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            992
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": 733
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            668
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": 293
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            331
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": 101
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": 124
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            102
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            816
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 792
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            422
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            64
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": 992
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            494
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": 293
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            287
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            31
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            576
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": 124
+        },
+        {
+          "call": "put",
+          "args": [
+            11,
+            333
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            38,
+            805
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": 31
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            870
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            29
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            14
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": 331
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            160
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            155
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 102
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": 101
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": 333
+        },
+        {
+          "call": "get",
+          "args": [
+            35
+          ],
+          "expected": 124
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            833
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            331
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            912
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            5,
+            964
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            5
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 155
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            3
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            350
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            960
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            828
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            927
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": 350
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 964
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            965
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 960
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            243
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            990
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": 833
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": 5
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            364
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": 160
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            16
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            469
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            24
+          ],
+          "expected": 927
+        },
+        {
+          "call": "put",
+          "args": [
+            5,
+            223
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            12
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            28,
+            531
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": 223
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": 805
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            789
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            607
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": 331
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            431
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            26
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            835
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            195
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            27
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 990
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            195
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            372
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            648
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            703
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            419
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            18
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": 350
+        },
+        {
+          "call": "put",
+          "args": [
+            38,
+            479
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            373
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            189
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            27,
+            134
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            219
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            917
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            113
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            928
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": 531
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": 373
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            558
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            680
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            3,
+            789
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            516
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            314
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 789
+        },
+        {
+          "call": "put",
+          "args": [
+            15,
+            394
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            460
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 928
+        },
+        {
+          "call": "get",
+          "args": [
+            17
+          ],
+          "expected": 372
+        },
+        {
+          "call": "get",
+          "args": [
+            38
+          ],
+          "expected": 479
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            170
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 990
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": 789
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            19
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 928
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            64
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            578
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": 516
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            90
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            147
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            23
+          ],
+          "expected": 928
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            849
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            808
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            15
+          ],
+          "expected": 394
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": 531
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            36,
+            757
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            710
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            892
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            421
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            543
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            39,
+            590
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            14
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 543
+        },
+        {
+          "call": "put",
+          "args": [
+            37,
+            68
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            537
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            34
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            4
+          ],
+          "expected": 990
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            772
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            305
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            776
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            20
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            159
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": 516
+        },
+        {
+          "call": "get",
+          "args": [
+            20
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            13,
+            153
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            27,
+            530
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            25,
+            142
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            31,
+            514
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            28
+          ],
+          "expected": 531
+        },
+        {
+          "call": "get",
+          "args": [
+            22
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            9,
+            576
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": 514
+        },
+        {
+          "call": "get",
+          "args": [
+            13
+          ],
+          "expected": 153
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            803
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            366
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            644
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 543
+        },
+        {
+          "call": "put",
+          "args": [
+            7,
+            105
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            37,
+            795
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            651
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            16,
+            878
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            19,
+            734
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            21,
+            890
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            308
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            966
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            472
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            26,
+            431
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            110
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            370
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            4,
+            105
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 803
+        },
+        {
+          "call": "get",
+          "args": [
+            7
+          ],
+          "expected": 105
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            679
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            34,
+            117
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            17,
+            464
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            27,
+            903
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            32
+          ],
+          "expected": 370
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            649
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            11
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            20
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            33,
+            313
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            29,
+            566
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            36
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            16,
+            762
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            16,
+            413
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            38,
+            610
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            972
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            6,
+            239
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            658
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": 413
+        },
+        {
+          "call": "get",
+          "args": [
+            10
+          ],
+          "expected": 803
+        },
+        {
+          "call": "put",
+          "args": [
+            30,
+            594
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            16
+          ],
+          "expected": 413
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            35,
+            782
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            1,
+            605
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": 594
+        },
+        {
+          "call": "get",
+          "args": [
+            31
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": 313
+        },
+        {
+          "call": "get",
+          "args": [
+            18
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            8
+          ],
+          "expected": 658
+        },
+        {
+          "call": "put",
+          "args": [
+            18,
+            999
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            8,
+            199
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            2,
+            966
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            10,
+            873
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            26
+          ],
+          "expected": 431
+        },
+        {
+          "call": "get",
+          "args": [
+            26
+          ],
+          "expected": 431
+        },
+        {
+          "call": "get",
+          "args": [
+            37
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            21
+          ],
+          "expected": -1
+        },
+        {
+          "call": "get",
+          "args": [
+            33
+          ],
+          "expected": 313
+        },
+        {
+          "call": "get",
+          "args": [
+            39
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            506
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            0
+          ],
+          "expected": 506
+        },
+        {
+          "call": "get",
+          "args": [
+            30
+          ],
+          "expected": 594
+        },
+        {
+          "call": "put",
+          "args": [
+            23,
+            548
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            0,
+            122
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            12,
+            174
+          ]
+        },
+        {
+          "call": "put",
+          "args": [
+            32,
+            849
+          ]
+        },
+        {
+          "call": "get",
+          "args": [
+            25
+          ],
+          "expected": -1
+        },
+        {
+          "call": "put",
+          "args": [
+            24,
+            884
+          ]
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class _Node:\n    __slots__ = (\"key\", \"value\", \"prev\", \"next\")\n\n    def __init__(self, key=0, value=0):\n        self.key, self.value = key, value\n        self.prev = self.next = None\n\n\nclass LRUCache:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.nodes = {}\n        self.head, self.tail = _Node(), _Node()\n        self.head.next, self.tail.prev = self.tail, self.head\n\n    def _unlink(self, node):\n        node.prev.next, node.next.prev = node.next, node.prev\n\n    def _push_front(self, node):\n        node.prev, node.next = self.head, self.head.next\n        self.head.next.prev = node\n        self.head.next = node\n\n    def get(self, key):\n        node = self.nodes.get(key)\n        if node is None:\n            return -1\n        self._unlink(node)\n        self._push_front(node)\n        return node.value\n\n    def put(self, key, value):\n        node = self.nodes.get(key)\n        if node is not None:\n            node.value = value\n            self._unlink(node)\n            self._push_front(node)\n            return\n        node = _Node(key, value)\n        self.nodes[key] = node\n        self._push_front(node)\n        if len(self.nodes) > self.capacity:\n            lru = self.tail.prev\n            self._unlink(lru)\n            del self.nodes[lru.key]\n",
+    "javascript": "class LRUCache {\n  constructor(capacity) {\n    this.capacity = capacity;\n    this.map = new Map();\n  }\n\n  get(key) {\n    if (!this.map.has(key)) return -1;\n    const value = this.map.get(key);\n    this.map.delete(key);\n    this.map.set(key, value);\n    return value;\n  }\n\n  put(key, value) {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.capacity) {\n      this.map.delete(this.map.keys().next().value);\n    }\n  }\n}\n",
+    "typescript": "class LRUCache {\n  private map = new Map<number, number>();\n\n  constructor(private capacity: number) {}\n\n  get(key: number): number {\n    const value = this.map.get(key);\n    if (value === undefined) return -1;\n    this.map.delete(key);\n    this.map.set(key, value);\n    return value;\n  }\n\n  put(key: number, value: number): void {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.capacity) {\n      this.map.delete(this.map.keys().next().value as number);\n    }\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class LRUCache {\n    private final long capacity;\n    private final LinkedHashMap<Long, Long> map = new LinkedHashMap<>(16, 0.75f, true);\n\n    public LRUCache(long capacity) {\n        this.capacity = capacity;\n    }\n\n    public long get(long key) {\n        Long value = map.get(key);\n        return value == null ? -1 : value;\n    }\n\n    public void put(long key, long value) {\n        map.put(key, value);\n        if (map.size() > capacity) {\n            Long eldest = map.keySet().iterator().next();\n            map.remove(eldest);\n        }\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass LRUCache {\n    int64_t capacity;\n    std::list<std::pair<int64_t, int64_t>> order;  // front = most recent\n    std::unordered_map<int64_t, std::list<std::pair<int64_t, int64_t>>::iterator> where;\n\npublic:\n    LRUCache(int64_t capacity) : capacity(capacity) {}\n\n    int64_t get(int64_t key) {\n        auto it = where.find(key);\n        if (it == where.end()) return -1;\n        order.splice(order.begin(), order, it->second);\n        return it->second->second;\n    }\n\n    void put(int64_t key, int64_t value) {\n        auto it = where.find(key);\n        if (it != where.end()) {\n            it->second->second = value;\n            order.splice(order.begin(), order, it->second);\n            return;\n        }\n        order.emplace_front(key, value);\n        where[key] = order.begin();\n        if ((int64_t)order.size() > capacity) {\n            where.erase(order.back().first);\n            order.pop_back();\n        }\n    }\n};\n"
+  }
+}

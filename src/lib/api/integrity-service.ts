@@ -8,9 +8,11 @@ import {
 } from "./types";
 
 export async function submitIntegrityEventsBatch(
-  payload: IntegrityEventBatchCreate
+  payload: IntegrityEventBatchCreate,
+  options: { keepalive?: boolean } = {}
 ): Promise<IntegrityBatchResponse> {
-  return apiPost<IntegrityBatchResponse>("/integrity/events/batch", payload);
+  // keepalive lets a batch sent as the page goes away (pagehide) still reach the API.
+  return apiPost<IntegrityBatchResponse>("/integrity/events/batch", payload, options);
 }
 
 export async function getIntegritySummary(sessionId: string): Promise<IntegritySummary> {

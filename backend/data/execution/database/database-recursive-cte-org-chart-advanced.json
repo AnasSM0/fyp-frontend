@@ -1,0 +1,421 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE employees (\n  id integer PRIMARY KEY,\n  full_name text NOT NULL,\n  manager_id integer REFERENCES employees(id)\n);\nCREATE TABLE chart_root (\n  root_id integer NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "whole company under the CEO",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Ava Chen', NULL),\n  (2, 'Ben Ortiz', NULL),\n  (3, 'Cara Singh', NULL),\n  (4, 'Dan Moore', NULL),\n  (5, 'Eve Novak', NULL),\n  (6, 'Finn Walsh', NULL),\n  (7, 'Gia Rossi', NULL),\n  (8, 'Hal Berg', NULL),\n  (9, 'Ivy Kim', NULL),\n  (10, 'Jon Park', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 1 WHERE id = 3;\nUPDATE employees SET manager_id = 2 WHERE id = 4;\nUPDATE employees SET manager_id = 2 WHERE id = 5;\nUPDATE employees SET manager_id = 3 WHERE id = 6;\nUPDATE employees SET manager_id = 4 WHERE id = 7;\nUPDATE employees SET manager_id = 7 WHERE id = 8;\nUPDATE employees SET manager_id = 9 WHERE id = 10;\nINSERT INTO chart_root (root_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          2,
+          "Ben Ortiz",
+          1
+        ],
+        [
+          3,
+          "Cara Singh",
+          1
+        ],
+        [
+          4,
+          "Dan Moore",
+          2
+        ],
+        [
+          5,
+          "Eve Novak",
+          2
+        ],
+        [
+          6,
+          "Finn Walsh",
+          2
+        ],
+        [
+          7,
+          "Gia Rossi",
+          3
+        ],
+        [
+          8,
+          "Hal Berg",
+          4
+        ]
+      ]
+    },
+    {
+      "name": "a middle manager's subtree",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Ava Chen', NULL),\n  (2, 'Ben Ortiz', NULL),\n  (3, 'Cara Singh', NULL),\n  (4, 'Dan Moore', NULL),\n  (5, 'Eve Novak', NULL),\n  (6, 'Finn Walsh', NULL),\n  (7, 'Gia Rossi', NULL),\n  (8, 'Hal Berg', NULL),\n  (9, 'Ivy Kim', NULL),\n  (10, 'Jon Park', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 1 WHERE id = 3;\nUPDATE employees SET manager_id = 2 WHERE id = 4;\nUPDATE employees SET manager_id = 2 WHERE id = 5;\nUPDATE employees SET manager_id = 3 WHERE id = 6;\nUPDATE employees SET manager_id = 4 WHERE id = 7;\nUPDATE employees SET manager_id = 7 WHERE id = 8;\nUPDATE employees SET manager_id = 9 WHERE id = 10;\nINSERT INTO chart_root (root_id) VALUES\n  (2);\n",
+      "expected_rows": [
+        [
+          4,
+          "Dan Moore",
+          1
+        ],
+        [
+          5,
+          "Eve Novak",
+          1
+        ],
+        [
+          7,
+          "Gia Rossi",
+          2
+        ],
+        [
+          8,
+          "Hal Berg",
+          3
+        ]
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "root with no reports returns no rows",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Ava Chen', NULL),\n  (2, 'Ben Ortiz', NULL),\n  (3, 'Cara Singh', NULL),\n  (4, 'Dan Moore', NULL),\n  (5, 'Eve Novak', NULL),\n  (6, 'Finn Walsh', NULL),\n  (7, 'Gia Rossi', NULL),\n  (8, 'Hal Berg', NULL),\n  (9, 'Ivy Kim', NULL),\n  (10, 'Jon Park', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 1 WHERE id = 3;\nUPDATE employees SET manager_id = 2 WHERE id = 4;\nUPDATE employees SET manager_id = 2 WHERE id = 5;\nUPDATE employees SET manager_id = 3 WHERE id = 6;\nUPDATE employees SET manager_id = 4 WHERE id = 7;\nUPDATE employees SET manager_id = 7 WHERE id = 8;\nUPDATE employees SET manager_id = 9 WHERE id = 10;\nINSERT INTO chart_root (root_id) VALUES\n  (8);\n",
+      "expected_rows": []
+    },
+    {
+      "name": "unknown root returns no rows",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Ava Chen', NULL),\n  (2, 'Ben Ortiz', NULL),\n  (3, 'Cara Singh', NULL),\n  (4, 'Dan Moore', NULL),\n  (5, 'Eve Novak', NULL),\n  (6, 'Finn Walsh', NULL),\n  (7, 'Gia Rossi', NULL),\n  (8, 'Hal Berg', NULL),\n  (9, 'Ivy Kim', NULL),\n  (10, 'Jon Park', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 1 WHERE id = 3;\nUPDATE employees SET manager_id = 2 WHERE id = 4;\nUPDATE employees SET manager_id = 2 WHERE id = 5;\nUPDATE employees SET manager_id = 3 WHERE id = 6;\nUPDATE employees SET manager_id = 4 WHERE id = 7;\nUPDATE employees SET manager_id = 7 WHERE id = 8;\nUPDATE employees SET manager_id = 9 WHERE id = 10;\nINSERT INTO chart_root (root_id) VALUES\n  (99);\n",
+      "expected_rows": []
+    },
+    {
+      "name": "chain that loops back to the root",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Ana', NULL),\n  (2, 'Bo', NULL),\n  (3, 'Cy', NULL),\n  (4, 'Di', NULL);\nUPDATE employees SET manager_id = 3 WHERE id = 1;\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 2 WHERE id = 3;\nUPDATE employees SET manager_id = 2 WHERE id = 4;\nINSERT INTO chart_root (root_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          2,
+          "Bo",
+          1
+        ],
+        [
+          3,
+          "Cy",
+          2
+        ],
+        [
+          4,
+          "Di",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "root listed as its own manager",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Self Boss', NULL),\n  (2, 'Report A', NULL),\n  (3, 'Report B', NULL),\n  (4, 'Grand C', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 1;\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 1 WHERE id = 3;\nUPDATE employees SET manager_id = 3 WHERE id = 4;\nINSERT INTO chart_root (root_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          2,
+          "Report A",
+          1
+        ],
+        [
+          3,
+          "Report B",
+          1
+        ],
+        [
+          4,
+          "Grand C",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "loop of two with the root",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (5, 'Pat', NULL),\n  (6, 'Quinn', NULL),\n  (7, 'Rae', NULL),\n  (8, 'Sol', NULL);\nUPDATE employees SET manager_id = 6 WHERE id = 5;\nUPDATE employees SET manager_id = 5 WHERE id = 6;\nUPDATE employees SET manager_id = 6 WHERE id = 7;\nUPDATE employees SET manager_id = 5 WHERE id = 8;\nINSERT INTO chart_root (root_id) VALUES\n  (5);\n",
+      "expected_rows": [
+        [
+          6,
+          "Quinn",
+          1
+        ],
+        [
+          8,
+          "Sol",
+          1
+        ],
+        [
+          7,
+          "Rae",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "loop elsewhere is not reached",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'Top', NULL),\n  (2, 'Mid', NULL),\n  (3, 'Low', NULL),\n  (4, 'Loop A', NULL),\n  (5, 'Loop B', NULL),\n  (6, 'Loop C', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 2 WHERE id = 3;\nUPDATE employees SET manager_id = 5 WHERE id = 4;\nUPDATE employees SET manager_id = 4 WHERE id = 5;\nUPDATE employees SET manager_id = 4 WHERE id = 6;\nINSERT INTO chart_root (root_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          2,
+          "Mid",
+          1
+        ],
+        [
+          3,
+          "Low",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "deep chain of thirty",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'E1', NULL),\n  (2, 'E2', NULL),\n  (3, 'E3', NULL),\n  (4, 'E4', NULL),\n  (5, 'E5', NULL),\n  (6, 'E6', NULL),\n  (7, 'E7', NULL),\n  (8, 'E8', NULL),\n  (9, 'E9', NULL),\n  (10, 'E10', NULL),\n  (11, 'E11', NULL),\n  (12, 'E12', NULL),\n  (13, 'E13', NULL),\n  (14, 'E14', NULL),\n  (15, 'E15', NULL),\n  (16, 'E16', NULL),\n  (17, 'E17', NULL),\n  (18, 'E18', NULL),\n  (19, 'E19', NULL),\n  (20, 'E20', NULL),\n  (21, 'E21', NULL),\n  (22, 'E22', NULL),\n  (23, 'E23', NULL),\n  (24, 'E24', NULL),\n  (25, 'E25', NULL),\n  (26, 'E26', NULL),\n  (27, 'E27', NULL),\n  (28, 'E28', NULL),\n  (29, 'E29', NULL),\n  (30, 'E30', NULL),\n  (31, 'E31', NULL);\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 2 WHERE id = 3;\nUPDATE employees SET manager_id = 3 WHERE id = 4;\nUPDATE employees SET manager_id = 4 WHERE id = 5;\nUPDATE employees SET manager_id = 5 WHERE id = 6;\nUPDATE employees SET manager_id = 6 WHERE id = 7;\nUPDATE employees SET manager_id = 7 WHERE id = 8;\nUPDATE employees SET manager_id = 8 WHERE id = 9;\nUPDATE employees SET manager_id = 9 WHERE id = 10;\nUPDATE employees SET manager_id = 10 WHERE id = 11;\nUPDATE employees SET manager_id = 11 WHERE id = 12;\nUPDATE employees SET manager_id = 12 WHERE id = 13;\nUPDATE employees SET manager_id = 13 WHERE id = 14;\nUPDATE employees SET manager_id = 14 WHERE id = 15;\nUPDATE employees SET manager_id = 15 WHERE id = 16;\nUPDATE employees SET manager_id = 16 WHERE id = 17;\nUPDATE employees SET manager_id = 17 WHERE id = 18;\nUPDATE employees SET manager_id = 18 WHERE id = 19;\nUPDATE employees SET manager_id = 19 WHERE id = 20;\nUPDATE employees SET manager_id = 20 WHERE id = 21;\nUPDATE employees SET manager_id = 21 WHERE id = 22;\nUPDATE employees SET manager_id = 22 WHERE id = 23;\nUPDATE employees SET manager_id = 23 WHERE id = 24;\nUPDATE employees SET manager_id = 24 WHERE id = 25;\nUPDATE employees SET manager_id = 25 WHERE id = 26;\nUPDATE employees SET manager_id = 26 WHERE id = 27;\nUPDATE employees SET manager_id = 27 WHERE id = 28;\nUPDATE employees SET manager_id = 28 WHERE id = 29;\nUPDATE employees SET manager_id = 29 WHERE id = 30;\nUPDATE employees SET manager_id = 30 WHERE id = 31;\nINSERT INTO chart_root (root_id) VALUES\n  (1);\n",
+      "expected_rows": [
+        [
+          2,
+          "E2",
+          1
+        ],
+        [
+          3,
+          "E3",
+          2
+        ],
+        [
+          4,
+          "E4",
+          3
+        ],
+        [
+          5,
+          "E5",
+          4
+        ],
+        [
+          6,
+          "E6",
+          5
+        ],
+        [
+          7,
+          "E7",
+          6
+        ],
+        [
+          8,
+          "E8",
+          7
+        ],
+        [
+          9,
+          "E9",
+          8
+        ],
+        [
+          10,
+          "E10",
+          9
+        ],
+        [
+          11,
+          "E11",
+          10
+        ],
+        [
+          12,
+          "E12",
+          11
+        ],
+        [
+          13,
+          "E13",
+          12
+        ],
+        [
+          14,
+          "E14",
+          13
+        ],
+        [
+          15,
+          "E15",
+          14
+        ],
+        [
+          16,
+          "E16",
+          15
+        ],
+        [
+          17,
+          "E17",
+          16
+        ],
+        [
+          18,
+          "E18",
+          17
+        ],
+        [
+          19,
+          "E19",
+          18
+        ],
+        [
+          20,
+          "E20",
+          19
+        ],
+        [
+          21,
+          "E21",
+          20
+        ],
+        [
+          22,
+          "E22",
+          21
+        ],
+        [
+          23,
+          "E23",
+          22
+        ],
+        [
+          24,
+          "E24",
+          23
+        ],
+        [
+          25,
+          "E25",
+          24
+        ],
+        [
+          26,
+          "E26",
+          25
+        ],
+        [
+          27,
+          "E27",
+          26
+        ],
+        [
+          28,
+          "E28",
+          27
+        ],
+        [
+          29,
+          "E29",
+          28
+        ],
+        [
+          30,
+          "E30",
+          29
+        ],
+        [
+          31,
+          "E31",
+          30
+        ]
+      ]
+    },
+    {
+      "name": "wide team of direct reports",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (100, 'Lead', NULL),\n  (1, 'Member 1', NULL),\n  (2, 'Member 2', NULL),\n  (3, 'Member 3', NULL),\n  (4, 'Member 4', NULL),\n  (5, 'Member 5', NULL),\n  (6, 'Member 6', NULL),\n  (7, 'Member 7', NULL),\n  (8, 'Member 8', NULL),\n  (9, 'Member 9', NULL),\n  (10, 'Member 10', NULL),\n  (11, 'Member 11', NULL),\n  (12, 'Member 12', NULL);\nUPDATE employees SET manager_id = 100 WHERE id = 1;\nUPDATE employees SET manager_id = 100 WHERE id = 2;\nUPDATE employees SET manager_id = 100 WHERE id = 3;\nUPDATE employees SET manager_id = 100 WHERE id = 4;\nUPDATE employees SET manager_id = 100 WHERE id = 5;\nUPDATE employees SET manager_id = 100 WHERE id = 6;\nUPDATE employees SET manager_id = 100 WHERE id = 7;\nUPDATE employees SET manager_id = 100 WHERE id = 8;\nUPDATE employees SET manager_id = 100 WHERE id = 9;\nUPDATE employees SET manager_id = 100 WHERE id = 10;\nUPDATE employees SET manager_id = 100 WHERE id = 11;\nUPDATE employees SET manager_id = 100 WHERE id = 12;\nINSERT INTO chart_root (root_id) VALUES\n  (100);\n",
+      "expected_rows": [
+        [
+          1,
+          "Member 1",
+          1
+        ],
+        [
+          2,
+          "Member 2",
+          1
+        ],
+        [
+          3,
+          "Member 3",
+          1
+        ],
+        [
+          4,
+          "Member 4",
+          1
+        ],
+        [
+          5,
+          "Member 5",
+          1
+        ],
+        [
+          6,
+          "Member 6",
+          1
+        ],
+        [
+          7,
+          "Member 7",
+          1
+        ],
+        [
+          8,
+          "Member 8",
+          1
+        ],
+        [
+          9,
+          "Member 9",
+          1
+        ],
+        [
+          10,
+          "Member 10",
+          1
+        ],
+        [
+          11,
+          "Member 11",
+          1
+        ],
+        [
+          12,
+          "Member 12",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "subtree of a node deep in a loop",
+      "seed_sql": "INSERT INTO employees (id, full_name, manager_id) VALUES\n  (1, 'One', NULL),\n  (2, 'Two', NULL),\n  (3, 'Three', NULL),\n  (4, 'Four', NULL),\n  (5, 'Leaf', NULL);\nUPDATE employees SET manager_id = 4 WHERE id = 1;\nUPDATE employees SET manager_id = 1 WHERE id = 2;\nUPDATE employees SET manager_id = 2 WHERE id = 3;\nUPDATE employees SET manager_id = 3 WHERE id = 4;\nUPDATE employees SET manager_id = 3 WHERE id = 5;\nINSERT INTO chart_root (root_id) VALUES\n  (3);\n",
+      "expected_rows": [
+        [
+          4,
+          "Four",
+          1
+        ],
+        [
+          5,
+          "Leaf",
+          1
+        ],
+        [
+          1,
+          "One",
+          2
+        ],
+        [
+          2,
+          "Two",
+          3
+        ]
+      ]
+    }
+  ],
+  "reference": {
+    "sql": "WITH RECURSIVE chart (id, full_name, depth, path) AS (\n  SELECT e.id, e.full_name, 1, ARRAY[r.root_id, e.id]\n  FROM chart_root r\n  JOIN employees e ON e.manager_id = r.root_id\n  WHERE e.id <> r.root_id\n  UNION ALL\n  SELECT e.id, e.full_name, c.depth + 1, c.path || e.id\n  FROM chart c\n  JOIN employees e ON e.manager_id = c.id\n  WHERE NOT e.id = ANY (c.path)\n)\nSELECT id, full_name, depth\nFROM chart\n"
+  }
+}

@@ -1,0 +1,574 @@
+{
+  "kind": "function",
+  "function_name": "load_dashboard",
+  "signature": {
+    "params": [
+      {
+        "name": "responses",
+        "type": "list<object{source:string,status:int,duration_ms:int}>"
+      },
+      {
+        "name": "timeout_ms",
+        "type": "int"
+      }
+    ],
+    "returns": "object{page:string,loaded:list<string>,failed:list<string>,empty:list<string>,elapsed_ms:int}"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def load_dashboard(responses, timeout_ms):\n    # responses: one {\"source\", \"status\", \"duration_ms\"} per source, any order.\n    # Return {\"page\": ..., \"loaded\": [...], \"failed\": [...], \"empty\": [...], \"elapsed_ms\": ...}\n    raise NotImplementedError(\"load_dashboard\")\n",
+    "javascript": "// responses: one { source, status, duration_ms } per source, any order.\nfunction load_dashboard(responses, timeout_ms) {\n  // Return { page, loaded, failed, empty, elapsed_ms }\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type SourceResponse = { source: string; status: number; duration_ms: number };\ntype DashboardState = { page: string; loaded: string[]; failed: string[]; empty: string[]; elapsed_ms: number };\n\nfunction load_dashboard(responses: SourceResponse[], timeout_ms: number): DashboardState {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ResponsesItem(String source, long status, long duration_ms)\n// Provided: record Result(String page, List<String> loaded, List<String> failed, List<String> empty, long elapsed_ms)\nclass Solution {\n    public Result load_dashboard(List<ResponsesItem> responses, long timeout_ms) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ResponsesItem { std::string source; long status; long duration_ms; };\n// Provided: struct Result { std::string page; std::vector<std::string> loaded; std::vector<std::string> failed;\n//                           std::vector<std::string> empty; long elapsed_ms; };\nResult load_dashboard(std::vector<ResponsesItem> responses, int64_t timeout_ms) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "everything loads",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 120
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 80
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 200
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 50
+          }
+        ],
+        1000
+      ],
+      "expected": {
+        "page": "ready",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [],
+        "empty": [],
+        "elapsed_ms": 200
+      }
+    },
+    {
+      "name": "a failed section keeps the rest",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 90
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 140
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 60
+          },
+          {
+            "source": "invites",
+            "status": 500,
+            "duration_ms": 300
+          }
+        ],
+        1000
+      ],
+      "expected": {
+        "page": "partial",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report"
+        ],
+        "failed": [
+          "invites"
+        ],
+        "empty": [],
+        "elapsed_ms": 300
+      }
+    },
+    {
+      "name": "profile failure blocks the page",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 401,
+            "duration_ms": 30
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 70
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 90
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 40
+          }
+        ],
+        1000
+      ],
+      "expected": {
+        "page": "error",
+        "loaded": [
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [
+          "profile"
+        ],
+        "empty": [],
+        "elapsed_ms": 90
+      }
+    }
+  ],
+  "hidden": [
+    {
+      "name": "missing report is an empty section",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 100
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 100
+          },
+          {
+            "source": "report",
+            "status": 404,
+            "duration_ms": 100
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 100
+          }
+        ],
+        500
+      ],
+      "expected": {
+        "page": "ready",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [],
+        "empty": [
+          "report"
+        ],
+        "elapsed_ms": 100
+      }
+    },
+    {
+      "name": "missing assessment and report are both empty",
+      "args": [
+        [
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 10
+          },
+          {
+            "source": "report",
+            "status": 404,
+            "duration_ms": 20
+          },
+          {
+            "source": "assessment",
+            "status": 404,
+            "duration_ms": 30
+          },
+          {
+            "source": "profile",
+            "status": 204,
+            "duration_ms": 40
+          }
+        ],
+        500
+      ],
+      "expected": {
+        "page": "ready",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [],
+        "empty": [
+          "assessment",
+          "report"
+        ],
+        "elapsed_ms": 40
+      }
+    },
+    {
+      "name": "missing profile or invites is a failure",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 404,
+            "duration_ms": 50
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 50
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 50
+          },
+          {
+            "source": "invites",
+            "status": 404,
+            "duration_ms": 50
+          }
+        ],
+        500
+      ],
+      "expected": {
+        "page": "error",
+        "loaded": [
+          "assessment",
+          "report"
+        ],
+        "failed": [
+          "profile",
+          "invites"
+        ],
+        "empty": [],
+        "elapsed_ms": 50
+      }
+    },
+    {
+      "name": "arriving exactly at the timeout is in time",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 800
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 800
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 10
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 800
+          }
+        ],
+        800
+      ],
+      "expected": {
+        "page": "ready",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [],
+        "empty": [],
+        "elapsed_ms": 800
+      }
+    },
+    {
+      "name": "one millisecond late times out even with 200",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 100
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 801
+          },
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 100
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 100
+          }
+        ],
+        800
+      ],
+      "expected": {
+        "page": "partial",
+        "loaded": [
+          "profile",
+          "report",
+          "invites"
+        ],
+        "failed": [
+          "assessment"
+        ],
+        "empty": [],
+        "elapsed_ms": 800
+      }
+    },
+    {
+      "name": "timed out profile is an error and elapsed is capped",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 5000
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 100
+          },
+          {
+            "source": "report",
+            "status": 500,
+            "duration_ms": 2000
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 100
+          }
+        ],
+        1500
+      ],
+      "expected": {
+        "page": "error",
+        "loaded": [
+          "assessment",
+          "invites"
+        ],
+        "failed": [
+          "profile",
+          "report"
+        ],
+        "empty": [],
+        "elapsed_ms": 1500
+      }
+    },
+    {
+      "name": "all requests time out",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 3000
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 3001
+          },
+          {
+            "source": "report",
+            "status": 404,
+            "duration_ms": 4000
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 9000
+          }
+        ],
+        2500
+      ],
+      "expected": {
+        "page": "error",
+        "loaded": [],
+        "failed": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "empty": [],
+        "elapsed_ms": 2500
+      }
+    },
+    {
+      "name": "elapsed is the slowest request not the sum",
+      "args": [
+        [
+          {
+            "source": "report",
+            "status": 200,
+            "duration_ms": 400
+          },
+          {
+            "source": "invites",
+            "status": 200,
+            "duration_ms": 400
+          },
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 400
+          },
+          {
+            "source": "assessment",
+            "status": 200,
+            "duration_ms": 399
+          }
+        ],
+        10000
+      ],
+      "expected": {
+        "page": "ready",
+        "loaded": [
+          "profile",
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "failed": [],
+        "empty": [],
+        "elapsed_ms": 400
+      }
+    },
+    {
+      "name": "status boundaries",
+      "args": [
+        [
+          {
+            "source": "profile",
+            "status": 299,
+            "duration_ms": 10
+          },
+          {
+            "source": "assessment",
+            "status": 300,
+            "duration_ms": 20
+          },
+          {
+            "source": "report",
+            "status": 199,
+            "duration_ms": 30
+          },
+          {
+            "source": "invites",
+            "status": 302,
+            "duration_ms": 40
+          }
+        ],
+        100
+      ],
+      "expected": {
+        "page": "partial",
+        "loaded": [
+          "profile"
+        ],
+        "failed": [
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "empty": [],
+        "elapsed_ms": 40
+      }
+    },
+    {
+      "name": "several failures keep the fixed order",
+      "args": [
+        [
+          {
+            "source": "invites",
+            "status": 503,
+            "duration_ms": 70
+          },
+          {
+            "source": "report",
+            "status": 500,
+            "duration_ms": 60
+          },
+          {
+            "source": "assessment",
+            "status": 500,
+            "duration_ms": 50
+          },
+          {
+            "source": "profile",
+            "status": 200,
+            "duration_ms": 40
+          }
+        ],
+        100
+      ],
+      "expected": {
+        "page": "partial",
+        "loaded": [
+          "profile"
+        ],
+        "failed": [
+          "assessment",
+          "report",
+          "invites"
+        ],
+        "empty": [],
+        "elapsed_ms": 70
+      }
+    }
+  ],
+  "reference": {
+    "python": "SOURCES = [\"profile\", \"assessment\", \"report\", \"invites\"]\n\n\ndef load_dashboard(responses, timeout_ms):\n    by_source = {r[\"source\"]: r for r in responses}\n    loaded, failed, empty = [], [], []\n    for source in SOURCES:\n        r = by_source[source]\n        if r[\"duration_ms\"] > timeout_ms:\n            failed.append(source)\n        elif 200 <= r[\"status\"] < 300:\n            loaded.append(source)\n        elif r[\"status\"] == 404 and source in (\"assessment\", \"report\"):\n            loaded.append(source)\n            empty.append(source)\n        else:\n            failed.append(source)\n    if \"profile\" in failed:\n        page = \"error\"\n    elif failed:\n        page = \"partial\"\n    else:\n        page = \"ready\"\n    elapsed = max(min(r[\"duration_ms\"], timeout_ms) for r in responses)\n    return {\"page\": page, \"loaded\": loaded, \"failed\": failed, \"empty\": empty, \"elapsed_ms\": elapsed}\n",
+    "javascript": "const SOURCES = [\"profile\", \"assessment\", \"report\", \"invites\"];\n\nfunction load_dashboard(responses, timeout_ms) {\n  const bySource = new Map(responses.map((r) => [r.source, r]));\n  const loaded = [], failed = [], empty = [];\n  for (const source of SOURCES) {\n    const r = bySource.get(source);\n    if (r.duration_ms > timeout_ms) failed.push(source);\n    else if (r.status >= 200 && r.status < 300) loaded.push(source);\n    else if (r.status === 404 && (source === \"assessment\" || source === \"report\")) {\n      loaded.push(source);\n      empty.push(source);\n    } else failed.push(source);\n  }\n  const page = failed.includes(\"profile\") ? \"error\" : failed.length > 0 ? \"partial\" : \"ready\";\n  const elapsed_ms = Math.max(...responses.map((r) => Math.min(r.duration_ms, timeout_ms)));\n  return { page, loaded, failed, empty, elapsed_ms };\n}\n",
+    "typescript": "type SourceResponse = { source: string; status: number; duration_ms: number };\ntype DashboardState = { page: string; loaded: string[]; failed: string[]; empty: string[]; elapsed_ms: number };\n\nconst SOURCES = [\"profile\", \"assessment\", \"report\", \"invites\"];\n\nfunction load_dashboard(responses: SourceResponse[], timeout_ms: number): DashboardState {\n  const state: DashboardState = { page: \"ready\", loaded: [], failed: [], empty: [], elapsed_ms: 0 };\n  for (const source of SOURCES) {\n    const r = responses.find((item) => item.source === source)!;\n    const inTime = r.duration_ms <= timeout_ms;\n    const ok = r.status >= 200 && r.status <= 299;\n    const none = r.status === 404 && (source === \"assessment\" || source === \"report\");\n    if (inTime && (ok || none)) {\n      state.loaded.push(source);\n      if (none) state.empty.push(source);\n    } else {\n      state.failed.push(source);\n    }\n  }\n  for (const r of responses) state.elapsed_ms = Math.max(state.elapsed_ms, Math.min(r.duration_ms, timeout_ms));\n  if (state.failed.includes(\"profile\")) state.page = \"error\";\n  else if (state.failed.length > 0) state.page = \"partial\";\n  return state;\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    private static final String[] SOURCES = {\"profile\", \"assessment\", \"report\", \"invites\"};\n\n    public Result load_dashboard(List<ResponsesItem> responses, long timeout_ms) {\n        Map<String, ResponsesItem> bySource = new HashMap<>();\n        long elapsed = 0;\n        for (ResponsesItem r : responses) {\n            bySource.put(r.source(), r);\n            elapsed = Math.max(elapsed, Math.min(r.duration_ms(), timeout_ms));\n        }\n        List<String> loaded = new ArrayList<>();\n        List<String> failed = new ArrayList<>();\n        List<String> empty = new ArrayList<>();\n        for (String source : SOURCES) {\n            ResponsesItem r = bySource.get(source);\n            boolean optional = source.equals(\"assessment\") || source.equals(\"report\");\n            if (r.duration_ms() > timeout_ms) {\n                failed.add(source);\n            } else if (r.status() >= 200 && r.status() <= 299) {\n                loaded.add(source);\n            } else if (r.status() == 404 && optional) {\n                loaded.add(source);\n                empty.add(source);\n            } else {\n                failed.add(source);\n            }\n        }\n        String page = failed.contains(\"profile\") ? \"error\" : failed.isEmpty() ? \"ready\" : \"partial\";\n        return new Result(page, loaded, failed, empty, elapsed);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nResult load_dashboard(std::vector<ResponsesItem> responses, int64_t timeout_ms) {\n    const std::vector<std::string> sources = {\"profile\", \"assessment\", \"report\", \"invites\"};\n    Result out;\n    out.elapsed_ms = 0;\n    for (const auto& r : responses) out.elapsed_ms = std::max(out.elapsed_ms, std::min(r.duration_ms, timeout_ms));\n    for (const auto& source : sources) {\n        const ResponsesItem* r = nullptr;\n        for (const auto& item : responses) {\n            if (item.source == source) r = &item;\n        }\n        bool optional = source == \"assessment\" || source == \"report\";\n        if (r->duration_ms > timeout_ms) {\n            out.failed.push_back(source);\n        } else if (r->status >= 200 && r->status <= 299) {\n            out.loaded.push_back(source);\n        } else if (r->status == 404 && optional) {\n            out.loaded.push_back(source);\n            out.empty.push_back(source);\n        } else {\n            out.failed.push_back(source);\n        }\n    }\n    bool profile_failed = std::find(out.failed.begin(), out.failed.end(), \"profile\") != out.failed.end();\n    out.page = profile_failed ? \"error\" : out.failed.empty() ? \"ready\" : \"partial\";\n    return out;\n}\n"
+  }
+}

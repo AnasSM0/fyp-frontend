@@ -1,0 +1,533 @@
+{
+  "kind": "class",
+  "class_name": "TagEditor",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "max_tags",
+          "type": "int"
+        }
+      ]
+    },
+    "add": {
+      "params": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "returns": "list<string>"
+    },
+    "remove": {
+      "params": [
+        {
+          "name": "tag",
+          "type": "string"
+        }
+      ],
+      "returns": "bool"
+    },
+    "tags": {
+      "params": [],
+      "returns": "list<string>"
+    },
+    "submit": {
+      "params": [],
+      "returns": "list<string>"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class TagEditor:\n    def __init__(self, max_tags):\n        pass\n\n    def add(self, text):\n        # Split text on commas and add each part; return one status per part.\n        raise NotImplementedError(\"add\")\n\n    def remove(self, tag):\n        # Return True if a tag was removed.\n        raise NotImplementedError(\"remove\")\n\n    def tags(self):\n        raise NotImplementedError(\"tags\")\n\n    def submit(self):\n        raise NotImplementedError(\"submit\")\n",
+    "javascript": "class TagEditor {\n  constructor(max_tags) {\n  }\n\n  add(text) {\n    // Split text on commas and add each part; return one status per part.\n    throw new Error(\"not implemented\");\n  }\n\n  remove(tag) {\n    // Return true if a tag was removed.\n    throw new Error(\"not implemented\");\n  }\n\n  tags() {\n    throw new Error(\"not implemented\");\n  }\n\n  submit() {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "class TagEditor {\n  constructor(max_tags: number) {\n  }\n\n  add(text: string): string[] {\n    // Split text on commas and add each part; return one status per part.\n    throw new Error(\"not implemented\");\n  }\n\n  remove(tag: string): boolean {\n    // Return true if a tag was removed.\n    throw new Error(\"not implemented\");\n  }\n\n  tags(): string[] {\n    throw new Error(\"not implemented\");\n  }\n\n  submit(): string[] {\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class TagEditor {\n    public TagEditor(long maxTags) {\n    }\n\n    public List<String> add(String text) {\n        // Split text on commas and add each part; return one status per part.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public boolean remove(String tag) {\n        // Return true if a tag was removed.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<String> tags() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<String> submit() {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass TagEditor {\npublic:\n    TagEditor(int64_t max_tags) {\n    }\n\n    std::vector<std::string> add(std::string text) {\n        // Split text on commas and add each part; return one status per part.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    bool remove(std::string tag) {\n        // Return true if a tag was removed.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::string> tags() {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::string> submit() {\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "adds tags and skips duplicates",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "React, TypeScript"
+          ],
+          "expected": [
+            "added",
+            "added"
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "react"
+          ],
+          "expected": [
+            "duplicate"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "React",
+            "TypeScript"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": [
+            "react",
+            "typescript"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty parts and removal",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            " Python ,, "
+          ],
+          "expected": [
+            "added",
+            "empty",
+            "empty"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "PYTHON"
+          ],
+          "expected": true
+        },
+        {
+          "call": "add",
+          "args": [
+            "Go,"
+          ],
+          "expected": [
+            "added",
+            "empty"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "Go"
+          ]
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "full editor rejects new tags until one is removed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "a,b,c"
+          ],
+          "expected": [
+            "added",
+            "added",
+            "full"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "a"
+          ],
+          "expected": true
+        },
+        {
+          "call": "add",
+          "args": [
+            "c"
+          ],
+          "expected": [
+            "added"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "b",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicate is reported before full",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "Go"
+          ],
+          "expected": [
+            "added"
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "go, Rust"
+          ],
+          "expected": [
+            "duplicate",
+            "full"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "Go"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicates inside one add call",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "SQL, sql , Sql"
+          ],
+          "expected": [
+            "added",
+            "duplicate",
+            "duplicate"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "SQL"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty and blank text",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            ""
+          ],
+          "expected": [
+            "empty"
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "   "
+          ],
+          "expected": [
+            "empty"
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            ","
+          ],
+          "expected": [
+            "empty",
+            "empty"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "remove reports whether a tag was removed",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "Docker"
+          ],
+          "expected": [
+            "added"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "Kubernetes"
+          ],
+          "expected": false
+        },
+        {
+          "call": "remove",
+          "args": [
+            "  docker "
+          ],
+          "expected": true
+        },
+        {
+          "call": "remove",
+          "args": [
+            "docker"
+          ],
+          "expected": false
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "case is kept and submit lowercases",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            4
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "Node.js, C++, C#, FastAPI"
+          ],
+          "expected": [
+            "added",
+            "added",
+            "added",
+            "added"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "Node.js",
+            "C++",
+            "C#",
+            "FastAPI"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": [
+            "node.js",
+            "c++",
+            "c#",
+            "fastapi"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "Node.js",
+            "C++",
+            "C#",
+            "FastAPI"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "re-added tag goes to the end",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "a, b, c"
+          ],
+          "expected": [
+            "added",
+            "added",
+            "added"
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "A"
+          ],
+          "expected": true
+        },
+        {
+          "call": "add",
+          "args": [
+            "A"
+          ],
+          "expected": [
+            "added"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "b",
+            "c",
+            "A"
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": [
+            "b",
+            "c",
+            "a"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "submit on an empty editor",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2
+          ]
+        },
+        {
+          "call": "submit",
+          "args": [],
+          "expected": []
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "inner spaces are kept",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "  machine learning  "
+          ],
+          "expected": [
+            "added"
+          ]
+        },
+        {
+          "call": "add",
+          "args": [
+            "Machine Learning"
+          ],
+          "expected": [
+            "duplicate"
+          ]
+        },
+        {
+          "call": "tags",
+          "args": [],
+          "expected": [
+            "machine learning"
+          ]
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class TagEditor:\n    def __init__(self, max_tags):\n        self.max_tags = max_tags\n        self.items = []\n\n    def _index(self, tag):\n        key = tag.lower()\n        for i, item in enumerate(self.items):\n            if item.lower() == key:\n                return i\n        return -1\n\n    def add(self, text):\n        statuses = []\n        for part in text.split(\",\"):\n            tag = part.strip(\" \")\n            if not tag:\n                statuses.append(\"empty\")\n            elif self._index(tag) >= 0:\n                statuses.append(\"duplicate\")\n            elif len(self.items) >= self.max_tags:\n                statuses.append(\"full\")\n            else:\n                self.items.append(tag)\n                statuses.append(\"added\")\n        return statuses\n\n    def remove(self, tag):\n        i = self._index(tag.strip(\" \"))\n        if i < 0:\n            return False\n        del self.items[i]\n        return True\n\n    def tags(self):\n        return list(self.items)\n\n    def submit(self):\n        return [item.lower() for item in self.items]\n",
+    "javascript": "class TagEditor {\n  constructor(max_tags) {\n    this.maxTags = max_tags;\n    this.items = [];\n  }\n\n  indexOf(tag) {\n    const key = tag.toLowerCase();\n    return this.items.findIndex((item) => item.toLowerCase() === key);\n  }\n\n  add(text) {\n    return text.split(\",\").map((part) => {\n      const tag = part.replace(/^ +| +$/g, \"\");\n      if (tag === \"\") return \"empty\";\n      if (this.indexOf(tag) >= 0) return \"duplicate\";\n      if (this.items.length >= this.maxTags) return \"full\";\n      this.items.push(tag);\n      return \"added\";\n    });\n  }\n\n  remove(tag) {\n    const i = this.indexOf(tag.trim());\n    if (i < 0) return false;\n    this.items.splice(i, 1);\n    return true;\n  }\n\n  tags() {\n    return [...this.items];\n  }\n\n  submit() {\n    return this.items.map((item) => item.toLowerCase());\n  }\n}\n",
+    "typescript": "class TagEditor {\n  private items: string[] = [];\n\n  constructor(private readonly maxTags: number) {\n  }\n\n  private find(tag: string): number {\n    const key = tag.toLowerCase();\n    return this.items.findIndex((item) => item.toLowerCase() === key);\n  }\n\n  add(text: string): string[] {\n    const statuses: string[] = [];\n    for (const part of text.split(\",\")) {\n      const tag = part.trim();\n      if (tag === \"\") statuses.push(\"empty\");\n      else if (this.find(tag) >= 0) statuses.push(\"duplicate\");\n      else if (this.items.length >= this.maxTags) statuses.push(\"full\");\n      else {\n        this.items.push(tag);\n        statuses.push(\"added\");\n      }\n    }\n    return statuses;\n  }\n\n  remove(tag: string): boolean {\n    const i = this.find(tag.trim());\n    if (i < 0) return false;\n    this.items.splice(i, 1);\n    return true;\n  }\n\n  tags(): string[] {\n    return this.items.slice();\n  }\n\n  submit(): string[] {\n    return this.items.map((item) => item.toLowerCase());\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class TagEditor {\n    private final long maxTags;\n    private final List<String> items = new ArrayList<>();\n\n    public TagEditor(long maxTags) {\n        this.maxTags = maxTags;\n    }\n\n    private int find(String tag) {\n        for (int i = 0; i < items.size(); i++) {\n            if (items.get(i).equalsIgnoreCase(tag)) {\n                return i;\n            }\n        }\n        return -1;\n    }\n\n    public List<String> add(String text) {\n        List<String> statuses = new ArrayList<>();\n        for (String part : text.split(\",\", -1)) {\n            String tag = part.strip();\n            if (tag.isEmpty()) {\n                statuses.add(\"empty\");\n            } else if (find(tag) >= 0) {\n                statuses.add(\"duplicate\");\n            } else if (items.size() >= maxTags) {\n                statuses.add(\"full\");\n            } else {\n                items.add(tag);\n                statuses.add(\"added\");\n            }\n        }\n        return statuses;\n    }\n\n    public boolean remove(String tag) {\n        int i = find(tag.strip());\n        if (i < 0) {\n            return false;\n        }\n        items.remove(i);\n        return true;\n    }\n\n    public List<String> tags() {\n        return new ArrayList<>(items);\n    }\n\n    public List<String> submit() {\n        List<String> out = new ArrayList<>();\n        for (String item : items) {\n            out.add(item.toLowerCase(Locale.ROOT));\n        }\n        return out;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass TagEditor {\n    int64_t max_tags;\n    std::vector<std::string> items;\n\n    static std::string trim(const std::string& s) {\n        std::size_t first = s.find_first_not_of(' ');\n        if (first == std::string::npos) return \"\";\n        return s.substr(first, s.find_last_not_of(' ') - first + 1);\n    }\n\n    static std::string lower(std::string s) {\n        for (char& c : s) c = (char)std::tolower((unsigned char)c);\n        return s;\n    }\n\n    int find(const std::string& tag) const {\n        std::string key = lower(tag);\n        for (std::size_t i = 0; i < items.size(); i++) {\n            if (lower(items[i]) == key) return (int)i;\n        }\n        return -1;\n    }\n\npublic:\n    TagEditor(int64_t max_tags) : max_tags(max_tags) {}\n\n    std::vector<std::string> add(std::string text) {\n        std::vector<std::string> statuses;\n        std::size_t start = 0;\n        while (true) {\n            std::size_t comma = text.find(',', start);\n            std::string tag = trim(text.substr(start, comma == std::string::npos ? std::string::npos : comma - start));\n            if (tag.empty()) statuses.push_back(\"empty\");\n            else if (find(tag) >= 0) statuses.push_back(\"duplicate\");\n            else if ((int64_t)items.size() >= max_tags) statuses.push_back(\"full\");\n            else {\n                items.push_back(tag);\n                statuses.push_back(\"added\");\n            }\n            if (comma == std::string::npos) break;\n            start = comma + 1;\n        }\n        return statuses;\n    }\n\n    bool remove(std::string tag) {\n        int i = find(trim(tag));\n        if (i < 0) return false;\n        items.erase(items.begin() + i);\n        return true;\n    }\n\n    std::vector<std::string> tags() {\n        return items;\n    }\n\n    std::vector<std::string> submit() {\n        std::vector<std::string> out;\n        for (const std::string& item : items) out.push_back(lower(item));\n        return out;\n    }\n};\n"
+  }
+}

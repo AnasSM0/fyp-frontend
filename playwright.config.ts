@@ -9,6 +9,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["ui/**"],
   timeout: process.env.E2E_LLM_ANSWERS === "1" ? 420_000 : 180_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

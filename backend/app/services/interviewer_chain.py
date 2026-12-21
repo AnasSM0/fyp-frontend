@@ -119,6 +119,7 @@ class LangChainFollowUpDecider:
     name = "langchain-deepseek"
 
     def __init__(self, api_key: str, model: str, base_url: str, timeout_seconds: float):
+        self.model = model
         from langchain_core.prompts import ChatPromptTemplate
         from langchain_deepseek import ChatDeepSeek
 
@@ -129,6 +130,8 @@ class LangChainFollowUpDecider:
             temperature=0.2,
             timeout=timeout_seconds,
             max_retries=0,
+            # deepseek-flash thinks by default; a follow-up decision must be quick.
+            extra_body={"thinking": {"type": "disabled"}},
         )
         prompt = ChatPromptTemplate.from_messages([("system", SYSTEM_PROMPT), ("human", HUMAN_PROMPT)])
         self.chain = prompt | llm.with_structured_output(FollowUpDecision)
@@ -172,11 +175,28 @@ def build_follow_up_decider() -> FollowUpDecider | None:
 def decide_follow_up(decider: FollowUpDecider | None, context: FollowUpContext) -> FollowUpDecision | None:
     if decider is None:
         return None
+    from app.services.ai_usage_service import booth_ai_budget_reached, record_ai_usage
+
+    is_llm = isinstance(decider, LangChainFollowUpDecider)
+    if is_llm and booth_ai_budget_reached():
+        decider, is_llm = HeuristicFollowUpDecider(), False
+
+    def record(success: bool) -> None:
+        if is_llm:
+            record_ai_usage(
+                purpose="follow_up_decision",
+                provider="deepseek",
+                model=str(getattr(decider, "model", "") or "deepseek-flash"),
+                success=success,
+            )
+
     try:
         decision = decider.decide(context)
     except Exception as exc:
         logger.warning("[FOLLOW_UP_DECISION_FAILED] decider=%s error=%s", getattr(decider, "name", "?"), exc)
+        record(False)
         return None
+    record(True)
     if decision is None or not decision.ask or not decision.question_text.strip():
         return None
     decision.question_text = decision.question_text.strip()[:1000]

@@ -1,0 +1,254 @@
+{
+  "kind": "function",
+  "function_name": "can_invite",
+  "signature": {
+    "params": [
+      {
+        "name": "existing_invites",
+        "type": "list<object{candidate_id:string,role_title:string,status:string}>"
+      },
+      {
+        "name": "candidate_id",
+        "type": "string"
+      },
+      {
+        "name": "role_title",
+        "type": "string"
+      }
+    ],
+    "returns": "bool"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def can_invite(existing_invites, candidate_id, role_title):\n    # existing_invites: {\"candidate_id\", \"role_title\", \"status\"}\n    # Return True if a new invite can be created.\n    raise NotImplementedError(\"can_invite\")\n",
+    "javascript": "// existing_invites: { candidate_id, role_title, status }\nfunction can_invite(existing_invites, candidate_id, role_title) {\n  // Return true if a new invite can be created.\n  throw new Error(\"not implemented\");\n}\n",
+    "typescript": "type Invite = { candidate_id: string; role_title: string; status: string };\n\nfunction can_invite(existing_invites: Invite[], candidate_id: string, role_title: string): boolean {\n  throw new Error(\"not implemented\");\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record ExistingInvitesItem(String candidate_id, String role_title, String status)\nclass Solution {\n    public boolean can_invite(List<ExistingInvitesItem> existing_invites, String candidate_id, String role_title) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct ExistingInvitesItem { std::string candidate_id; std::string role_title; std::string status; };\nbool can_invite(std::vector<ExistingInvitesItem> existing_invites, std::string candidate_id, std::string role_title) {\n    throw std::runtime_error(\"not implemented\");\n}\n"
+  },
+  "examples": [
+    {
+      "name": "blocks a pending duplicate",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "Backend Developer"
+      ],
+      "expected": false
+    },
+    {
+      "name": "allows after an accepted invite",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "accepted"
+          }
+        ],
+        "c1",
+        "Backend Developer"
+      ],
+      "expected": true
+    },
+    {
+      "name": "allows a different role",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Frontend Developer",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "Backend Developer"
+      ],
+      "expected": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "role titles ignore case and outer spaces",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "  backend developer ",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "Backend Developer"
+      ],
+      "expected": false
+    },
+    {
+      "name": "other candidates and other statuses do not block",
+      "args": [
+        [
+          {
+            "candidate_id": "c2",
+            "role_title": "Backend Developer",
+            "status": "pending"
+          },
+          {
+            "candidate_id": "C1",
+            "role_title": "Backend Developer",
+            "status": "pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "Pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "PENDING"
+          }
+        ],
+        "c1",
+        "Backend Developer"
+      ],
+      "expected": true
+    },
+    {
+      "name": "declined and withdrawn do not block",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Data Engineer",
+            "status": "declined"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Data Engineer",
+            "status": "withdrawn"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "Data Engineer",
+            "status": "accepted"
+          }
+        ],
+        "c1",
+        "Data Engineer"
+      ],
+      "expected": true
+    },
+    {
+      "name": "one pending among many history rows blocks",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "QA Engineer",
+            "status": "declined"
+          },
+          {
+            "candidate_id": "c3",
+            "role_title": "QA Engineer",
+            "status": "pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "qa engineer",
+            "status": "pending"
+          },
+          {
+            "candidate_id": "c1",
+            "role_title": "QA Lead",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "QA Engineer"
+      ],
+      "expected": false
+    },
+    {
+      "name": "no existing invites",
+      "args": [
+        [],
+        "c9",
+        "ML Engineer"
+      ],
+      "expected": true
+    },
+    {
+      "name": "blank role title is never allowed",
+      "args": [
+        [],
+        "c1",
+        "   "
+      ],
+      "expected": false
+    },
+    {
+      "name": "empty role title is never allowed",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "accepted"
+          }
+        ],
+        "c1",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "inner spaces still matter",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Full Stack Developer",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "Full  Stack Developer"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the requested title is trimmed and case-folded too",
+      "args": [
+        [
+          {
+            "candidate_id": "c1",
+            "role_title": "Backend Developer",
+            "status": "pending"
+          }
+        ],
+        "c1",
+        "  BACKEND developer  "
+      ],
+      "expected": false
+    }
+  ],
+  "reference": {
+    "python": "def _normalize(title):\n    return title.strip(\" \").lower()\n\n\ndef can_invite(existing_invites, candidate_id, role_title):\n    wanted = _normalize(role_title)\n    if not wanted:\n        return False\n    for invite in existing_invites:\n        if (invite[\"candidate_id\"] == candidate_id and invite[\"status\"] == \"pending\"\n                and _normalize(invite[\"role_title\"]) == wanted):\n            return False\n    return True\n",
+    "javascript": "function can_invite(existing_invites, candidate_id, role_title) {\n  const wanted = role_title.trim().toLowerCase();\n  if (wanted === \"\") return false;\n  return !existing_invites.some(\n    (invite) =>\n      invite.candidate_id === candidate_id &&\n      invite.status === \"pending\" &&\n      invite.role_title.trim().toLowerCase() === wanted,\n  );\n}\n",
+    "typescript": "type Invite = { candidate_id: string; role_title: string; status: string };\n\nfunction normalizeTitle(title: string): string {\n  return title.trim().toLowerCase();\n}\n\nfunction can_invite(existing_invites: Invite[], candidate_id: string, role_title: string): boolean {\n  const wanted = normalizeTitle(role_title);\n  if (!wanted) return false;\n  const pending = new Set(\n    existing_invites\n      .filter((invite) => invite.candidate_id === candidate_id && invite.status === \"pending\")\n      .map((invite) => normalizeTitle(invite.role_title)),\n  );\n  return !pending.has(wanted);\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public boolean can_invite(List<ExistingInvitesItem> existing_invites, String candidate_id, String role_title) {\n        String wanted = role_title.strip();\n        if (wanted.isEmpty()) {\n            return false;\n        }\n        for (ExistingInvitesItem invite : existing_invites) {\n            if (invite.candidate_id().equals(candidate_id) && invite.status().equals(\"pending\")\n                    && invite.role_title().strip().equalsIgnoreCase(wanted)) {\n                return false;\n            }\n        }\n        return true;\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstatic std::string normalize_title(const std::string& s) {\n    std::size_t first = s.find_first_not_of(' ');\n    if (first == std::string::npos) return \"\";\n    std::string out = s.substr(first, s.find_last_not_of(' ') - first + 1);\n    for (char& c : out) c = (char)std::tolower((unsigned char)c);\n    return out;\n}\n\nbool can_invite(std::vector<ExistingInvitesItem> existing_invites, std::string candidate_id, std::string role_title) {\n    std::string wanted = normalize_title(role_title);\n    if (wanted.empty()) return false;\n    for (const auto& invite : existing_invites) {\n        if (invite.candidate_id == candidate_id && invite.status == \"pending\"\n            && normalize_title(invite.role_title) == wanted) {\n            return false;\n        }\n    }\n    return true;\n}\n"
+  }
+}

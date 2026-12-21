@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { IntegrityEvidenceList, VerifiedSkillChips } from "@/components/dashboard/assessment-evidence";
+import { IntegrityFlagList } from "@/components/dashboard/integrity-flags";
 import { CommunicationSummary } from "@/components/dashboard/transcript-view";
 import {
   getCandidateTranscript,
@@ -10,6 +11,19 @@ import {
   recruiterMarketplaceErrorMessage,
 } from "@/lib/api/recruiter-marketplace-service";
 import type { CandidateTranscript, RecruiterCandidateProfile } from "@/lib/api/types";
+import { gradedByText } from "@/lib/candidate-view-adapters";
+import { codingSplit, hiddenTestsLabel } from "@/lib/coding-split";
+
+function CodingSplitLine({ item }: { item: CandidateTranscript["items"][number] }) {
+  const coding = codingSplit(item);
+  if (!coding) return null;
+  return (
+    <p className="text-[12px] text-slate-600">
+      {hiddenTestsLabel(coding)}
+      {coding.aiPart !== null && <> · AI part {coding.aiPart}/100</>}
+    </p>
+  );
+}
 
 /** One-page technical report (proposal §5), printable to PDF from the browser. */
 export default function CandidateTechnicalReportPage() {
@@ -35,14 +49,20 @@ export default function CandidateTechnicalReportPage() {
   if (!candidate || !transcript) return <p className="p-8 text-[14px] text-[var(--color-text-muted)]">Preparing report…</p>;
 
   const report = candidate.latest_report;
+  const providerLine = gradedByText(report?.provider_metadata?.actual_provider, report?.provider_metadata?.offline_reason);
   const codeItems = transcript.items.filter((item) => item.code_text).slice(0, 2);
 
   return (
-    <main className="mx-auto max-w-[820px] bg-white px-8 py-8 text-[13px] leading-6 text-slate-800 print:max-w-none print:px-0 print:py-0">
+    <div className="mx-auto max-w-[820px] bg-white px-8 py-8 text-[13px] leading-6 text-slate-800 print:max-w-none print:px-0 print:py-0">
       <div className="mb-6 flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">HirdUp verified technical report</div>
+          <div className="text-[11px] font-bold text-slate-500">HirdUp verified technical report</div>
           <h1 className="text-[26px] font-bold text-slate-900">{candidate.full_name ?? "Candidate"}</h1>
+          {providerLine && (
+            <p data-testid="provider-line" className="text-[12px] text-slate-500">
+              {providerLine}
+            </p>
+          )}
           <p className="text-slate-600">
             {candidate.target_role} · {candidate.degree ?? ""} {candidate.university ? `· ${candidate.university}` : ""}
           </p>
@@ -97,6 +117,7 @@ export default function CandidateTechnicalReportPage() {
                   Server-verified tests: {item.verified_run_result.passed_count}/{item.verified_run_result.total_count} passed
                 </p>
               )}
+              <CodingSplitLine item={item} />
               {item.feedback && <p className="text-[12px] text-slate-600">AI review: {item.feedback}</p>}
             </div>
           ))}
@@ -105,8 +126,9 @@ export default function CandidateTechnicalReportPage() {
 
       <section>
         <h2 className="mb-2 text-[15px] font-bold text-slate-900">Integrity review</h2>
+        <IntegrityFlagList eventsByType={report?.integrity_flags} className="mb-3" />
         <IntegrityEvidenceList evidence={report?.integrity_evidence} />
       </section>
-    </main>
+    </div>
   );
 }

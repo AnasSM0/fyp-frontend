@@ -1,0 +1,205 @@
+{
+  "kind": "sql",
+  "languages": [
+    "sql"
+  ],
+  "schema_sql": "CREATE TABLE candidate_profiles (\n  id integer PRIMARY KEY,\n  full_name text,\n  target_role text NOT NULL,\n  profile_visibility boolean NOT NULL\n);\nCREATE TABLE evaluation_reports (\n  id integer PRIMARY KEY,\n  candidate_id integer NOT NULL REFERENCES candidate_profiles(id),\n  verified_score numeric(5,2) NOT NULL,\n  published boolean NOT NULL,\n  created_at timestamp NOT NULL\n);\nCREATE TABLE leaderboard_query (\n  target_role text NOT NULL,\n  max_rows integer NOT NULL\n);\n",
+  "starter": {
+    "sql": "-- Write one PostgreSQL SELECT query (a WITH ... SELECT is fine).\n-- The tables and the result columns are described in the question.\nSELECT 'replace this query' AS todo\n"
+  },
+  "examples": [
+    {
+      "name": "visible published candidates ranked by score",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Ayesha Khan', 'Full Stack Developer', TRUE),\n  (2, 'Bilal Ahmed', 'Full Stack Developer', TRUE),\n  (3, 'Sara Malik', 'Full Stack Developer', FALSE),\n  (4, 'Omar Farooq', 'Backend Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 81.50, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 94.25, TRUE, TIMESTAMP '2026-05-02 10:00:00'),\n  (3, 3, 99.00, TRUE, TIMESTAMP '2026-05-03 10:00:00'),\n  (4, 4, 97.00, TRUE, TIMESTAMP '2026-05-04 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          2,
+          "Bilal Ahmed",
+          94.25
+        ],
+        [
+          1,
+          "Ayesha Khan",
+          81.5
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "the latest published report counts",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Ayesha Khan', 'Full Stack Developer', TRUE),\n  (2, 'Bilal Ahmed', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 95.00, TRUE, TIMESTAMP '2026-04-01 10:00:00'),\n  (2, 1, 70.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (3, 2, 60.00, TRUE, TIMESTAMP '2026-04-15 10:00:00'),\n  (4, 2, 99.00, FALSE, TIMESTAMP '2026-05-20 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 5);\n",
+      "expected_rows": [
+        [
+          1,
+          "Ayesha Khan",
+          70.0
+        ],
+        [
+          2,
+          "Bilal Ahmed",
+          60.0
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "max_rows limits the result",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Candidate 1', 'Full Stack Developer', TRUE),\n  (2, 'Candidate 2', 'Full Stack Developer', TRUE),\n  (3, 'Candidate 3', 'Full Stack Developer', TRUE),\n  (4, 'Candidate 4', 'Full Stack Developer', TRUE),\n  (5, 'Candidate 5', 'Full Stack Developer', TRUE),\n  (6, 'Candidate 6', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 65.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 70.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (3, 3, 75.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (4, 4, 80.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (5, 5, 85.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (6, 6, 90.00, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 3);\n",
+      "expected_rows": [
+        [
+          6,
+          "Candidate 6",
+          90.0
+        ],
+        [
+          5,
+          "Candidate 5",
+          85.0
+        ],
+        [
+          4,
+          "Candidate 4",
+          80.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "equal scores sort by candidate id",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (5, 'E', 'Full Stack Developer', TRUE),\n  (2, 'B', 'Full Stack Developer', TRUE),\n  (9, 'I', 'Full Stack Developer', TRUE),\n  (4, 'D', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 5, 88.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 88.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (3, 9, 88.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (4, 4, 90.00, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 3);\n",
+      "expected_rows": [
+        [
+          4,
+          "D",
+          90.0
+        ],
+        [
+          2,
+          "B",
+          88.0
+        ],
+        [
+          5,
+          "E",
+          88.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "candidates without a published report are left out",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Only drafts', 'Full Stack Developer', TRUE),\n  (2, 'No reports', 'Full Stack Developer', TRUE),\n  (3, 'Published', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 99.00, FALSE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 1, 98.00, FALSE, TIMESTAMP '2026-05-02 10:00:00'),\n  (3, 3, 50.00, TRUE, TIMESTAMP '2026-05-03 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          3,
+          "Published",
+          50.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "hidden profiles never appear",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Hidden top', 'Full Stack Developer', FALSE),\n  (2, 'Visible', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 100.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 40.00, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          2,
+          "Visible",
+          40.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "latest by created_at not by id or score",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'A', 'Full Stack Developer', TRUE),\n  (2, 'B', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (10, 1, 92.00, TRUE, TIMESTAMP '2026-05-05 10:00:00'),\n  (3, 1, 75.00, TRUE, TIMESTAMP '2026-05-06 10:00:00'),\n  (4, 2, 80.00, TRUE, TIMESTAMP '2026-05-06 10:00:00'),\n  (11, 2, 99.99, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          2,
+          "B",
+          80.0
+        ],
+        [
+          1,
+          "A",
+          75.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "reports at the same moment use the higher id",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'A', 'Full Stack Developer', TRUE),\n  (2, 'B', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (5, 1, 70.00, TRUE, TIMESTAMP '2026-05-05 10:00:00'),\n  (6, 1, 65.00, TRUE, TIMESTAMP '2026-05-05 10:00:00'),\n  (8, 2, 68.00, TRUE, TIMESTAMP '2026-05-05 10:00:00'),\n  (7, 2, 90.00, TRUE, TIMESTAMP '2026-05-05 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          2,
+          "B",
+          68.0
+        ],
+        [
+          1,
+          "A",
+          65.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "role must match exactly",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'Backend', 'Backend Developer', TRUE),\n  (2, 'Lowercase', 'full stack developer', TRUE),\n  (3, 'Match', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 99.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 98.00, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (3, 3, 10.00, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 10);\n",
+      "expected_rows": [
+        [
+          3,
+          "Match",
+          10.0
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "null full name is returned as null",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, NULL, 'Backend Developer', TRUE),\n  (2, 'Named', 'Backend Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 77.70, TRUE, TIMESTAMP '2026-05-01 10:00:00'),\n  (2, 2, 77.07, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Backend Developer', 10);\n",
+      "expected_rows": [
+        [
+          1,
+          null,
+          77.7
+        ],
+        [
+          2,
+          "Named",
+          77.07
+        ]
+      ],
+      "order_matters": true
+    },
+    {
+      "name": "no candidate for the role returns no rows",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'A', 'Full Stack Developer', TRUE),\n  (2, 'B', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 70.00, TRUE, TIMESTAMP '2026-05-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('AI/ML Engineer', 5);\n",
+      "expected_rows": [],
+      "order_matters": true
+    },
+    {
+      "name": "limit applies after picking the latest report",
+      "seed_sql": "INSERT INTO candidate_profiles (id, full_name, target_role, profile_visibility) VALUES\n  (1, 'C1', 'Full Stack Developer', TRUE),\n  (2, 'C2', 'Full Stack Developer', TRUE),\n  (3, 'C3', 'Full Stack Developer', TRUE),\n  (4, 'C4', 'Full Stack Developer', TRUE),\n  (5, 'C5', 'Full Stack Developer', TRUE);\nINSERT INTO evaluation_reports (id, candidate_id, verified_score, published, created_at) VALUES\n  (1, 1, 99.00, TRUE, TIMESTAMP '2026-01-01 10:00:00'),\n  (2, 1, 51.00, TRUE, TIMESTAMP '2026-02-01 10:00:00'),\n  (3, 2, 98.00, TRUE, TIMESTAMP '2026-01-01 10:00:00'),\n  (4, 2, 52.00, TRUE, TIMESTAMP '2026-02-01 10:00:00'),\n  (5, 3, 60.00, TRUE, TIMESTAMP '2026-01-01 10:00:00'),\n  (6, 4, 70.00, TRUE, TIMESTAMP '2026-01-01 10:00:00'),\n  (7, 5, 65.00, FALSE, TIMESTAMP '2026-03-01 10:00:00'),\n  (8, 5, 55.00, TRUE, TIMESTAMP '2026-01-01 10:00:00');\nINSERT INTO leaderboard_query (target_role, max_rows) VALUES\n  ('Full Stack Developer', 2);\n",
+      "expected_rows": [
+        [
+          4,
+          "C4",
+          70.0
+        ],
+        [
+          3,
+          "C3",
+          60.0
+        ]
+      ],
+      "order_matters": true
+    }
+  ],
+  "reference": {
+    "sql": "WITH latest AS (\n  SELECT DISTINCT ON (r.candidate_id) r.candidate_id, r.verified_score\n  FROM evaluation_reports r\n  WHERE r.published\n  ORDER BY r.candidate_id, r.created_at DESC, r.id DESC\n)\nSELECT p.id, p.full_name, l.verified_score\nFROM candidate_profiles p\nJOIN latest l ON l.candidate_id = p.id\nJOIN leaderboard_query q ON q.target_role = p.target_role\nWHERE p.profile_visibility\nORDER BY l.verified_score DESC, p.id ASC\nLIMIT (SELECT max_rows FROM leaderboard_query)\n"
+  }
+}

@@ -1,7 +1,9 @@
 import os
 
 # Local-demo features are off by default; the suite exercises them explicitly.
-os.environ.setdefault("CODE_RUNNER_ENABLED", "true")
+# Never touch Docker from the default suite: tests that need the runner fake the
+# executor and switch the backend to "docker" themselves; real runs are -m docker.
+os.environ.setdefault("CODE_RUNNER_BACKEND", "off")
 os.environ.setdefault("ENABLE_DEMO_LOGIN", "true")
 # Legacy tests assume a fixed question plan; adaptive follow-ups are tested explicitly.
 os.environ.setdefault("FOLLOW_UP_MODE", "off")

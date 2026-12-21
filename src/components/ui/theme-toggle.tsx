@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { motion, AnimatePresence } from "framer-motion";
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -14,45 +13,20 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return (
-      <div className="w-10 h-10 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] animate-pulse" />
-    );
+    return <div className="h-8 w-8" aria-hidden />;
   }
 
   const isDark = theme === "dark";
+  const Icon = isDark ? Moon : Sun;
 
   return (
     <button
+      type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="relative w-10 h-10 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] flex items-center justify-center hover:bg-[var(--color-bg-subtle)] transition-colors overflow-hidden group"
-      aria-label="Toggle theme"
+      className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
-      <AnimatePresence mode="wait">
-        {isDark ? (
-          <motion.div
-            key="moon"
-            initial={{ y: 20, opacity: 0, rotate: 45 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            exit={{ y: -20, opacity: 0, rotate: -45 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            <Moon className="w-5 h-5 text-violet-400 fill-violet-400/20" />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="sun"
-            initial={{ y: 20, opacity: 0, rotate: 45 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            exit={{ y: -20, opacity: 0, rotate: -45 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            <Sun className="w-5 h-5 text-amber-500 fill-amber-500/20" />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      
-      {/* Subtle background glow */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[var(--color-accent)] to-transparent opacity-0 group-hover:opacity-5 transition-opacity" />
+      <Icon className="h-4 w-4" strokeWidth={1.5} />
     </button>
   );
 }

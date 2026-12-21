@@ -1,0 +1,913 @@
+{
+  "kind": "class",
+  "class_name": "SlidingWindowLimiter",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "limit",
+          "type": "int"
+        },
+        {
+          "name": "window_ms",
+          "type": "int"
+        }
+      ]
+    },
+    "allow": {
+      "params": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "now_ms",
+          "type": "int"
+        }
+      ],
+      "returns": "object{allowed:bool,remaining:int,retry_after_seconds:int}"
+    },
+    "cleanup": {
+      "params": [
+        {
+          "name": "now_ms",
+          "type": "int"
+        }
+      ],
+      "returns": "int"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "class SlidingWindowLimiter:\n    def __init__(self, limit, window_ms):\n        pass\n\n    def allow(self, key, now_ms):\n        # Return {\"allowed\": ..., \"remaining\": ..., \"retry_after_seconds\": ...}\n        raise NotImplementedError(\"allow\")\n\n    def cleanup(self, now_ms):\n        # Drop keys with no active requests; return how many keys are still tracked.\n        raise NotImplementedError(\"cleanup\")\n",
+    "javascript": "class SlidingWindowLimiter {\n  constructor(limit, window_ms) {\n  }\n\n  allow(key, now_ms) {\n    // Return { allowed, remaining, retry_after_seconds }\n    throw new Error(\"not implemented\");\n  }\n\n  cleanup(now_ms) {\n    // Drop keys with no active requests; return how many keys are still tracked.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "type Decision = { allowed: boolean; remaining: number; retry_after_seconds: number };\n\nclass SlidingWindowLimiter {\n  constructor(limit: number, window_ms: number) {\n  }\n\n  allow(key: string, now_ms: number): Decision {\n    throw new Error(\"not implemented\");\n  }\n\n  cleanup(now_ms: number): number {\n    // Drop keys with no active requests; return how many keys are still tracked.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided: record AllowResult(boolean allowed, long remaining, long retry_after_seconds)\npublic class SlidingWindowLimiter {\n    public SlidingWindowLimiter(long limit, long windowMs) {\n    }\n\n    public AllowResult allow(String key, long nowMs) {\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public long cleanup(long nowMs) {\n        // Drop keys with no active requests; return how many keys are still tracked.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided: struct AllowResult { bool allowed; long remaining; long retry_after_seconds; };\nclass SlidingWindowLimiter {\npublic:\n    SlidingWindowLimiter(int64_t limit, int64_t window_ms) {\n    }\n\n    AllowResult allow(std::string key, int64_t now_ms) {\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    int64_t cleanup(int64_t now_ms) {\n        // Drop keys with no active requests; return how many keys are still tracked.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "the third request in the window is rejected",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            10000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "ip-1",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "ip-1",
+            1000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "ip-1",
+            2000
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "a timestamp expires exactly window_ms later",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            5000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "u",
+            100
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "u",
+            5099
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "u",
+            5100
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "remaining counts down",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            1000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 2,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "keys are limited separately",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            60000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "alice",
+            10
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "bob",
+            20
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "alice",
+            30
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 60
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "bob",
+            40
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 60
+          }
+        }
+      ]
+    },
+    {
+      "name": "retry_after rounds a partial second up",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            2500
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 3
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1499
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 2
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1500
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            2499
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "retry_after is measured from the oldest active request",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            10000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            4000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            6000
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 4
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            10000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            10001
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "rejected requests are not recorded",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            1000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            100
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            500
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            900
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1050
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1100
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "the window slides one request at a time",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            3,
+            3000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 2,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            2000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            2500
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            3000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            3500
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            4000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            4001
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "cleanup drops keys with no active requests",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            5,
+            1000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 4,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "b",
+            500
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 4,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "c",
+            900
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 4,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            999
+          ],
+          "expected": 3
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            1000
+          ],
+          "expected": 2
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            1499
+          ],
+          "expected": 2
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            1500
+          ],
+          "expected": 1
+        },
+        {
+          "call": "allow",
+          "args": [
+            "a",
+            1600
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 4,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            1900
+          ],
+          "expected": 1
+        }
+      ]
+    },
+    {
+      "name": "cleanup on a fresh limiter is zero",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            100
+          ]
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "call": "allow",
+          "args": [
+            "x",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            50
+          ],
+          "expected": 1
+        }
+      ]
+    },
+    {
+      "name": "a key that went quiet starts with a full quota",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            2,
+            1000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            0
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            10
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            20
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        },
+        {
+          "call": "cleanup",
+          "args": [
+            5000
+          ],
+          "expected": 0
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            5000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 1,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            5001
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            5002
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "long windows give large retry_after values",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1,
+            3600000
+          ]
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            1001
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 3600
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            3599999
+          ],
+          "expected": {
+            "allowed": false,
+            "remaining": 0,
+            "retry_after_seconds": 2
+          }
+        },
+        {
+          "call": "allow",
+          "args": [
+            "k",
+            3601000
+          ],
+          "expected": {
+            "allowed": true,
+            "remaining": 0,
+            "retry_after_seconds": 0
+          }
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "from collections import deque\n\n\nclass SlidingWindowLimiter:\n    def __init__(self, limit, window_ms):\n        self.limit = limit\n        self.window_ms = window_ms\n        self.logs = {}\n\n    def _prune(self, log, now_ms):\n        while log and log[0] <= now_ms - self.window_ms:\n            log.popleft()\n\n    def allow(self, key, now_ms):\n        log = self.logs.setdefault(key, deque())\n        self._prune(log, now_ms)\n        if len(log) < self.limit:\n            log.append(now_ms)\n            return {\"allowed\": True, \"remaining\": self.limit - len(log), \"retry_after_seconds\": 0}\n        wait_ms = log[0] + self.window_ms - now_ms\n        return {\"allowed\": False, \"remaining\": 0, \"retry_after_seconds\": (wait_ms + 999) // 1000}\n\n    def cleanup(self, now_ms):\n        for key in list(self.logs):\n            self._prune(self.logs[key], now_ms)\n            if not self.logs[key]:\n                del self.logs[key]\n        return len(self.logs)\n",
+    "javascript": "class SlidingWindowLimiter {\n  constructor(limit, window_ms) {\n    this.limit = limit;\n    this.windowMs = window_ms;\n    this.logs = new Map();\n  }\n\n  prune(log, nowMs) {\n    while (log.length > 0 && log[0] <= nowMs - this.windowMs) log.shift();\n  }\n\n  allow(key, now_ms) {\n    if (!this.logs.has(key)) this.logs.set(key, []);\n    const log = this.logs.get(key);\n    this.prune(log, now_ms);\n    if (log.length < this.limit) {\n      log.push(now_ms);\n      return { allowed: true, remaining: this.limit - log.length, retry_after_seconds: 0 };\n    }\n    const waitMs = log[0] + this.windowMs - now_ms;\n    return { allowed: false, remaining: 0, retry_after_seconds: Math.ceil(waitMs / 1000) };\n  }\n\n  cleanup(now_ms) {\n    for (const [key, log] of this.logs) {\n      this.prune(log, now_ms);\n      if (log.length === 0) this.logs.delete(key);\n    }\n    return this.logs.size;\n  }\n}\n",
+    "typescript": "type Decision = { allowed: boolean; remaining: number; retry_after_seconds: number };\n\nclass SlidingWindowLimiter {\n  private logs = new Map<string, number[]>();\n\n  constructor(private limit: number, private window_ms: number) {}\n\n  private prune(log: number[], nowMs: number): void {\n    while (log.length > 0 && log[0] <= nowMs - this.window_ms) log.shift();\n  }\n\n  allow(key: string, now_ms: number): Decision {\n    let log = this.logs.get(key);\n    if (!log) {\n      log = [];\n      this.logs.set(key, log);\n    }\n    this.prune(log, now_ms);\n    if (log.length < this.limit) {\n      log.push(now_ms);\n      return { allowed: true, remaining: this.limit - log.length, retry_after_seconds: 0 };\n    }\n    const waitMs = log[0] + this.window_ms - now_ms;\n    return { allowed: false, remaining: 0, retry_after_seconds: Math.ceil(waitMs / 1000) };\n  }\n\n  cleanup(now_ms: number): number {\n    for (const [key, log] of this.logs) {\n      this.prune(log, now_ms);\n      if (log.length === 0) this.logs.delete(key);\n    }\n    return this.logs.size;\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class SlidingWindowLimiter {\n    private final long limit;\n    private final long windowMs;\n    private final Map<String, ArrayDeque<Long>> logs = new HashMap<>();\n\n    public SlidingWindowLimiter(long limit, long windowMs) {\n        this.limit = limit;\n        this.windowMs = windowMs;\n    }\n\n    private void prune(ArrayDeque<Long> log, long nowMs) {\n        while (!log.isEmpty() && log.peekFirst() <= nowMs - windowMs) {\n            log.pollFirst();\n        }\n    }\n\n    public AllowResult allow(String key, long nowMs) {\n        ArrayDeque<Long> log = logs.computeIfAbsent(key, k -> new ArrayDeque<>());\n        prune(log, nowMs);\n        if (log.size() < limit) {\n            log.addLast(nowMs);\n            return new AllowResult(true, limit - log.size(), 0);\n        }\n        long waitMs = log.peekFirst() + windowMs - nowMs;\n        return new AllowResult(false, 0, (waitMs + 999) / 1000);\n    }\n\n    public long cleanup(long nowMs) {\n        Iterator<Map.Entry<String, ArrayDeque<Long>>> it = logs.entrySet().iterator();\n        while (it.hasNext()) {\n            ArrayDeque<Long> log = it.next().getValue();\n            prune(log, nowMs);\n            if (log.isEmpty()) {\n                it.remove();\n            }\n        }\n        return logs.size();\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass SlidingWindowLimiter {\n    int64_t limit, window_ms;\n    std::map<std::string, std::deque<int64_t>> logs;\n\n    void prune(std::deque<int64_t>& log, int64_t now_ms) {\n        while (!log.empty() && log.front() <= now_ms - window_ms) log.pop_front();\n    }\n\npublic:\n    SlidingWindowLimiter(int64_t limit, int64_t window_ms) : limit(limit), window_ms(window_ms) {}\n\n    AllowResult allow(std::string key, int64_t now_ms) {\n        std::deque<int64_t>& log = logs[key];\n        prune(log, now_ms);\n        if (static_cast<int64_t>(log.size()) < limit) {\n            log.push_back(now_ms);\n            return AllowResult{true, static_cast<long>(limit - static_cast<int64_t>(log.size())), 0};\n        }\n        int64_t wait_ms = log.front() + window_ms - now_ms;\n        return AllowResult{false, 0, static_cast<long>((wait_ms + 999) / 1000)};\n    }\n\n    int64_t cleanup(int64_t now_ms) {\n        for (auto it = logs.begin(); it != logs.end();) {\n            prune(it->second, now_ms);\n            if (it->second.empty()) it = logs.erase(it);\n            else ++it;\n        }\n        return static_cast<int64_t>(logs.size());\n    }\n};\n"
+  }
+}

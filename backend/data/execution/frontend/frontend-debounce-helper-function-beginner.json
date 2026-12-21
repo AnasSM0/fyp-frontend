@@ -1,0 +1,553 @@
+{
+  "kind": "class",
+  "class_name": "Debouncer",
+  "methods": {
+    "constructor": {
+      "params": [
+        {
+          "name": "delay_ms",
+          "type": "int"
+        }
+      ]
+    },
+    "call": {
+      "params": [
+        {
+          "name": "value",
+          "type": "string"
+        }
+      ],
+      "returns": "void"
+    },
+    "pending": {
+      "params": [],
+      "returns": "bool"
+    },
+    "fired": {
+      "params": [],
+      "returns": "list<string>"
+    }
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "# Provided fake timer (time only moves when the test advances it):\n#   clock.set_timeout(fn, ms) schedules fn() to run ms milliseconds from now and returns a timer id\n#   clock.clear_timeout(timer_id) cancels a scheduled run\n# Do not use real timers (threading, time.sleep).\nclass Debouncer:\n    def __init__(self, delay_ms):\n        pass\n\n    def call(self, value):\n        # Cancel any pending run, then schedule the action to run delay_ms from now with this value.\n        raise NotImplementedError(\"call\")\n\n    def pending(self):\n        # True while a run is scheduled and has not happened yet.\n        raise NotImplementedError(\"pending\")\n\n    def fired(self):\n        # The values the action has run with, in order.\n        raise NotImplementedError(\"fired\")\n",
+    "javascript": "// Provided fake timer (time only moves when the test advances it):\n//   clock.setTimeout(fn, ms) schedules fn() to run ms milliseconds from now and returns a timer id\n//   clock.clearTimeout(id) cancels a scheduled run\n// Do not use the real setTimeout/clearTimeout.\nclass Debouncer {\n  constructor(delay_ms) {\n  }\n\n  call(value) {\n    // Cancel any pending run, then schedule the action to run delay_ms from now with this value.\n    throw new Error(\"not implemented\");\n  }\n\n  pending() {\n    // True while a run is scheduled and has not happened yet.\n    throw new Error(\"not implemented\");\n  }\n\n  fired() {\n    // The values the action has run with, in order.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "typescript": "// Provided fake timer (time only moves when the test advances it). Do not use the real\n// setTimeout/clearTimeout.\ndeclare const clock: {\n  setTimeout(fn: () => void, ms: number): number; // returns a timer id\n  clearTimeout(id: number): void;\n};\n\nclass Debouncer {\n  constructor(delay_ms: number) {\n  }\n\n  call(value: string): void {\n    // Cancel any pending run, then schedule the action to run delay_ms from now with this value.\n    throw new Error(\"not implemented\");\n  }\n\n  pending(): boolean {\n    // True while a run is scheduled and has not happened yet.\n    throw new Error(\"not implemented\");\n  }\n\n  fired(): string[] {\n    // The values the action has run with, in order.\n    throw new Error(\"not implemented\");\n  }\n}\n",
+    "java": "import java.util.*;\n\n// Provided fake timer (time only moves when the test advances it):\n//   long Clock.setTimeout(Runnable fn, double ms) schedules fn to run ms milliseconds from now, returns a timer id\n//   void Clock.clearTimeout(long id) cancels a scheduled run\n// Do not use real timers (Thread.sleep, java.util.Timer).\npublic class Debouncer {\n    public Debouncer(long delayMs) {\n    }\n\n    public void call(String value) {\n        // Cancel any pending run, then schedule the action to run delayMs from now with this value.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public boolean pending() {\n        // True while a run is scheduled and has not happened yet.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n\n    public List<String> fired() {\n        // The values the action has run with, in order.\n        throw new UnsupportedOperationException(\"not implemented\");\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\n// Provided fake timer (time only moves when the test advances it):\n//   long Clock::set_timeout(std::function<void()> fn, double ms) schedules fn to run ms milliseconds\n//   from now and returns a timer id; void Clock::clear_timeout(long id) cancels a scheduled run.\n// Do not use real timers (std::this_thread::sleep_for, threads).\nclass Debouncer {\npublic:\n    explicit Debouncer(int64_t delay_ms) {\n    }\n\n    void call(std::string value) {\n        // Cancel any pending run, then schedule the action to run delay_ms from now with this value.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    bool pending() {\n        // True while a run is scheduled and has not happened yet.\n        throw std::runtime_error(\"not implemented\");\n    }\n\n    std::vector<std::string> fired() {\n        // The values the action has run with, in order.\n        throw std::runtime_error(\"not implemented\");\n    }\n};\n"
+  },
+  "examples": [
+    {
+      "name": "only the latest call in a burst runs",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            100
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "r"
+          ]
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "call",
+          "args": [
+            "re"
+          ]
+        },
+        {
+          "advance": 0.099
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": []
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": true
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "re"
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "separate bursts run separately",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            50
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "a"
+          ]
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "b"
+          ]
+        },
+        {
+          "advance": 0.2
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": "nothing pending before any call",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            100
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "name": "a single call runs exactly delay_ms later",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            200
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "advance": 0.199
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": []
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "x"
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "every call restarts the wait",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            100
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "a"
+          ]
+        },
+        {
+          "advance": 0.08
+        },
+        {
+          "call": "call",
+          "args": [
+            "b"
+          ]
+        },
+        {
+          "advance": 0.08
+        },
+        {
+          "call": "call",
+          "args": [
+            "c"
+          ]
+        },
+        {
+          "advance": 0.08
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": []
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": true
+        },
+        {
+          "advance": 0.02
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a call after a run starts a new wait",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            100
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "a"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        },
+        {
+          "call": "call",
+          "args": [
+            "b"
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": true
+        },
+        {
+          "advance": 0.05
+        },
+        {
+          "call": "call",
+          "args": [
+            "c"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "a",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a long pause runs the action once",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            30
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "q"
+          ]
+        },
+        {
+          "advance": 5
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "q"
+          ]
+        },
+        {
+          "advance": 5
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "q"
+          ]
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "the same value in two bursts runs twice",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            10
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "advance": 0.01
+        },
+        {
+          "call": "call",
+          "args": [
+            "x"
+          ]
+        },
+        {
+          "advance": 0.01
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "x",
+            "x"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "typing burst runs once with the last value",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            250
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "h"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "call",
+          "args": [
+            "he"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "call",
+          "args": [
+            "hel"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "call",
+          "args": [
+            "hell"
+          ]
+        },
+        {
+          "advance": 0.1
+        },
+        {
+          "call": "call",
+          "args": [
+            "hello"
+          ]
+        },
+        {
+          "advance": 0.249
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": []
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "hello"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an empty string value is passed through",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            40
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            ""
+          ]
+        },
+        {
+          "advance": 0.04
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pending stays true until the run",
+      "steps": [
+        {
+          "call": "constructor",
+          "args": [
+            1000
+          ]
+        },
+        {
+          "call": "call",
+          "args": [
+            "z"
+          ]
+        },
+        {
+          "advance": 0.999
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": true
+        },
+        {
+          "advance": 0.001
+        },
+        {
+          "call": "pending",
+          "args": [],
+          "expected": false
+        },
+        {
+          "call": "fired",
+          "args": [],
+          "expected": [
+            "z"
+          ]
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "python": "class Debouncer:\n    def __init__(self, delay_ms):\n        self.delay_ms = delay_ms\n        self.timer = None\n        self.log = []\n\n    def call(self, value):\n        if self.timer is not None:\n            clock.clear_timeout(self.timer)\n        self.timer = clock.set_timeout(lambda: self._run(value), self.delay_ms)\n\n    def _run(self, value):\n        self.timer = None\n        self.log.append(value)\n\n    def pending(self):\n        return self.timer is not None\n\n    def fired(self):\n        return list(self.log)\n",
+    "javascript": "class Debouncer {\n  constructor(delay_ms) {\n    this.delayMs = delay_ms;\n    this.timer = null;\n    this.log = [];\n  }\n\n  call(value) {\n    if (this.timer !== null) clock.clearTimeout(this.timer);\n    this.timer = clock.setTimeout(() => {\n      this.timer = null;\n      this.log.push(value);\n    }, this.delayMs);\n  }\n\n  pending() {\n    return this.timer !== null;\n  }\n\n  fired() {\n    return [...this.log];\n  }\n}\n",
+    "typescript": "declare const clock: {\n  setTimeout(fn: () => void, ms: number): number;\n  clearTimeout(id: number): void;\n};\n\nclass Debouncer {\n  private timer: number | null = null;\n  private log: string[] = [];\n\n  constructor(private delay_ms: number) {}\n\n  call(value: string): void {\n    if (this.timer !== null) clock.clearTimeout(this.timer);\n    this.timer = clock.setTimeout(() => {\n      this.timer = null;\n      this.log.push(value);\n    }, this.delay_ms);\n  }\n\n  pending(): boolean {\n    return this.timer !== null;\n  }\n\n  fired(): string[] {\n    return [...this.log];\n  }\n}\n",
+    "java": "import java.util.*;\n\npublic class Debouncer {\n    private final long delayMs;\n    private long timer = -1;\n    private final List<String> log = new ArrayList<>();\n\n    public Debouncer(long delayMs) {\n        this.delayMs = delayMs;\n    }\n\n    public void call(String value) {\n        if (timer >= 0) {\n            Clock.clearTimeout(timer);\n        }\n        timer = Clock.setTimeout(() -> {\n            timer = -1;\n            log.add(value);\n        }, delayMs);\n    }\n\n    public boolean pending() {\n        return timer >= 0;\n    }\n\n    public List<String> fired() {\n        return new ArrayList<>(log);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nclass Debouncer {\n    int64_t delay_ms;\n    long timer = -1;\n    std::vector<std::string> log;\n\npublic:\n    explicit Debouncer(int64_t delay_ms) : delay_ms(delay_ms) {}\n\n    void call(std::string value) {\n        if (timer >= 0) Clock::clear_timeout(timer);\n        timer = Clock::set_timeout([this, value] {\n            timer = -1;\n            log.push_back(value);\n        }, static_cast<double>(delay_ms));\n    }\n\n    bool pending() {\n        return timer >= 0;\n    }\n\n    std::vector<std::string> fired() {\n        return log;\n    }\n};\n"
+  }
+}

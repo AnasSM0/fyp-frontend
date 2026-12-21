@@ -350,15 +350,15 @@
     "id": "ai_ml-cosine-similarity-numpy-beginner",
     "role": "ai_ml",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "NumPy", "Embeddings"],
+    "tech_stack": ["Python", "Linear Algebra", "Embeddings"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a Python function cosine_similarity(a: np.ndarray, b: np.ndarray) -> float using NumPy that returns the cosine similarity between two 1D vectors, returning 0.0 safely if either vector has zero norm and raising ValueError on mismatched shapes.",
-    "expected_concepts": ["dot product", "L2 norm", "zero-vector guard", "shape validation"],
+    "question_text": "Write a function cosine_similarity(a, b) that returns the cosine similarity of two vectors given as lists of floats: dot(a, b) / (norm(a) * norm(b)), where norm is the Euclidean (L2) length. Check the lengths first: if a and b have different lengths, throw/raise an error. If either vector has zero norm (all of its entries are 0, or both lists are empty), return 0.0 instead of dividing by zero. Use plain loops or your language's standard library (NumPy is not available); results are compared within 1e-6.",
+    "expected_concepts": ["dot product", "L2 norm", "zero-vector guard", "length validation"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Validates 1D matching shapes, computes np.dot(a, b) / (norm_a * norm_b), returns 0.0 when either norm is zero, and casts result to Python float.",
-      "adequate": "Computes dot product divided by norms with a zero-division check, missing shape validation.",
+      "excellent": "Checks the lengths match first, computes dot(a, b) / (norm_a * norm_b), and returns 0.0 when either norm is zero.",
+      "adequate": "Computes dot product divided by norms with a zero-division check, missing length validation.",
       "poor": "Divides by zero on empty/zero vectors or computes Euclidean distance instead of cosine similarity."
     },
     "time_limit_seconds": 600,
@@ -371,13 +371,13 @@
     "tech_stack": ["Python", "Model Evaluation"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a Python function compute_metrics(tp: int, fp: int, fn: int) -> dict[str, float] that computes precision, recall, and f1_score, returning 0.0 for any metric whose denominator is zero.",
+    "question_text": "Write a function compute_metrics(tp, fp, fn) that takes integer counts (each >= 0) of true positives, false positives and false negatives and returns an object with exactly the fields precision, recall and f1_score (a dict in Python; Java and C++ return the provided Result record/struct). precision = tp / (tp + fp), recall = tp / (tp + fn), and f1_score = 2 * precision * recall / (precision + recall). Any metric whose denominator is zero is 0.0, so f1_score is 0.0 when precision + recall is 0. Results are compared within 1e-6.",
     "expected_concepts": ["precision formula", "recall formula", "harmonic mean F1", "zero-division handling"],
     "scoring_rubric": {
       "requires_code": true,
       "excellent": "Correctly calculates precision = tp/(tp+fp), recall = tp/(tp+fn), and f1 = 2*p*r/(p+r) with clean zero-denominator guards returning 0.0.",
       "adequate": "Implements precision, recall, and F1 accurately for nonzero counts, missing one zero-division guard.",
-      "poor": "Uses arithmetic mean instead of harmonic mean for F1 or crashes with ZeroDivisionError."
+      "poor": "Uses arithmetic mean instead of harmonic mean for F1, or crashes or returns NaN on a zero denominator."
     },
     "time_limit_seconds": 600,
     "follow_up_templates": ["Why does F1 use the harmonic mean rather than the arithmetic average of precision and recall?"]
@@ -389,11 +389,11 @@
     "tech_stack": ["Python", "RAG", "Text Processing"],
     "difficulty": "beginner",
     "question_type": "coding",
-    "question_text": "Write a Python function chunk_words(text: str, chunk_size: int, overlap: int) -> list[str] that splits whitespace-separated words into overlapping chunks of up to chunk_size words, raising ValueError if chunk_size <= 0 or overlap >= chunk_size or overlap < 0.",
+    "question_text": "Write a function chunk_words(text, chunk_size, overlap) that splits text into overlapping chunks of words for a RAG index. Words are the runs of non-whitespace characters, separated by spaces, tabs or newlines (leading and trailing whitespace is ignored). Throw/raise an error if chunk_size <= 0, overlap < 0 or overlap >= chunk_size. Otherwise each chunk holds up to chunk_size consecutive words joined by single spaces; the first chunk starts at the first word and each next chunk starts chunk_size - overlap words after the previous one. Stop after the first chunk that contains the last word, so no chunk is just the tail of the one before it: the 7 words \"w1 w2 w3 w4 w5 w6 w7\" with chunk_size 3 and overlap 1 give [\"w1 w2 w3\", \"w3 w4 w5\", \"w5 w6 w7\"], with no fourth chunk \"w7\". Empty or all-whitespace text returns an empty list.",
     "expected_concepts": ["sliding window step", "input validation", "infinite-loop prevention", "whitespace tokenization"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Validates bounds (preventing step <= 0), handles empty text returning [], advances by chunk_size - overlap, and avoids duplicating a redundant trailing sub-chunk.",
+      "excellent": "Validates bounds (preventing step <= 0), handles empty text returning [], advances by chunk_size - overlap, and stops after the chunk that contains the last word, so there is no redundant trailing sub-chunk.",
       "adequate": "Splits words using a sliding window of step chunk_size - overlap with basic parameter validation.",
       "poor": "Allows overlap >= chunk_size causing an infinite loop or drops the final partial chunk."
     },
@@ -839,12 +839,12 @@
     "tech_stack": ["Python", "Search", "RAG"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a Python function reciprocal_rank_fusion(ranked_lists: list[list[str]], k: int = 60) -> list[tuple[str, float]] that fuses multiple ranked document ID lists using 1 / (k + rank) with 1-based ranks and returns (doc_id, score) pairs sorted by score descending.",
+    "question_text": "Write a function reciprocal_rank_fusion(ranked_lists, k) that fuses several ranked lists of document ids (each list best first) with Reciprocal Rank Fusion. A document at 1-based position rank in a list earns 1 / (k + rank) from that list; if an id appears more than once in the same list, only its first position counts. Its fused score is the sum over all the lists that contain it. k is always passed (60 is the usual value) and is >= 1. Return one entry per distinct id as an object with the fields doc_id and score (a dict in Python; Java and C++ return a list of the provided ResultItem record/struct), sorted by score descending, with ties broken by doc_id ascending in plain character order (ids use only a-z and 0-9). Empty input and empty inner lists are allowed; when there are no ids at all, return an empty list. Scores are compared within 1e-6.",
     "expected_concepts": ["RRF formula", "1-based ranking", "dictionary score accumulation", "deterministic tie-breaking"],
     "scoring_rubric": {
       "requires_code": true,
       "excellent": "Accumulates 1.0 / (k + rank) using 1-based positions across lists (deduplicating if needed per list), sorts descending by score with deterministic tie-breaking, and handles empty inputs cleanly.",
-      "adequate": "Implements RRF score summation across lists and returns sorted tuples, with minor issues on 0-vs-1 indexing or tie-breaking.",
+      "adequate": "Implements RRF score summation across lists and returns sorted (doc_id, score) entries, with minor issues on 0-vs-1 indexing or tie-breaking.",
       "poor": "Averages raw list indices incorrectly or crashes on empty sublists."
     },
     "time_limit_seconds": 720,
@@ -854,37 +854,37 @@
     "id": "ai_ml-top-k-cosine-numpy-coding-intermediate",
     "role": "ai_ml",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "NumPy", "Vector Search"],
+    "tech_stack": ["Python", "Linear Algebra", "Vector Search"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write a vectorized Python function top_k_cosine(query: np.ndarray, matrix: np.ndarray, k: int) -> list[tuple[int, float]] using NumPy that returns the top k (row_index, similarity) pairs sorted descending, safely handling zero-norm rows, k <= 0, and k > len(matrix).",
-    "expected_concepts": ["vectorized matrix multiply", "safe norm division", "argsort/argpartition", "edge-case guards"],
+    "question_text": "Write a function top_k_cosine(query, matrix, k) for brute-force vector search. query is a list of floats and matrix is a list of rows, each a list of floats with the same length as query (plain lists; NumPy is not available). The similarity of row i is the cosine similarity of query and that row; if the query or the row has zero norm, the similarity is 0.0. Return the k most similar rows as objects with the fields row_index (0-based) and similarity (dicts in Python; Java and C++ return a list of the provided ResultItem record/struct), highest similarity first, with ties broken by the lower row_index. If k <= 0 or matrix is empty, return an empty list; if k is larger than the number of rows, return every row. Similarities are compared within 1e-6.",
+    "expected_concepts": ["dot product per row", "safe norm division", "top-k selection (sort or heap)", "edge-case guards"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Computes vectorized dot products divided by clamped norms (zero rows yield 0.0), clamps k to [0, n], selects and sorts top-k descending without Python loops over rows.",
-      "adequate": "Uses NumPy matrix multiplication and sorting for top-k retrieval, with minor gaps on zero-norm rows or k bounds.",
-      "poor": "Loops row by row calling scalar functions or crashes with division by zero / index out of bounds."
+      "excellent": "Computes each row's dot product divided by the norms (zero-norm rows yield 0.0), clamps k to [0, n], and selects the top k (a full sort or a size-k heap) ordered descending with the lower index first on ties.",
+      "adequate": "Computes cosine similarities and sorts for top-k retrieval, with minor gaps on zero-norm rows, k bounds or tie order.",
+      "poor": "Ranks by raw dot product without normalizing, or crashes with division by zero / index out of bounds."
     },
     "time_limit_seconds": 720,
-    "follow_up_templates": ["Why is np.argpartition faster than full np.argsort when matrix has 1 million rows and k is 10?"]
+    "follow_up_templates": ["Why is a partial selection (a size-k heap or quickselect) faster than a full sort when matrix has 1 million rows and k is 10?"]
   },
   {
     "id": "ai_ml-retry-structured-llm-coding-intermediate",
     "role": "ai_ml",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "Asyncio", "LLMs", "Pydantic"],
+    "tech_stack": ["Python", "Error Handling", "LLMs", "Structured Output"],
     "difficulty": "intermediate",
     "question_type": "coding",
-    "question_text": "Write an async Python function extract_with_retry(call_llm, prompt: str, parse_fn, max_retries: int = 2) that calls await call_llm(current_prompt), validates with parse_fn(raw), and on ValueError appends the error message to retry up to max_retries times before raising.",
-    "expected_concepts": ["bounded retry loop", "error-guided reprompting", "async/await", "final exception propagation"],
+    "question_text": "Write a function extract_with_retry(prompt, responses, max_retries) that gets a valid score out of an unreliable LLM by validating each answer and re-prompting with the validation error. The LLM is simulated: model call number i (counting from 0) returns responses[i], and responses always has at least max_retries + 1 entries. Your starter code provides a parser parse_score(raw) (parseScore in JavaScript, TypeScript and Java): it returns the integer score, or throws a validation error whose message says what was wrong (ValueError in Python, Error in JavaScript and TypeScript, IllegalArgumentException in Java, std::invalid_argument in C++). Make at most max_retries + 1 model calls (max_retries >= 0). The first call sends prompt unchanged. When an answer fails to parse and calls remain, the next call sends prompt + \"\\nPrevious answer was invalid: \" + the error message (str(e) in Python, e.message in JavaScript and TypeScript, e.getMessage() in Java, e.what() in C++), built from the original prompt and only the latest error, so the prompt does not grow with every retry. As soon as an answer parses, return an object with the fields value (the parsed score), attempts (the number of model calls made) and prompts (every prompt sent, in order): a dict in Python; Java and C++ return the provided Result record/struct. If the last allowed call also fails, throw/raise an error (re-throwing the last validation error is fine).",
+    "expected_concepts": ["bounded retry loop", "error-guided reprompting", "validation error handling", "final exception propagation"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Runs up to max_retries + 1 attempts, catches validation exceptions, feeds concise error context into the next prompt without mutating the base prompt cumulatively into huge strings, and raises the last error on exhaustion.",
-      "adequate": "Implements the async retry loop calling parse_fn and passing error feedback on retry.",
-      "poor": "Retries infinitely, catches all exceptions blindly including auth errors, or forgets await."
+      "excellent": "Runs at most max_retries + 1 attempts, catches the parser's validation error, builds each retry prompt from the original prompt plus only the latest error (no cumulative growth), returns value, attempts and prompts, and raises the last error on exhaustion.",
+      "adequate": "Implements the bounded retry loop calling the parser and passing error feedback on retry.",
+      "poor": "Retries infinitely, catches all exceptions blindly including auth errors, or never raises when the retries run out."
     },
     "time_limit_seconds": 720,
-    "follow_up_templates": ["Which errors from call_llm (such as HTTP 401 invalid API key) should fail immediately instead of retrying?"]
+    "follow_up_templates": ["Which errors from the model call (such as HTTP 401 invalid API key) should fail immediately instead of retrying?"]
   },
   {
     "id": "ai_ml-threshold-precision-recall-comm-intermediate",
@@ -1322,10 +1322,10 @@
     "id": "ai_ml-mmr-rerank-coding-advanced",
     "role": "ai_ml",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "NumPy", "RAG", "Information Retrieval"],
+    "tech_stack": ["Python", "Linear Algebra", "RAG", "Information Retrieval"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a Python function maximal_marginal_relevance(query_emb: np.ndarray, doc_embs: np.ndarray, k: int, lambda_mult: float = 0.5) -> list[int] using NumPy that greedily selects up to k diverse document indices maximizing lambda_mult * sim(doc, query) - (1 - lambda_mult) * max_selected sim(doc, selected).",
+    "question_text": "Write a function maximal_marginal_relevance(query_emb, doc_embs, k, lambda_mult) that re-ranks retrieved documents for diversity. query_emb is a list of floats and doc_embs is a list of document vectors of the same length (plain lists; NumPy is not available). sim(x, y) is cosine similarity, and 0.0 when either vector has zero norm. Select greedily: at each step, for every document not yet selected compute lambda_mult * sim(doc, query) - (1 - lambda_mult) * max(sim(doc, s) over the documents s already selected). This max can be negative, so do not start it at 0; it is 0 only while nothing is selected, so the first pick is the document most similar to the query. Select the document with the highest value, ties broken by the lower index, and repeat until k documents are selected or none remain. Return the selected 0-based indices in the order they were picked. lambda_mult is always passed and satisfies 0 < lambda_mult <= 1. If k <= 0 or there are no documents, return an empty list; if k is larger than the number of documents, return all of them.",
     "expected_concepts": ["greedy iterative selection", "cosine normalization", "relevance vs redundancy balance", "candidate masking"],
     "scoring_rubric": {
       "requires_code": true,
@@ -1340,19 +1340,19 @@
     "id": "ai_ml-psi-drift-detector-coding-advanced",
     "role": "ai_ml",
     "category": "technical_fundamentals",
-    "tech_stack": ["Python", "NumPy", "MLOps", "Statistics"],
+    "tech_stack": ["Python", "Data Drift", "MLOps", "Statistics"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a Python function compute_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10, eps: float = 1e-6) -> float that derives quantile bin edges from expected, computes bucket proportions for both arrays clamped with eps, and returns sum((a_i - e_i) * ln(a_i / e_i)).",
+    "question_text": "Write a function compute_psi(expected, actual, bins, eps) that returns the Population Stability Index between a baseline sample expected and a new sample actual (lists of floats; NumPy is not available). Bin edges come from expected only, by this exact rule (nearest-rank quantiles, no interpolation): sort expected into s, which has n values, and for j = 1 to bins - 1 let edge j be s[floor(j * n / bins)] (integer division). A value x goes in the bin numbered by how many edges are <= x, so bins are numbered 0 to bins - 1, the first bin has no lower bound, the last has no upper bound, and repeated edges simply leave a bin empty. For each bin i, let e_i be the fraction of expected values in bin i and a_i the fraction of actual values in bin i, each then raised to eps if smaller: max(fraction, eps), with no renormalising. Return the sum over all bins of (a_i - e_i) * ln(a_i / e_i), using the natural log. Throw/raise an error if expected or actual is empty or bins < 1. bins and eps are always passed (10 and 1e-6 are typical; eps > 0). Results are compared within 1e-6.",
     "expected_concepts": ["quantile bin edges", "histogram proportions", "zero-bin epsilon smoothing", "PSI formula"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Computes quantile edges on expected (handling duplicate edges or -inf/+inf outer bounds safely), bins both arrays into normalized proportions, applies eps floor before log ratio, and returns float PSI.",
+      "excellent": "Computes the nearest-rank quantile edges from expected only (handling duplicate edges and open outer bins safely), bins both samples into proportions, applies the eps floor before the log ratio, and returns the PSI sum.",
       "adequate": "Computes histogram proportions on quantile bins with epsilon smoothing and evaluates the PSI summation.",
       "poor": "Builds separate bin edges independently for expected and actual, or crashes on empty bins with log(0)."
     },
     "time_limit_seconds": 900,
-    "follow_up_templates": ["What happens to np.quantile bin edges if 40 percent of your baseline feature values are exact zeros?"]
+    "follow_up_templates": ["What happens to quantile bin edges if 40 percent of your baseline feature values are exact zeros?"]
   },
   {
     "id": "ai_ml-token-budget-packer-coding-advanced",
@@ -1361,11 +1361,11 @@
     "tech_stack": ["Python", "RAG", "Optimization"],
     "difficulty": "advanced",
     "question_type": "coding",
-    "question_text": "Write a Python function pack_context(chunks: list[dict], max_tokens: int) -> list[dict] where each chunk has keys id, doc_id, text, score, and tokens. Deduplicate by id, enforce at most two chunks per doc_id for diversity, greedily select highest-scoring chunks fitting within max_tokens, and return selected chunks ordered by score descending.",
+    "question_text": "Write a function pack_context(chunks, max_tokens) that chooses retrieved chunks for an LLM prompt. Each chunk has the fields id, doc_id, text, score (a float) and tokens (an integer >= 1): a dict in Python; Java and C++ receive a list of the provided ChunksItem record/struct. Work in this order. (1) Deduplicate by id: copies of an id differ only in score, so keep the highest-scoring copy. (2) Go through the remaining chunks by score descending, ties broken by id ascending in plain character order. (3) Take a chunk if fewer than two chunks with its doc_id have been taken so far and its tokens fit in what is left of max_tokens; otherwise skip it and keep going, because a later, smaller chunk may still fit. Return the ids of the taken chunks in the order they were taken. If chunks is empty or max_tokens <= 0, return an empty list.",
     "expected_concepts": ["greedy budget packing", "ID deduplication", "per-document cap", "constraint checking"],
     "scoring_rubric": {
       "requires_code": true,
-      "excellent": "Handles max_tokens <= 0, sorts descending by score (deduplicating repeated IDs keeping highest score), enforces <= 2 chunks per doc_id, skips oversized chunks while checking smaller remaining ones, and returns selected items cleanly.",
+      "excellent": "Handles max_tokens <= 0, sorts descending by score (deduplicating repeated IDs keeping highest score), enforces <= 2 chunks per doc_id, skips oversized chunks while checking smaller remaining ones, and returns the taken ids in order.",
       "adequate": "Sorts by score, deduplicates IDs, enforces the per-doc limit, and respects max_tokens.",
       "poor": "Stops packing on the first chunk that exceeds remaining tokens without checking smaller chunks, or violates the doc_id diversity cap."
     },

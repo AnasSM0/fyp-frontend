@@ -102,11 +102,14 @@ Speaker notes: Profiles hold no gender or photo, so there is nothing further to 
 ## Slide 9: Integrity
 
 - Browser events (tab switches, paste) plus server-side checks the candidate cannot disable.
+- Camera face check in the browser (MediaPipe): no face for 3 s, more than one face for 2 s, facing away for 3 s. Only events are sent; no video or images are stored.
+- Paste and drop are blocked in answers and copy is blocked anywhere on the interview page except the candidate's own answers and the code runner output; each attempt is recorded.
+- Camera declined or stopped: the interview continues and integrity is capped at 80.
 - Server checks: typing speed above 15 characters per second, paste share of at least half, similarity of 0.85 or more to another candidate's answer (5-shingle Jaccard), stock AI phrases or style shift.
 - Output is reviewable evidence in the report and a penalty of at most 15 points.
 - Signals are heuristics: evidence for a reviewer, not proof of cheating.
 
-Speaker notes: The audit found that severity was chosen by the client, so a candidate could downgrade their own events; severity is now assigned by the server. The code runner is off by default, uses an empty child environment, rejects nine tested escape routes, and is refused in production; it is not a sandbox. No false-positive study has been done. EfficientNet-based visual proctoring from the deck is future work.
+Speaker notes: The audit found that severity was chosen by the client, so a candidate could downgrade their own events; severity is now assigned by the server. The code runner is off by default, uses an empty child environment, rejects nine tested escape routes, and is refused in production; it is not a sandbox. No false-positive study has been done. The deck's EfficientNet-based proctoring was not built. A smaller on-device face detector was built instead. It was tested only with a fake camera, so the owner hand-checks face, two faces and facing away on the demo laptop before the demo. It cannot see a second screen or someone off-camera. Details: `docs/INTEGRITY.md`.
 
 ---
 
@@ -145,7 +148,7 @@ Speaker notes: State these before the examiners find them. For each item, say wh
 
 ## Slide 13: Future work
 
-- EfficientNet-based proctoring; static code analysis of GitHub repositories.
+- Deeper visual proctoring (gaze tracking); static code analysis of GitHub repositories.
 - Financial bidding; mobile apps (from the deck's future scope).
 - Messaging and password reset; sandboxed code judge in containers.
 - Live evaluation study, human review of the bank, transcript verification of GPA, shared rate-limit storage.
@@ -160,7 +163,7 @@ Before the defense (30 minutes earlier):
 
 1. Start Docker PostgreSQL (pgvector), then backend: `uvicorn app.main:app --port 8000` from `backend/`. Run `alembic upgrade head`.
 2. Backend `.env`: `ENABLE_DEMO_LOGIN=true`, `EMBEDDING_PROVIDER=local`, `RAG_EMBEDDING_PROVIDER=local`. For live AI set `DEFAULT_AI_PROVIDER=deepseek` and `DEEPSEEK_API_KEY`. Without a key use the keyless rehearsal settings from `docs/DEPLOYMENT.md` (stub AI) and tell the audience.
-3. Frontend: `npm run dev -- --port 3100` (or the port used in `playwright.config.ts`). Check that `NEXT_PUBLIC_DEMO_FALLBACK=false`, so a dead backend cannot show fake data.
+3. Frontend: run a production build, not the dev server. The dev server compiles each page on first visit (10 to 15 s) and shows Next.js dev badges. In PowerShell: `$env:NEXT_PUBLIC_DEMO_FALLBACK="false"; npm run build`, then `npm run start -- --port 3100`. `NEXT_PUBLIC_*` values are fixed at build time, so rebuild after changing them; with fallback off a dead backend cannot show fake data. The port must be listed in the backend's `CORS_ORIGINS` (the default lists only 3000).
 4. Pre-create one published candidate and one recruiter account (do not rely on creating them live); open two browser windows, one signed in to each, plus a third profile for a second recruiter.
 
 Click path, candidate (window A):
@@ -214,9 +217,9 @@ Speaker notes: Prepared answers.
 - Why 70/30? GitHub was removed, so the proposal's 50:20 ratio of AI to GPA was rounded to 70:30; it is a decision, not a fitted value.
 - Why not Pinecone? One database for relational and vector data is simpler and sufficient at this scale; pgvector with HNSW gives an indexed nearest-neighbour search.
 - Is the semantic search really BERT? The model is BAAI/bge-small-en-v1.5, a BERT-architecture sentence encoder with 384 dimensions, run locally.
-- Can candidates cheat? Some ways remain. Server-side heuristics flag speed, paste, similarity and stock AI phrases; they are evidence, not proof, and visual proctoring is future work.
+- Can candidates cheat? Some ways remain. Server-side heuristics flag speed, paste, similarity and stock AI phrases; they are evidence, not proof. The camera face check and copy-paste blocking add to this, but cannot see a second screen or someone off-camera.
 - Is the LLM grading fair? Not yet evaluated against human graders; deterministic caps limit the worst cases; a live evaluation study is the first future task.
 - Why is it fast now when it took minutes in October? Remote database latency and LLM time, not code; we do not claim a code speed-up.
 - What if the recruiter learns the name some other way? Redaction is server-side in every recruiter serializer, and embedding text excludes the name; names inside free text are scrubbed.
-- What is out of scope? GitHub analysis, messaging, password reset, financial bidding, mobile apps, visual proctoring.
+- What is out of scope? GitHub analysis, messaging, password reset, financial bidding, mobile apps, gaze tracking.
 - What is the code runner risk? It is not a sandbox; it is off by default and production refuses to start with it enabled.

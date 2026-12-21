@@ -1,0 +1,129 @@
+{
+  "kind": "function",
+  "function_name": "extract_bearer_token",
+  "signature": {
+    "params": [
+      {
+        "name": "authorization_header",
+        "type": "string?"
+      }
+    ],
+    "returns": "string"
+  },
+  "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "cpp"
+  ],
+  "starter": {
+    "python": "def extract_bearer_token(authorization_header):\n    # authorization_header is a string or None.\n    # Return the token, or raise an error if the header is missing or malformed.\n    pass\n",
+    "javascript": "function extract_bearer_token(authorizationHeader) {\n  // authorizationHeader is a string or null.\n  // Return the token, or throw an error if the header is missing or malformed.\n}\n",
+    "typescript": "function extract_bearer_token(authorizationHeader: string | null): string {\n  // Return the token, or throw an error if the header is missing or malformed.\n  return \"\"; // placeholder: replace with your answer\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public String extract_bearer_token(Optional<String> authorizationHeader) {\n        // Return the token, or throw an exception if the header is missing or malformed.\n        return \"\";\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::string extract_bearer_token(std::optional<std::string> authorization_header) {\n    // Return the token, or throw an exception (e.g. std::runtime_error) if the header\n    // is missing or malformed.\n    return \"\";\n}\n"
+  },
+  "examples": [
+    {
+      "name": "standard header",
+      "args": [
+        "Bearer abc123"
+      ],
+      "expected": "abc123"
+    },
+    {
+      "name": "scheme is case-insensitive",
+      "args": [
+        "bearer xyz.789"
+      ],
+      "expected": "xyz.789"
+    },
+    {
+      "name": "other scheme is rejected",
+      "args": [
+        "Basic dXNlcjpwYXNz"
+      ],
+      "raises": true
+    }
+  ],
+  "hidden": [
+    {
+      "name": "missing header",
+      "args": [
+        null
+      ],
+      "raises": true
+    },
+    {
+      "name": "empty header",
+      "args": [
+        ""
+      ],
+      "raises": true
+    },
+    {
+      "name": "only spaces",
+      "args": [
+        "     "
+      ],
+      "raises": true
+    },
+    {
+      "name": "scheme without token",
+      "args": [
+        "Bearer"
+      ],
+      "raises": true
+    },
+    {
+      "name": "scheme with trailing space only",
+      "args": [
+        "Bearer "
+      ],
+      "raises": true
+    },
+    {
+      "name": "two tokens",
+      "args": [
+        "Bearer abc def"
+      ],
+      "raises": true
+    },
+    {
+      "name": "scheme glued to token",
+      "args": [
+        "Bearerabc"
+      ],
+      "raises": true
+    },
+    {
+      "name": "extra spaces are tolerated",
+      "args": [
+        "   BEARER    tok-en_1   "
+      ],
+      "expected": "tok-en_1"
+    },
+    {
+      "name": "token case is preserved",
+      "args": [
+        "bEaReR AbCdEf"
+      ],
+      "expected": "AbCdEf"
+    },
+    {
+      "name": "jwt token",
+      "args": [
+        "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl"
+    }
+  ],
+  "reference": {
+    "python": "def extract_bearer_token(authorization_header):\n    if authorization_header is None:\n        raise PermissionError(\"missing Authorization header\")\n    parts = [part for part in authorization_header.split(\" \") if part]\n    if len(parts) != 2 or parts[0].lower() != \"bearer\":\n        raise PermissionError(\"Authorization header must be 'Bearer <token>'\")\n    return parts[1]\n",
+    "javascript": "function extract_bearer_token(authorizationHeader) {\n  if (authorizationHeader === null || authorizationHeader === undefined) {\n    throw new Error(\"missing Authorization header\");\n  }\n  const parts = authorizationHeader.split(\" \").filter((part) => part.length > 0);\n  if (parts.length !== 2 || parts[0].toLowerCase() !== \"bearer\") {\n    throw new Error(\"Authorization header must be 'Bearer <token>'\");\n  }\n  return parts[1];\n}\n",
+    "typescript": "function extract_bearer_token(authorizationHeader: string | null): string {\n  if (authorizationHeader === null || authorizationHeader === undefined) {\n    throw new Error(\"missing Authorization header\");\n  }\n  const parts = authorizationHeader.split(\" \").filter((part) => part.length > 0);\n  if (parts.length !== 2 || parts[0].toLowerCase() !== \"bearer\") {\n    throw new Error(\"Authorization header must be 'Bearer <token>'\");\n  }\n  return parts[1];\n}\n",
+    "java": "import java.util.*;\n\nclass Solution {\n    public String extract_bearer_token(Optional<String> authorizationHeader) {\n        String header = authorizationHeader.orElseThrow(\n            () -> new SecurityException(\"missing Authorization header\"));\n        List<String> parts = new ArrayList<>();\n        for (String part : header.split(\" \")) {\n            if (!part.isEmpty()) {\n                parts.add(part);\n            }\n        }\n        if (parts.size() != 2 || !parts.get(0).equalsIgnoreCase(\"bearer\")) {\n            throw new SecurityException(\"Authorization header must be 'Bearer <token>'\");\n        }\n        return parts.get(1);\n    }\n}\n",
+    "cpp": "#include <bits/stdc++.h>\n\nstd::string extract_bearer_token(std::optional<std::string> authorization_header) {\n    if (!authorization_header) {\n        throw std::runtime_error(\"missing Authorization header\");\n    }\n    std::vector<std::string> parts;\n    std::string current;\n    for (char c : *authorization_header + \" \") {\n        if (c == ' ') {\n            if (!current.empty()) parts.push_back(current);\n            current.clear();\n        } else {\n            current += c;\n        }\n    }\n    std::string scheme = parts.empty() ? \"\" : parts[0];\n    std::transform(scheme.begin(), scheme.end(), scheme.begin(),\n                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });\n    if (parts.size() != 2 || scheme != \"bearer\") {\n        throw std::runtime_error(\"Authorization header must be 'Bearer <token>'\");\n    }\n    return parts[1];\n}\n"
+  }
+}

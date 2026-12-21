@@ -1,111 +1,169 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg-primary: #FFFFFF;
-  --color-bg-secondary: #FAFAFA;
-  --color-bg-subtle: #F5F5F5;
-  --color-bg-dark: #0A0A0F;
-  
-  --color-text-primary: #111827;
-  --color-text-secondary: #374151;
-  --color-text-muted: #6B7280;
+  /* Linear-style palette. Light values here; dark values in .dark. Violet for action, status colours for state, greys for the rest. */
+  --color-bg-primary: #FDFDFD;
+  --color-bg-secondary: #F6F6F8;
+  --color-surface: #FFFFFF;
+  --color-bg-subtle: #F3F3F6;
+  --color-bg-dark: #0C0C0F;
+
+  --color-text-primary: #1B1B20;
+  --color-text-secondary: #62636B;
+  --color-text-muted: #6B6C74;
+  --color-text-faint: #95969E;
   --color-text-inverse: #FFFFFF;
-  --color-text-inverse-muted: rgba(255, 255, 255, 0.6);
-  
-  --color-accent: #4F46E5;
-  --color-accent-hover: #4338CA;
-  --color-accent-light: #EEF2FF;
-  --color-accent-border: #C7D2FE;
-  
-  --color-verified: #059669;
-  --color-verified-light: #ECFDF5;
-  --color-warning: #F59E0B;
-  --color-warning-light: #FFFBEB;
-  
-  --color-border: #E5E7EB;
-  --color-border-subtle: #F3F4F6;
+  --color-text-inverse-muted: rgba(255, 255, 255, 0.64);
 
-  --font-sans: "Geist", "Inter", system-ui, sans-serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", monospace;
+  --color-accent: #6656D0;
+  --color-accent-hover: #5646C2;
+  --color-accent-ink: #5646C2;
+  --color-accent-light: rgba(102, 86, 208, 0.09);
+  --color-accent-border: rgba(102, 86, 208, 0.30);
 
-  --text-hero: 80px;
-  --text-hero--line-height: 1.0;
-  --text-hero--letter-spacing: -0.04em;
-  --text-hero--font-weight: 800;
+  --color-verified: #15803D;
+  --color-verified-light: #EFF8F2;
+  --color-warning: #B45309;
+  --color-warning-light: #FDF6EC;
+  --color-error: #C93A32;
 
-  --text-h2: 48px;
-  --text-h2--line-height: 1.1;
+  --color-border: #DCDCE2;
+  --color-border-subtle: #E7E7EC;
+
+  /* Weights stop at 600. Hierarchy comes from size, then weight. */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+  --tracking-wider: 0.02em;
+  --tracking-widest: 0.03em;
+
+  /* Type scale from the design spec. Mobile sizes are applied by components. */
+  --text-hero: 52px;
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.035em;
+  --text-hero--font-weight: 600;
+
+  --text-headline: 32px;
+  --text-headline--line-height: 1.15;
+  --text-headline--letter-spacing: -0.025em;
+  --text-headline--font-weight: 600;
+
+  --text-tile: 20px;
+  --text-tile--line-height: 1.3;
+  --text-tile--letter-spacing: -0.015em;
+  --text-tile--font-weight: 600;
+
+  --text-intro: 17px;
+  --text-intro--line-height: 1.5;
+  --text-intro--letter-spacing: -0.01em;
+  --text-intro--font-weight: 400;
+
+  --text-large-title: 20px;
+  --text-large-title--line-height: 1.3;
+  --text-large-title--letter-spacing: -0.015em;
+  --text-large-title--font-weight: 600;
+
+  --text-title: 15px;
+  --text-title--line-height: 1.4;
+  --text-title--letter-spacing: -0.005em;
+  --text-title--font-weight: 600;
+
+  /* Older names still used by screens outside the redesign. */
+  --text-h2: 32px;
+  --text-h2--line-height: 1.15;
   --text-h2--letter-spacing: -0.025em;
-  --text-h2--font-weight: 700;
+  --text-h2--font-weight: 600;
 
-  --text-h3: 32px;
+  --text-h3: 24px;
   --text-h3--line-height: 1.2;
   --text-h3--font-weight: 600;
 
-  --text-h4: 22px;
+  --text-h4: 20px;
   --text-h4--line-height: 1.3;
   --text-h4--font-weight: 600;
 
-  --text-body-lg: 18px;
-  --text-body-lg--line-height: 1.7;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 1.5;
   --text-body-lg--font-weight: 400;
 
-  --text-body: 15px;
-  --text-body--line-height: 1.65;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
   --text-body--font-weight: 400;
 
   --text-label: 13px;
   --text-label--line-height: 1.4;
   --text-label--font-weight: 500;
 
-  --text-overline: 11px;
-  --text-overline--letter-spacing: 0.1em;
-  --text-overline--font-weight: 600;
-  
-  /* Utilities for layout/spacing mapping to 8px grid */
-  --spacing-section-y: 120px;
-  --spacing-card-p: 32px;
+  --text-overline: 12px;
+  --text-overline--letter-spacing: 0;
+  --text-overline--font-weight: 500;
+
+  --spacing-section-y: 96px;
+  --spacing-card-p: 24px;
   --spacing-page-x-desktop: 48px;
   --spacing-page-x-mobile: 20px;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-tile: 12px;
 
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-hover: 0 8px 24px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
-  --shadow-glow: 0 0 48px rgba(79,70,229,0.12);
-  --shadow-focus: 0 0 0 3px rgba(79,70,229,0.15);
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-float: 0 16px 40px rgba(0,0,0,.28);
+  --shadow-focus: 0 0 0 3px var(--color-accent-light);
+  --shadow-raise: inset 0 1px 0 rgba(255,255,255,.7);
+
+  /* Motion curves (Emil Kowalski's animate skill). These replace Tailwind's ease-out / ease-in-out. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* next/font exposes the family as a CSS variable, so map it here rather than by name. */
+@theme inline {
+  --font-sans: var(--font-mona), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 :root {
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
-  --color-card: var(--color-bg-primary);
+  --color-card: var(--color-surface);
   --color-border-main: var(--color-border);
 }
 
 .dark {
-  --color-bg-primary: #0A0A0F;
-  --color-bg-secondary: #12121A;
-  --color-bg-subtle: #181824;
-  
-  --color-text-primary: #F9FAFB;
-  --color-text-secondary: #9CA3AF;
-  --color-text-muted: #6B7280;
-  
-  --color-border: #1F2937;
-  --color-border-subtle: #111827;
-  --color-accent-light: rgba(79, 70, 229, 0.16);
-  --color-accent-border: rgba(129, 140, 248, 0.35);
-  --color-verified-light: rgba(5, 150, 105, 0.16);
-  --color-warning-light: rgba(245, 158, 11, 0.16);
-  
+  --color-bg-primary: #101013;
+  --color-bg-secondary: #0C0C0F;
+  --color-surface: #16161A;
+  --color-bg-subtle: #1C1C21;
+
+  --color-text-primary: #EDEDF0;
+  --color-text-secondary: #A0A1AA;
+  --color-text-muted: #8B8C95;
+  --color-text-faint: #6D6E77;
+
+  --color-border: #2D2D34;
+  --color-border-subtle: #232329;
+  --color-accent: #6F60E0;
+  --color-accent-hover: #7B6DE6;
+  --color-accent-ink: #9789F2;
+  --color-accent-light: rgba(133, 118, 236, 0.13);
+  --color-accent-border: rgba(133, 118, 236, 0.38);
+  --color-verified: #4CC38A;
+  --color-verified-light: rgba(76, 195, 138, 0.12);
+  --color-warning: #E3A43A;
+  --color-warning-light: rgba(227, 164, 58, 0.12);
+  --color-error: #EB6E66;
+  --shadow-raise: inset 0 1px 0 rgba(255,255,255,.04);
+
   --background: var(--color-bg-primary);
   --foreground: var(--color-text-primary);
-  --color-card: var(--color-bg-secondary);
+  --color-card: var(--color-surface);
   --color-border-main: var(--color-border);
 }
 
@@ -116,15 +174,59 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Animations */
-@keyframes particle-drift {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 -100px; }
+@layer base {
+  /* Browsers render <strong> as bolder (700); keep it inside the 600 cap. */
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  /* Keyboard focus ring for buttons and links. Inputs keep their own focus border. */
+  :where(a, button, [role="button"], summary):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
-@keyframes shimmer-sweep {
-  0% { transform: translateX(-150%); }
-  100% { transform: translateX(150%); }
+@layer components {
+  /* Solid surface. Kept as a class until onboarding and interview drop it. */
+  .glass {
+    background-color: var(--color-bg-primary);
+  }
+}
+
+/* Landing hero entrance: headline, text, buttons, then the product picture. 300ms each, last delay 150ms, so 450ms in all.
+   CSS, so it plays even if JS stalls. Reduced motion: nothing moves. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.hero-step {
+  animation: hero-rise 300ms var(--ease-out) both;
+}
+.hero-step-2 {
+  animation-delay: 50ms;
+}
+.hero-step-3 {
+  animation-delay: 100ms;
+}
+.hero-step-4 {
+  animation-delay: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-step {
+    animation: none;
+  }
+}
+
+@layer utilities {
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* One-page technical report: print only the report body. */
@@ -135,13 +237,20 @@ body {
   [data-print-hidden] {
     display: none !important;
   }
-  .md\:ml-\[248px\] {
+  .app-content {
     margin-left: 0 !important;
   }
-  .pt-16 {
+  #app-main {
     padding-top: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
   }
   body {
     background: #fff !important;
   }
+}
+
+@media print {
+  html, html.dark { color-scheme: light; }
+  html.dark body, html.dark #app-main { --color-bg-primary: #fff; --color-surface: #fff; --color-text-primary: #111; --color-text-secondary: #333; --color-text-muted: #444; --color-border: #ccc; --color-border-subtle: #ddd; color: #111; }
 }

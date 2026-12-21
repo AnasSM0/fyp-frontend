@@ -1,4 +1,7 @@
-export type BackendUserRole = "candidate" | "recruiter";
+/** Roles that use the marketplace (sign up, demo login, booth). */
+export type MarketplaceRole = "candidate" | "recruiter";
+/** Admins are seeded by an operator; they never sign up. */
+export type BackendUserRole = MarketplaceRole | "admin";
 
 export interface BackendUser {
   id: string;
@@ -21,7 +24,7 @@ export interface AuthTokenResponse {
 export interface SignupRequest {
   email: string;
   password: string;
-  role: BackendUserRole;
+  role: MarketplaceRole;
 }
 
 export interface LoginRequest {
@@ -30,7 +33,7 @@ export interface LoginRequest {
 }
 
 export interface DemoLoginRequest {
-  role: BackendUserRole;
+  role: MarketplaceRole;
 }
 
 export type CandidateAvailabilityStatus = "open" | "interviewing" | "paused" | string;
@@ -89,6 +92,18 @@ export type AssessmentStatus =
   | "report_failed"
   | "abandoned";
 
+// A session whose answers are all in: completed, or already handed to report generation.
+export function isFinishedSessionStatus(status: string | null | undefined): boolean {
+  return (
+    status === "completed" ||
+    status === "submitted" ||
+    status === "report_queued" ||
+    status === "report_generating" ||
+    status === "report_ready" ||
+    status === "report_failed"
+  );
+}
+
 export type AssessmentReportStatus =
   | "submitted"
   | "report_queued"
@@ -108,7 +123,16 @@ export interface AssessmentQuestion {
   expected_concepts: string[];
   scoring_rubric: Record<string, unknown>;
   execution_supported?: boolean;
+  /** "Graded by the AI against the rubric" when the question is not runnable. */
   execution_reason?: string | null;
+  /** "function" | "class" | "sql" on runnable questions; null when graded by the AI. */
+  execution_kind?: string | null;
+  /** The languages the candidate may pick, in order (sql questions: ["sql"]). */
+  languages?: CodeLanguage[];
+  starter_by_language?: Partial<Record<CodeLanguage, string>>;
+  /** The visible examples Run Code runs; hidden tests never reach the browser. */
+  examples?: CodeExample[];
+  /** Compatibility: the first language and its starter code. */
   language?: string | null;
   function_name?: string | null;
   starter_code?: string | null;
@@ -117,6 +141,25 @@ export interface AssessmentQuestion {
   /** "follow_up" questions are inserted by the adaptive interviewer after an answer. */
   kind?: "planned" | "follow_up";
   parent_question_id?: string | null;
+}
+
+export type CodeLanguage = "python" | "javascript" | "typescript" | "java" | "cpp" | "sql";
+
+export interface CodeExample {
+  name?: string;
+  args?: unknown[];
+  expected?: unknown;
+  [key: string]: unknown;
+}
+
+/** What a submit stores in answer.metadata.hidden_tests: counts and per-test pass/fail only. */
+export interface HiddenTestsSummary {
+  status: "passed" | "failed" | "compile_error" | "not_run";
+  passed: number;
+  total: number;
+  language: string;
+  runtime_ms: number;
+  tests: Array<{ index: number; passed: boolean }>;
 }
 
 export interface AssessmentAnswer {
@@ -181,6 +224,8 @@ export interface AssessmentReportStatusResponse {
 
 export interface StartAssessmentRequest {
   force_new?: boolean;
+  /** "short" is accepted only for booth guests (3 questions). */
+  length?: "standard" | "short";
 }
 
 export interface SubmitAssessmentAnswerRequest {
@@ -188,6 +233,8 @@ export interface SubmitAssessmentAnswerRequest {
   answer_text?: string | null;
   code_text?: string | null;
   selected_option_id?: string | null;
+  /** The language of code_text; required on runnable coding questions. */
+  language?: CodeLanguage | null;
   duration_seconds: number;
   metadata?: Record<string, unknown>;
 }
@@ -200,7 +247,7 @@ export interface SubmitAssessmentAnswerResponse {
 }
 
 export interface RunCodeRequest {
-  language: "python";
+  language: CodeLanguage;
   code: string;
 }
 
@@ -213,7 +260,7 @@ export interface CodeTestResult {
 }
 
 export interface RunCodeResponse {
-  status: "passed" | "failed" | "error" | "timeout" | "rejected";
+  status: "passed" | "failed" | "error" | "timeout" | "compile_error" | "busy" | "offline" | "rejected";
   passed_count: number;
   failed_count: number;
   total_count: number;
@@ -558,6 +605,14 @@ export interface RecruiterCandidateSearchItem {
   has_active_invite: boolean;
   invite_status: InviteStatus | null;
   latest_report_id: string | null;
+  /** Booth only: the guest recruiter's own visit candidate, pinned first. */
+  is_you?: boolean;
+  /** Booth only, e.g. "Below 60: shown for the booth tour". */
+  booth_note?: string | null;
+  /** True when the offline stub, not a real AI provider, graded this report. */
+  graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface RecruiterCandidateSearchResponse {
@@ -579,6 +634,14 @@ export interface RecruiterReportPreview {
   question_feedback_preview: Array<Record<string, unknown>>;
   verified_skills?: VerifiedSkill[];
   integrity_evidence?: IntegrityEvidence[];
+  /** Browser and camera event counts by type (server-only types removed). Absent on older reports. */
+  integrity_flags?: Record<string, number>;
+  /** Which provider graded the report and, for the stub, why. Never raw warnings. Absent on older reports. */
+  provider_metadata?: {
+    actual_provider: string;
+    fallback_used: boolean;
+    offline_reason: "budget" | "requested" | "no_connection" | null;
+  } | null;
 }
 
 export interface RecruiterCandidateProfile {
@@ -603,6 +666,9 @@ export interface RecruiterCandidateProfile {
   is_shortlisted: boolean;
   has_active_invite: boolean;
   invite_status: InviteStatus | null;
+  graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface RecruiterInviteCreate {
@@ -792,6 +858,7 @@ export interface IntegritySummary {
 export interface BackendHealth {
   status: string;
   database: string;
+  code_runner?: "ready" | "offline";
 }
 
 export interface BackendHealthResult {
@@ -844,6 +911,9 @@ export interface LeaderboardEntry {
   summary: string | null;
   is_shortlisted: boolean;
   invite_status: "pending" | "accepted" | "declined" | "withdrawn" | null;
+  graded_offline?: boolean;
+  /** True for the labelled sample candidates seeded for the marketplace. */
+  is_sample?: boolean;
 }
 
 export interface LeaderboardResponse {
@@ -912,6 +982,12 @@ export interface TranscriptItem {
   duration_seconds: number | null;
   verified_run_result: { status: string; passed_count: number; total_count: number; runtime_ms: number } | null;
   score: number | null;
+  /** A runnable coding question: hidden-test counts (never their contents) and the 70/30 split. */
+  code_tests?: { status: string; passed: number | null; total: number | null; ai_only: boolean; note?: string } | null;
+  tests_passed?: number | null;
+  tests_total?: number | null;
+  ai_part?: number | null;
+  combined?: number | null;
   feedback: string | null;
   evidence_found: string[];
   missing_concepts: string[];

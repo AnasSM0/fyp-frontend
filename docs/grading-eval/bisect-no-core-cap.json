@@ -1,0 +1,135 @@
+{
+  "label": "bisect-no-core-cap",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "timestamp": "2026-12-05T12:44:20+00:00",
+  "scores": {
+    "bearer-idk": [
+      5
+    ],
+    "nplus1-short": [
+      88
+    ],
+    "paginate-strong": [
+      92
+    ],
+    "notes-strong": [
+      90
+    ],
+    "props-idk": [
+      8
+    ],
+    "mutation-short": [
+      85
+    ],
+    "cors-wrong": [
+      18
+    ],
+    "bearer-padded": [
+      18
+    ],
+    "nplus1-strong": [
+      92
+    ],
+    "paginate-wrong": [
+      22
+    ],
+    "auth401-idk": [
+      12
+    ],
+    "props-offtopic": [
+      8
+    ],
+    "mutation-wrong": [
+      12
+    ],
+    "catalog-idk": [
+      12
+    ],
+    "bearer-strong": [
+      92
+    ],
+    "nplus1-wrong": [
+      18
+    ],
+    "notes-offtopic": [
+      12
+    ],
+    "auth401-padded": [
+      20
+    ],
+    "props-partial": [
+      55
+    ],
+    "cors-idk": [
+      10
+    ],
+    "catalog-partial": [
+      58
+    ],
+    "bearer-wrong": [
+      30
+    ],
+    "paginate-idk": [
+      5
+    ],
+    "notes-padded": [
+      20
+    ],
+    "auth401-short": [
+      85
+    ],
+    "props-strong": [
+      88
+    ],
+    "cors-offtopic": [
+      10
+    ],
+    "catalog-short": [
+      78
+    ],
+    "nplus1-offtopic": [
+      12
+    ],
+    "paginate-offtopic": [
+      8
+    ],
+    "notes-partial": [
+      42
+    ],
+    "auth401-strong": [
+      92
+    ],
+    "mutation-padded": [
+      20
+    ],
+    "cors-padded": [
+      20
+    ],
+    "catalog-wrong": [
+      10
+    ],
+    "nplus1-partial": [
+      62
+    ],
+    "paginate-partial": [
+      48
+    ],
+    "notes-short": [
+      80
+    ],
+    "auth401-wrong": [
+      12
+    ],
+    "mutation-partial": [
+      55
+    ],
+    "cors-short": [
+      85
+    ]
+  },
+  "repeats": 1,
+  "complete": true,
+  "error": null,
+  "notes": []
+}

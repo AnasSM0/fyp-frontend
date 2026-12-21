@@ -47,7 +47,16 @@ from app.schemas.assessment import (
     SubmitAnswerResponse,
 )
 from app.schemas.rag import RagRetrievalResult, RagScoreBreakdown
-from app.services.code_execution_service import public_execution_metadata, sanitized_scoring_rubric
+from app.services.code_execution_service import (
+    execution_spec,
+    hidden_tests_record,
+    no_code_record,
+    public_execution_metadata,
+    resolve_language,
+    run_hidden_tests,
+    sanitized_scoring_rubric,
+)
+from app.services.question_bank_seed import rag_execution_spec
 from app.services.rag_retrieval_service import retrieve_for_assessment
 
 logger = logging.getLogger(__name__)
@@ -84,6 +93,10 @@ ASSESSMENT_BUCKET_PLAN = [
     "coding",
     "communication",
 ]
+
+SHORT_BUCKET_PLAN = ["role_conceptual", "debugging", "coding"]
+SHORT_DIFFICULTY_PLAN = ["beginner", "beginner", "intermediate"]
+SHORT_MAX_FOLLOW_UPS = 1
 
 DIFFICULTY_PLANS = {
     "entry": ["beginner", "beginner", "intermediate", "intermediate", "intermediate", "beginner"],
@@ -122,18 +135,14 @@ class RagAssessmentItem:
 
     @property
     def scoring_rubric(self) -> dict:
+        # The execution spec comes only from the repo file data/execution/rag/<id>.json,
+        # exactly like a bank question's; nothing from the RagDocument row (rubric or
+        # metadata) can make the question runnable or supply tests.
         rubric = dict(self.rag_document.scoring_rubric or {})
-        metadata = self.rag_document.metadata_json or {}
-        if "execution_supported" in metadata:
-            execution_supported = bool(metadata.get("execution_supported"))
-            rubric["execution"] = {
-                "execution_supported": execution_supported,
-                "execution_reason": metadata.get("execution_reason"),
-                "language": metadata.get("language"),
-                "function_name": metadata.get("function_name") or "solve",
-                "starter_code": metadata.get("starter_code"),
-                "test_cases": metadata.get("test_cases") if execution_supported else [],
-            }
+        rubric.pop("execution", None)
+        spec = rag_execution_spec(self.rag_document.id)
+        if spec is not None:
+            rubric["execution"] = {**spec, "execution_supported": True}
         return rubric
 
 
@@ -217,6 +226,15 @@ def profile_tags(profile: CandidateProfile) -> set[str]:
 
 
 def previous_answered_assessment_item_ids(db: Session, profile: CandidateProfile) -> set[str]:
+    return set(previous_assessment_item_history(db, profile))
+
+
+def previous_assessment_item_history(db: Session, profile: CandidateProfile) -> dict[str, tuple[int, int]]:
+    """``{item_id: (last_seen, times_seen)}`` for the items ``previous_answered_assessment_item_ids``
+    avoids: every question of an abandoned session, and the answered questions of the others.
+
+    ``last_seen`` is the position of the newest session that had the item, counting the
+    profile's oldest session as 0, so a smaller value means seen less recently."""
     recent_sessions = db.scalars(
         select(AssessmentSession)
         .options(
@@ -228,29 +246,37 @@ def previous_answered_assessment_item_ids(db: Session, profile: CandidateProfile
         .where(AssessmentSession.candidate_id == profile.id)
         .order_by(desc(AssessmentSession.created_at))
     ).all()
+    history: dict[str, tuple[int, int]] = {}
+    for position, session in enumerate(reversed(recent_sessions)):
+        for item_id in session_item_ids(session):
+            _, times_seen = history.get(item_id, (position, 0))
+            history[item_id] = (position, times_seen + 1)
+    return history
+
+
+def session_item_ids(session: AssessmentSession) -> set[str]:
     ids: set[str] = set()
-    for session in recent_sessions:
-        metadata = session.session_plan_metadata or {}
-        rag_metadata = metadata.get("rag") if isinstance(metadata, dict) else None
-        selected_document_ids = (
-            [str(item) for item in rag_metadata.get("selected_document_ids", []) if item]
-            if isinstance(rag_metadata, dict)
-            else []
-        )
-        if session.status == "abandoned":
-            for question in session.questions:
-                if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
-                    ids.add(question.question_bank_id)
-                elif question.order_index < len(selected_document_ids):
-                    ids.add(selected_document_ids[question.order_index])
-        for answer in session.answers:
-            question = answer.assessment_question
-            if question is None:
-                continue
+    metadata = session.session_plan_metadata or {}
+    rag_metadata = metadata.get("rag") if isinstance(metadata, dict) else None
+    selected_document_ids = (
+        [str(item) for item in rag_metadata.get("selected_document_ids", []) if item]
+        if isinstance(rag_metadata, dict)
+        else []
+    )
+    if session.status == "abandoned":
+        for question in session.questions:
             if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
                 ids.add(question.question_bank_id)
             elif question.order_index < len(selected_document_ids):
                 ids.add(selected_document_ids[question.order_index])
+    for answer in session.answers:
+        question = answer.assessment_question
+        if question is None:
+            continue
+        if question.question_bank_id != RAG_SENTINEL_QUESTION_ID:
+            ids.add(question.question_bank_id)
+        elif question.order_index < len(selected_document_ids):
+            ids.add(selected_document_ids[question.order_index])
     return ids
 
 
@@ -443,6 +469,113 @@ def question_score(
     return score, question.id
 
 
+def runnable_coding_questions(questions: Iterable[QuestionBank], role: str) -> list[QuestionBank]:
+    """Coding questions with an execution spec, for the role or general (the role match
+    question_score rewards)."""
+    return [
+        question
+        for question in questions
+        if question.role in (role, "general")
+        and question.id != RAG_SENTINEL_QUESTION_ID
+        and question_bucket(question.question_type, question.category, question.question_text) == "coding"
+        and execution_spec(question) is not None
+    ]
+
+
+def choose_least_recent_question(
+    pool: Iterable[QuestionBank],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    selection_seed: str = "",
+    required_category: str | None = None,
+) -> QuestionBank | None:
+    """The reuse pick: same-role before general, then the one seen least recently, then
+    least often, so repeats rotate through the pool instead of repeating one question.
+    Category and difficulty only break ties: narrowing to them first would shrink the
+    rotation to a handful of questions."""
+    pool = list(pool)
+    if not pool:
+        return None
+
+    def order(question: QuestionBank) -> tuple:
+        last_seen, times_seen = history.get(question.id, (-1, 0))
+        return (
+            question.role != role,
+            last_seen,
+            times_seen,
+            required_category is not None and question.category != required_category,
+            difficulty_distance(question.difficulty, difficulty),
+            -selection_hash(selection_seed, question.id),
+        )
+
+    return min(pool, key=order)
+
+
+def choose_reused_runnable_coding_question(
+    questions: Iterable[QuestionBank],
+    selected_ids: set[str],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    selection_seed: str = "",
+) -> QuestionBank | None:
+    """The coding slot's pick once no fresh runnable question is left: a runnable one the
+    candidate has seen before, so the slot still runs hidden tests."""
+    runnable = [
+        question
+        for question in runnable_coding_questions(questions, role)
+        if question.id not in selected_ids
+    ]
+    return choose_least_recent_question(runnable, role, difficulty, history, selection_seed)
+
+
+def in_role_bucket_questions(
+    questions: Iterable[QuestionBank],
+    role: str,
+    required_category: str | None,
+    required_bucket: str | None,
+) -> list[QuestionBank]:
+    """The role's own questions and general ones that belong to the bucket, preferring
+    the bucket's category when any of them has it. The bucket is strict: a question from
+    another bucket is not a stand-in, another role's question of the right bucket is."""
+    pool = [
+        question
+        for question in questions
+        if question.role in (role, "general")
+        and question.id != RAG_SENTINEL_QUESTION_ID
+        and (
+            required_bucket is None
+            or question_bucket(question.question_type, question.category, question.question_text) == required_bucket
+        )
+    ]
+    if required_category:
+        in_category = [question for question in pool if question.category == required_category]
+        if in_category:
+            return in_category
+    return pool
+
+
+def choose_reused_in_role_question(
+    questions: Iterable[QuestionBank],
+    selected_ids: set[str],
+    role: str,
+    difficulty: str,
+    history: dict[str, tuple[int, int]],
+    required_category: str | None,
+    required_bucket: str | None,
+    selection_seed: str = "",
+) -> QuestionBank | None:
+    """A non-coding slot's pick once the role (and general) has no fresh question for the
+    bucket: one the candidate has seen before, rather than another role's question."""
+    pool = [
+        question
+        for question in in_role_bucket_questions(questions, role, None, required_bucket)
+        if question.id not in selected_ids
+    ]
+    return choose_least_recent_question(pool, role, difficulty, history, selection_seed, required_category)
+
+
 def choose_best_question(
     questions: Iterable[QuestionBank],
     selected_ids: set[str],
@@ -454,13 +587,79 @@ def choose_best_question(
     selection_seed: str = "",
     required_bucket: str | None = None,
     allow_reused: bool = True,
+    allow_other_roles: bool = True,
 ) -> QuestionBank | None:
+    """Outside the coding slot the order is: fresh same-role, fresh general, reused
+    same-role then general (only when ``allow_reused``), and only then other roles (only
+    when ``allow_other_roles``). The role tiers come before difficulty: picking the
+    nearest difficulty across all roles first let another role's exact-level question
+    beat the role's own question one level away."""
     avoid_ids = avoid_ids or set()
     candidates = [
         question
         for question in questions
         if question.id not in selected_ids and question.id != RAG_SENTINEL_QUESTION_ID
     ]
+    if required_bucket != "coding":
+        fresh = [question for question in candidates if question.id not in avoid_ids]
+        fresh_same_role = in_role_bucket_questions(
+            [question for question in fresh if question.role == role], role, required_category, required_bucket
+        )
+        fresh_general = in_role_bucket_questions(
+            [question for question in fresh if question.role == "general"], role, required_category, required_bucket
+        )
+        reused_in_role = (
+            in_role_bucket_questions(
+                [question for question in candidates if question.role == role], role, required_category, required_bucket
+            )
+            or in_role_bucket_questions(
+                [question for question in candidates if question.role == "general"], role, required_category, required_bucket
+            )
+            if allow_reused
+            else []
+        )
+        if fresh_same_role:
+            candidates = fresh_same_role
+        elif fresh_general:
+            if role != "general":
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=no_fresh_same_role_using_general",
+                    required_bucket or "best_available",
+                )
+            candidates = fresh_general
+        elif reused_in_role:
+            candidates = reused_in_role
+        elif not allow_other_roles:
+            return None
+        else:
+            logger.info(
+                "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=no_in_role_candidates_using_other_roles",
+                required_bucket or "best_available",
+            )
+    if required_bucket == "coding":
+        runnable = runnable_coding_questions(candidates, role)
+        # Preference, in freshness order: fresh same-role, fresh general, then reused
+        # (same-role first). Scores alone do not ensure the role preference: with no tag
+        # overlap, same-role (4+3+1) and general (1+3+1) both fall inside the
+        # max_score - 3 window below. Freshness comes first so a role whose runnables were
+        # all used before still gets a fresh general runnable when reuse is not allowed.
+        same_role = [question for question in runnable if question.role == role]
+        fresh_same_role = [question for question in same_role if question.id not in avoid_ids]
+        fresh_runnable = [question for question in runnable if question.id not in avoid_ids]
+        if fresh_same_role:
+            candidates = fresh_same_role
+        elif fresh_runnable:
+            logger.info(
+                "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=%s",
+                "no_fresh_same_role_runnable_using_general" if same_role else "no_same_role_runnable_using_general",
+            )
+            candidates = fresh_runnable
+        elif same_role:
+            candidates = same_role
+        elif runnable:
+            candidates = runnable
+        else:
+            logger.info("[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=no_runnable_candidates_for_role")
     if required_category:
         category_candidates = [question for question in candidates if question.category == required_category]
         if category_candidates:
@@ -529,24 +728,28 @@ def build_curated_session_plan(
     profile: CandidateProfile,
     *,
     session_seed: str | None = None,
+    bucket_plan: list[str] | None = None,
+    difficulty_plan: list[str] | None = None,
 ) -> tuple[list[QuestionBank], dict]:
+    bucket_plan = bucket_plan or ASSESSMENT_BUCKET_PLAN
     role = normalize_profile_role(profile)
     difficulty = infer_difficulty(profile)
     tags = profile_tags(profile)
-    previous_ids = previous_answered_assessment_item_ids(db, profile)
+    history = previous_assessment_item_history(db, profile)
+    previous_ids = set(history)
     selection_seed = session_seed or f"{profile.id}:{datetime.now(timezone.utc).date().isoformat()}:{len(previous_ids)}"
     questions = db.scalars(select(QuestionBank).where(QuestionBank.id != RAG_SENTINEL_QUESTION_ID)).all()
 
-    if len(questions) < 6:
+    if len(questions) < len(bucket_plan):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Question bank must contain at least 6 questions before starting assessment",
+            detail=f"Question bank must contain at least {len(bucket_plan)} questions before starting assessment",
         )
 
     selected: list[QuestionBank] = []
     selected_ids: set[str] = set()
     selection_trace: list[dict] = []
-    difficulty_plan = difficulty_plan_for(profile)
+    difficulty_plan = difficulty_plan or difficulty_plan_for(profile)
     bucket_category_fallback = {
         "role_conceptual": None,
         "system_design": "system_design",
@@ -554,7 +757,7 @@ def build_curated_session_plan(
         "coding": "technical_fundamentals",
         "communication": "communication",
     }
-    for index, bucket in enumerate(ASSESSMENT_BUCKET_PLAN):
+    for index, bucket in enumerate(bucket_plan):
         desired_difficulty = difficulty_plan[min(index, len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -567,7 +770,65 @@ def build_curated_session_plan(
             selection_seed=selection_seed,
             required_bucket=bucket,
             allow_reused=False,
+            allow_other_roles=False,
         )
+        reason = f"Selected curated question for {bucket} bucket."
+        if question is None and bucket != "coding":
+            # The role and general have no fresh question for this bucket (an account that
+            # has done many interviews). Repeat one of the role's own, seen least recently,
+            # before showing another role's question.
+            question = choose_reused_in_role_question(
+                questions,
+                selected_ids,
+                role,
+                desired_difficulty,
+                history,
+                bucket_category_fallback.get(bucket),
+                bucket,
+                selection_seed=selection_seed,
+            )
+            if question is not None:
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=%s reason=reusing_in_role_question question_id=%s same_role=%s",
+                    bucket,
+                    question.id,
+                    question.role == role,
+                )
+                reason = f"Reused a {bucket} question for the role seen least recently because no fresh one was left."
+            else:
+                question = choose_best_question(
+                    questions,
+                    selected_ids,
+                    role,
+                    desired_difficulty,
+                    tags,
+                    bucket_category_fallback.get(bucket),
+                    avoid_ids=previous_ids,
+                    selection_seed=selection_seed,
+                    required_bucket=bucket,
+                    allow_reused=False,
+                )
+                if question is not None:
+                    reason = f"Selected another role's {bucket} question because the role has none for this bucket."
+        if question is None and bucket == "coding":
+            # No fresh runnable question is left. Without this the slot stays empty and
+            # the fill loops below take a fresh non-coding question, so the session would
+            # have no question that runs hidden tests.
+            question = choose_reused_runnable_coding_question(
+                questions,
+                selected_ids,
+                role,
+                desired_difficulty,
+                history,
+                selection_seed=selection_seed,
+            )
+            if question is not None:
+                logger.info(
+                    "[ASSESSMENT_SELECTION_FALLBACK] bucket=coding reason=reusing_runnable_question question_id=%s same_role=%s",
+                    question.id,
+                    question.role == role,
+                )
+                reason = "Reused a runnable coding question seen least recently because no fresh runnable one was left."
         if question is not None:
             if difficulty_distance(question.difficulty, desired_difficulty) > 0:
                 logger.info(
@@ -588,12 +849,12 @@ def build_curated_session_plan(
                     matched_role=role,
                     matched_skills=sorted(tags.intersection({tag.lower() for tag in question.tech_stack or []})),
                     source_question_id=question.id,
-                    reason=f"Selected curated question for {bucket} bucket.",
+                    reason=reason,
                     reused_question=question.id in previous_ids,
                 )
             )
 
-    while len(selected) < 6:
+    while len(selected) < len(bucket_plan):
         desired_difficulty = difficulty_plan[min(len(selected), len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -605,6 +866,7 @@ def build_curated_session_plan(
             avoid_ids=previous_ids,
             selection_seed=selection_seed,
             allow_reused=False,
+            allow_other_roles=False,
         )
         if question is None:
             break
@@ -631,7 +893,7 @@ def build_curated_session_plan(
             )
         )
 
-    while len(selected) < 6:
+    while len(selected) < len(bucket_plan):
         desired_difficulty = difficulty_plan[min(len(selected), len(difficulty_plan) - 1)]
         question = choose_best_question(
             questions,
@@ -646,8 +908,12 @@ def build_curated_session_plan(
         )
         if question is None:
             break
+        reused = question.id in previous_ids
+        # Reached only when the role and general have nothing fresh: a pick here is a repeat
+        # of the role's own question, or else another role's question.
         logger.info(
-            "[ASSESSMENT_SELECTION_FALLBACK] source=question_bank reason=reusing_previous_question question_id=%s",
+            "[ASSESSMENT_SELECTION_FALLBACK] source=question_bank reason=%s question_id=%s",
+            "reusing_previous_question" if reused else "using_other_role_question",
             question.id,
         )
         selected.append(question)
@@ -661,8 +927,12 @@ def build_curated_session_plan(
                 matched_role=role,
                 matched_skills=sorted(tags.intersection({tag.lower() for tag in question.tech_stack or []})),
                 source_question_id=question.id,
-                reason="Reused prior question because the fresh question pool could not fill the assessment.",
-                reused_question=True,
+                reason=(
+                    "Reused prior question because the fresh question pool could not fill the assessment."
+                    if reused
+                    else "Used another role's question because the role's question pool could not fill the assessment."
+                ),
+                reused_question=reused,
             )
         )
 
@@ -674,13 +944,13 @@ def build_curated_session_plan(
         "profile_tech_stack": profile.tech_stack,
         "category_plan": [question.category for question in selected],
         "question_type_plan": [question.question_type for question in selected],
-        "bucket_plan": ASSESSMENT_BUCKET_PLAN,
+        "bucket_plan": bucket_plan,
         "difficulty_plan": difficulty_plan,
-        "selection_trace": selection_trace[:6],
+        "selection_trace": selection_trace[: len(bucket_plan)],
         "previous_question_ids_avoided": sorted(previous_ids),
         "recent_question_ids_avoided": sorted(previous_ids),
     }
-    return selected[:6], metadata
+    return selected[: len(bucket_plan)], metadata
 
 
 def configured_min_similarity(value: float) -> float:
@@ -1055,15 +1325,31 @@ def build_session_plan(
     profile: CandidateProfile,
     *,
     session_seed: str | None = None,
+    length: str = "standard",
 ) -> tuple[list[AssessmentPlanItem], dict]:
     settings = get_settings()
+    if length == "short":
+        # Short sessions always use the curated bank, even when RAG is enabled.
+        selected, metadata = build_curated_session_plan(
+            db,
+            profile,
+            session_seed=session_seed,
+            bucket_plan=SHORT_BUCKET_PLAN,
+            difficulty_plan=SHORT_DIFFICULTY_PLAN,
+        )
+        metadata["question_source"] = "question_bank"
+        metadata["length"] = "short"
+        return selected, metadata
     if not settings.enable_rag_assessment:
         selected, metadata = build_curated_session_plan(db, profile, session_seed=session_seed)
         metadata["question_source"] = "question_bank"
+        metadata["length"] = "standard"
         return selected, metadata
 
     try:
-        return build_rag_session_plan(db, profile, session_seed=session_seed)
+        selected, metadata = build_rag_session_plan(db, profile, session_seed=session_seed)
+        metadata["length"] = "standard"
+        return selected, metadata
     except Exception as exc:
         if not settings.enable_rag_curated_fallback:
             raise HTTPException(
@@ -1073,6 +1359,7 @@ def build_session_plan(
         selected, metadata = build_curated_session_plan(db, profile, session_seed=session_seed)
         metadata["question_source"] = "question_bank"
         metadata["rag_fallback_reason"] = str(exc)
+        metadata["length"] = "standard"
         return selected, metadata
 
 
@@ -1194,8 +1481,15 @@ def session_detail(session: AssessmentSession) -> AssessmentSessionDetail:
     )
 
 
-def start_assessment_session(db: Session, user: User, force_new: bool = False) -> AssessmentSessionDetail:
+def start_assessment_session(
+    db: Session, user: User, force_new: bool = False, length: str = "standard"
+) -> AssessmentSessionDetail:
     started_at = time.perf_counter()
+    if length == "short" and not (get_settings().booth_mode and user.is_booth_guest):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Short assessments are only available in booth mode.",
+        )
     profile = validate_profile_ready(get_candidate_profile_for_user(db, user))
     existing = latest_session(db, profile)
     if existing is not None and existing.status == "in_progress" and not force_new:
@@ -1210,7 +1504,7 @@ def start_assessment_session(db: Session, user: User, force_new: bool = False) -
 
     session_id = str(uuid4())
     plan_started_at = time.perf_counter()
-    selected_questions, metadata = build_session_plan(db, profile, session_seed=session_id)
+    selected_questions, metadata = build_session_plan(db, profile, session_seed=session_id, length=length)
     plan_ms = round((time.perf_counter() - plan_started_at) * 1000)
     now = datetime.now(timezone.utc)
     session = AssessmentSession(
@@ -1320,7 +1614,9 @@ def follow_up_eligible(session: AssessmentSession, question: AssessmentQuestion)
     if question.question_type not in FOLLOW_UP_ELIGIBLE_TYPES:
         return False
     existing = [item for item in session.questions if (item.kind or "planned") == "follow_up"]
-    if len(existing) >= MAX_FOLLOW_UPS_PER_SESSION:
+    plan_length = (session.session_plan_metadata or {}).get("length", "standard")
+    cap = SHORT_MAX_FOLLOW_UPS if plan_length == "short" else MAX_FOLLOW_UPS_PER_SESSION
+    if len(existing) >= cap:
         return False
     return not any(item.parent_question_id == question.id for item in existing)
 
@@ -1408,15 +1704,35 @@ def maybe_insert_follow_up(
         return None
 
 
-def record_server_run_result(db: Session, session: AssessmentSession, question_id: str, code: str, result) -> None:
-    """Keep the server's own test-run result so reports never rely on a
-    client-reported run summary (proposal: code verified for logic)."""
+MAX_RUNS_KEPT_PER_QUESTION = 10
+
+
+def _code_sha256(code: str | None) -> str:
     import hashlib
 
+    return hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest()
+
+
+def record_server_run_result(
+    db: Session, session: AssessmentSession, question_id: str, language: str, code: str, result
+) -> None:
+    """Keep the server's own example-run result so reports never rely on a
+    client-reported run summary (proposal: code verified for logic).
+
+    Runs are keyed by (question, language, code SHA-256); the latest
+    ``MAX_RUNS_KEPT_PER_QUESTION`` per question are kept. Run Code only runs the
+    public examples, so nothing here is hidden."""
     metadata = dict(session.session_plan_metadata or {})
     runs = dict(metadata.get("server_run_results") or {})
-    runs[question_id] = {
+    by_code = runs.get(question_id)
+    # A run stored before runs were keyed by language is a flat record: start over.
+    by_code = dict(by_code) if isinstance(by_code, dict) and "status" not in by_code else {}
+    code_sha256 = _code_sha256(code)
+    key = f"{language}:{code_sha256}"
+    by_code.pop(key, None)
+    by_code[key] = {
         "status": result.status,
+        "language": language,
         "passed_count": result.passed_count,
         "failed_count": result.failed_count,
         "total_count": result.total_count,
@@ -1424,8 +1740,11 @@ def record_server_run_result(db: Session, session: AssessmentSession, question_i
         "test_results": [
             {"name": item.name, "passed": item.passed} for item in (result.test_results or [])
         ],
-        "code_sha256": hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest(),
+        "code_sha256": code_sha256,
     }
+    while len(by_code) > MAX_RUNS_KEPT_PER_QUESTION:
+        by_code.pop(next(iter(by_code)))
+    runs[question_id] = by_code
     metadata["server_run_results"] = runs
     session.session_plan_metadata = metadata
     db.commit()
@@ -1500,15 +1819,19 @@ def submit_answer(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Submit answer_text, code_text, or both",
         )
+    spec = execution_spec(question)
+    language = resolve_language(spec, payload.language) if spec is not None else None
     answer_metadata = dict(payload.metadata or {})
     # Only a run the server executed counts as verified; a client-supplied
-    # summary is discarded, and a run of different code than submitted is ignored.
+    # summary is discarded, and a run of different code or language is ignored.
+    # Hidden-test results are only ever written by the server, below.
     answer_metadata.pop("latest_run_result", None)
-    server_run = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
-    if server_run and code_text:
-        import hashlib
-
-        if server_run.get("code_sha256") == hashlib.sha256(code_text.encode("utf-8")).hexdigest():
+    answer_metadata.pop("run_result_source", None)
+    answer_metadata.pop("hidden_tests", None)
+    server_runs = ((session.session_plan_metadata or {}).get("server_run_results") or {}).get(question.id)
+    if isinstance(server_runs, dict) and code_text and language:
+        server_run = server_runs.get(f"{language}:{_code_sha256(code_text)}")
+        if isinstance(server_run, dict):
             answer_metadata["latest_run_result"] = server_run
             answer_metadata["run_result_source"] = "server"
     if selected_option_id:
@@ -1521,6 +1844,12 @@ def submit_answer(
             "selected_option_text": result["selected_option_text"],
         }
         ai_evaluation["objective_result"] = result
+    if spec is not None and code_text:
+        # Committed with the answer: if the process dies before the run below finishes,
+        # the report-time retry still finds a "not_run" record and its language.
+        answer_metadata["hidden_tests"] = hidden_tests_record(
+            None, language, total=len(spec.examples) + len(spec.hidden)
+        )
 
     answer = AssessmentAnswer(
         session_id=session.id,
@@ -1538,6 +1867,25 @@ def submit_answer(
     save_started_at = time.perf_counter()
     db.commit()
     save_ms = round((time.perf_counter() - save_started_at) * 1000)
+
+    if spec is not None:
+        # After the commit, so no transaction stays open while the runner works and
+        # the answer is kept whatever happens. Runner offline, busy or over budget:
+        # "not_run", retried when the report is generated.
+        tests_started_at = time.perf_counter()
+        hidden_tests = run_hidden_tests(spec, language, code_text) if code_text else no_code_record(spec, language)
+        answer.answer_metadata = {**answer_metadata, "hidden_tests": hidden_tests}
+        db.commit()
+        logger.info(
+            "[ASSESSMENT_HIDDEN_TESTS] session_id=%s question_id=%s language=%s status=%s passed=%s total=%s ms=%s",
+            session.id,
+            question.id,
+            language,
+            hidden_tests["status"],
+            hidden_tests["passed"],
+            hidden_tests["total"],
+            round((time.perf_counter() - tests_started_at) * 1000),
+        )
     db.refresh(session)
     db.refresh(answer)
 
@@ -1773,6 +2121,12 @@ def retry_report_generation(db: Session, session: AssessmentSession) -> tuple[As
     return queue_report_generation(db, session)
 
 
+def _auto_publish_booth_report(db: Session, session: AssessmentSession, report: EvaluationReport) -> None:
+    from app.services.booth_service import auto_publish_booth_report
+
+    auto_publish_booth_report(db, session, report)
+
+
 def generate_report_for_session_job(
     db: Session,
     session_id: str,
@@ -1788,6 +2142,7 @@ def generate_report_for_session_job(
     report = _existing_report(db, session)
     if report is not None:
         _mark_report_ready(db, session, report)
+        _auto_publish_booth_report(db, session, report)
         return report
 
     try:
@@ -1803,7 +2158,6 @@ def generate_report_for_session_job(
         report = generate_fn(db, session, provider_name=provider_name)
         _mark_report_ready(db, session, report)
         logger.info("[REPORT_JOB_READY] session_id=%s report_id=%s", session.id, report.id)
-        return report
     except Exception as exc:
         db.rollback()
         failed_session = db.get(AssessmentSession, session_id)
@@ -1811,6 +2165,9 @@ def generate_report_for_session_job(
             _mark_report_failed(db, failed_session, _safe_report_error(exc))
         logger.exception("[REPORT_JOB_FAILED] session_id=%s", session_id)
         return None
+    # After the ready state is committed, so a publish failure can never fail the report.
+    _auto_publish_booth_report(db, session, report)
+    return report
 
 
 def run_report_generation_task(session_id: str, provider_name: str | None = None) -> None:

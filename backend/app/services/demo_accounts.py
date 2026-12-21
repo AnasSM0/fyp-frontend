@@ -8,6 +8,7 @@ from app.models.user import User
 DEMO_PASSWORD = "demo1234"
 DEMO_CANDIDATE_EMAIL = "candidate@xlr8hire.demo"
 DEMO_RECRUITER_EMAIL = "recruiter@xlr8hire.demo"
+DEMO_ADMIN_EMAIL = "admin@xlr8hire.demo"
 
 
 def ensure_user(db: Session, email: str, role: str, password: str = DEMO_PASSWORD) -> User:
@@ -68,3 +69,12 @@ def seed_demo_accounts(db: Session) -> tuple[User, User]:
 
     db.commit()
     return candidate, recruiter
+
+
+def seed_admin_account(
+    db: Session, email: str = DEMO_ADMIN_EMAIL, password: str = DEMO_PASSWORD
+) -> User:
+    """Create or reset an administrator. Admins cannot sign up; an operator seeds them."""
+    admin = ensure_user(db, email, "admin", password)
+    db.commit()
+    return admin

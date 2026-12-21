@@ -127,7 +127,7 @@ def recommendations(db: Session, recruiter: User, *, limit: int = 6) -> Recommen
     active_invites = recruiter_active_invites(db, recruiter)
     pool = [
         (profile, report)
-        for profile, report in discoverable_profiles_with_reports(db)
+        for profile, report in discoverable_profiles_with_reports(db, recruiter)
         if profile.id not in shortlisted
         and profile.id not in contacted
         and (min_score is None or report.verified_score >= min_score)

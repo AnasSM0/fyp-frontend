@@ -34,7 +34,7 @@ from app.services.assessment_service import (
     start_assessment_session,
     submit_answer,
 )
-from app.services.code_execution_service import run_python_code_for_question
+from app.services.code_execution_service import resolve_language, run_examples, runnable_spec
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 api_v1_router = APIRouter(prefix="/api/v1/assessment", tags=["assessments"])
@@ -51,7 +51,7 @@ def create_assessment_session(
     current_user: User = Depends(require_candidate),
     db: Session = Depends(get_db),
 ) -> AssessmentSessionDetail:
-    return start_assessment_session(db, current_user, force_new=payload.force_new)
+    return start_assessment_session(db, current_user, force_new=payload.force_new, length=payload.length)
 
 
 @router.get("/sessions/me/latest", response_model=AssessmentSessionDetail | None)
@@ -115,8 +115,12 @@ def run_question_code(
             status_code=status.HTTP_409_CONFLICT,
             detail="Code can only be run for the current assessment question",
         )
-    result = run_python_code_for_question(question, payload.code)
-    record_server_run_result(db, session, question.id, payload.code, result)
+    spec = runnable_spec(question)
+    language = resolve_language(spec, payload.language)
+    question_id = question.id
+    db.commit()  # end the read transaction: never hold one open while the runner works
+    result = run_examples(spec, language, payload.code)
+    record_server_run_result(db, session, question_id, language, payload.code, result)
     return result
 
 

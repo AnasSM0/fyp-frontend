@@ -3,6 +3,7 @@ import { ApiError } from "./errors";
 import { canUseDemoFallbackForError } from "./fallback";
 import {
   AssessmentReportStatusResponse,
+  BackendHealth,
   AssessmentSessionDetail,
   AssessmentSubmitResponse,
   CurrentQuestionResponse,
@@ -17,12 +18,27 @@ const ACTIVE_SESSION_KEY = "xlr8_active_assessment_session_id";
 const FINISHED_SESSION_KEY = "xlr8_finished_assessment_session_id";
 const LATEST_SESSION_CACHE_TTL_MS = 1500;
 
+// Run Code can wait up to 20 s for a runner slot, then run (Java/C++ compile first):
+// about 36 s worst case. A submit waits at most 15 s for its hidden tests plus the
+// save and follow-up work. Both get more than the client's 30 s default.
+export const RUN_CODE_TIMEOUT_MS = 45_000;
+export const SUBMIT_ANSWER_TIMEOUT_MS = 45_000;
+// /health probes Docker (`docker image ls`, up to 15 s when Docker is slow).
+export const CODE_RUNNER_HEALTH_TIMEOUT_MS = 20_000;
+
+export type CodeRunnerStatus = "ready" | "offline" | "unknown";
+
 let latestSessionCache: { value: AssessmentSessionDetail | null; expiresAt: number } | null = null;
 let latestSessionInFlight: Promise<AssessmentSessionDetail | null> | null = null;
 
 function clearLatestSessionCache(): void {
   latestSessionCache = null;
   latestSessionInFlight = null;
+}
+
+/** Drops the in-memory latest-session cache (used by the full client reset). */
+export function resetAssessmentCache(): void {
+  clearLatestSessionCache();
 }
 
 function canUseStorage(): boolean {
@@ -113,7 +129,9 @@ export async function submitAssessmentAnswer(
   payload: SubmitAssessmentAnswerRequest
 ): Promise<SubmitAssessmentAnswerResponse> {
   clearLatestSessionCache();
-  return apiPost<SubmitAssessmentAnswerResponse>(`/assessments/sessions/${sessionId}/answers`, payload);
+  return apiPost<SubmitAssessmentAnswerResponse>(`/assessments/sessions/${sessionId}/answers`, payload, {
+    timeoutMs: SUBMIT_ANSWER_TIMEOUT_MS,
+  });
 }
 
 export async function runAssessmentCode(
@@ -123,8 +141,28 @@ export async function runAssessmentCode(
 ): Promise<RunCodeResponse> {
   return apiPost<RunCodeResponse>(
     `/assessments/sessions/${sessionId}/questions/${questionId}/run-code`,
-    payload
+    payload,
+    { timeoutMs: RUN_CODE_TIMEOUT_MS }
   );
+}
+
+/**
+ * The code runner's state from /health. A slow or failed check is "unknown", not
+ * "offline": Run Code stays usable and the caller checks again. Only the backend
+ * saying "offline" (or a run answering "offline") disables Run Code.
+ */
+export async function getCodeRunnerStatus(): Promise<CodeRunnerStatus> {
+  try {
+    const health = await apiGet<BackendHealth>("/health", {
+      auth: false,
+      timeoutMs: CODE_RUNNER_HEALTH_TIMEOUT_MS,
+    });
+    if (health?.code_runner === "ready") return "ready";
+    if (health?.code_runner === "offline") return "offline";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
 }
 
 export async function finishAssessmentSession(sessionId: string): Promise<AssessmentSessionDetail> {

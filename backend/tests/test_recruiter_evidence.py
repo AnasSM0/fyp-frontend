@@ -79,3 +79,32 @@ def test_recruiter_transcript_and_analytics(client: TestClient, db_session: Sess
 
     analytics = client.get("/api/v1/recruiter/analytics", headers=rh).json()
     assert analytics["bids_sent"] == 0 and analytics["reputation"]["bids_last_90_days"] == 0
+
+
+def test_recruiter_transcript_carries_the_coding_split(client: TestClient, db_session: Session, monkeypatch) -> None:
+    """A runnable coding question's hidden-test counts and 70/30 split reach the recruiter
+    transcript (counts only); other questions carry none."""
+    _use_stub_evaluation(monkeypatch)
+    headers, session_id = _complete_session(client, db_session, "transcript-coding@example.com", text=THOROUGH)
+    report = _generate(client, headers, session_id)
+    row = db_session.get(EvaluationReport, report["id"])
+    rows = [dict(item) for item in row.report_json["question_wise_scores"]]
+    rows[0].update({
+        "code_tests": {"status": "failed", "passed": 9, "total": 13, "language": "python", "ai_only": False},
+        "tests_passed": 9, "tests_total": 13, "ai_part": 65, "combined": 68,
+    })
+    row.report_json = {**row.report_json, "question_wise_scores": rows}
+    row.verified_score = 80
+    db_session.commit()
+    assert client.post(f"/evaluations/reports/{report['id']}/publish", headers=headers).status_code == 200
+
+    recruiter = client.post("/auth/signup", json={"email": "transcript-coding-r@example.com", "password": "password123", "role": "recruiter"}).json()
+    rh = {"Authorization": f"Bearer {recruiter['access_token']}"}
+    items = client.get(f"/api/v1/recruiter/candidates/{report['candidate_id']}/transcript", headers=rh).json()["items"]
+    coding = next(item for item in items if item["question_id"] == rows[0].get("question_id", rows[0].get("assessment_question_id")))
+    assert (coding["tests_passed"], coding["tests_total"], coding["ai_part"], coding["combined"]) == (9, 13, 65, 68)
+    assert coding["code_tests"]["status"] == "failed"
+    by_id = {row.get("question_id", row.get("assessment_question_id")): row for row in rows}
+    for item in items:
+        assert item["ai_part"] == by_id.get(item["question_id"], {}).get("ai_part")
+        assert set(item["code_tests"] or {}) <= {"status", "passed", "total", "language", "ai_only", "note"}

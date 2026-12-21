@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HirdUp mockup: Linear-style</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Mona+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ---------- presentation wrapper ---------- */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body.wrapper { background: #D9D9D6; font: 14px/1.5 system-ui, sans-serif; color: #222; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 24px 80px; }
+  .intro h1 { font: 600 22px/1.3 system-ui, sans-serif; }
+  .intro p { color: #555; max-width: 80ch; margin-top: 6px; }
+  .intro ul { margin: 10px 0 0 18px; color: #333; columns: 2; column-gap: 32px; font-size: 13.5px; }
+  .intro li { margin-bottom: 3px; break-inside: avoid; }
+  .controls { position: sticky; top: 0; z-index: 10; background: #D9D9D6; padding: 12px 0; display: flex; gap: 22px; align-items: center; border-bottom: 1px solid #C4C4C0; margin-top: 14px; font-size: 13px; }
+  .seg { display: inline-flex; border: 1px solid #A9A9A5; border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: #EDEDEA; padding: 6px 12px; font: 500 13px system-ui; cursor: pointer; color: #222; }
+  .seg button.on { background: #222; color: #F4F4F1; }
+  .screen-label { font: 500 12px/1 system-ui, sans-serif; color: #555; margin: 26px 0 8px; }
+  .screen { border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 14px 36px rgba(0,0,0,.14); }
+  .pick { margin-top: 18px; display: inline-flex; border: 1px solid #999; background: #EDEDEA; padding: 8px 14px; border-radius: 6px; cursor: pointer; font: 500 13px/1 system-ui; color: #222; }
+  .pick.selected { background: #222; color: #F4F4F1; }
+
+  /* =========================================================
+     HIRDUP, LINEAR-STYLE
+     ========================================================= */
+  .hu { --bg: #FDFDFD; --side: #F6F6F8; --surface: #FFFFFF; --raise: #F3F3F6; --line: #E7E7EC; --line2: #DCDCE2;
+        --text: #1B1B20; --text2: #62636B; --text3: #95969E; --brand: #6656D0; --brand-hi: #5646C2; --brand-soft: rgba(102,86,208,.09); --brand-line: rgba(102,86,208,.30);
+        --green: #2E9D63; --amber: #C9831A; --red: #D6524A; --blue: #3E7FD9; --hl: inset 0 1px 0 rgba(255,255,255,.7);
+        --shadow: 0 1px 2px rgba(20,20,30,.05), 0 4px 14px rgba(20,20,30,.05);
+        background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13.5px; line-height: 1.45; letter-spacing: -0.003em; }
+  body.dark .hu { --bg: #101013; --side: #0C0C0F; --surface: #16161A; --raise: #1C1C21; --line: #232329; --line2: #2D2D34;
+        --text: #EDEDF0; --text2: #A0A1AA; --text3: #6D6E77; --brand: #8576EC; --brand-hi: #9789F2; --brand-soft: rgba(133,118,236,.13); --brand-line: rgba(133,118,236,.38);
+        --green: #4CC38A; --amber: #E3A43A; --red: #EB6E66; --blue: #6AA2F0; --hl: inset 0 1px 0 rgba(255,255,255,.04);
+        --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35); }
+  body.f-inter { --font: "Inter", sans-serif; }
+  body.f-mona  { --font: "Mona Sans", sans-serif; }
+  .hu .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: var(--text2); letter-spacing: 0; }
+  .hu .tab { font-variant-numeric: tabular-nums; }
+  .hu svg { flex: none; }
+  .hu .samp { font-size: 11px; color: var(--text3); border: 1px solid var(--line2); border-radius: 4px; padding: 0 5px; }
+
+  /* buttons */
+  .hu .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 6px; font-weight: 500; font-size: 13px;
+             background: var(--brand); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 2px rgba(40,30,120,.25); }
+  .hu .btn.lg { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 8px; }
+  .hu .ghost { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 6px; font-weight: 500; font-size: 13px;
+               background: var(--surface); color: var(--text); border: 1px solid var(--line2); box-shadow: var(--hl); }
+  .hu .ghost.lg { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 8px; }
+  .hu kbd { font-family: var(--font); font-size: 11px; color: var(--text3); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; min-width: 18px; text-align: center; line-height: 16px; background: var(--raise); }
+  .hu .btn kbd { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.85); }
+
+  /* status glyphs */
+  .g { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; }
+
+  /* logo */
+  .hu .logo { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14.5px; letter-spacing: -0.01em; }
+  .hu .logo i { display: inline-flex; gap: 2px; align-items: flex-end; height: 13px; }
+  .hu .logo i b { width: 3px; background: var(--brand); border-radius: 1px; }
+
+  /* ---------- landing ---------- */
+  .hu.land { background: var(--bg); }
+  .hu .lnav { display: flex; align-items: center; gap: 26px; padding: 14px 32px; border-bottom: 1px solid var(--line); }
+  .hu .lnav nav { display: flex; gap: 22px; color: var(--text2); font-size: 13.5px; }
+  .hu .lnav .r { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--text2); }
+  .hu .lhero { padding: 64px 32px 34px; max-width: 860px; }
+  .hu .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text2); border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px 3px 4px; background: var(--surface); }
+  .hu .pill b { font-weight: 500; color: var(--brand); background: var(--brand-soft); border-radius: 999px; padding: 0 7px; }
+  .hu .lhero h1 { font-size: 52px; line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; }
+  .hu .lhero h1 span { color: var(--text3); }
+  .hu .lhero p { font-size: 17px; color: var(--text2); margin-top: 16px; max-width: 60ch; line-height: 1.5; }
+  .hu .lhero .acts { display: flex; gap: 10px; margin-top: 26px; }
+  .hu .shotwrap { padding: 0 32px 0; }
+  .hu .shot { border: 1px solid var(--line2); border-bottom: 0; border-radius: 12px 12px 0 0; overflow: hidden; box-shadow: var(--shadow); background: var(--surface); max-height: 360px; position: relative; }
+  .hu .shot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(to bottom, transparent, var(--bg)); }
+  .hu .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+  .hu .facts div { padding: 22px 32px 26px; border-right: 1px solid var(--line); }
+  .hu .facts div:last-child { border-right: 0; }
+  .hu .facts h4 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .hu .facts p { color: var(--text2); margin-top: 4px; font-size: 13.5px; max-width: 36ch; }
+
+  /* ---------- app shell ---------- */
+  .hu .app { display: grid; grid-template-columns: 196px minmax(0, 1fr); min-height: 640px; }
+  .hu .side { background: var(--side); border-right: 1px solid var(--line); padding: 12px 10px; display: flex; flex-direction: column; gap: 1px; }
+  .hu .ws { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 12px; }
+  .hu .ws .who { width: 22px; height: 22px; border-radius: 6px; background: var(--raise); border: 1px solid var(--line2); display: grid; place-items: center; font-size: 11px; color: var(--text2); }
+  .hu .srch { display: flex; align-items: center; gap: 8px; margin: 0 2px 10px; padding: 0 8px; height: 28px; border-radius: 6px; border: 1px solid var(--line2); background: var(--surface); color: var(--text3); font-size: 12.5px; box-shadow: var(--hl); }
+  .hu .srch kbd { margin-left: auto; }
+  .hu .side .sec { font-size: 11.5px; color: var(--text3); padding: 12px 8px 4px; font-weight: 500; }
+  .hu .side a { display: flex; align-items: center; gap: 9px; padding: 5px 8px; border-radius: 6px; color: var(--text2); font-weight: 450; }
+  .hu .side a svg { color: var(--text3); }
+  .hu .side a em { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--text3); }
+  .hu .side a.on { background: var(--raise); color: var(--text); font-weight: 500; box-shadow: var(--hl); }
+  .hu .side a.on svg { color: var(--brand); }
+  .hu .side a .badge { margin-left: auto; font-size: 11px; font-weight: 600; color: #fff; background: var(--brand); border-radius: 999px; padding: 0 6px; line-height: 16px; }
+  .hu .side .foot { margin-top: auto; padding: 10px 8px 2px; font-size: 12px; color: var(--text3); display: flex; justify-content: space-between; }
+
+  .hu .main { min-width: 0; display: flex; flex-direction: column; }
+  .hu .mbar { display: flex; align-items: center; gap: 10px; padding: 0 22px; height: 46px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text2); }
+  .hu .mbar b { color: var(--text); font-weight: 500; }
+  .hu .mbar .r { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .hu .body { display: grid; grid-template-columns: minmax(0,1fr) 244px; flex: 1; }
+  .hu .col { padding: 22px 22px 30px; min-width: 0; }
+  .hu .props { border-left: 1px solid var(--line); padding: 18px 18px 24px; background: var(--bg); }
+
+  /* results */
+  .hu .scorehead { display: flex; align-items: flex-end; gap: 22px; }
+  .hu .score { font-size: 64px; line-height: .9; font-weight: 600; letter-spacing: -0.04em; }
+  .hu .score small { font-size: 18px; color: var(--text3); letter-spacing: 0; font-weight: 500; margin-left: 3px; }
+  .hu .scorehead h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
+  .hu .scorehead p { color: var(--text2); margin-top: 3px; max-width: 58ch; }
+  .hu .band { margin-top: 16px; }
+  .hu .band-track { position: relative; height: 6px; border-radius: 3px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line); }
+  .hu .band-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-line), var(--brand)); }
+  .hu .band-lab { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text3); margin-top: 6px; }
+  .hu .band-lab b { color: var(--text2); font-weight: 500; }
+  .hu .listh { display: flex; align-items: center; gap: 8px; margin-top: 26px; padding: 0 0 8px; font-size: 12.5px; color: var(--text2); border-bottom: 1px solid var(--line); }
+  .hu .listh b { color: var(--text); font-weight: 500; }
+  .hu .listh .r { margin-left: auto; color: var(--text3); }
+  .hu .row { display: grid; grid-template-columns: 28px minmax(0,1fr) 76px 80px 22px; align-items: center; gap: 10px; padding: 9px 6px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .hu .row:hover, .hu .row.hov { background: var(--raise); }
+  .hu .row .t { font-weight: 500; }
+  .hu .row .why { color: var(--text2); font-size: 12.5px; margin-top: 1px; }
+  .hu .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); border: 1px solid var(--line2); border-radius: 999px; padding: 0 8px; line-height: 20px; background: var(--surface); }
+  .hu .chip i { width: 7px; height: 7px; border-radius: 50%; }
+  .hu .ticks { display: inline-flex; gap: 2px; }
+  .hu .ticks i { width: 6px; height: 12px; border-radius: 1.5px; background: var(--line2); }
+  .hu .ticks i.f { background: var(--brand); }
+  .hu .mk { text-align: right; font-weight: 600; }
+
+  .hu .ph { font-size: 12px; color: var(--text3); font-weight: 500; margin: 2px 0 8px; display: flex; justify-content: space-between; }
+  .hu .prop { display: grid; grid-template-columns: 92px 1fr; gap: 6px; font-size: 13px; padding: 5px 0; align-items: center; }
+  .hu .prop dt { color: var(--text3); }
+  .hu .prop dd { display: flex; align-items: center; gap: 7px; }
+  .hu .div { height: 1px; background: var(--line); margin: 14px 0; }
+  .hu .req { border: 1px solid var(--line2); border-radius: 8px; padding: 12px; background: var(--surface); box-shadow: var(--hl), var(--shadow); }
+  .hu .req .k { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .hu .req .t { font-weight: 600; margin-top: 4px; }
+  .hu .req .pay { font-size: 17px; font-weight: 600; margin-top: 6px; letter-spacing: -0.01em; }
+  .hu .req .m { color: var(--text2); font-size: 12.5px; }
+  .hu .req .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .hu .act { position: relative; padding-left: 18px; font-size: 12.5px; color: var(--text2); padding-bottom: 12px; }
+  .hu .act::before { content: ""; position: absolute; left: 4px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1.5px var(--text3); }
+  .hu .act::after { content: ""; position: absolute; left: 7.5px; top: 14px; bottom: 0; width: 1px; background: var(--line2); }
+  .hu .act:last-child::after { display: none; }
+  .hu .act b { color: var(--text); font-weight: 500; }
+  .hu .act.brand::before { background: var(--brand); box-shadow: none; }
+  .hu .act span { color: var(--text3); }
+
+  /* recruiter list */
+  .hu .filters { display: flex; gap: 6px; align-items: center; padding: 10px 22px; border-bottom: 1px solid var(--line); }
+  .hu .q { flex: 1; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-line); background: var(--surface); box-shadow: 0 0 0 3px var(--brand-soft); color: var(--text); font-size: 13px; max-width: 420px; }
+  .hu .q .ph2 { color: var(--text3); }
+  .hu .fchip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 6px; border: 1px dashed var(--line2); color: var(--text2); font-size: 12.5px; }
+  .hu .fchip.set { border-style: solid; background: var(--raise); color: var(--text); }
+  .hu .grp { display: flex; align-items: center; gap: 8px; padding: 8px 22px; background: var(--raise); border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 500; }
+  .hu .grp span { color: var(--text3); font-weight: 400; }
+  .hu .crow { display: grid; grid-template-columns: 16px 62px minmax(150px,1.4fr) minmax(0,1fr) 80px 24px 150px; gap: 12px; align-items: center; padding: 0 22px; height: 44px; border-bottom: 1px solid var(--line); }
+  .hu .crow:hover, .hu .crow.hov { background: var(--raise); }
+  .hu .crow.sel { background: var(--brand-soft); box-shadow: inset 2px 0 0 var(--brand); }
+  .hu .crow .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hu .crow .t span { color: var(--text3); font-weight: 400; }
+  .hu .crow .sk { display: flex; gap: 4px; overflow: hidden; }
+  .hu .crow .inv { opacity: 0; justify-self: end; white-space: nowrap; }
+  .hu .crow:hover .inv, .hu .crow.hov .inv, .hu .crow.sel .inv { opacity: 1; }
+  .hu .crow .n { font-weight: 600; text-align: right; }
+</style>
+</head>
+<body class="wrapper f-inter">
+<div class="wrap">
+
+  <div class="intro">
+    <h1>HirdUp in a Linear-style: same pages, more life, violet kept but toned down</h1>
+    <p>Three screens: the landing page top, the student's results, and the recruiter's search. Use the switches to see light and dark, and two fonts. Hover rows in the lists. What I took from Linear, and what is new compared with option 3:</p>
+    <ul>
+      <li>Toned-down violet (#6656D0) on the main button, active item, focus and score; nowhere else.</li>
+      <li>Small status glyphs instead of badges: published, not published, pending, accepted.</li>
+      <li>Marks shown as ten small ticks, like Linear's priority bars.</li>
+      <li>Layered surfaces: sidebar, page and raised panels each a step apart, with 1px borders.</li>
+      <li>Keyboard hints (search, accept, decline) and a command search in the sidebar.</li>
+      <li>A properties panel and activity timeline on the right, like a Linear issue.</li>
+      <li>Candidate IDs in a code font, the one place a mono font earns its place.</li>
+      <li>Dark mode designed as a first-class theme, not an inverted afterthought.</li>
+    </ul>
+  </div>
+
+  <div class="controls">
+    <span>Theme</span>
+    <span class="seg" id="theme"><button class="on" data-v="light">Light</button><button data-v="dark">Dark</button></span>
+    <span>Font</span>
+    <span class="seg" id="font"><button class="on" data-v="f-inter">Inter (Linear's own)</button><button data-v="f-mona">Mona Sans (GitHub's)</button></span>
+  </div>
+
+  <!-- SVG glyph defs -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="g-pub" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="currentColor"/><path d="M4.3 7.2l1.8 1.8 3.6-3.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="g-draft" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 2"/></symbol>
+      <symbol id="g-pend" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 3.2a3.8 3.8 0 0 1 0 7.6z" fill="currentColor"/></symbol>
+      <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+      <symbol id="i-test" viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+      <symbol id="i-res" viewBox="0 0 16 16"><path d="M3 13V9M6.5 13V6M10 13V8M13.5 13V3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+      <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2.5 9.5 4 3.5h8l1.5 6v3h-11zM2.5 9.5h3.2l.8 1.5h3l.8-1.5h3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.3 10.3 3.2 3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+      <symbol id="i-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 13c.5-2.3 2.2-3.5 4.2-3.5s3.7 1.2 4.2 3.5M10.5 3.4a2.3 2.3 0 0 1 0 4.3M12 9.8c1.2.5 2 1.6 2.2 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+      <symbol id="i-send" viewBox="0 0 16 16"><path d="M2 8 14 2.5 10.5 14 8 9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+      <symbol id="i-star" viewBox="0 0 16 16"><path d="m8 2.2 1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4L2.2 6.5l4-.6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ======================= LANDING ======================= -->
+  <div class="screen-label">1. Landing page, top</div>
+  <div class="screen hu land">
+    <div class="lnav">
+      <span class="logo"><i><b style="height:5px"></b><b style="height:9px"></b><b style="height:13px"></b></i>HirdUp</span>
+      <nav><a>How it works</a><a>For recruiters</a><a>Rankings</a></nav>
+      <div class="r"><a>Log in</a><a class="btn">Sign up</a></div>
+    </div>
+    <div class="lhero">
+      <h1>Technical interviews, marked and searchable. <span>Students prove it once, recruiters find them by what they answered.</span></h1>
+      <p>Take one structured interview for your target role. HirdUp marks every answer against a rubric. Recruiters search the marked results and send interview requests with the salary stated.</p>
+      <div class="acts"><a class="btn lg">Start as a student</a><a class="ghost lg">I'm hiring</a></div>
+    </div>
+    <div class="shotwrap">
+      <div class="shot">
+        <div class="filters">
+          <div class="q"><svg class="g" style="color:var(--text3)"><use href="#i-search"/></svg>backend postgres REST APIs</div>
+          <span class="fchip set">Score 75+</span><span class="fchip set">Backend</span><span class="fchip">+ Filter</span>
+        </div>
+        <div class="grp"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg>Published <span>4</span></div>
+        <div class="crow sel"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0482</span><span class="t">Backend Developer <span>mid</span></span><span class="sk"><span class="chip">REST</span><span class="chip">PostgreSQL</span><span class="chip">Python</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">82</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="crow"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0391</span><span class="t">Full Stack Developer <span>mid</span></span><span class="sk"><span class="chip">React</span><span class="chip">Node.js</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">79</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="crow"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0517</span><span class="t">Backend Developer <span>junior</span></span><span class="sk"><span class="chip">FastAPI</span><span class="chip">SQL</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">76</span><a class="ghost inv">Invite to Interview</a></div>
+      </div>
+    </div>
+    <div class="facts">
+      <div><h4><svg class="g" style="color:var(--brand)"><use href="#i-test"/></svg>One interview</h4><p>Written, code and chat questions set for the role and level you choose.</p></div>
+      <div><h4><svg class="g" style="color:var(--brand)"><use href="#i-res"/></svg>Every answer marked</h4><p>Each mark out of 10 comes with the reason it was given.</p></div>
+      <div><h4><svg class="g" style="color:var(--brand)"><use href="#i-send"/></svg>Requests, not applications</h4><p>Recruiters send role, salary and mode. Your name shows when you accept.</p></div>
+    </div>
+  </div>
+
+  <!-- ======================= STUDENT RESULTS ======================= -->
+  <div class="screen-label">2. Student results</div>
+  <div class="screen hu">
+    <div class="app">
+      <aside class="side">
+        <div class="ws"><span class="logo"><i><b style="height:5px"></b><b style="height:9px"></b><b style="height:13px"></b></i>HirdUp</span><span class="who">C</span></div>
+        <div class="srch"><svg class="g"><use href="#i-search"/></svg>Search<kbd>Ctrl K</kbd></div>
+        <a><svg class="g"><use href="#i-home"/></svg>Dashboard</a>
+        <a><svg class="g"><use href="#i-test"/></svg>Assessment</a>
+        <a class="on"><svg class="g"><use href="#i-res"/></svg>Results</a>
+        <a><svg class="g"><use href="#i-eye"/></svg>Profile visibility</a>
+        <a><svg class="g"><use href="#i-inbox"/></svg>Recruiter requests<span class="badge">2</span></a>
+        <span class="sec">You</span>
+        <a><svg class="g"><use href="#i-star"/></svg>Projects</a>
+        <a><svg class="g"><use href="#i-gear"/></svg>Settings</a>
+        <div class="foot"><span>Candidate</span><span>Sign out</span></div>
+      </aside>
+      <div class="main">
+        <div class="mbar">Results <span style="color:var(--text3)">›</span> <b>Backend Developer</b> <span class="mono">HU-0482</span> <span class="samp">Sample</span>
+          <div class="r"><a class="btn">Publish Profile</a></div></div>
+        <div class="body">
+          <div class="col">
+            <div class="scorehead">
+              <div class="score tab">82<small>/100</small></div>
+              <div><h1>Strong for mid-level backend roles</h1><p>Best answer: the debounce function. Most marks lost on the slow-query answer, which picked an index without checking the query plan.</p></div>
+            </div>
+            <div class="band">
+              <div class="band-track"><div class="band-fill" style="width:82%"></div></div>
+              <div class="band-lab"><span>0</span><span>50</span><span>70</span><b>Strong 80 to 100</b></div>
+            </div>
+            <div class="listh"><b>Answers</b><span>4</span><span class="r">Marked 14 Dec 2026</span></div>
+            <div class="row"><span class="mono">Q1</span><div><div class="t">Paginating a REST endpoint</div><div class="why">Cursor pagination; explained why offsets drift.</div></div><span class="chip"><i style="background:var(--blue)"></i>Written</span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="mk tab">8</span></div>
+            <div class="row hov"><span class="mono">Q2</span><div><div class="t">Choosing an index for a slow query</div><div class="why">Right column, but no check against the query plan.</div></div><span class="chip"><i style="background:var(--blue)"></i>Written</span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="mk tab">7</span></div>
+            <div class="row"><span class="mono">Q3</span><div><div class="t">Debounce function</div><div class="why">Correct, and tested for rapid repeated calls.</div></div><span class="chip"><i style="background:var(--green)"></i>Code</span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span><span class="mk tab">9</span></div>
+            <div class="row"><span class="mono">Q4</span><div><div class="t">Trade-offs in your final-year project</div><div class="why">Named a real trade-off and what you would change.</div></div><span class="chip"><i style="background:var(--amber)"></i>Chat</span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="mk tab">8</span></div>
+          </div>
+          <aside class="props">
+            <div class="ph"><span>Properties</span></div>
+            <dl>
+              <div class="prop"><dt>Visibility</dt><dd><svg class="g" style="color:var(--text3)"><use href="#g-draft"/></svg>Not published</dd></div>
+              <div class="prop"><dt>Marketplace</dt><dd><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg>Eligible</dd></div>
+              <div class="prop"><dt>Role</dt><dd>Backend Developer</dd></div>
+              <div class="prop"><dt>Level</dt><dd>Mid</dd></div>
+            </dl>
+            <div class="div"></div>
+            <div class="ph"><span>Request</span><span>1 pending</span></div>
+            <div class="req">
+              <div class="k"><svg class="g" style="color:var(--amber)"><use href="#g-pend"/></svg>Waiting for you</div>
+              <div class="t">Backend Engineer Intern</div>
+              <div class="pay tab">PKR 120,000 to 150,000</div>
+              <div class="m">per month, hybrid</div>
+              <div class="acts"><a class="btn">Accept <kbd>A</kbd></a><a class="ghost">Decline <kbd>D</kbd></a></div>
+            </div>
+            <div class="div"></div>
+            <div class="ph"><span>Activity</span></div>
+            <div class="act brand"><b>Request received</b> from a recruiter <span>· 2d</span></div>
+            <div class="act"><b>Report marked</b> 82/100 <span>· 14 Dec</span></div>
+            <div class="act"><b>Interview finished</b> 4 of 4 <span>· 14 Dec</span></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= RECRUITER SEARCH ======================= -->
+  <div class="screen-label">3. Recruiter search</div>
+  <div class="screen hu">
+    <div class="app">
+      <aside class="side">
+        <div class="ws"><span class="logo"><i><b style="height:5px"></b><b style="height:9px"></b><b style="height:13px"></b></i>HirdUp</span><span class="who">R</span></div>
+        <div class="srch"><svg class="g"><use href="#i-search"/></svg>Search<kbd>Ctrl K</kbd></div>
+        <a><svg class="g"><use href="#i-home"/></svg>Dashboard</a>
+        <a class="on"><svg class="g"><use href="#i-users"/></svg>Find talent</a>
+        <a><svg class="g"><use href="#i-send"/></svg>Sent requests<em>3</em></a>
+        <a><svg class="g"><use href="#i-star"/></svg>Saved<em>5</em></a>
+        <span class="sec">Company</span>
+        <a><svg class="g"><use href="#i-gear"/></svg>Settings</a>
+        <div class="foot"><span>Recruiter</span><span>Sign out</span></div>
+      </aside>
+      <div class="main">
+        <div class="mbar"><b>Find verified talent</b> <span class="samp">Sample</span><div class="r"><span style="font-size:12px;color:var(--text3)">Ranked by meaning, then score</span></div></div>
+        <div class="filters">
+          <div class="q"><svg class="g" style="color:var(--text3)"><use href="#i-search"/></svg><span class="ph2">e.g. AI ML FastAPI RAG</span><kbd style="margin-left:auto">/</kbd></div>
+          <a class="btn">Search</a>
+          <span class="fchip set">Score 75+</span><span class="fchip set">Backend</span><span class="fchip">+ Filter</span>
+        </div>
+        <div class="grp"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg>Published <span>4</span></div>
+        <div class="crow sel"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0482</span><span class="t">Backend Developer <span>mid</span></span><span class="sk"><span class="chip">REST</span><span class="chip">PostgreSQL</span><span class="chip">Python</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">82</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="crow"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0391</span><span class="t">Full Stack Developer <span>mid</span></span><span class="sk"><span class="chip">React</span><span class="chip">Node.js</span><span class="chip">SQL</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">79</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="crow"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0517</span><span class="t">Backend Developer <span>junior</span></span><span class="sk"><span class="chip">FastAPI</span><span class="chip">SQL</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">76</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="crow"><svg class="g" style="color:var(--green)"><use href="#g-pub"/></svg><span class="mono">HU-0623</span><span class="t">Backend Developer <span>junior</span></span><span class="sk"><span class="chip">Django</span><span class="chip">Redis</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="n tab">75</span><a class="ghost inv">Invite to Interview</a></div>
+        <div class="grp"><svg class="g" style="color:var(--amber)"><use href="#g-pend"/></svg>Request sent <span>1</span></div>
+        <div class="crow"><svg class="g" style="color:var(--amber)"><use href="#g-pend"/></svg><span class="mono">HU-0274</span><span class="t">Data Engineer <span>mid</span></span><span class="sk"><span class="chip">Airflow</span><span class="chip">Spark</span></span><span class="ticks"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="n tab">80</span><span style="justify-self:end;font-size:12px;color:var(--text3)">Sent 1d ago</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pick" data-choice="linear-style" onclick="toggleSelect(this)">This direction</div>
+</div>
+
+<script>
+  function seg(id, apply) {
+    document.querySelectorAll('#' + id + ' button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#' + id + ' button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on'); apply(b.dataset.v);
+      });
+    });
+  }
+  seg('theme', function (v) { document.body.classList.toggle('dark', v === 'dark'); });
+  seg('font', function (v) { document.body.classList.remove('f-inter', 'f-mona'); document.body.classList.add(v); });
+</script>
+</body>
+</html>

@@ -7,9 +7,9 @@ const bodyStyle = (page: import("@playwright/test").Page) =>
     return { color: style.color, background: style.backgroundColor, family: style.fontFamily };
   });
 
-test("inter is the interface font", async ({ page }) => {
+test("mona sans is the interface font", async ({ page }) => {
   await page.goto("/");
-  expect((await bodyStyle(page)).family).toContain("Inter");
+  expect((await bodyStyle(page)).family).toContain("Mona Sans");
   const mono = await page.evaluate(() => {
     const probe = document.createElement("span");
     probe.className = "font-mono";
@@ -20,25 +20,28 @@ test("inter is the interface font", async ({ page }) => {
   expect(mono).toContain("IBM Plex Mono");
 });
 
+test("dark is the default", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const style = await bodyStyle(page);
+  expect(style.background).toBe("rgb(16, 16, 19)");
+  expect(style.color).toBe("rgb(237, 237, 240)");
+});
+
 test("light palette", async ({ page }) => {
   await setTheme(page, "light");
   await page.goto("/");
   const style = await bodyStyle(page);
-  expect(style.color).toBe("rgb(29, 29, 31)");
-  expect(style.background).toBe("rgb(255, 255, 255)");
+  expect(style.background).toBe("rgb(253, 253, 253)");
+  expect(style.color).toBe("rgb(27, 27, 32)");
 });
 
-test("dark palette", async ({ page }) => {
-  await setTheme(page, "dark");
+test("dark accent ink", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  const style = await bodyStyle(page);
-  expect(style.background).toBe("rgb(0, 0, 0)");
-  expect(style.color).toBe("rgb(245, 245, 247)");
   const ink = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--color-accent-ink").trim()
   );
-  expect(ink.toUpperCase()).toBe("#8B74F7");
+  expect(ink.toUpperCase()).toBe("#9789F2");
 });
 
 test("weights stop at 600", async ({ page }) => {

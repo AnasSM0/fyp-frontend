@@ -82,7 +82,7 @@ export async function expectCleanScreen(page: Page, opts: { width?: number } = {
     if (document.documentElement.classList.contains("dark")) {
       for (const el of Array.from(document.body.querySelectorAll("*"))) {
         if (!visible(el) || !ownText(el)) continue;
-        if (getComputedStyle(el).color === "rgb(117, 89, 240)") weakViolet.push(describe(el));
+        if (getComputedStyle(el).color === "rgb(111, 96, 224)") weakViolet.push(describe(el));
       }
     }
 

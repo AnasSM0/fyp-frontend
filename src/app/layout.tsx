@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { IBM_Plex_Mono, Mona_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { DemoControl } from "@/components/providers/demo-control";
@@ -8,11 +8,10 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ProviderSwitcher } from "@/components/dev/provider-switcher";
 import { appConfig } from "@/lib/config";
 
-// Inter with its optical-size axis: the display cut for big headlines, the text cut for body.
-const inter = Inter({
-  variable: "--font-inter",
+const monaSans = Mona_Sans({
   subsets: ["latin"],
-  axes: ["opsz"],
+  variable: "--font-mona",
+  display: "swap",
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -34,17 +33,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plexMono.variable} h-full antialiased light motion-safe:scroll-smooth`}
+      className={`${monaSans.variable} ${plexMono.variable} h-full antialiased motion-safe:scroll-smooth`}
       suppressHydrationWarning
     >
       <body 
-        className="min-h-full flex flex-col bg-bg-primary text-text-primary selection:bg-accent-light selection:text-accent-hover font-sans overflow-x-hidden"
+        className="min-h-full flex flex-col bg-bg-primary text-text-primary selection:bg-accent-light selection:text-accent-hover font-sans tabular-nums overflow-x-hidden"
         suppressHydrationWarning
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem
+          defaultTheme="dark"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <DemoProvider>

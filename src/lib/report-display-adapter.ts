@@ -1,4 +1,5 @@
 import { EvaluationReportDetail, ProviderMetadata } from "@/lib/api/types";
+import { scoreBand } from "@/lib/ui/score";
 import { normalizeProviderMetadata } from "@/lib/candidate-view-adapters";
 
 export interface ResultsDisplayData {
@@ -56,11 +57,7 @@ function scoreGradient(score: number): string {
 }
 
 function verdictForScore(score: number): string {
-  if (score >= 90) return "Excellent";
-  if (score >= 80) return "Strong";
-  if (score >= 65) return "Adequate";
-  if (score >= 45) return "Needs Work";
-  return "Insufficient";
+  return scoreBand(score).name;
 }
 
 function readinessForScore(score: number): string {

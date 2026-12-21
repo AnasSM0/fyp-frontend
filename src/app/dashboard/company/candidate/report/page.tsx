@@ -53,7 +53,7 @@ export default function CandidateTechnicalReportPage() {
   const codeItems = transcript.items.filter((item) => item.code_text).slice(0, 2);
 
   return (
-    <main className="mx-auto max-w-[820px] bg-white px-8 py-8 text-[13px] leading-6 text-slate-800 print:max-w-none print:px-0 print:py-0">
+    <div className="mx-auto max-w-[820px] bg-white px-8 py-8 text-[13px] leading-6 text-slate-800 print:max-w-none print:px-0 print:py-0">
       <div className="mb-6 flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="text-[11px] font-bold text-slate-500">HirdUp verified technical report</div>
@@ -129,6 +129,6 @@ export default function CandidateTechnicalReportPage() {
         <IntegrityFlagList eventsByType={report?.integrity_flags} className="mb-3" />
         <IntegrityEvidenceList evidence={report?.integrity_evidence} />
       </section>
-    </main>
+    </div>
   );
 }

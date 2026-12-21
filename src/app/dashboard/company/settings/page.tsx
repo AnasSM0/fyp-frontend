@@ -78,7 +78,7 @@ export default function CompanySettingsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Settings" }]} />
       <h1 className="text-[30px] font-bold text-[var(--color-text-primary)]">Company Settings</h1>
       <p className="mt-2 text-[15px] text-[var(--color-text-secondary)]">Shown to candidates on your bids. Hiring preferences shape your recommendation feed.</p>
@@ -110,6 +110,6 @@ export default function CompanySettingsPage() {
         </button>
         {message && <p className="text-[13px] text-[var(--color-text-secondary)]">{message}</p>}
       </div>
-    </main>
+    </div>
   );
 }

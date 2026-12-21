@@ -92,40 +92,49 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-controls="notification-panel"
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+        className="relative flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-text-secondary)] transition-colors duration-150 ease-[var(--ease-out)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] motion-reduce:transition-none"
       >
-        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+        <Bell className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         {unread > 0 && (
-          <span className="absolute right-0.5 top-0.5 min-w-[16px] rounded-full bg-[var(--color-accent)] px-1 text-center text-[10px] font-semibold leading-[16px] text-white tabular-nums">
+          <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-[var(--color-text-primary)] px-1 text-center text-[10px] font-semibold leading-[16px] text-[var(--color-bg-primary)] tabular-nums">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
       {open && (
-        <div id="notification-panel" role="region" aria-label="Notifications" className="absolute right-0 top-12 z-[80] w-[min(340px,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto overflow-hidden rounded-card bg-[var(--color-card)] shadow-float ring-1 ring-[var(--color-border-subtle)]">
-          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3">
-            <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">Notifications</span>
+        <div id="notification-panel" role="region" aria-label="Notifications" className="absolute right-0 top-10 z-[80] w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-float max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto">
+          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-3 py-2.5">
+            <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">Notifications</span>
             {unread > 0 && (
-              <button type="button" onClick={() => void readAll()} className="text-[13px] font-medium text-[var(--color-accent-ink)]">
+              <button type="button" onClick={() => void readAll()} className="text-[12.5px] font-medium text-[var(--color-accent-ink)] hover:underline underline-offset-4">
                 Mark all read
               </button>
             )}
           </div>
           <div className="max-h-[360px] overflow-y-auto">
-            {items.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-[var(--color-text-muted)]">No notifications yet.</p>}
+            {items.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-[var(--color-text-muted)]">No notifications yet.</p>}
             {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => void openItem(item)}
                 className={cn(
-                  "block w-full border-b border-[var(--color-border)] px-4 py-3 text-left last:border-0 hover:bg-[var(--color-bg-secondary)]",
-                  !item.read_at && "bg-[var(--color-accent-light)]"
+                  "flex w-full gap-2.5 border-b border-[var(--color-border-subtle)] px-3 py-2.5 text-left last:border-0 hover:bg-[var(--color-bg-subtle)]",
+                  "transition-colors duration-150 ease-[var(--ease-out)] motion-reduce:transition-none"
                 )}
               >
-                <div className="text-[14px] font-medium text-[var(--color-text-primary)]">{item.title}</div>
-                {item.body && <div className="mt-0.5 text-[12px] leading-5 text-[var(--color-text-secondary)]">{item.body}</div>}
-                <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">{timeAgo(item.created_at)}</div>
+                <span
+                  aria-hidden
+                  className={cn("mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full", item.read_at ? "bg-transparent" : "bg-[var(--color-text-primary)]")}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-[13px]", item.read_at ? "text-[var(--color-text-secondary)]" : "font-medium text-[var(--color-text-primary)]")}>
+                    {item.title}
+                    {!item.read_at && <span className="sr-only"> (unread)</span>}
+                  </span>
+                  {item.body && <span className="mt-0.5 block text-[12px] leading-5 text-[var(--color-text-secondary)]">{item.body}</span>}
+                  <span className="mt-1 block text-[11px] tabular-nums text-[var(--color-text-muted)]">{timeAgo(item.created_at)}</span>
+                </span>
               </button>
             ))}
           </div>

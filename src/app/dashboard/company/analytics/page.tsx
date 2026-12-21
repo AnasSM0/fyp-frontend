@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
   const pct = (value: number | null | undefined) => (value == null ? "-" : `${Math.round(value)}%`);
 
   return (
-    <main className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Analytics" }]} />
       <div>
         <h1 className="text-[28px] font-bold text-[var(--color-text-primary)]">Recruiter Analytics</h1>
@@ -66,6 +66,6 @@ export default function AnalyticsPage() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

@@ -34,7 +34,7 @@ export default function SavedCandidatesPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Shortlist" }]} />
       <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-light)] px-3 py-1 text-[11px] font-bold text-[var(--color-accent)]">
@@ -60,6 +60,6 @@ export default function SavedCandidatesPage() {
       ) : (
         <MarketplaceEmptyState icon={Search} title="No shortlisted candidates yet." description="Shortlist candidates from semantic search or profile pages to compare and invite them here." actionHref="/dashboard/company/search" actionLabel="Discover candidates" />
       )}
-    </main>
+    </div>
   );
 }

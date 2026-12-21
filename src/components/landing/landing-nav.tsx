@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
-import { GlassBar } from "@/components/ui/glass-bar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const LINKS = [
@@ -10,10 +9,10 @@ const LINKS = [
   { label: "Rankings", href: "#rankings" },
 ];
 
-/** apple.com-style global nav: thin, translucent, quiet. */
+/** Landing global nav: thin, solid, with a hairline underneath. */
 export function LandingNav() {
   return (
-    <GlassBar as="nav" className="fixed inset-x-0 top-0 z-50">
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-primary)]">
       <div className="mx-auto flex h-12 max-w-[1080px] items-center justify-between px-5 md:px-10">
         <Link href="/" aria-label="HirdUp home" className="flex items-center">
           <BrandLogo imageClassName="h-6" priority />
@@ -42,6 +41,6 @@ export function LandingNav() {
           </Button>
         </div>
       </div>
-    </GlassBar>
+    </nav>
   );
 }

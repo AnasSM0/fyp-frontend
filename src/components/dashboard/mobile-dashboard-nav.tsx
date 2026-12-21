@@ -25,12 +25,18 @@ export function MobileDashboardNav({
   title,
   subtitle,
   homeHref,
+  isActive,
+  counts = {},
   onSignOut,
 }: {
   nav: DashboardNavItem[];
   title: string;
   subtitle: string;
   homeHref: string;
+  /** Same rule as the sidebar; defaults to exact match for home and prefix match for the rest. */
+  isActive?: (pathname: string, href: string) => boolean;
+  /** Keyed by nav label. */
+  counts?: Partial<Record<string, number>>;
   onSignOut?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -79,43 +85,42 @@ export function MobileDashboardNav({
         aria-label="Open navigation"
         aria-expanded={open}
         aria-controls="mobile-navigation"
-        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-subtle)]"
+        className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-text-primary)] transition-colors duration-150 ease-[var(--ease-out)] hover:bg-[var(--color-bg-subtle)] motion-reduce:transition-none"
       >
-        <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+        <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
       </button>
-      {/* Portal: the glass header's backdrop-filter makes it the containing block for position: fixed. */}
+      {/* Portal: keeps the drawer out of the fixed header's stacking context. */}
       {open && createPortal(
-        <div className="fixed inset-0 z-[100] overscroll-contain bg-black/30" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[100] overscroll-contain bg-black/40" onClick={() => setOpen(false)}>
           <div
             ref={panelRef}
             id="mobile-navigation"
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="flex h-full w-[86vw] max-w-[320px] flex-col overflow-y-auto bg-[var(--color-bg-secondary)] p-4 shadow-float"
+            className="flex h-full w-[86vw] max-w-[300px] flex-col overflow-y-auto border-r border-[var(--color-border-subtle)] bg-[var(--color-bg-secondary)] px-2.5 py-3 shadow-float"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-6 flex items-center justify-between">
-              <Link href={homeHref} onClick={() => setOpen(false)} className="flex items-center gap-3">
-                <div>
-                  <BrandLogo imageClassName="h-7" />
-                  <span className="sr-only">{title}</span>
-                  <div className="text-[12px] text-[var(--color-text-secondary)]">{subtitle}</div>
-                </div>
+            <div className="mb-4 flex items-center justify-between px-2">
+              <Link href={homeHref} onClick={() => setOpen(false)} className="flex flex-col gap-0.5">
+                <BrandLogo imageClassName="h-5" />
+                <span className="sr-only">{title}</span>
+                <span className="text-[12px] text-[var(--color-text-muted)]">{subtitle}</span>
               </Link>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-full p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)]"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
               >
-                <X className="h-5 w-5" aria-hidden />
+                <X className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden />
               </button>
             </div>
-            <nav className="flex-1 space-y-1" aria-label="Main">
+            <nav className="flex flex-1 flex-col gap-px" aria-label="Main">
               {nav.map(({ href, icon: Icon, label }) => {
-                const active = isActiveHref(pathname, href, homeHref);
+                const active = isActive ? isActive(pathname, href) : isActiveHref(pathname, href, homeHref);
+                const count = counts[label];
                 return (
                   <Link
                     key={href}
@@ -123,14 +128,26 @@ export function MobileDashboardNav({
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center gap-3 rounded-[8px] px-3 text-[15px]",
+                      "flex h-10 shrink-0 items-center gap-2.5 rounded-[6px] px-2 text-[14px]",
                       active
-                        ? "bg-[var(--color-bg-primary)] font-medium text-[var(--color-text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-[#2C2C2E]"
-                        : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
+                        ? "bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-primary)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)]"
+                        : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                     )}
                   >
-                    <Icon className="h-[18px] w-[18px] text-[var(--color-text-secondary)]" strokeWidth={1.5} aria-hidden />
-                    {label}
+                    <Icon
+                      className={cn("h-4 w-4 shrink-0", active ? "text-[var(--color-accent-ink)]" : "text-[var(--color-text-muted)]")}
+                      strokeWidth={1.5}
+                      aria-hidden
+                    />
+                    <span className="truncate">{label}</span>
+                    {count ? (
+                      <span
+                        aria-label={`${count} pending`}
+                        className="ml-auto min-w-[18px] shrink-0 rounded-full border border-[var(--color-border)] px-1.5 text-center text-[11px] leading-4 tabular-nums text-[var(--color-text-secondary)]"
+                      >
+                        {count}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}
@@ -142,9 +159,9 @@ export function MobileDashboardNav({
                   setOpen(false);
                   onSignOut();
                 }}
-                className="mt-4 flex h-11 w-full items-center gap-3 rounded-[8px] border-t border-[var(--color-border-subtle)] px-3 text-left text-[15px] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
+                className="mt-3 flex h-10 w-full items-center gap-2.5 rounded-[6px] px-2 text-left text-[14px] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
               >
-                <LogOut className="h-[18px] w-[18px] text-[var(--color-text-secondary)]" strokeWidth={1.5} aria-hidden />
+                <LogOut className="h-4 w-4 text-[var(--color-text-muted)]" strokeWidth={1.5} aria-hidden />
                 Sign Out
               </button>
             )}

@@ -1,24 +1,63 @@
-import { expect, test } from "@playwright/test";
-import { demoLogin, expectCleanScreen, setTheme } from "./helpers";
+import { expect, Page, test } from "@playwright/test";
+import { contrast, demoLogin, expectCleanScreen, setTheme } from "./helpers";
 
+// No stored theme: the app opens in its default dark theme.
 test.beforeEach(async ({ page }) => {
-  await setTheme(page, "light");
   await demoLogin(page, "candidate");
 });
+
+async function activeLinkContrast(page: Page) {
+  const active = page.locator("aside").getByRole("link", { name: "Dashboard", exact: true });
+  const [color, background] = await active.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.color, style.backgroundColor];
+  });
+  return { background, ratio: contrast(color, background) };
+}
 
 test("sidebar", async ({ page }) => {
   const aside = page.locator("aside");
   await expect(aside).toBeVisible();
-  expect(Math.round((await aside.boundingBox())!.width)).toBe(248);
+  expect(Math.round((await aside.boundingBox())!.width)).toBe(208);
   await expect(page.locator('aside a[href="/dashboard/student/requests"]')).toBeVisible();
-  expect(await aside.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(245, 245, 247)");
-  const active = aside.getByRole("link", { name: "Dashboard", exact: true });
-  expect(await active.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await aside.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(12, 12, 15)");
+  const { background, ratio } = await activeLinkContrast(page);
+  expect(background).toBe("rgb(28, 28, 33)");
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
-test("glass header", async ({ page }) => {
+test("active link is readable in light theme", async ({ page }) => {
+  await setTheme(page, "light");
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  const { ratio } = await activeLinkContrast(page);
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test("solid header", async ({ page }) => {
   const header = page.locator("header").first();
-  expect(await header.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
+  const [backdrop, border] = await header.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.backdropFilter, style.borderBottomWidth];
+  });
+  expect(backdrop).toBe("none");
+  expect(border).toBe("1px");
+});
+
+test("ctrl k focuses search", async ({ page }) => {
+  await expect(page.locator("aside input[type=search]")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.locator("aside input[type=search]")).toBeFocused();
+});
+
+test("clean in both themes at 390 and 1280", async ({ page }) => {
+  await expectCleanScreen(page, { width: 1280 });
+  await expectCleanScreen(page, { width: 390 });
+  await setTheme(page, "light");
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expectCleanScreen(page, { width: 1280 });
+  await expectCleanScreen(page, { width: 390 });
 });
 
 test("sign out", async ({ page }) => {

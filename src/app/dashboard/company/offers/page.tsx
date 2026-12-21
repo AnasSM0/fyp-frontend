@@ -78,7 +78,7 @@ export default function OffersPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Requests / Invites" }]} />
       <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -163,7 +163,7 @@ export default function OffersPage() {
           <MarketplaceEmptyState icon={Mail} title={`No ${activeStatus} requests`} description="Send interview requests from Discover or candidate profiles. Their status will appear here." actionHref="/dashboard/company/search" actionLabel="Discover candidates" />
         )}
       </section>
-    </main>
+    </div>
   );
 }
 

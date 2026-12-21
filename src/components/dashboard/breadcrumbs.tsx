@@ -1,50 +1,29 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Crumbs, type Crumb } from "@/components/ui/page-header";
 
-interface BreadcrumbItem {
-  label: string;
-  href?: string;
-}
-
+/** A back link plus the PageHeader crumb trail, for pages that already render their own h1. */
 export function Breadcrumbs({
   items,
   backHref,
   backLabel = "Back",
 }: {
-  items: BreadcrumbItem[];
+  items: Crumb[];
   backHref?: string;
   backLabel?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
+    <div className="mb-6 flex min-w-0 flex-wrap items-center gap-3">
       {backHref && (
         <Link
           href={backHref}
-          className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--color-bg-secondary)] pl-2 pr-3 text-[13px] font-medium text-[var(--color-text-primary)] transition-[transform,background-color] duration-150 hover:bg-[var(--color-bg-subtle)] active:scale-[0.97]"
+          className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded-[6px] pl-1.5 pr-2.5 text-[12.5px] font-medium text-[var(--color-text-secondary)] transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
           {backLabel}
         </Link>
       )}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px]">
-        {items.map((item, index) => {
-          const isLast = index === items.length - 1;
-          return (
-            <span key={`${item.label}-${index}`} className="flex items-center gap-2">
-              {item.href && !isLast ? (
-                <Link href={item.href} className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                  {item.label}
-                </Link>
-              ) : (
-                <span className={isLast ? "font-medium text-[var(--color-text-primary)]" : "text-[var(--color-text-secondary)]"}>
-                  {item.label}
-                </span>
-              )}
-              {!isLast && <ChevronRight className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />}
-            </span>
-          );
-        })}
-      </nav>
+      <Crumbs crumbs={items} current="span" />
     </div>
   );
 }

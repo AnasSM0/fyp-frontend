@@ -104,7 +104,7 @@ export default function TalentSearchPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1120px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover" }]} />
 
       <section className="mb-6 rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-6">
@@ -241,6 +241,6 @@ export default function TalentSearchPage() {
       ) : (
         <MarketplaceEmptyState icon={Search} title="No matching verified candidates found." description="Try a broader role description or remove one of the active skill filters." />
       )}
-    </main>
+    </div>
   );
 }

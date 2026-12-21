@@ -123,15 +123,15 @@ export default function CandidateProfilePage() {
 
   if (error && !candidate) {
     return (
-      <main className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
+      <div className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
         <Breadcrumbs backHref="/dashboard/company/search" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover", href: "/dashboard/company/search" }, { label: "Candidate" }]} />
         <MarketplaceEmptyState icon={ShieldCheck} title="Candidate profile unavailable" description={error} actionHref="/dashboard/company/search" actionLabel="Back to Discover" />
-      </main>
+      </div>
     );
   }
 
   if (!candidate) {
-    return <main className="mx-auto w-full max-w-[1180px] px-4 py-8 text-[14px] font-semibold text-[var(--color-text-secondary)] md:px-8">Loading candidate profile...</main>;
+    return <div className="mx-auto w-full max-w-[1180px] px-4 py-8 text-[14px] font-semibold text-[var(--color-text-secondary)] md:px-8">Loading candidate profile...</div>;
   }
 
   const searchItem = profileToSearchItem(candidate);
@@ -140,7 +140,7 @@ export default function CandidateProfilePage() {
   const initials = candidate.identity_hidden ? "" : candidateInitials(candidate.full_name);
 
   return (
-    <main className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1180px] px-4 py-8 md:px-8">
       <Breadcrumbs backHref="/dashboard/company/search" backLabel="Back to Discover" items={[{ label: "Company Dashboard", href: "/dashboard/company" }, { label: "Discover", href: "/dashboard/company/search" }, { label: candidate.full_name || "Candidate" }]} />
 
       {error && <div role="alert" className="mb-4 rounded-control bg-rose-500/10 px-4 py-3 text-[14px] text-rose-700 dark:text-rose-300">{error}</div>}
@@ -281,7 +281,7 @@ export default function CandidateProfilePage() {
       </section>
 
       <InviteComposer candidate={searchItem} open={inviteOpen} onClose={() => setInviteOpen(false)} onSent={(inviteId) => { setInviteSentId(inviteId); setHasInvite(true); void refreshCandidate(candidate.candidate_id); }} />
-    </main>
+    </div>
   );
 }
 

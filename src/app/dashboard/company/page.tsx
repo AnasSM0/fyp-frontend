@@ -53,7 +53,7 @@ export default function CompanyDashboard() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
       <PageTitle title="Dashboard" description="Published candidate profiles, ranked by assessment evidence and fit for the role you describe" />
 
       <section className="rounded-card bg-[var(--color-card)] shadow-[inset_0_0_0_1px_var(--color-border-subtle)] p-5">
@@ -142,7 +142,7 @@ export default function CompanyDashboard() {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

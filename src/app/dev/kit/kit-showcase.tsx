@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityTimeline } from "@/components/ui/activity-timeline";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -16,6 +16,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { StatusGlyph, StatusLabel, type GlyphStatus } from "@/components/ui/status-glyph";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { useShortcut } from "@/components/ui/use-shortcut";
 
 type Status = "pending" | "accepted" | "declined";
 
@@ -25,6 +26,8 @@ export function KitShowcase() {
   const [status, setStatus] = useState<Status>("pending");
   const [email, setEmail] = useState("not-an-email");
   const [selectedRow, setSelectedRow] = useState("HU-0482");
+  const searchRef = useRef<HTMLInputElement>(null);
+  useShortcut("/", () => searchRef.current?.focus());
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]">
@@ -58,6 +61,14 @@ export function KitShowcase() {
 
         <Panel title="Fields">
           <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex items-end gap-2 md:col-span-2">
+              <Field label="Search the kit" id="kit-search" className="flex-1">
+                <input ref={searchRef} type="search" placeholder="Search" />
+              </Field>
+              <span className="pb-1.5">
+                <Kbd>/</Kbd>
+              </span>
+            </div>
             <Field label="Email address" id="kit-email" error={email.includes("@") ? undefined : "Enter a valid email"}>
               <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
             </Field>

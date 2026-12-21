@@ -78,3 +78,15 @@ test("kit is clean in both themes", async ({ page }) => {
     await expectCleanScreen(page, { width: 390 });
   }
 });
+
+test("slash focuses search but types in fields", async ({ page }) => {
+  const search = page.getByLabel("Search the kit");
+  await page.locator("body").press("/");
+  await expect(search).toBeFocused();
+  const email = page.getByLabel("Email address");
+  await email.click();
+  await email.press("End");
+  await page.keyboard.type("/a");
+  await expect(email).toHaveValue(/\/a$/);
+  await expect(search).not.toBeFocused();
+});
